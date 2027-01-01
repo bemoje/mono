@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
-import os from 'node:os'
+import { makeTempDir } from './makeTempDir'
 import { pathToFileURL } from 'node:url'
 import upath from 'upath'
 
@@ -9,7 +9,7 @@ import upath from 'upath'
  * returns the directory: `bin` in it is for the PATH.
  */
 export function makeProgramDir(name: string, entryFilepath: string): string {
-  const dirpath = upath.toUnix(fs.realpathSync.native(fs.mkdtempSync(upath.join(os.tmpdir(), 'completion-'))))
+  const dirpath = makeTempDir()
   const loader = pathToFileURL(createRequire(import.meta.url).resolve('tsx')).href
   const words = [upath.toUnix(process.execPath), '--import', loader, upath.toUnix(entryFilepath)]
   fs.mkdirSync(`${dirpath}/bin`)

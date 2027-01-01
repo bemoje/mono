@@ -5,7 +5,6 @@ import { SHELL_SETUPS } from './shell/shellSetups'
 import type { Shell } from './shell/Shell'
 import { addIndexOptions } from './actions/buildIndex/addIndexOptions'
 import { addSearchOptions } from './actions/search/addSearchOptions'
-import { buildIndex } from './actions/buildIndex/buildIndex'
 import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { CONFIG_HISTORY_MAX } from './constants'
@@ -20,14 +19,13 @@ import { relativeRootdirsIn } from './relativeRootdirsIn'
 import { refusedSearchNumbersIn } from './refusedSearchNumbersIn'
 import { upgradeConfig } from './upgradeConfig'
 import { indexOptionsOf } from './indexStore/indexOptionsOf'
-import { indexRecipeOf } from './actions/buildIndex/indexRecipeOf'
-import { installShellWrapper } from './actions/shell/installShellWrapper'
 import { isHelpOnlySearch } from './actions/search/isHelpOnlySearch'
 import pkg from '../package.json' with { type: 'json' }
-import { printConfigPaths } from './actions/config/printConfigPaths'
-import { startSearch } from './actions/search/startSearch'
 
-/** The command line of bfind. */
+/**
+ * The command line of bfind. What a command runs is loaded as it runs: the help, and a Tab of the shell, wait for none
+ * of it.
+ */
 export const cli = new Command('bfind')
   .setVersion(pkg.version, { short: 'v' })
 
@@ -75,7 +73,10 @@ export const cli = new Command('bfind')
         .setSummary(
           'Print what is in the directory of the config file: what each is, its size and when it changed.'
         )
-        .setAction(printConfigPaths)
+        .setAction(async () => {
+          const { printConfigPaths } = await import('./actions/config/printConfigPaths')
+          printConfigPaths()
+        })
     })
     return cmd
   })
@@ -139,7 +140,8 @@ export const cli = new Command('bfind')
           })
         )
         .setAction(
-          (ctx) => {
+          async (ctx) => {
+            const { startSearch } = await import('./actions/search/startSearch')
             return startSearch(ctx, helpOfBfind, indexOptionsOfBfind)
           },
           { onlyCtx: true }
@@ -178,7 +180,11 @@ export const cli = new Command('bfind')
       .addOption('-J, --json', {
         description: 'Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.',
       })
-      .setAction((opts, ctx) => {
+      .setAction(async (opts, ctx) => {
+        const [{ buildIndex }, { indexRecipeOf }] = await Promise.all([
+          import('./actions/buildIndex/buildIndex'),
+          import('./actions/buildIndex/indexRecipeOf'),
+        ])
         return buildIndex(indexRecipeOf(ctx), opts)
       })
   })
@@ -227,6 +233,7 @@ export const cli = new Command('bfind')
           })
           .addOption('-y, --yes', { description: 'Add it without asking.' })
           .setAction(async (shell, opts) => {
+            const { installShellWrapper } = await import('./actions/shell/installShellWrapper')
             await installShellWrapper(shell as Shell, opts)
           })
       })

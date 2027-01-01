@@ -6,8 +6,10 @@ import { unquoteBashWord } from './unquoteBashWord'
 // read as code. A \${ of bash is written with a backslash: the template would
 // take it for its own
 const SCRIPT = String.raw`function __FUNCTION__ {
-  local rest=\${COMP_LINE-\${COMP_WORDS[*]}} word before index current token prefix text char
-  local words=() quoted="'\\''" bang="\"'!'\""
+  # bash hands over what a candidate replaces: the word up to the cursor, from after its last = or : or an open quote
+  local replaced=$2 line=\${COMP_LINE-\${COMP_WORDS[*]}} rest before index current prefix text word char
+  local words=() quote= quoted="'\\''" bang="\"'!'\""
+  rest=$line
   # bash cuts a word at = and : too: the pieces that touch are one word again
   for ((index = 0; index <= COMP_CWORD; index++)); do
     word=\${COMP_WORDS[index]}
@@ -19,34 +21,55 @@ const SCRIPT = String.raw`function __FUNCTION__ {
       words+=("$word")
     fi
   done
+  # What is after the cursor is not asked for
   current=\${words[\${#words[@]} - 1]}
-  # Only the piece at the cursor is replaced, not what is before it in the word
-  token=\${COMP_WORDS[COMP_CWORD]}
-  [[ -n \${token//[=:]/} ]] || token=
-  prefix=\${current%"$token"}
+  index=$((\${#line} - \${COMP_POINT-\${#line}} - \${#rest}))
+  ((index <= 0 || index > \${#current})) || current=\${current:0:\${#current} - index}
+  words[\${#words[@]} - 1]=$current
+  # The quote that is open at the cursor, if any
+  for ((index = 0; index < \${#current}; index++)); do
+    char=\${current:index:1}
+    case $quote$char in
+      \\ | \"\\) ((++index)) ;;
+      \' | \") quote=$char ;;
+      \'\' | \"\") quote= ;;
+    esac
+  done
+  prefix=\${current%"$quote$replaced"}
   COMPREPLY=()
   while IFS=$'\t' read -r text word; do
     printf -v text '%b' "\${text//\%/\\x}"
+    # A word with a quote before what is replaced is left as it is typed
+    [[ $text == "$prefix"* ]] || continue
     text=\${text#"$prefix"}
-    case $token in
-      \'*) text=\${text//\'/"$quoted"} ;;
-      \"*)
+    case $quote in
+      \') text=\${text//\'/"$quoted"} ;;
+      \")
         for char in '\' '"' '$' '${'`'}'; do text=\${text//"$char"/"\\$char"}; done
         text=\${text//'!'/"$bang"}
         ;;
       *) printf -v text '%q' "$text" ;;
     esac
+    if [[ -n $quote ]]; then
+      # bash takes a quote that the text starts with for the open one, and closes none where it ends with one
+      [[ $text != "$quote"* ]] || text=$quote$text
+      [[ $text != *"$quote" ]] || text+=$quote
+    fi
     COMPREPLY+=("$text")
-  done < <(command __PROGRAM__ completion candidates --at-tab bash -- "\${words[@]:1}" 2> /dev/null)
+  done < <(command -- __PROGRAM__ completion candidates --at-tab bash -- "\${words[@]:1}" 2> /dev/null)
 }
 complete -o default -F __FUNCTION__ -- __NAMES__`.replaceAll(String.raw`\${`, '${')
+
+// what is read as one plain word also where it is not quoted
+const PLAIN_NAME = /^\w[\w.-]*$/
 
 /** Completion in bash. */
 export const BASH_COMPLETION: Readonly<CompletionSetup> = {
   title: 'bash',
   profile: '~/.bashrc',
   profileLine: (name) => {
-    return `command -v ${name} >/dev/null && eval "$(${name} completion bash)"`
+    const word = PLAIN_NAME.test(name) ? name : quote(name)
+    return `command -v ${word} >/dev/null && eval "$(${word} completion bash)"`
   },
   script: (names) => {
     const functionName = `_${names[0].replaceAll(/\W/g, '_')}_completion`

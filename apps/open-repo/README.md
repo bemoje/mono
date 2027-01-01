@@ -23,13 +23,13 @@ orepo config history   # where the copies of earlier configs are: orepo config r
 
 A search picks the repo whose name it is, or else the only one with it in its name, in any case. When several have it, the prompt starts with it typed.
 
-The search is the command `open`, which is put in front when the first word that is no option is no command: `orepo --debug mono` does what `orepo mono --debug` does. So `config` and its alias `c` are commands, not searches: `orepo open c` searches for `c`.
+The search is the command `open`, which runs when the first word that is no option is no command: `orepo --debug mono` does what `orepo mono --debug` does. So `config` and its alias `c` are commands, not searches: `orepo open c` searches for `c`.
 
 With only options, `orepo --debug` opens the prompt, but `--help` and `--version` are those of the app. `--debug` shows the stack trace of an error.
 
 ## Completion
 
-Tab completes the commands and flags of `orepo` and `open-repo` with this line in the profile of your shell:
+Tab completes the commands and flags, also those of a search, of `orepo` and `open-repo` with this line in the profile of your shell:
 
 ```powershell
 # $PROFILE, of PowerShell 7 or Windows PowerShell 5.1
@@ -41,7 +41,7 @@ if (Get-Command open-repo -ErrorAction SilentlyContinue) { open-repo completion 
 command -v open-repo >/dev/null && eval "$(open-repo completion bash)"
 ```
 
-The options of a search, as `--repo-globs`, are completed after `open`. `completion` is a command, so `orepo open completion` searches for a repo of that name.
+`completion` is a command, so `orepo open completion` searches for a repo of that name.
 
 ## Config
 
@@ -67,21 +67,35 @@ Set the globs of your repo directories first, with `orepo config edit`, as the d
 ### `open-repo`
 
 ```text
-Usage open-repo [cmd] [opts]
+Usage open-repo [cmd] [opts] [name]
+
+Aliases: orepo
 
 Finds a local repo by a few letters of its name and opens it in the editor.
 
 The repos are the directories that the --repo-globs of open match, set in the config: open-repo config edit.
 The word open may be left out: "orepo mono" is "orepo open mono".
 
+Open a repo in the editor: at once when the name picks one, else in a prompt.
+
+Arguments
+  [name]                              The name of the repo, or a part of it.
+
 Options
-  -D, --debug             Show the stack trace of an error. (negate: --no-debug)
-  -h, --help              Display help information
-  -v, --version           Display semver version
+  -D, --debug                         Show the stack trace of an error. (negate: --no-debug)
+  -h, --help                          Display help information
+      --ide-launch-command <command>  The command that opens a repo, which gets the directory as its last argument. It
+                                      may have arguments (code -n), and quotes around a path with spaces. (default:
+                                      code)
+      --repo-globs <globs...>         Globs of the repo directories, such as ~/repos/*: every directory they match is a
+                                      repo. ~ at the start is the home directory. It takes every word after it: write it
+                                      last.
+  -v, --version                       Display semver version
 
 Commands
-  c | config [opts]       The config file: edit it, see where it is, go back to an earlier one.
-    | open [opts] [name]  Open a repo in the editor: at once when the name picks one, else in a prompt.
+    | completion [opts]               Have Tab complete open-repo in PowerShell or bash.
+  c | config [opts]                   The config file: edit it, see where it is, go back to an earlier one.
+    | open [opts] [name]              Open a repo in the editor: at once when the name picks one, else in a prompt.
 ```
 
 ### `open-repo open`
@@ -234,6 +248,57 @@ Usage open-repo config defaults [opts]
 Aliases: d
 
 Print the defaults of the options that hold now, as the config writes them.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `open-repo completion`
+
+```text
+Usage open-repo completion [cmd] [opts]
+
+Have Tab complete open-repo in PowerShell or bash.
+
+Options
+  -D, --debug        Show the stack trace of an error. (negate: --no-debug)
+  -h, --help         Display help information
+  -v, --version      Display semver version
+
+Commands
+  bash [opts]        Print the script that completes open-repo in bash.
+  powershell [opts]  Print the script that completes open-repo in PowerShell.
+```
+
+### `open-repo completion powershell`
+
+```text
+Usage open-repo completion powershell [opts]
+
+Print the script that completes open-repo in PowerShell.
+
+Add this line to $PROFILE:
+
+if (Get-Command open-repo -ErrorAction SilentlyContinue) { open-repo completion powershell | Out-String | Invoke-Expression }
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `open-repo completion bash`
+
+```text
+Usage open-repo completion bash [opts]
+
+Print the script that completes open-repo in bash.
+
+Add this line to ~/.bashrc:
+
+command -v open-repo >/dev/null && eval "$(open-repo completion bash)"
 
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)

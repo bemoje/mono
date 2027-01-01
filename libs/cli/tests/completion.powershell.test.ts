@@ -27,7 +27,7 @@ const LINES = [
   'app destroy ',
 ] as const
 
-type Match = { text: string; tooltip: string; type: string }
+type Match = { text: string; list: string; tooltip: string; type: string }
 
 // Completes each line, and reads each value back as PowerShell does on enter:
 // here, and only here, is a candidate run as code
@@ -39,7 +39,7 @@ $global:LASTEXITCODE = 7
 $found = @{}
 foreach ($line in (Get-Content -Raw lines.json | ConvertFrom-Json)) {
   $found[$line] = @((TabExpansion2 $line $line.Length).CompletionMatches | ForEach-Object {
-    @{ text = $_.CompletionText; tooltip = $_.ToolTip; type = "$($_.ResultType)" }
+    @{ text = $_.CompletionText; list = $_.ListItemText; tooltip = $_.ToolTip; type = "$($_.ResultType)" }
   })
 }
 $read = @($found['app deploy --value '] | ForEach-Object { Invoke-Expression ('Write-Output ' + $_.text) })
@@ -92,7 +92,12 @@ for (const shell of ['pwsh', 'powershell']) {
       it('should complete subcommands, flags and values, with what they are as the tooltip', () => {
         expect(textsOf('app ')).toEqual(['completion', 'deploy', 'destroy'])
         expect(textsOf('app dep')).toEqual(['deploy'])
-        expect(result.found['app '][1]).toEqual({ text: 'deploy', tooltip: 'Deploy it.', type: 'ParameterValue' })
+        expect(result.found['app '][1]).toEqual({
+          text: 'deploy',
+          list: 'deploy',
+          tooltip: 'Deploy it.',
+          type: 'ParameterValue',
+        })
         expect(textsOf('app deploy --no')).toEqual(['--no-color'])
         expect(result.found['app deploy --no'][0].type).toBe('ParameterName')
         expect(textsOf('app deploy --mode ')).toEqual(['fast', 'safe'])
@@ -109,6 +114,12 @@ for (const shell of ['pwsh', 'powershell']) {
         expect(textsOf('app deploy --value ')).toHaveLength(AWKWARD_CHOICES.length)
         expect(result.read).toEqual([...AWKWARD_CHOICES])
         expect(textsOf('app deploy --value=')[0]).toBe("'--value=two words'")
+      })
+
+      it('should show no control character of a candidate to the terminal', () => {
+        const { text, list, tooltip } = result.found['app deploy --value '].at(-1)!
+        expect(text).toBe("'\u001B[31mred'")
+        expect([list, tooltip]).toEqual(['?[31mred', '?[31mred'])
       })
 
       it('should hand the words to the app as data, also what reads as code or as a list', () => {

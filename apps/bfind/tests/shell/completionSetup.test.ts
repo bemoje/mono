@@ -59,10 +59,10 @@ describe('what bfind shell prints', { timeout: 120_000 }, () => {
     return fs.removeSync(root)
   })
 
-  it('should complete bfind in bash, where the wrapper stands in front of the program', async () => {
+  it('should complete bfind in bash, where the wrapper stands in front of the program, also loaded twice', async () => {
     const shown = await runInBash(
-      `cd "$ROOT"; PATH="$PWD/bin:$PATH"; source ./setup.sh
-      COMP_LINE='bfind ind'; COMP_WORDS=(bfind ind); COMP_CWORD=1; _bfind_completion
+      `cd "$ROOT"; PATH="$PWD/bin:$PATH"; source ./setup.sh; source ./setup.sh
+      COMP_LINE='bfind ind'; COMP_WORDS=(bfind ind); COMP_CWORD=1; _bfind_completion bfind ind
       echo "$(type -t bfind) \${COMPREPLY[*]}"`,
       [],
       { ROOT: root, HOME: root }
@@ -74,10 +74,10 @@ describe('what bfind shell prints', { timeout: 120_000 }, () => {
   // PowerShell 7 and Windows PowerShell 5.1
   for (const shell of ['pwsh', 'powershell']) {
     it.skipIf(!isInstalled(shell))(
-      `should complete bfind in ${shell}, where the wrapper stands in front of it (skipped without it)`,
+      `should complete bfind in ${shell}, where the wrapper stands in front of it, also loaded twice (skipped without it)`,
       async () => {
         const script = `$env:PATH = '${root}/bin' + [IO.Path]::PathSeparator + $env:PATH
-Get-Content -Raw '${root}/setup.ps1' | Invoke-Expression
+1..2 | ForEach-Object { Get-Content -Raw '${root}/setup.ps1' | Invoke-Expression }
 $match = (TabExpansion2 'bfind ind' 9).CompletionMatches[0]
 "$((Get-Command bfind).CommandType) $($match.CompletionText) $($match.ToolTip)"
 `

@@ -14,7 +14,7 @@ type PluginsBefore = Plugins & { completion?: never }
 type AnyCommand = Command<any, any, any, any>
 
 /**
- * The plugin of the root of a CLI whose commands, flags and values Tab completes in PowerShell and bash, from the
+ * The plugin of the root of a CLI whose commands, flags and choices Tab completes in PowerShell and bash, from the
  * commands as they are at that moment. It adds the command that prints the script of a shell. The script
  * completes the app by its name and its aliases.
  */

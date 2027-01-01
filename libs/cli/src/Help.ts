@@ -1,4 +1,4 @@
-import { startCase } from 'es-toolkit/string'
+import { startCase } from 'es-toolkit/string/startCase'
 import { ensureEndsWith } from '@bemoje/string/ensureEndsWith'
 import type { Argument } from './types/Argument'
 import C from 'ansi-colors'

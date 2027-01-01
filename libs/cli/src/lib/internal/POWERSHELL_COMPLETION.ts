@@ -36,24 +36,31 @@ const SCRIPT = String.raw`Register-ArgumentCompleter -Native -CommandName __NAME
     $quoted = if ($text -match '^(--[a-z][a-z0-9-]*|[./]*[a-z_][a-z0-9_./\\-]*)\z') { $text }
     else { "'" + [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($text) + "'" }
     $type = if ($text.StartsWith('-')) { 'ParameterName' } else { 'ParameterValue' }
+    # What the terminal shows has no escape sequence of its own
+    $shown = $text -replace '\p{C}', '?'
     if (-not $tooltip) { $tooltip = $text }
-    [System.Management.Automation.CompletionResult]::new($quoted, $text, $type, $tooltip)
+    [System.Management.Automation.CompletionResult]::new($quoted, $shown, $type, ($tooltip -replace '\p{C}', '?'))
   }
 }`
+
+// what is read as one plain word also where it is not quoted
+const PLAIN_NAME = /^\w[\w.-]*$/
 
 /** Completion in PowerShell 7 and Windows PowerShell 5.1. */
 export const POWERSHELL_COMPLETION: Readonly<CompletionSetup> = {
   title: 'PowerShell',
   profile: '$PROFILE',
   profileLine: (name) => {
-    return `if (Get-Command ${name} -ErrorAction SilentlyContinue) { ${name} completion powershell | Out-String | Invoke-Expression }`
+    const word = PLAIN_NAME.test(name) ? name : quote(name)
+    const call = word === name ? name : `& ${word}`
+    return `if (Get-Command ${word} -ErrorAction SilentlyContinue) { ${call} completion powershell | Out-String | Invoke-Expression }`
   },
   script: (names) => {
     // a function as the replacement: a $ of a name stays
     return SCRIPT.replace('__NAMES__', () => {
-      return names.map(quote).join(', ')
+      return names.map(asExpression).join(', ')
     }).replace('__PROGRAM__', () => {
-      return quote(names[0])
+      return asExpression(names[0])
     })
   },
   wordsOf: (handed) => {
@@ -63,6 +70,15 @@ export const POWERSHELL_COMPLETION: Readonly<CompletionSetup> = {
   },
 }
 
+// PowerShell takes a curly quote for a straight one
 function quote(name: string): string {
-  return `'${name.replaceAll("'", "''")}'`
+  return `'${name.replaceAll(/['\u2018-\u201B]/g, '$&$&')}'`
+}
+
+// in ASCII: a letter that the code page of a terminal garbles may come out as a
+// quote
+function asExpression(name: string): string {
+  return /^[ -~]*$/.test(name)
+    ? quote(name)
+    : `([System.Uri]::UnescapeDataString(${quote(encodeURIComponent(name))}))`
 }

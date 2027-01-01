@@ -4,11 +4,10 @@ import { CONFIG_HISTORY_MAX } from './constants'
 import { Command } from '@bemoje/cli/Command'
 import { completion } from '@bemoje/cli/completion'
 import { config } from '@bemoje/cli-config/config'
-import { openRepo } from './actions/open/openRepo'
 import pkg from '../package.json' with { type: 'json' }
 import { upgradeConfig } from './upgradeConfig'
 
-/** The command line of open-repo. */
+/** The command line of open-repo. What opens a repo is loaded as it runs: a Tab of the shell waits for none of it. */
 export const cli = new Command('open-repo')
   .setVersion(pkg.version, { short: 'v' })
   // its other bin, which Tab completes too
@@ -44,7 +43,9 @@ export const cli = new Command('open-repo')
           'The command that opens a repo, which gets the directory as its last argument. It may have arguments (code -n), and quotes around a path with spaces.',
         defaultValue: 'code',
       })
-      .setAction((name, opts, ctx) => {
+      .setAction(async (name, opts, ctx) => {
+        const { openRepo } = await import('./actions/open/openRepo')
         return openRepo(name, opts, ctx.logger)
       })
   })
+  .setDefaultCommand('open')

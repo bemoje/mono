@@ -31,6 +31,7 @@ export const AWKWARD_CHOICES = [
   '%PATH%',
   'C:\\dir\\',
   'end\n',
+  '\u001B[31mred',
 ] as const
 
 /** A command line with completion and something of each kind to complete. */

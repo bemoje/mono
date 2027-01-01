@@ -113,7 +113,7 @@ describe(completion.name, () => {
       ]
       expect(offered('--').sort()).toEqual(flags)
       expect(offered('-').sort()).toEqual(flags)
-      expect(offered('index --v')).toEqual(['--version', '--verbose'])
+      expect(offered('index --v')).toEqual(['--verbose', '--version'])
       expect(offered('--se')).toEqual([])
       expect(offered('-c')).toEqual([])
     })
@@ -177,6 +177,52 @@ describe(completion.name, () => {
     })
   })
 
+  describe('arguments', () => {
+    const cli = new Command('app')
+      .use(completion())
+      .addCommand('install', (cmd) => {
+        return cmd
+          .addArgument('<shell>', { description: 'The shell.', choices: ['bash', 'pwsh', '-x'] })
+          .addArgument('[parts...]', { choices: ['all', 'some'] })
+          .addOption('-y, --yes')
+          .addOption('--to <file>', { required: false })
+      })
+      .addCommand('list', (cmd) => {
+        return cmd.addArgument('[what]', { choices: ['all', 'install', 'i'] })
+      })
+      .addCommand('i | index')
+      .addCommand('free', (cmd) => {
+        return cmd.addArgument('[name]')
+      })
+
+    it('should offer the choices of the argument that the word would be, past options', () => {
+      expect(offered('install ', cli)).toEqual(['bash', 'pwsh'])
+      expect(offered('install -y p', cli)).toEqual(['pwsh'])
+      expect(offered('install --to x ', cli)).toEqual(['bash', 'pwsh'])
+      expect(cli.plugins.completion.candidates(['install', 'b'])).toEqual([
+        { text: 'bash', description: 'The shell.' },
+      ])
+    })
+
+    it('should offer those of a list after its earlier values, and none past the last argument', () => {
+      expect(offered('install bash ', cli)).toEqual(['all', 'some'])
+      expect(offered('install bash all ', cli)).toEqual(['all', 'some'])
+      expect(offered('list all ', cli)).toEqual([])
+      expect(offered('free ', cli)).toEqual([])
+    })
+
+    it('should offer them after -- too, where also one with a dash is read', () => {
+      expect(offered('install -- ', cli)).toEqual(['bash', 'pwsh', '-x'])
+      expect(offered('install -- -', cli)).toEqual(['-x'])
+      expect(offered('install -- bash s', cli)).toEqual(['some'])
+    })
+
+    it('should offer none of the default command that would be read as a command', () => {
+      const withDefault = cli.setDefaultCommand('list')
+      expect(offered('', withDefault)).toEqual(['completion', 'free', 'index', 'install', 'list', 'all'])
+    })
+  })
+
   describe('the commands', () => {
     it('should print the script of a shell, for the name and the aliases of the app', async () => {
       const log = vi.fn()
@@ -196,6 +242,29 @@ describe(completion.name, () => {
       const cli = new Command("my-app's").use(completion())
       expect(cli.plugins.completion.script('powershell')).toContain("-CommandName 'my-app''s'")
       expect(cli.plugins.completion.script('bash')).toContain("_my_app_s_completion -- 'my-app'\\''s'")
+    })
+
+    it('should write a name for PowerShell in ASCII, and with no quote that ends it early', () => {
+      const script = new Command('\u00e9\u2019; echo ran; \u2019')
+        .use(completion())
+        .plugins.completion.script('powershell')
+      expect(script).toMatch(/^[\n -~]+$/)
+      expect(script).toContain(
+        "-CommandName ([System.Uri]::UnescapeDataString('%C3%A9%E2%80%99%3B%20echo%20ran%3B%20%E2%80%99')) -ScriptBlock"
+      )
+    })
+
+    it('should quote a name in the line of the profile where it is not one plain word', () => {
+      const lineOf = (shell: string, name: string) => {
+        const cli = new Command(name).use(completion())
+        return cli.parseArgv(['completion', shell]).cmd.renderHelp({ noColor: true })
+      }
+      expect(lineOf('bash', "my app's")).toContain(
+        `command -v 'my app'\\''s' >/dev/null && eval "$('my app'\\''s' completion bash)"`
+      )
+      expect(lineOf('powershell', "my app's\u2019")).toContain(
+        "(Get-Command 'my app''s\u2019\u2019' -ErrorAction SilentlyContinue) { & 'my app''s\u2019\u2019' completion powershell |"
+      )
     })
 
     it('should say the line of the profile in the help, unwrapped, and leave out what a script calls', () => {

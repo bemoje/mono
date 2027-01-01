@@ -145,7 +145,7 @@ command -v bfind >/dev/null && eval "$(bfind shell bash)"
 
 ### Completion
 
-Tab completes the commands, the long flags and the values of those that have choices, as the names of the presets after `-p`. Where there is nothing of bfind to offer, it completes the files. In Windows PowerShell 5.1, type at least one letter of a flag: it asks nothing for `-` or `--` alone.
+Tab completes the commands, the long flags and the values that have choices, as the names of the presets after `-p`. It writes no file and reads no index. Where there is nothing of bfind to offer, it completes the files. In Windows PowerShell 5.1, type at least one letter of a flag: it asks nothing for `-` or `--` alone.
 
 ### History
 
@@ -198,7 +198,8 @@ Defaults of the options: bfind config edit. bfind config defaults prints them.
 Presets of the config are named by -p, which takes every word after it: write
 it last.
 
-bfind shell: have what you type in the prompt in the history of your shell.
+bfind shell: have Tab complete bfind in your shell, and what you type in the prompt
+in its history.
 
 Options
   -D, --debug                            Show the stack trace of an error. (negate: --no-debug)
@@ -236,7 +237,8 @@ Output Options
 Commands
   i    | index [opts]                    Build the search index anew, now: scan the root directories. A search does so
                                          by itself.
-       | shell [opts]                    Have a search typed in the prompt in the history of PowerShell or bash.
+       | shell [opts]                    Have PowerShell or bash complete bfind, and keep a search of the prompt in its
+                                         history.
        |   powershell [opts]             Print what the line in the profile of PowerShell loads.
        |   bash [opts]                   Print what the line in the profile of bash loads.
        |   install [opts] <shell>        Add the line to the profile of the shell, after asking.
@@ -254,6 +256,9 @@ Commands
   p    | presets [opts]                  The presets: list, set or remove them.
   p s  |   set [opts] <name> <words...>  Save options as a preset, in place of one of that name.
   p r  |   remove [opts] <name>          Remove a preset.
+       | completion [opts]               Have Tab complete bfind in PowerShell or bash.
+       |   powershell [opts]             Print the script that completes bfind in PowerShell.
+       |   bash [opts]                   Print the script that completes bfind in bash.
 
 Examples
   bfind src index.ts                        Both words anywhere in the path.
@@ -325,7 +330,9 @@ Ignore Options
 ```text
 Usage bfind shell [cmd] [opts]
 
-Have a search typed in the prompt in the history of PowerShell or bash.
+Have PowerShell or bash complete bfind, and keep a search of the prompt in its history.
+
+Tab completes the commands, the flags and their values, as the names of presets.
 
 A search typed in the prompt is a command of the history of your shell: up-arrow
 gives bfind --interactive --ext .txt, not bfind -i. The profile of the shell
@@ -595,6 +602,57 @@ Remove a preset.
 
 Arguments
   <name>         The name of the preset.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `bfind completion`
+
+```text
+Usage bfind completion [cmd] [opts]
+
+Have Tab complete bfind in PowerShell or bash.
+
+Options
+  -D, --debug        Show the stack trace of an error. (negate: --no-debug)
+  -h, --help         Display help information
+  -v, --version      Display semver version
+
+Commands
+  powershell [opts]  Print the script that completes bfind in PowerShell.
+  bash [opts]        Print the script that completes bfind in bash.
+```
+
+### `bfind completion powershell`
+
+```text
+Usage bfind completion powershell [opts]
+
+Print the script that completes bfind in PowerShell.
+
+Add this line to $PROFILE:
+
+if (Get-Command bfind -ErrorAction SilentlyContinue) { bfind completion powershell | Out-String | Invoke-Expression }
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `bfind completion bash`
+
+```text
+Usage bfind completion bash [opts]
+
+Print the script that completes bfind in bash.
+
+Add this line to ~/.bashrc:
+
+command -v bfind >/dev/null && eval "$(bfind completion bash)"
 
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)

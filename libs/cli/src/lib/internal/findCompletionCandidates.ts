@@ -1,6 +1,7 @@
 import type { Command } from '../../Command'
 import type { CompletionCandidate } from '../../types/CompletionCandidate'
 import type { Help } from '../../Help'
+import type { ICommand } from '../../types/ICommand'
 import type { Option } from '../../types/Option'
 import { findCommand } from '../../findCommand'
 import { findDefaultCommand } from './findDefaultCommand'
@@ -21,8 +22,8 @@ type AnyCommand = Command<any, any, any, any>
 const NEXT_WORD = '\0'
 
 /**
- * What may be typed at the cursor of a command line of the command: the subcommands, the long flags or the values of an
- * option with choices, of the command that the words before reach. The last word is the one at the cursor, `''` where
+ * What may be typed at the cursor of a command line of the command: the subcommands, the long flags or the choices of an
+ * option or an argument, of the command that the words before reach. The last word is the one at the cursor, `''` where
  * none is typed yet, and each candidate starts with it.
  */
 export function findCompletionCandidates(root: AnyCommand, words: readonly string[]): CompletionCandidate[] {
@@ -55,11 +56,12 @@ function reachCommand(cmd: AnyCommand, words: readonly string[]): Reached {
 }
 
 function candidatesAt(reached: Reached, current: string): CompletionCandidate[] {
-  const { help, words } = reached
+  const { cmd, help, words } = reached
   const taking = help.takingCommand()
   // what follows -- is an argument
-  if (markEndOfOptions(taking, words).includes('--')) {
-    return []
+  const marked = markEndOfOptions(taking, words)
+  if (marked.includes('--')) {
+    return argumentCandidates(taking, marked)
   }
   if (current.startsWith('--') && current.includes('=')) {
     return valuesAfterEquals(help, current)
@@ -75,7 +77,10 @@ function candidatesAt(reached: Reached, current: string): CompletionCandidate[] 
       return isOptionValue(text)
     })
   }
-  return subcommandCandidates(reached)
+  const choices = argumentCandidates(taking, words).filter(({ text }) => {
+    return isOptionValue(text) && !findCommand(cmd, text)
+  })
+  return [...subcommandCandidates(reached), ...choices]
 }
 
 // the option that a next word would be a value of
@@ -138,4 +143,16 @@ function subcommandCandidates({ cmd, help, words }: Reached): CompletionCandidat
     .map((sub) => {
       return { text: sub.name, description: help.subcommandDescription(sub) }
     })
+}
+
+// the choices of the argument that the next word would be
+function argumentCandidates(taking: ICommand, words: readonly string[]): CompletionCandidate[] {
+  const before = readWords(words, getCommandOptions(taking)).filter((item) => {
+    return 'word' in item
+  })
+  const last = taking.arguments.at(-1)
+  const argument = taking.arguments[before.length] ?? (last?.variadic ? last : undefined)
+  return (argument?.choices ?? []).map((choice) => {
+    return { text: String(choice), description: argument?.description ?? '' }
+  })
 }

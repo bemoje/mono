@@ -219,6 +219,7 @@ describe('bfind completion', () => {
     expect(offered(['src', '--clip', ''])).toEqual(['paths', 'command'])
     expect(offered(['src', ''])).toEqual([])
     expect(offered(['shell', ''])).toEqual(['powershell', 'bash', 'install'])
+    expect(offered(['shell', 'install', ''])).toEqual(['powershell', 'bash'])
     expect(offered(['index', '--cou'])).toEqual(['--counts'])
   })
 

@@ -3,6 +3,7 @@ import { WriteStream } from 'node:tty'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import colors from 'ansi-colors'
+import { completion } from '../src/completion'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { inspect } from 'node:util'
@@ -190,6 +191,43 @@ describe(runCli.name, () => {
     ).toEqual(['No config'])
     expect(stack).toHaveBeenLastCalledWith({})
     expect(process.exitCode).toBe(1)
+  })
+
+  it('should log nothing and leave the exit code where the shell asks for candidates, whatever fails', async () => {
+    const broken = () => {
+      const { cli, errors } = create()
+      cli.beforeRead(() => {
+        throw new Error('No config')
+      })
+      return { cli, errors }
+    }
+    const atTab = ['completion', 'candidates', '--at-tab', 'bash', '--', '']
+    const { cli, errors } = broken()
+    expect(await runCli(cli.use(completion()), { argv: atTab })).toBeUndefined()
+    process.argv = ['node', 'app.js', ...atTab]
+    const argv = () => {
+      throw new Error('No words')
+    }
+    await runCli(cli, { argv })
+    expect(errors).toEqual([])
+    expect(process.exitCode).toBeUndefined()
+    // the words of an app without the plugin, and any other words, are as all are
+    const { cli: without, errors: errorsWithout } = broken()
+    await runCli(without, { argv: atTab })
+    expect(errorsWithout).toHaveLength(1)
+    const { cli: other, errors: errorsOfOther } = broken()
+    await runCli(other.use(completion()), { argv: ['completion', 'bash'] })
+    expect(errorsOfOther).toHaveLength(1)
+    expect(process.exitCode).toBe(1)
+  })
+
+  it('should parse what argv makes of the words of the process', async () => {
+    const { cli } = create()
+    process.argv = ['node', 'app.js', '41']
+    const argv = (words: string[]) => {
+      return ['add', ...words]
+    }
+    expect(await runCli(cli, { argv })).toBe(42)
   })
 
   it('should log with the logger of the command that matched', async () => {
