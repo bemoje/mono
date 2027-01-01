@@ -2,8 +2,10 @@ import { FILE_LIST_FILENAME } from '../../constants'
 import { INDEX_CONFIG_FILENAME } from '../../constants'
 import { INDEX_DATA_DIRPATH } from '../../constants'
 import type { IndexRecipe } from '../../indexStore/IndexRecipe'
-import fs from 'fs-extra'
+import { ensureDirectory } from '../../util/ensureDirectory'
+import fs from 'node:fs'
 import { pruneIndexes } from '../../indexStore/pruneIndexes'
+import { renameWhenFree } from './renameWhenFree'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 
@@ -26,7 +28,7 @@ export async function saveIndex(
     // directory, so that one which builds at the same time keeps its own. One
     // that cannot be deleted now is deleted after a later build: why it could
     // not be written is what is thrown
-    await fs.remove(dirpath).catch(() => {})
+    await fs.promises.rm(dirpath, { recursive: true, force: true }).catch(() => {})
     throw toError(error)
   }
   await pruneIndexes()
@@ -34,10 +36,17 @@ export async function saveIndex(
 }
 
 async function writeIndex(dirpath: string, recipe: IndexRecipe, fspaths: readonly string[]): Promise<void> {
-  await fs.emptyDir(dirpath)
-  await fs.writeFile(upath.join(dirpath, FILE_LIST_FILENAME), JSON.stringify(fspaths), 'utf8')
+  await makeEmptyDirectory(dirpath)
+  await fs.promises.writeFile(upath.join(dirpath, FILE_LIST_FILENAME), JSON.stringify(fspaths), 'utf8')
   // Last, and whole at once: it is what says that the index is complete
   const configFilepath = upath.join(dirpath, INDEX_CONFIG_FILENAME)
-  await fs.writeJson(`${configFilepath}.tmp`, recipe)
-  await fs.rename(`${configFilepath}.tmp`, configFilepath)
+  await fs.promises.writeFile(`${configFilepath}.tmp`, `${JSON.stringify(recipe)}\n`)
+  await renameWhenFree(`${configFilepath}.tmp`, configFilepath)
+}
+
+async function makeEmptyDirectory(dirpath: string): Promise<void> {
+  ensureDirectory(dirpath)
+  for (const name of fs.readdirSync(dirpath)) {
+    await fs.promises.rm(upath.join(dirpath, name), { recursive: true, force: true })
+  }
 }

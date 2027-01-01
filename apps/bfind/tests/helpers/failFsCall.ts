@@ -1,9 +1,9 @@
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import upath from 'upath'
 import { vi } from 'vitest'
 
 /**
- * Makes a call of `fs-extra` fail with the code for one path, and leaves it as ever for every other, until the mocks
+ * Makes a call of `node:fs` fail with the code for one path, and leaves it as ever for every other, until the mocks
  * are restored.
  */
 export function failFsCall(method: 'statSync' | 'readdirSync', failingPath: string, code: string): void {

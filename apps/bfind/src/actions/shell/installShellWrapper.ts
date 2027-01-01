@@ -1,7 +1,8 @@
 import { SHELL_SETUPS } from '../../shell/shellSetups'
 import type { Shell } from '../../shell/Shell'
 import { confirm } from '@clack/prompts'
-import fs from 'fs-extra'
+import { ensureDirectory } from '../../util/ensureDirectory'
+import fs from 'node:fs'
 import path from 'node:path'
 import { profileOfShell } from './profileOfShell'
 import { quoteForShell } from '../../shell/quoteForShell'
@@ -68,6 +69,6 @@ async function isConfirmed(): Promise<boolean> {
 
 function appendLine(filepath: string, { encoding, text }: Profile, line: string): void {
   const lineBreak = !text || text.endsWith('\n') ? '' : '\n'
-  fs.ensureDirSync(path.dirname(filepath))
+  ensureDirectory(path.dirname(filepath))
   fs.appendFileSync(filepath, `${lineBreak}${line}\n`, encoding)
 }

@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import { globSync } from 'glob'
 import { hasMagic } from 'glob'
 import { isDeadPathError } from './isDeadPathError'

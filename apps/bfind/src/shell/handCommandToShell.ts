@@ -1,6 +1,6 @@
 import type { Shell } from './Shell'
 import { commandLineForShell } from './commandLineForShell'
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import { runningWrapper } from './runningWrapper'
 
 // A control character, as the history has a command a line. PowerShell makes

@@ -9,6 +9,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findIndexes } from '../src/indexStore/findIndexes'
 import fs from 'fs-extra'
+import nodeFs from 'node:fs'
 import { isIndexBeingBuilt } from '../src/indexStore/isIndexBeingBuilt'
 import { isIndexOutdated } from '../src/indexStore/isIndexOutdated'
 import { it } from 'vitest'
@@ -78,6 +79,17 @@ describe(pruneIndexes.name, () => {
     makeIndex(String(started - INDEX_BUILD_ABANDONED_AFTER_MS - 1), false)
     await pruneIndexes()
     expect(indexNames()).toEqual([String(started)])
+  })
+
+  it('should go on when one cannot be deleted, and delete it after a later build', async () => {
+    for (const name of ['1', '2', '3', '4']) {
+      makeIndex(name)
+    }
+    vi.spyOn(nodeFs.promises, 'rm').mockRejectedValueOnce(new Error('EBUSY: in use'))
+    await pruneIndexes()
+    expect(indexNames()).toEqual(['1', '3', '4'])
+    await pruneIndexes()
+    expect(indexNames()).toEqual(['3', '4'])
   })
 
   it('should delete what is no index', async () => {
@@ -226,7 +238,7 @@ describe(isIndexBeingBuilt.name, () => {
 
   it('should throw for a lock that fails to be read by other than the file system', () => {
     lockOf(String(process.pid))
-    vi.spyOn(fs, 'readFileSync').mockImplementation(() => {
+    vi.spyOn(nodeFs, 'readFileSync').mockImplementation(() => {
       throw new TypeError('broken')
     })
     expect(() => {

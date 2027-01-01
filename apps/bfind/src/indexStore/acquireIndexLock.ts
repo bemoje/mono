@@ -1,6 +1,7 @@
 import { APPDATA_DIRPATH } from '../constants'
 import { INDEX_LOCK_FILEPATH } from '../constants'
-import fs from 'fs-extra'
+import { ensureDirectory } from '../util/ensureDirectory'
+import fs from 'node:fs'
 import { isIndexBeingBuilt } from './isIndexBeingBuilt'
 import { toError } from '@bemoje/fn/toError'
 
@@ -12,7 +13,7 @@ export function acquireIndexLock(): (() => void) | undefined {
   if (isIndexBeingBuilt()) {
     return
   }
-  fs.ensureDirSync(APPDATA_DIRPATH)
+  ensureDirectory(APPDATA_DIRPATH)
   // Left by a build that ended without giving it back
   fs.rmSync(INDEX_LOCK_FILEPATH, { force: true })
   try {
