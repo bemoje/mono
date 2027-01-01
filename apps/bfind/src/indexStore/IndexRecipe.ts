@@ -8,6 +8,9 @@ export type IndexRecipe = {
   settings: IndexSettings
   /** the defaults of then */
   defaults: IndexSettings
-  /** the options of the command line of the build that decide what it holds, as words */
+  /**
+   * the options of the command line of the build that decide what it holds, those of the presets named in place of their
+   * names, as the words that build it anew
+   */
   given: string[]
 }

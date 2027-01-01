@@ -111,6 +111,27 @@ describe(presetsCommand.name, () => {
       expect(app.saved().presets).toEqual({})
     })
 
+    it('should take the root by its name, alone or before the names below it', async () => {
+      const app = create()
+      await app.run('presets', 'set', '-c', 'app', 'mine', '-D')
+      await app.run('presets', 'set', '-c', 'app', 'search', 'mine', '-n')
+      expect(app.saved().presets).toEqual({
+        'app': { mine: '--debug' },
+        'app search': { mine: '--line-numbers' },
+      })
+      await app.run('presets', 'remove', '-c', 'app', 'mine')
+      expect(app.saved().presets).toEqual(ofSearch({ mine: '--line-numbers' }))
+    })
+
+    it('should take a subcommand that is named as the root', async () => {
+      const app = create()
+      app.cli.addCommand('app', (cmd) => {
+        return cmd.addOption('--own')
+      })
+      await app.run('presets', 'set', '-c', 'app', 'mine', '--own')
+      expect(app.saved().presets).toEqual({ 'app app': { mine: '--own' } })
+    })
+
     it('should be the default command of the root where it is left out', async () => {
       const app = create()
       await app.run('presets', 'set', 'mine', '-n')

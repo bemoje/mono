@@ -25,8 +25,8 @@ export type Option = {
   /** the option has no property in the config of the app and no environment variable */
   hideFromConfig?: boolean
   /**
-   * of an option that commands inherit: each has an environment variable of its own for it, named by it. The nearest
-   * one that is set counts, up to that of the command that declared the option.
+   * of an option that commands inherit: each has an environment variable of its own for it, named by that command, and
+   * reads no other
    */
   variablePerCommand?: boolean
   /**

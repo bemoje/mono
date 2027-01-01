@@ -92,7 +92,7 @@ A mistake in the config stops only what it concerns, with an error that names th
 
 ## Environment variables
 
-Every option that the config can set has a variable too: `BFIND_`, the command that declares the option, and its long name, in upper case with `_`: `BFIND_DEBUG`, `BFIND_SEARCH_LINE_NUMBERS`, `BFIND_INDEX_IGNORE_DIRNAMES_GLOB`. `--presets` has one of each command that takes presets, as `BFIND_SEARCH_PRESETS` and `BFIND_INDEX_PRESETS`, and `BFIND_PRESETS` counts for each command without one of its own.
+Every option that the config can set has a variable too: `BFIND_`, the command that declares the option, and its long name, in upper case with `_`: `BFIND_DEBUG`, `BFIND_SEARCH_LINE_NUMBERS`, `BFIND_INDEX_IGNORE_DIRNAMES_GLOB`. `--presets` has one of each command that takes presets: `BFIND_SEARCH_PRESETS`, `BFIND_INDEX_PRESETS`.
 
 - A flag is on for `true`, `t`, `yes`, `y` and `1`, in any case, and off for anything else.
 - A comma always parts a list, so a glob with one, as `{.,}cache`, is for the config or the command line.
@@ -645,7 +645,8 @@ Arguments
   <words...>                Options and their values, as they are typed.
 
 Options
-  -c, --command <names...>  The command, by its names below the root. Left out: the default command, else the root.
+  -c, --command <names...>  The command, by its names below the root, or the root by its own. Left out: the default
+                            command, else the root.
   -D, --debug               Show the stack trace of an error. (negate: --no-debug)
   -h, --help                Display help information
   -v, --version             Display semver version
@@ -666,7 +667,8 @@ Arguments
   <name>                    The name of the preset.
 
 Options
-  -c, --command <names...>  The command, by its names below the root. Left out: the default command, else the root.
+  -c, --command <names...>  The command, by its names below the root, or the root by its own. Left out: the default
+                            command, else the root.
   -D, --debug               Show the stack trace of an error. (negate: --no-debug)
   -h, --help                Display help information
   -v, --version             Display semver version

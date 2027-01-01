@@ -180,11 +180,12 @@ describe(`${config.name}() with presets by command`, () => {
       expect(app.optsOf('other')).not.toMatchObject({ presets: ['a'] })
     })
 
-    it('should start a command from those of its variable, else of one above it', () => {
+    it('should start a command from those of its variable, and not of that of one above it', () => {
       const app = create(nested)
+      vi.stubEnv(`${PREFIX}_PRESETS`, 'nope')
       vi.stubEnv(`${PREFIX}_FIND_PRESETS`, 'a')
       expect(app.optsOf('find')).toMatchObject({ depth: 2 })
-      expect(app.optsOf('find', 'files')).toMatchObject({ depth: 2 })
+      expect(app.optsOf('find', 'files')).toMatchObject({ depth: 1 })
       vi.stubEnv(`${PREFIX}_FIND_FILES_PRESETS`, 'b')
       expect(app.optsOf('find', 'files')).toMatchObject({ depth: 4 })
       expect(app.optsOf('find')).toMatchObject({ depth: 2 })
@@ -213,6 +214,16 @@ describe(`${config.name}() with presets by command`, () => {
         ).not.toContain('--presets')
       }
     )
+
+    it('should have no variable of --presets, which an option of the root may then have', () => {
+      const history = { dirpath: upath.join(testDir, 'variable-history') }
+      const cli = new Command('app')
+        .use(env({ prefix: PREFIX }))
+        .addOption('--config-presets [names...]')
+        .use(config({ filepath: upath.join(testDir, 'variable.json'), history, presets: true }))
+      vi.stubEnv(`${PREFIX}_CONFIG_PRESETS`, 'a')
+      expect(cli.parseArgv([]).opts).toMatchObject({ configPresets: ['a'] })
+    })
 
     it('should save nothing with -s, and read no preset of a default above it', async () => {
       const app = create({ presets: nested.presets, defaults: { 'app find': { presets: ['a'] } } })
@@ -254,6 +265,15 @@ describe(`${config.name}() with presets by command`, () => {
       await expect(app.run('presets', 'remove', '-c', 'find', 'a')).rejects.toThrow(
         'The preset a is named by the default of --presets and the preset c of "app find files"'
       )
+    })
+
+    it('should not remove one that a preset from above names on a command that has it', async () => {
+      const presets = { 'app find': { a: '-p x' }, 'app find files': { x: '--flat' } }
+      const app = create({ presets })
+      await expect(app.run('presets', 'remove', '-c', 'find', 'files', 'x')).rejects.toThrow(
+        'The preset x is named by the preset a of "app find"'
+      )
+      expect(app.saved().presets).toEqual(presets)
     })
 
     it('should remove one that a command below has one of its own of', async () => {
