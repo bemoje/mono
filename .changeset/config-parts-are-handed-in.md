@@ -12,4 +12,7 @@
 
 `load` writes only when filling in the defaults or `upgrade`, which makes a config of an earlier shape into that of now, changed the content: a file that only lacks `$schema` is left as it is, until the config is changed. A text that `load` writes over is kept in the history. `loadOrDefaults` is new: as `load`, but when there is no config it gives the defaults and writes nothing. `JsonFileStoreWithSchema` saves the schema only beside a file that is there, or is written.
 
-Fixed: `reset` and `restore` write over an edit made to the file since the instance loaded it, which could stay before.
+Fixed:
+
+- `reset` and `restore` write over an edit made to the file since the instance loaded it, which could stay before.
+- `TypeBoxValidator.applyDefaults` fills in only what is not there. A value of the wrong kind, as `[]` where an object is expected, is refused as written, and no longer turned into another, which passed and was saved. It no longer changes the content it is handed.

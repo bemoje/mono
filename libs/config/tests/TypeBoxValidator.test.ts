@@ -236,6 +236,98 @@ describe(TypeBoxValidator.name, () => {
       expect(result).toEqual(completeConfig)
     })
 
+    const nestedSchema = Type.Object({
+      record: Type.Record(Type.String(), Type.Object({}), { default: {} }),
+      list: Type.Array(Type.String(), { default: ['x'] }),
+      nested: Type.Object(
+        {
+          rows: Type.Array(
+            Type.Object({
+              tags: Type.Record(Type.String(), Type.String(), { default: {} }),
+              n: Type.Number({ default: 3 }),
+            }),
+            { default: [] }
+          ),
+        },
+        { default: {} }
+      ),
+      both: Type.Optional(Type.Intersect([Type.Object({}), Type.Object({})])),
+    })
+
+    it('should refuse a value of the wrong kind at its place and as written, at every depth', () => {
+      const validator = new TypeBoxValidator(nestedSchema)
+      const cases = [
+        [[], 'the value: Expected object, got []'],
+        [{ record: [] }, 'record: Expected object, got []'],
+        [{ record: [1, 2] }, 'record: Expected object, got [1,2]'],
+        [{ record: 'x' }, 'record: Expected object, got "x"'],
+        [{ list: {} }, 'list: Expected array, got {}'],
+        [{ list: { a: 1 } }, 'list: Expected array, got {"a":1}'],
+        [{ nested: [] }, 'nested: Expected object, got []'],
+        [{ nested: { rows: {} } }, 'nested/rows: Expected array, got {}'],
+        [{ nested: { rows: [[]] } }, 'nested/rows/0: Expected object, got []'],
+        [{ nested: { rows: [{ tags: [] }] } }, 'nested/rows/0/tags: Expected object, got []'],
+        [{ both: [1] }, 'both: Expected object, got [1]'],
+      ] as const
+
+      for (const [content, line] of cases) {
+        expect(() => {
+          return validator.applyDefaults(content)
+        }, line).toThrow(`Invalid config.\n  ${line}`)
+      }
+    })
+
+    it('should refuse a __proto__ key that the schema has no place for, not drop it', () => {
+      const validator = new TypeBoxValidator(
+        Type.Object({
+          record: Type.Record(Type.String({ pattern: '^a$' }), Type.String(), {
+            default: {},
+            additionalProperties: false,
+          }),
+        })
+      )
+
+      expect(() => {
+        return validator.applyDefaults(JSON.parse('{"record":{"__proto__":""}}'))
+      }).toThrow('record/__proto__: Unexpected property')
+    })
+
+    it('should fill in what is not there at every depth', () => {
+      const validator = new TypeBoxValidator(nestedSchema)
+
+      expect(validator.applyDefaults({ nested: { rows: [{}, { n: 1 }] } })).toEqual({
+        record: {},
+        list: ['x'],
+        nested: {
+          rows: [
+            { tags: {}, n: 3 },
+            { tags: {}, n: 1 },
+          ],
+        },
+      })
+    })
+
+    it('should fill in the items that a tuple lacks', () => {
+      const validator = new TypeBoxValidator(Type.Tuple([Type.Number(), Type.Number({ default: 2 })]))
+
+      expect(validator.applyDefaults([1])).toEqual([1, 2])
+    })
+
+    it('should give the default of the whole schema when there is no content', () => {
+      const validator = new TypeBoxValidator(Type.Array(Type.String(), { default: ['x'] }))
+
+      expect(validator.applyDefaults()).toEqual(['x'])
+    })
+
+    it('should not change the content it is handed', () => {
+      const validator = new TypeBoxValidator(nestedSchema)
+      const content = { nested: { rows: [{}] } }
+
+      validator.applyDefaults(content)
+
+      expect(content).toEqual({ nested: { rows: [{}] } })
+    })
+
     it('should throw for invalid config after casting', () => {
       const validator = new TypeBoxValidator(userSchema)
       const invalidConfig = {

@@ -31,6 +31,7 @@
   "dependencies": {
     "@bemoje/tschema": "workspace:^",
     "@sinclair/typebox": "^0.34.52",
+    "es-toolkit": "^1.53.2",
     "fs-extra": "^11.4.1",
     "upath": "^3.0.8"
   },

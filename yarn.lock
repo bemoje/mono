@@ -204,6 +204,7 @@ __metadata:
     "@bemoje/tschema": "workspace:^"
     "@sinclair/typebox": "npm:^0.34.52"
     "@types/fs-extra": "npm:^11.0.4"
+    es-toolkit: "npm:^1.53.2"
     fs-extra: "npm:^11.4.1"
     tsup: "npm:^9.0.0"
     upath: "npm:^3.0.8"
