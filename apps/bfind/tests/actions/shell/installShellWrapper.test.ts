@@ -11,6 +11,7 @@ import { makeTempDir } from '../../helpers/makeTempDir'
 import path from 'node:path'
 import { vi } from 'vitest'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
+import { emptyWhenFree } from '../../helpers/emptyWhenFree'
 
 /** The user, who is asked, and the profile that the shell has by default. */
 const asked = vi.hoisted(() => {
@@ -40,8 +41,8 @@ describe(installShellWrapper.name, () => {
     process.stdout.isTTY = stdout
   }
 
-  beforeEach(() => {
-    fs.emptyDirSync(root)
+  beforeEach(async () => {
+    await emptyWhenFree(root)
     print.mockReset()
     asked.confirm.mockReset().mockResolvedValue(true)
     asked.profileOfShell.mockReset()

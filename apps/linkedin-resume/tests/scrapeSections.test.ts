@@ -94,7 +94,7 @@ function rejectWith(error: Error): () => Promise<never> {
 const SPANS = ['Developer', 'Acme', 'Jan 2024 - Present · 1 yr', 'Aarhus'] as const
 
 beforeEach(async () => {
-  await fs.emptyDir(APP_PATH)
+  await removeWhenFree(APP_PATH)
   vi.clearAllMocks()
   CONFIG.ignore = undefined
 })

@@ -13,6 +13,7 @@ import { testIndexCommand } from '../../../helpers/testIndexCommand'
 import { testRecipe } from '../../../helpers/testRecipe'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { emptyWhenFree } from '../../../helpers/emptyWhenFree'
 
 const appData = await vi.hoisted(async () => {
   return (await import('../../../helpers/useTempAppData')).useTempAppData()
@@ -56,8 +57,8 @@ describe(NewestIndex.name, () => {
     return vi.advanceTimersByTime(POLL_MS)
   }
 
-  beforeEach(() => {
-    fs.emptyDirSync(appData)
+  beforeEach(async () => {
+    await emptyWhenFree(appData)
     builds.started = []
     builds.words = []
     onChange.mockReset()

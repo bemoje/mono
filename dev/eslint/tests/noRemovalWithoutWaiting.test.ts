@@ -37,6 +37,16 @@ new RuleTester().run('no-removal-without-waiting', noRemovalWithoutWaiting, {
       errors: [removal('remove'), removal('removeSync')],
     },
     {
+      name: 'the removal of a directory, recursive or not',
+      code: `${FS}fs.rmdirSync(a)\nawait fs.promises.rmdir(a, { recursive: false })\nfs.rmdir(a, () => {})`,
+      errors: [removal('rmdirSync'), removal('rmdir'), removal('rmdir')],
+    },
+    {
+      name: 'the emptying of a directory by fs-extra',
+      code: `${FS}await fs.emptyDir(a)\nfs.emptyDirSync(a)\nfs.emptydirSync(a)`,
+      errors: [removal('emptyDir'), removal('emptyDirSync'), removal('emptydirSync')],
+    },
+    {
       name: 'by whatever the file calls it',
       code: [
         "import { rm as gone } from 'node:fs/promises'",

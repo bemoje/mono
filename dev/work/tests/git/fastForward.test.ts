@@ -111,14 +111,13 @@ describe(fastForward.name, { timeout: 30_000 }, () => {
     }).toThrow('boom')
   })
 
-  it('should refuse to write over a file git ignores', () => {
+  it('should refuse to write over a file git ignores', async () => {
     writeFileIn(repo.path, 'new/added.ignored', 'mine')
     expect(() => {
       fastForward(repo.path, commit, runGit)
     }).toThrow('new/added.ignored')
     expect(textOf('new/added.ignored')).toBe('mine')
-    removeFile('new/added.ignored')
-    fs.rmdirSync(path.join(repo.path, 'new'))
+    await removeWhenFree(path.join(repo.path, 'new'))
     expectAsBefore()
   })
 

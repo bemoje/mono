@@ -13,6 +13,7 @@ import { readSearchLine } from '../../../src/actions/search/prompt/readSearchLin
 import { searchOptionsOf } from '../../../src/actions/search/searchOptionsOf'
 import { startSearch } from '../../../src/actions/search/startSearch'
 import { vi } from 'vitest'
+import { emptyWhenFree } from '../../helpers/emptyWhenFree'
 
 const appData = await vi.hoisted(async () => {
   return (await import('../../helpers/useTempAppData')).useTempAppData()
@@ -79,8 +80,8 @@ const DATA = {
 } as const
 
 describe(startSearch.name, () => {
-  beforeEach(() => {
-    fs.emptyDirSync(appData)
+  beforeEach(async () => {
+    await emptyWhenFree(appData)
     withConfig({})
     started.interactiveSearch.mockReset()
     started.searchOnce.mockReset()

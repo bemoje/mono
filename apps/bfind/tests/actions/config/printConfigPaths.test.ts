@@ -11,6 +11,7 @@ import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { emptyWhenFree } from '../../helpers/emptyWhenFree'
 
 const appData = await vi.hoisted(async () => {
   return (await import('../../helpers/useTempAppData')).useTempAppData()
@@ -18,8 +19,8 @@ const appData = await vi.hoisted(async () => {
 
 describe(printConfigPaths.name, () => {
   let printed: string[] = []
-  beforeEach(() => {
-    fs.emptyDirSync(appData)
+  beforeEach(async () => {
+    await emptyWhenFree(appData)
     printed = []
     vi.spyOn(console, 'log').mockImplementation((line: string) => {
       return void printed.push(stripVTControlCharacters(line))

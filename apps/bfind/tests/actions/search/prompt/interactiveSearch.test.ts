@@ -22,6 +22,7 @@ import { testIndexCommand } from '../../../helpers/testIndexCommand'
 import { testRecipe } from '../../../helpers/testRecipe'
 import { vi } from 'vitest'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
+import { emptyWhenFree } from '../../../helpers/emptyWhenFree'
 
 const appData = await vi.hoisted(async () => {
   return (await import('../../../helpers/useTempAppData')).useTempAppData()
@@ -188,7 +189,7 @@ describe(interactiveSearch.name, () => {
   }
 
   beforeEach(async () => {
-    fs.emptyDirSync(appData)
+    await emptyWhenFree(appData)
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
     // Not mocked: the contents are read by their relative paths
     process.chdir(root)

@@ -9,6 +9,7 @@ import { it } from 'vitest'
 import { makeTempDir } from '../helpers/makeTempDir'
 import { vi } from 'vitest'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
+import { emptyWhenFree } from '../helpers/emptyWhenFree'
 
 describe(handCommandToShell.name, () => {
   const root = makeTempDir('handCommandToShell')
@@ -17,8 +18,8 @@ describe(handCommandToShell.name, () => {
     return fs.readFileSync(commandFile, 'utf8')
   }
   const tellError = vi.spyOn(console, 'error')
-  beforeEach(() => {
-    fs.emptyDirSync(root)
+  beforeEach(async () => {
+    await emptyWhenFree(root)
     fs.writeFileSync(commandFile, '')
     vi.stubEnv('BFIND_COMMAND_FILE', commandFile)
     vi.stubEnv('BFIND_SHELL', 'bash')

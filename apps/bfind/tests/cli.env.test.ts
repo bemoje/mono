@@ -7,6 +7,7 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { emptyWhenFree } from './helpers/emptyWhenFree'
 
 const appData = await vi.hoisted(async () => {
   return (await import('./helpers/useTempAppData')).useTempAppData()
@@ -33,8 +34,8 @@ const bfindWith = async (defaults: object = {}, presets: object = {}) => {
 }
 
 describe('the environment of bfind', () => {
-  beforeEach(() => {
-    fs.emptyDirSync(appData)
+  beforeEach(async () => {
+    await emptyWhenFree(appData)
     buildIndex.mockReset()
     vi.spyOn(console, 'log').mockImplementation(() => {})
   })

@@ -9,6 +9,7 @@ import { it } from 'vitest'
 import { makeTempDir } from '../helpers/makeTempDir'
 import { runInBash } from '../helpers/runInBash'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
+import { emptyWhenFree } from '../helpers/emptyWhenFree'
 
 /** In place of bfind: notes what it is run with, writes the line, if any, to the file, and ends as it is told. */
 const FAKE_BFIND = `#!/usr/bin/env bash
@@ -28,7 +29,7 @@ describe('BASH_WRAPPER', { timeout: 30_000 }, () => {
   const root = makeTempDir('bashWrapper', { 'bin/bfind': FAKE_BFIND, 'wrapper.sh': BASH_WRAPPER })
   fs.chmodSync(`${root}/bin/bfind`, 0o755)
   beforeEach(() => {
-    return fs.emptyDirSync(`${root}/temp`)
+    return emptyWhenFree(`${root}/temp`)
   })
   afterAll(() => {
     return removeWhenFree(root)

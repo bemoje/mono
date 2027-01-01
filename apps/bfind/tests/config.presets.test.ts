@@ -9,6 +9,7 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import { promptOptionsOf } from '../src/actions/search/promptOptionsOf'
 import { vi } from 'vitest'
+import { emptyWhenFree } from './helpers/emptyWhenFree'
 
 const appData = await vi.hoisted(async () => {
   return (await import('./helpers/useTempAppData')).useTempAppData()
@@ -21,7 +22,7 @@ describe('the presets of bfind', () => {
   })
 
   beforeEach(() => {
-    return fs.emptyDirSync(appData)
+    return emptyWhenFree(appData)
   })
   afterEach(() => {
     return vi.unstubAllEnvs()

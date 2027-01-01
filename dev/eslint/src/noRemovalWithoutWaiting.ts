@@ -6,18 +6,22 @@ import { createRule } from './createRule'
 import type { FsUse } from './internal/fsUsesOf'
 import { fsUsesOf } from './internal/fsUsesOf'
 
+// Named without the ending of a synchronous form: those of a directory, and
+// those of fs-extra that empty one or take it as they take a file
+const NEVER_WAITING = new Set(['emptyDir', 'emptydir', 'remove', 'rmdir'])
+
 /**
- * Refuse a call of node's file system modules or fs-extra that removes a directory without waiting for a process that
- * holds something of it: a removal that may be recursive, and the one of fs-extra that takes a directory as it takes a
- * file. What is handed on without a call is not seen.
+ * Refuse a call of node's file system modules or fs-extra that removes a directory or what is in it without waiting for
+ * a process that holds something of it: a removal that may be recursive, one of a directory, and those of fs-extra that
+ * empty one or take it as they take a file. What is handed on without a call is not seen.
  */
 export const noRemovalWithoutWaiting = createRule<[], 'removal'>({
   name: 'no-removal-without-waiting',
   meta: {
-    docs: { description: 'Refuse a removal of a directory that does not wait for what holds it' },
+    docs: { description: 'Refuse a removal of a directory that does not wait for what holds something of it' },
     messages: {
       removal:
-        "'{{name}}' does not wait for a process that holds something of a directory: remove it with `await removeWhenFree(path)` of `@bemoje/fs`, or a file with `rm` and no `recursive`.",
+        "'{{name}}' does not wait for a process that holds something of a directory: remove it with `await removeWhenFree(path)` of `@bemoje/fs`, and make it anew if it was to be emptied. A file is removed by `rm` with no `recursive`.",
     },
     type: 'problem',
     schema: [],
@@ -42,7 +46,7 @@ export const noRemovalWithoutWaiting = createRule<[], 'removal'>({
 
 function mayRemoveDirectory(name: string, { arguments: [, options] }: TSESTree.CallExpression): boolean {
   const baseName = name.replace(/Sync$/, '')
-  return baseName === 'remove' || (baseName === 'rm' && mayBeRecursive(options))
+  return NEVER_WAITING.has(baseName) || (baseName === 'rm' && mayBeRecursive(options))
 }
 
 // A callback is no options. Options that are not written out may be recursive

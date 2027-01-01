@@ -345,7 +345,7 @@ print(paths, { json: true })
 
 ### no-removal-without-waiting
 
-Refuses a call of `fs`, `fs/promises` (with `node:` or not) or `fs-extra` that removes a directory without waiting for a process that holds something of it, as a child process of Windows does for a moment after it ran. `removeWhenFree` of `@bemoje/fs` waits. This repository has it on for the tests. Not auto-fixable.
+Refuses a call of `fs`, `fs/promises` (with `node:` or not) or `fs-extra` that removes a directory, or what is in it, without waiting for a process that holds something of it, as a child process of Windows does for a moment after it ran. `removeWhenFree` of `@bemoje/fs` waits. This repository has it on for the tests. Not auto-fixable.
 
 **Incorrect:**
 
@@ -355,6 +355,8 @@ import fs from 'fs-extra'
 fs.rmSync(dirpath, { recursive: true, force: true })
 await fs.promises.rm(dirpath, options)
 fs.removeSync(dirpath)
+fs.emptyDirSync(dirpath)
+fs.rmdirSync(dirpath)
 ```
 
 **Correct:**
@@ -363,11 +365,14 @@ fs.removeSync(dirpath)
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 await removeWhenFree(dirpath)
+fs.mkdirSync(dirpath) // where it was to be emptied
 fs.rmSync(filepath, { force: true })
 ```
 
 - `rm` and `rmSync` are reported when their options may be recursive: written with `recursive` other than `false`, or not written out. Without it they remove a file only.
+- `rmdir` and `rmdirSync` are always reported, and so are `emptyDir` and `emptyDirSync` of `fs-extra`, also by their lower case names.
 - `remove` and `removeSync` of `fs-extra` are always reported: they take a directory as they take a file, and which the path is cannot be seen.
+- A removal that a test is about, as one that makes the state it tests, is held too: `removeWhenFree` makes the same state.
 - A function of fs is known by its import, whatever the file calls it. One that is handed on without a call is not seen.
 - Not followed: `require()`, `import()` and a member of a computed name (`fs[name]`).
 

@@ -76,7 +76,7 @@ function scrape(goto = vi.fn()): Promise<void> {
 }
 
 beforeEach(async () => {
-  await fs.emptyDir(APP_PATH)
+  await removeWhenFree(APP_PATH)
   // the waits for the page are not waited for
   vi.stubGlobal('setTimeout', (resolve: () => void) => {
     queueMicrotask(resolve)

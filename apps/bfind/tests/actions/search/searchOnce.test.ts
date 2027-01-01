@@ -4,7 +4,6 @@ import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'fs-extra'
 import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
 import { searchOnce } from '../../../src/actions/search/searchOnce'
@@ -15,6 +14,7 @@ import { testIndexCommand } from '../../helpers/testIndexCommand'
 import { testRecipe } from '../../helpers/testRecipe'
 import { vi } from 'vitest'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
+import { emptyWhenFree } from '../../helpers/emptyWhenFree'
 
 /** What was opened and copied: no program, app or clipboard in a test. */
 const done = vi.hoisted(() => {
@@ -69,10 +69,10 @@ describe(searchOnce.name, () => {
   const printed = { out: [] as unknown[], err: [] as unknown[] }
   const exitCodeBefore = process.exitCode
 
-  beforeEach(() => {
+  beforeEach(async () => {
     // Not mocked: the contents are read by their relative paths
     process.chdir(root)
-    fs.emptyDirSync(appData)
+    await emptyWhenFree(appData)
     builds.started = []
     printed.out = []
     printed.err = []

@@ -17,6 +17,7 @@ import { testRecipe } from '../../helpers/testRecipe'
 import upath from 'upath'
 import { vi } from 'vitest'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
+import { emptyWhenFree } from '../../helpers/emptyWhenFree'
 
 const appData = await vi.hoisted(async () => {
   return (await import('../../helpers/useTempAppData')).useTempAppData()
@@ -41,8 +42,8 @@ describe(buildIndex.name, () => {
 
   /** What a build printed to stdout and to stderr. */
   const printed = { out: [] as unknown[], err: [] as unknown[] }
-  beforeEach(() => {
-    fs.emptyDirSync(appData)
+  beforeEach(async () => {
+    await emptyWhenFree(appData)
     printed.out = []
     printed.err = []
     vi.spyOn(console, 'log').mockImplementation((line) => {

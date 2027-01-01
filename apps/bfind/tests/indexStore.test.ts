@@ -20,6 +20,7 @@ import { wordsToBuildAnew } from '../src/indexStore/wordsToBuildAnew'
 import { readIndexRecipe } from '../src/indexStore/readIndexRecipe'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { emptyWhenFree } from './helpers/emptyWhenFree'
 
 const appData = await vi.hoisted(async () => {
   return (await import('./helpers/useTempAppData')).useTempAppData()
@@ -40,7 +41,7 @@ const indexNames = () => {
 }
 
 beforeEach(() => {
-  return fs.emptyDirSync(appData)
+  return emptyWhenFree(appData)
 })
 afterEach(() => {
   return vi.restoreAllMocks()

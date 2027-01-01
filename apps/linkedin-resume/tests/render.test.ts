@@ -43,7 +43,7 @@ const PROFILE = {
 } as const
 
 beforeEach(async () => {
-  await fs.emptyDir(APP_PATH)
+  await removeWhenFree(APP_PATH)
 })
 afterAll(async () => {
   await removeWhenFree(APP_PATH)
