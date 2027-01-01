@@ -10,6 +10,7 @@ import { createConfigFile } from '@bemoje/config/createConfigFile'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
+import nodeFs from 'node:fs'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
 import { randomUUID } from 'node:crypto'
@@ -248,9 +249,9 @@ describe(configCommand.name, () => {
       const cwd = upath.join(testDir, 'cwd')
       fs.outputJsonSync(upath.join(cwd, id), { name: 'of the file' })
       // as if the working directory were cwd, which a test cannot change
-      const exists = fs.existsSync
+      const exists = nodeFs.existsSync
       vi.spyOn(process, 'cwd').mockReturnValue(cwd)
-      vi.spyOn(fs, 'existsSync').mockImplementation((path) => {
+      vi.spyOn(nodeFs, 'existsSync').mockImplementation((path) => {
         return exists(path === id ? upath.join(cwd, id) : path)
       })
       expect(await run('restore', id, '-y')).toBe(`The config is replaced with ${upath.join(cwd, id)}`)

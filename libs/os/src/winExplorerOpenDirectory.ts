@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import { isWindows } from './isWindows'
 import path from 'node:path'
 import { runProgram } from '@bemoje/run/runProgram'
@@ -12,10 +12,10 @@ export async function winExplorerOpenDirectory(fspath: string): Promise<void> {
   if (!isWindows()) {
     throw new Error('Not Windows OS')
   }
-  if (!(await fs.exists(fspath))) {
+  if (!fs.existsSync(fspath)) {
     throw new Error('Path does not exist')
   }
-  const stats = await fs.stat(fspath)
+  const stats = await fs.promises.stat(fspath)
   const dirpath = stats.isFile() ? upath.dirname(fspath) : fspath
   // Explorer opens another directory for a path with forward slashes. Its exit
   // code is 1 also when it opened the directory.

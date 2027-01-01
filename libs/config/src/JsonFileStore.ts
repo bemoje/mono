@@ -1,6 +1,7 @@
 import type { ConfigStore } from './types/ConfigStore'
 import { describeJsonError } from './internal/describeJsonError'
-import fs from 'fs-extra'
+import { outputFileSync } from './internal/outputFileSync'
+import fs from 'node:fs'
 
 const BYTE_ORDER_MARK = /^\uFEFF/
 
@@ -36,7 +37,7 @@ export class JsonFileStore<T> implements ConfigStore<T> {
       return this.kept
     }
     const text = `${JSON.stringify(content, null, 2)}\n`
-    fs.outputFileSync(this.filepath, text)
+    outputFileSync(this.filepath, text)
     this.kept = text
     return text
   }
