@@ -381,11 +381,9 @@ describe(Help.name, () => {
     })
 
     it('should wrap a description below the column that the padded terms give it', () => {
-      const cmd = new Command('x')
-        .addOption('-n, --line-numbers', { negate: true })
-        .addOption('-t, --text', {
-          description: 'Globs that each must match the path of a file, and none with !.',
-        })
+      const cmd = new Command('x').addOption('-n, --line-numbers', { negate: true }).addOption('-t, --text', {
+        description: 'Globs that each must match the path of a file, and none with !.',
+      })
       expect(optionLinesOf(cmd, 72)).toEqual([
         'Options',
         '  -h,     --help               Display help information',
@@ -884,6 +882,52 @@ describe(Help.name, () => {
         `${C.green('s')} ${C.dim.gray('|')}   ${C.cyan('serve')} ${C.dim('[opts]')} ${C.dim('<port>')}`
       )
       expect(help.styleSubcommandTerm('serve [opts]')).toBe(`${C.cyan('serve')} ${C.dim('[opts]')}`)
+    })
+  })
+
+  describe(Help.prototype.styleOptionTerm.name, () => {
+    const styled = (term: string): string => {
+      const { enabled } = C
+      C.enabled = true
+      try {
+        return new Help(mockCmd()).styleOptionTerm(term)
+      } finally {
+        C.enabled = enabled
+      }
+    }
+
+    it('should color blue what turns the option off: its second short flag and the [no-] of its long flag', () => {
+      expect(styled('-i, -I, --[no-]interactive')).toBe(
+        '-i, \u001B[34m-I\u001B[39m, --\u001B[34m[no-]\u001B[39minteractive'
+      )
+      expect(styled('-A,     --[no-]absolute')).toBe('-A,     --\u001B[34m[no-]\u001B[39mabsolute')
+    })
+
+    it('should dim what the option takes, as a subcommand term dims its arguments', () => {
+      expect(styled('-t,     --text [regexes...]')).toBe('-t,     --text \u001B[2m[regexes...]\u001B[22m')
+      expect(styled('    --save-preset <name>')).toBe('    --save-preset \u001B[2m<name>\u001B[22m')
+    })
+
+    it('should leave a term with neither as it is', () => {
+      expect(styled('-h, --help')).toBe('-h, --help')
+    })
+
+    it('should start the descriptions in one column, whatever is styled in the terms', () => {
+      const cmd = mockCmd({
+        options: [
+          mockOption({ flags: '-i, --interactive', short: 'i', long: 'interactive', negate: true }),
+          mockOption({ type: 'string', flags: '-t, --text <regex>', short: 't', long: 'text', argName: 'regex' }),
+        ],
+      })
+      const { enabled } = C
+      C.enabled = true
+      try {
+        const lines = stripVTControlCharacters(new Help(cmd).render()).split('\n')
+        expect(lines).toContain('  -i, -I, --[no-]interactive  Enable verbose mode')
+        expect(lines).toContain('  -t,     --text <regex>      Enable verbose mode')
+      } finally {
+        C.enabled = enabled
+      }
     })
   })
 

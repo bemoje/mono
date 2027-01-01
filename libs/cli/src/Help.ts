@@ -33,6 +33,15 @@ const ALIAS_SEPARATOR = ' | '
 
 const ELLIPSIS = ' ...'
 
+// in the long flag of an option that can be turned off: `--[no-]color`
+const NEGATION = '[no-]'
+
+// the second short flag of an option term, which turns the option off
+const NEGATING_SHORT = /(?<=^-\S, )-\S(?=, )/
+
+// what an option takes, after its long flag: `<name>`, `[regexes...]`
+const OPTION_ARGUMENT = /(?<= )[<[].*$/
+
 // the whitespace a line starts with, which style codes may come before
 const INDENT = new RegExp(`^(?:${STYLE_CODE.source})*(\\s*)`)
 
@@ -349,7 +358,16 @@ export class Help implements IHelp {
   }
 
   styleOptionTerm(str: string): string {
-    return this.styleOptionText(str)
+    // Formed like `-i, -I, --[no-]interactive` or `-t, --text [regexes...]`
+    const styled = str
+      .replace(OPTION_ARGUMENT, (argument) => {
+        return C.dim(argument)
+      })
+      .replace(NEGATING_SHORT, (short) => {
+        return C.blue(short)
+      })
+      .replace(NEGATION, C.blue(NEGATION))
+    return this.styleOptionText(styled)
   }
 
   styleSubcommandTerm(str: string): string {
