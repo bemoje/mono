@@ -1,5 +1,6 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { PresetsByLines } from './PresetsByLines'
+import { defaultNamesProblem } from './defaultNamesProblem'
 import { isNamingPresets } from './isNamingPresets'
 import { namesProblem } from './namesProblem'
 import { optionsOfPreset } from './optionsOfPreset'
@@ -22,9 +23,9 @@ function namedByDefault({ command, lines }: PresetsByLines): GivenOption[] {
     return []
   }
   const naming = { option, rawName: '--presets', isNegated: false, values: [...names] }
-  const problem = namesProblem(naming, Object.keys(lines))
+  const problem = defaultNamesProblem(naming, Object.keys(lines))
   if (problem) {
-    throw new Error(`The default of --presets cannot be read: ${problem}`)
+    throw new Error(problem)
   }
   return [naming]
 }

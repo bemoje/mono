@@ -37,6 +37,7 @@ bfind presets set docs -f docs -e md   # save those words as the preset docs
 bfind presets                      # list the presets; bfind presets remove docs removes one
 bfind config edit                  # edit the config file: defaults of the options, and presets
 bfind config defaults              # print the default of every option, to paste into it
+bfind config check                 # list every mistake of it, and the commands that each stops
 bfind config history               # where the copies of earlier configs are: bfind config restore <file> goes back to one
 bfind shell install bash           # have Tab complete bfind in bash (or powershell), and the prompt in its history
 bfind index                        # build the index anew now, without waiting for a search to do it
@@ -82,7 +83,7 @@ The default of any option of any command is set in the config file (`bfind confi
 
 The command line comes first, then the config, then bfind. A list in the config replaces that of bfind.
 
-A mistake in the config stops only what it concerns, with an error that names the entry: a wrong default of `bfind search` or a preset that is no text stops the search, and one of `bfind index` stops the build, while a search goes on with the index there is. One of `bfind`, as `debug`, stops what has options of its own below it. A file that is no JSON stops every command that has options. `bfind config`, `--help` and `--version` always run.
+A mistake in the config stops only what it concerns, with an error that names the entry: a wrong default of `bfind search` or a preset that is no text stops the search, and one of `bfind index` stops the build, while a search goes on with the index there is. One of `bfind`, as `debug`, stops what has options of its own below it. A file that is no JSON stops every command that has options. `bfind config`, `--help` and `--version` always run. `bfind config check` lists every mistake and what each stops, writes nothing, and exits with 1 when there is one. A preset that cannot be read stops every search, and one with a number that a search refuses stops what names it. A number that a search refuses, as `"maxPromptResults": -1`, is a mistake of the config.
 
 ## The index
 
@@ -93,7 +94,7 @@ A mistake in the config stops only what it concerns, with an error that names th
 - The index keeps the options given: a search that builds it anew uses them. `bfind index` without them builds with the defaults again.
 - It is out of date when it is older than the `--reindex-after-minutes <n>` of the search (10; zero: at every search; in the prompt, a preset can say it), or when a default of `bfind index` is no longer what it was when it was built.
 - The ignore patterns match the case as the platform does: in any case on Windows alone. File extensions are ignored in any case.
-- A config of an earlier version is moved to this shape as it loads, and kept in the history. A pattern that starts with `!` in one of its ignore lists now says what is not ignored.
+- A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. A pattern that starts with `!` in one of its ignore lists now says what is not ignored.
 
 ## Presets
 
@@ -242,6 +243,7 @@ Commands
   c    | config [opts]                   The config file: edit it, see where it is, go back to an earlier one.
   c e  |   edit [opts]                   Edit the config file in a text editor.
   c p  |   path [opts]                   Print the path of the config file.
+  c c  |   check [opts]                  List every mistake of the config file, and the commands that each stops.
   c h  |   history [opts]                Print where the copies of earlier configs are, and the newest of them.
   c r  |   restore [opts] <file>         Replace the config with a file, such as a copy in the history. The current one
                                          is kept as a copy.
@@ -409,6 +411,7 @@ Options
 Commands
   e  | edit [opts]            Edit the config file in a text editor.
   p  | path [opts]            Print the path of the config file.
+  c  | check [opts]           List every mistake of the config file, and the commands that each stops.
   h  | history [opts]         Print where the copies of earlier configs are, and the newest of them.
   r  | restore [opts] <file>  Replace the config with a file, such as a copy in the history. The current one is kept as
                               a copy.
@@ -441,6 +444,21 @@ Usage bfind config path [opts]
 Aliases: p
 
 Print the path of the config file.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `bfind config check`
+
+```text
+Usage bfind config check [opts]
+
+Aliases: c
+
+List every mistake of the config file, and the commands that each stops.
 
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)

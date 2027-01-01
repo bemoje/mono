@@ -13,11 +13,11 @@ const appData = await vi.hoisted(async () => {
   return (await import('./helpers/useTempAppData')).useTempAppData()
 })
 
-/** A command line of its own, with the file as it is: the config is read once, as it is first read. */
+/** Runs a command on the file as it is, with a command line of its own: what loading changes is written then. */
 async function loaded() {
   vi.resetModules()
   const { cli } = await import('../src/cli')
-  cli.renderHelp()
+  await cli.parseArgv(['config', 'path']).execute()
   return cli
 }
 
@@ -66,6 +66,82 @@ describe('config', () => {
     fs.outputFileSync(CONFIG_FILEPATH, text)
     await loaded()
     expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(text)
+  })
+
+  it('should list the mistakes of a config of before, and leave the file as it is', async () => {
+    const before = JSON.stringify({ rootdirs: ['rel'], presets: { bad: 1 } })
+    fs.outputFileSync(CONFIG_FILEPATH, before)
+    vi.resetModules()
+    const { cli } = await import('../src/cli')
+    await cli.parseArgv(['config', 'check']).execute()
+    expect(process.exitCode).toBe(1)
+    process.exitCode = undefined
+    const printed = String(vi.mocked(console.log).mock.calls.at(-1)![0])
+    expect(printed).toContain('presets/bad: Expected string, got 1 (stops bfind search, bfind presets, ')
+    expect(printed).toContain('defaults/bfind index/rootdirs: Got `rel`.')
+    expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(before)
+    expect(fs.readdirSync(appData)).toEqual([upath.basename(CONFIG_FILEPATH)])
+  })
+
+  it('should leave a config of before as it is for the help, the version and config check', async () => {
+    const before = JSON.stringify({ rootdirs: ['C:/repos'], defaultPreset: '-n', presets: { docs: '-f docs' } })
+    fs.outputFileSync(CONFIG_FILEPATH, before)
+    for (const argv of [
+      [],
+      ['search'],
+      ['--help'],
+      ['search', '--help'],
+      ['search', '-p', 'docs', '--help'],
+      ['index', '--help'],
+      ['shell'],
+      ['--version'],
+      ['src', '--version'],
+      ['config', 'check'],
+    ]) {
+      vi.resetModules()
+      const { cli } = await import('../src/cli')
+      await cli.parseArgv(argv).execute()
+      expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8'), argv.join(' ')).toBe(before)
+      expect(fs.readdirSync(appData), argv.join(' ')).toEqual([upath.basename(CONFIG_FILEPATH)])
+    }
+  })
+
+  it('should list each number that a search would refuse, at its entry', async () => {
+    const search = { maxPromptResults: 2.5, contentSearchMaxSizeMb: -1, reindexAfterMinutes: -1 }
+    fs.outputJsonSync(CONFIG_FILEPATH, { defaults: { 'bfind search': search } })
+    const { cli } = await import('../src/cli')
+    await cli.parseArgv(['config', 'check']).execute()
+    process.exitCode = undefined
+    expect(String(vi.mocked(console.log).mock.calls.at(-1)![0]).split('\n')).toEqual([
+      'defaults/bfind search/maxPromptResults: --max-prompt-results takes a whole number: Got `2.5`. (stops bfind search)',
+      'defaults/bfind search/contentSearchMaxSizeMb: --content-search-max-size-mb takes no number below zero: Got `-1`. (stops bfind search)',
+      'defaults/bfind search/reindexAfterMinutes: --reindex-after-minutes takes no number below zero: Got `-1`. (stops bfind search)',
+    ])
+  })
+
+  it('should say that a preset that cannot be read stops every search, which it does', async () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { presets: { old: '-R' } })
+    const { cli } = await import('../src/cli')
+    await cli.parseArgv(['config', 'check']).execute()
+    process.exitCode = undefined
+    const printed = String(vi.mocked(console.log).mock.calls.at(-1)![0])
+    expect(printed).toContain(
+      'presets/old: The preset old cannot be read: Unknown option -R (stops bfind search)\n'
+    )
+    expect(printed).toContain('Remove -R: ')
+    await expect(cli.parseArgv(['src']).execute()).rejects.toThrow('The preset old cannot be read')
+  })
+
+  it('should list a preset with a number that a search refuses, which stops what names it', async () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { presets: { bad: '--max-prompt-results -1' } })
+    const { cli } = await import('../src/cli')
+    await cli.parseArgv(['config', 'check']).execute()
+    process.exitCode = undefined
+    const message = '--max-prompt-results takes no number below zero: Got `-1`.'
+    expect(String(vi.mocked(console.log).mock.calls.at(-1)![0])).toBe(
+      `presets/bad: ${message} (stops only a command line that names it)`
+    )
+    await expect(cli.parseArgv(['src', '-p', 'bad']).execute()).rejects.toThrow(message)
   })
 
   it('should save a config of before in the new shape, and keep the one of before in the history', async () => {

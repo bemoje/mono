@@ -2,6 +2,7 @@ import { Command } from '@bemoje/cli/Command'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { DefaultValues } from './DefaultValues'
 import type { KeptHistory } from './KeptHistory'
+import { checkConfig } from './checkConfig'
 import { editConfig } from './editConfig'
 import { printConfigHistory } from './printConfigHistory'
 import { resetConfig } from './resetConfig'
@@ -10,25 +11,28 @@ import { restoreConfig } from './restoreConfig'
 type Plain = Command<[], { help?: boolean }, {}>
 type Confirmed = { yes?: boolean | undefined; help?: boolean | undefined }
 
-type Subcommands = { edit: Plain } & { path: Plain } & { history: Plain } & {
+type Subcommands = { edit: Plain } & { path: Plain } & { check: Plain } & { history: Plain } & {
   restore: Command<[string], Confirmed, {}>
 } & { reset: Command<[], Confirmed, {}> }
 
 /**
- * Makes the config command of a CLI: its subcommands open the file in a text editor, print where it is, list the
- * copies of earlier configs, replace it with one of them or another file, reset it to the defaults and, with
- * `defaults`, print those of the options.
+ * Makes the config command of a CLI: its subcommands open the file in a text editor, print where it is, list what is
+ * wrong with it and the copies of earlier configs, replace it with one of them or another file, reset it to the
+ * defaults and, with `defaults`, print those of the options.
  */
 export function configCommand({
   file,
   filepath,
   history,
   historyDirpath,
+  mistakeLines,
   defaults,
 }: KeptHistory & {
   /** there once the commands are complete */
   file: () => ConfigFile<unknown>
   filepath: string
+  /** a line for each mistake of the config */
+  mistakeLines: () => string[]
   /** the default that holds now of every configurable option */
   defaults?: () => DefaultValues
 }): Command<[], { help?: boolean }, Subcommands> {
@@ -45,6 +49,13 @@ export function configCommand({
       return sub.setSummary('Print the path of the config file.').setAction((_opts, ctx) => {
         return ctx.logger.log(filepath)
       })
+    })
+    .addCommand('c | check', (sub) => {
+      return sub
+        .setSummary('List every mistake of the config file, and the commands that each stops.')
+        .setAction((_opts, ctx) => {
+          checkConfig(mistakeLines(), filepath, ctx.logger)
+        })
     })
     .addCommand('h | history', (sub) => {
       return (

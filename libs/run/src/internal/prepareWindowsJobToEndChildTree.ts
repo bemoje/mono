@@ -3,8 +3,9 @@ import type { Options } from 'execa'
 import { endChildTreeWhenThisProcessExits } from './endChildTreeWhenThisProcessExits'
 import { getWindowsJobHelperOfThisProcess } from './getWindowsJobHelperOfThisProcess'
 
-// Ready in under a second, on a busy machine in many: what msys starts before then is never ended. The wait ends
-// once the helper is ready or gone, so only one that hangs takes this long
+// Ready in under a second, on a busy machine in many: what msys starts before
+// then is never ended. The wait ends once the helper is ready or gone, so only
+// one that hangs takes this long
 const WAIT_FOR_HELPER_AT_MOST_MS = 20_000
 
 /**

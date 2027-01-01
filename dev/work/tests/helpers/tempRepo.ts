@@ -29,9 +29,17 @@ export function useTempRepo(): { readonly path: string } {
   }
 }
 
+// With what it holds, also what a process that just ended has not let go yet
+const REMOVAL = { recursive: true, force: true, maxRetries: 10 } as const
+
 /** Removes a directory, waiting for what a process that just ended still holds of it. */
 export function removeDirectory(directory: string): void {
-  fs.rmSync(directory, { recursive: true, force: true, maxRetries: 10 })
+  fs.rmSync(directory, REMOVAL)
+}
+
+/** As `removeDirectory`, with timers running meanwhile, so that a limit can end the wait for it. */
+export async function removeDirectoryMeanwhile(directory: string): Promise<void> {
+  await fs.promises.rm(directory, REMOVAL)
 }
 
 /** Writes events into the database of `mainCheckout` at the ISO time `at`, as the commands do. */

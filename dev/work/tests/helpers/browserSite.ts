@@ -21,9 +21,10 @@ import net from 'node:net'
 import { newEvent } from './fixtures'
 import os from 'node:os'
 import path from 'node:path'
-import { removeDirectory } from './tempRepo'
+import { removeDirectoryMeanwhile } from './tempRepo'
 import { runGit } from '../../src/git/runGit'
 import { saveAgentStep } from '../../src/database/liveTable'
+import { secondsToMs } from '@bemoje/date/secondsToMs'
 import { startSiteServer } from '../../src/server/siteServer'
 import { storedReportPath } from '@bemoje/devkit/src/lib/report/storedReportPath'
 import { toError } from '@bemoje/fn/toError'
@@ -79,6 +80,8 @@ const SITE_HOOK_MS = 60_000
 const TEST_MS = 30_000
 // Shorter than a hook too: what has not closed by then hangs
 const CLOSE_MS = 10_000
+// Of each stop: longer than CLOSE_MS, so that a kill has its time, and the three of a suite end within its hook
+const STOP_MS = 15_000
 const DOWNLOAD_COMMAND = 'yarn workspace @bemoje/work download-browser'
 // A 304 is no failure: the page has the file already
 const FIRST_ERROR_STATUS = 400
@@ -100,7 +103,7 @@ export type BrowserSite = {
 type Chromium = { readonly server: BrowserServer; readonly browser: Browser }
 type Served = { readonly checkout: string; readonly url: string; readonly chromium: Chromium }
 type Visit = { readonly context: BrowserContext; readonly page: Page; readonly faults: string[] }
-type Closer = () => unknown
+type Closer = { readonly what: string; readonly close: () => unknown }
 
 // What a test does on the site is done for real: only these are served, by their real paths, so no link leads elsewhere
 const madeCheckouts = new Set<string>()
@@ -126,8 +129,10 @@ export function useBrowserSite(): BrowserSite {
     const over = visit
     visit = undefined
     if (over) {
-      await closeOrKill(requireThere(served).chromium.server, () => {
-        return over.context.close()
+      await stopWithin('the context of the page', () => {
+        return closeOrKill(requireThere(served).chromium.server, () => {
+          return over.context.close()
+        })
       })
     }
   })
@@ -164,18 +169,24 @@ function requireThere<Value>(value: Value | undefined): Value {
 // Each thing started adds how it is closed, so a start that fails half way leaves nothing behind
 async function serveSeededSite(closers: Closer[]): Promise<Served> {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'work-site-'))
-  closers.push(() => {
-    removeDirectory(directory)
+  closers.push({
+    what: 'the removal of the temp checkout',
+    close: () => {
+      return removeDirectoryMeanwhile(directory)
+    },
   })
   const checkout = makeSeededCheckout(path.join(directory, 'checkout'))
   // A cache of its own: the one in the repo is of the site the owner may be running
   const site = await startSiteOf(checkout, path.join(directory, 'vite'))
-  closers.push(site.stop)
+  closers.push({ what: 'the server of the site', close: site.stop })
   const server = await launchChromium()
-  closers.push(() => {
-    return closeOrKill(server, () => {
-      return server.close()
-    })
+  closers.push({
+    what: 'the browser',
+    close: () => {
+      return closeOrKill(server, () => {
+        return server.close()
+      })
+    },
   })
   const browser = await chromium.connect(server.wsEndpoint(), { timeout: LAUNCH_MS })
   return { checkout, url: site.url, chromium: { server, browser } }
@@ -201,15 +212,30 @@ async function refuseGh(): Promise<string> {
 
 async function closeAll(closers: Closer[]): Promise<void> {
   const failures: Error[] = []
-  for (const close of closers.splice(0).reverse()) {
+  for (const { what, close } of closers.splice(0).reverse()) {
     try {
-      await close()
+      await stopWithin(what, close)
     } catch (error) {
       failures.push(toError(error))
     }
   }
   if (failures.length) {
     throw new AggregateError(failures, 'the browser site did not close')
+  }
+}
+
+// What has not stopped by then is named, before the hook that waits for it fails with no name
+async function stopWithin(what: string, stop: () => unknown): Promise<void> {
+  let limit: ReturnType<typeof setTimeout> | undefined
+  const overdue = new Promise<never>((_resolve, reject) => {
+    limit = setTimeout(() => {
+      reject(new Error(`${what} did not stop in ${STOP_MS / secondsToMs(1)} s`))
+    }, STOP_MS)
+  })
+  try {
+    await Promise.race([stop(), overdue])
+  } finally {
+    clearTimeout(limit)
   }
 }
 
