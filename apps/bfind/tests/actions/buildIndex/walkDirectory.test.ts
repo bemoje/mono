@@ -1,6 +1,7 @@
 import type { IndexBuild } from '../../../src/actions/buildIndex/IndexBuild'
 import { PathFilter } from '../../../src/actions/buildIndex/PathFilter'
 import { afterAll } from 'vitest'
+import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { failFsCall } from '../../helpers/failFsCall'
@@ -109,6 +110,48 @@ describe(walkDirectory.name, () => {
       '.js': 1,
       '.json': 1,
       '.log': 1,
+    })
+  })
+
+  it('should add each name of a file that has two, in different directories', async () => {
+    const twice = makeTempDir('walkDirectory-hardlink', { 'a/f.txt': '' })
+    fs.mkdirSync(`${twice}/b`)
+    fs.linkSync(`${twice}/a/f.txt`, `${twice}/b/f.txt`)
+    const { build } = await walk(twice)
+    expect(build.fspaths.sort()).toEqual([`${twice}/a/f.txt`, `${twice}/b/f.txt`])
+    fs.rmSync(twice, { recursive: true, force: true })
+  })
+
+  describe('a directory within itself', () => {
+    const mounted = makeTempDir('walkDirectory-mount', { 'self/a': '', 'self/lib/self/b': '' })
+    afterAll(() => {
+      return fs.rmSync(mounted, { recursive: true, force: true })
+    })
+    afterEach(() => {
+      return vi.restoreAllMocks()
+    })
+
+    /** Makes a stat of a directory named `self` answer as given, as one that is mounted inside itself. */
+    const statOfSelf = (answer: () => object) => {
+      const statSync = fs.statSync as (...args: unknown[]) => unknown
+      vi.spyOn(fs, 'statSync').mockImplementation(((fspath: string, ...rest: unknown[]) => {
+        return fspath.endsWith('/self') ? answer() : statSync(fspath, ...rest)
+      }) as never)
+    }
+
+    it('should not be walked', async () => {
+      statOfSelf(() => {
+        return { dev: 1n, ino: 2n }
+      })
+      const { build } = await walk(mounted)
+      expect(build.fspaths).toEqual([`${mounted}/self/a`])
+    })
+
+    it('should fail the walk when it cannot be told in a way that is expected', async () => {
+      statOfSelf(() => {
+        throw Object.assign(new Error('EIO'), { code: 'EIO' })
+      })
+      await expect(walk(mounted)).rejects.toThrow('EIO')
     })
   })
 

@@ -105,7 +105,8 @@ Every option that the config can set has a variable too: `BFIND_`, the command t
 - A root directory in the config is absolute, on Windows with its drive, as a search in any directory builds the index by it: one that is not is an error. One after `--rootdirs` may be relative to the current directory, and is kept absolute.
 - `--rootdirs` replaces the default, your home directory. What is given to an ignore option adds to its default. `!pattern` says that what it matches is not ignored after all: `--ignore-dirnames-glob '!AppData'`. What is below an ignored directory stays out.
 - The index keeps the options given: a search that builds it anew uses them. `bfind index` without them builds with the defaults again.
-- It is out of date when it is older than the `--reindex-after-minutes <n>` of the search (10; zero: at every search; in the prompt, a preset can say it), or when a default of `bfind index`, as the config or a variable says it, is no longer what it was when it was built.
+- It is out of date when it is older than the `--reindex-after-minutes <n>` of the search (10; zero: at every search; in the prompt, a preset can say it), when a default of `bfind index`, as the config or a variable says it, is no longer what it was when it was built, or when an earlier version of bfind built it that finds files otherwise. The search uses it until the new one is built.
+- Symbolic links and junctions to directories are not followed: what is below them is indexed where it is. The files are listed by how deep they are, then by directory and name.
 - The ignore patterns match the case as the platform does: in any case on Windows alone. File extensions are ignored in any case.
 - A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. A pattern that starts with `!` in one of its ignore lists now says what is not ignored.
 

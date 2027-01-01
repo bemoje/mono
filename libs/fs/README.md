@@ -15,6 +15,7 @@ File system utilities for reading, updating, and managing files and directories.
 - [**getHeadersFromCsvFile**](./src/getHeadersFromCsvFile.ts): Extracts column headers from the first line of a CSV file.
 - [**isDeadPathError**](./src/isDeadPathError.ts): Whether what was thrown says that a path leads nowhere: nothing is there, or its links loop or it is too long to follow. Any thrown value is safe to give.
 - [**isUnreadableError**](./src/isUnreadableError.ts): Whether what was thrown says that what is at a path cannot be read: there is no right to it, it is in use, or its drive or share cannot be reached (`'UNKNOWN'` on Windows). Any thrown value is safe to give.
+- [**isWithinItself**](./src/isWithinItself.ts): Whether a directory is one of those that it is in, as where a volume is mounted inside itself: a walk would go on into it without end. Only those above it of its own name are compared, as such a loop repeats the name. A link to a directory above counts as that directory.
 - [**readFileFirstLine**](./src/readFileFirstLine.ts): Reads the first line of a file asynchronously, without the whitespace around it.
 - [**removeDataUrlSchemePrefix**](./src/removeDataUrlSchemePrefix.ts): Removes the data URL scheme prefix from a given string.
 - [**resolveDirpathGlobs**](./src/resolveDirpathGlobs.ts): The directories that the globs match, without those inside another of them, sorted: as roots to walk, which then find each file once. Each is the path as written on disk, with forward slashes: `c:/x`, `C:\x\` and `C:/X` are one directory on Windows. A path is a glob too, unless its name has glob syntax: `data[1]` is written `data[[]1]`. On Windows a backslash is a path separator, not an escape. A relative glob is taken from the current working directory. Left out is what a glob matches but is no directory to walk: a link that leads to nothing, to a file or into a loop, and a directory that cannot be read: there is no right to it, as to `System Volume Information` on Windows, it is in use, or its share cannot be reached. `onUnresolvable` is told once of each directory left out for an error, of one that cannot be listed, so that what a glob would match in it is missed, and of one named without wildcards that fails so that the glob does not even match it.
@@ -44,7 +45,7 @@ npm install @bemoje/fs
 
 ### Walk a Directory
 
-Recursively traverse a directory tree:
+Recursively traverse a directory tree. Every path is given, also each name of a file with hard links:
 
 ```ts
 import { walkDirectory } from '@bemoje/fs'

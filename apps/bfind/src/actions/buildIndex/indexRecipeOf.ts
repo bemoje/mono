@@ -1,6 +1,7 @@
 import { CommandLineError } from '@bemoje/cli/CommandLineError'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
+import { INDEX_VERSION } from '../../indexStore/INDEX_VERSION'
 import type { IndexRecipe } from '../../indexStore/IndexRecipe'
 import type { IndexSettings } from '../../indexStore/IndexSettings'
 import type { Option } from '@bemoje/cli/Option'
@@ -33,6 +34,7 @@ export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): 
   // the cast holds: the options are those the type is made of
   const settings = optionValuesOf(given, { defaultsOf: { cmd, options } }) as IndexSettings
   return {
+    version: INDEX_VERSION,
     settings,
     defaults: indexDefaultsOf(cmd),
     given: writeOptionWords(given, { longNames: true }),

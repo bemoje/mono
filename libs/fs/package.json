@@ -32,8 +32,7 @@
     "@bemoje/table": "workspace:^",
     "fs-extra": "^11.4.1",
     "glob": "^15.0.0",
-    "upath": "^3.0.8",
-    "walkdir": "^0.4.1"
+    "upath": "^3.0.8"
   },
   "exports": {
     ".": "./src/index.ts",
@@ -44,6 +43,7 @@
     "./getHeadersFromCsvFile": "./src/getHeadersFromCsvFile.ts",
     "./isDeadPathError": "./src/isDeadPathError.ts",
     "./isUnreadableError": "./src/isUnreadableError.ts",
+    "./isWithinItself": "./src/isWithinItself.ts",
     "./readFileFirstLine": "./src/readFileFirstLine.ts",
     "./removeDataUrlSchemePrefix": "./src/removeDataUrlSchemePrefix.ts",
     "./resolveDirpathGlobs": "./src/resolveDirpathGlobs.ts",

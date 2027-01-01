@@ -131,6 +131,11 @@ describe(isIndexOutdated.name, () => {
     expect(isIndexOutdated(10, defaults, makeIndex('1', true, recipe))).toBe(false)
   })
 
+  it('should be outdated for an index of another version, as one from before there was one', () => {
+    const { version: _, ...before } = testRecipe()
+    expect(isIndexOutdated(10, defaults, makeIndex('1', true, before))).toBe(true)
+  })
+
   it('should be outdated for an index of the shape before, which has no defaults', () => {
     const dirpath = makeIndex('1', true, { rootdirs: ['/a'], caseInsensitive: true })
     expect(isIndexOutdated(10, defaults, dirpath)).toBe(true)

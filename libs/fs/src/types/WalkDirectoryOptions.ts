@@ -23,13 +23,12 @@ export interface WalkDirectoryOptions {
   filter?: (dirpath: string, basename: string) => boolean
 
   /**
-   * Follow symbolic links.
+   * Follow symbolic links: what each leads to is given too, by its real path, and walked. A circle of them ends.
    */
   followSymlinks?: boolean
 
   /**
-   * On filesystems where inodes are not unique (eg. windows), some files may not be walked due to inode collision.
-   * Turning off this behavior may be required but at the same time may lead to hitting the depth limit via a link loop.
+   * @deprecated Has no effect: no path is left out for its inode.
    */
   ignoreInodes?: boolean
 }

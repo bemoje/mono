@@ -3,6 +3,7 @@ import type { IndexRecipe } from '../../indexStore/IndexRecipe'
 import { PathFilter } from './PathFilter'
 import { acquireIndexLock } from '../../indexStore/acquireIndexLock'
 import { addFilesOfPATH } from './addFilesOfPATH'
+import { inIndexOrder } from './inIndexOrder'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
 import { resolveRootdirs } from './resolveRootdirs'
 import { saveIndex } from './saveIndex'
@@ -47,6 +48,8 @@ export async function buildIndex(
       return walkDirectory(build, dirpath)
     }, ROOTDIRS_WALKED_AT_ONCE)
     await Promise.all(resolveRootdirs(build).map(walk))
+    // the walks find the files in the order that the disk answers in
+    build.fspaths = inIndexOrder(build.fspaths)
     if (settings.rootdirsIncludePath) {
       addFilesOfPATH(build)
     }

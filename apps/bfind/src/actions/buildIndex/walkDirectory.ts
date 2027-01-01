@@ -2,6 +2,7 @@ import type { IndexBuild } from './IndexBuild'
 import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
 import colors from 'ansi-colors'
 import { countFileExtension } from './countFileExtension'
+import { isWithinItself } from '@bemoje/fs/isWithinItself'
 import { leadsToFile } from './leadsToFile'
 import { round } from 'es-toolkit/math/round'
 import { toError } from '@bemoje/fn/toError'
@@ -16,7 +17,8 @@ const MEMORY_ALARM_PERCENT = 85
 
 /**
  * Adds to the build every path in the directory and below it that is no directory, nor a link to one or to nothing,
- * and that the filter lets through. Logs how far it is, and what could not be read.
+ * and that the filter lets through. Goes into no link, nor into a directory that is within itself. Logs how far it
+ * is, and what could not be read.
  */
 export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void> {
   const { settings, filter, log } = build
@@ -25,17 +27,24 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
       find_links: true,
       no_return: true,
       return_object: false,
+      // it would skip a file with the name and rounded inode of another, as a
+      // hard link has. No link is followed, so it is not needed against loops
+      track_inodes: false,
       filter: (walked: string, names: readonly string[]) => {
-        const walkedDirpath = upath.toUnix(walked)
-        // Which is a directory is not known here: a name without a dot is
-        // filtered as one, and a file is filtered when its path is emitted.
-        return filter.dir(walkedDirpath)
-          ? names.filter((name) => {
-              return name.includes('.') || filter.dir(`${walkedDirpath}/${name}`)
-            })
-          : []
+        try {
+          return namesToWalk(filter, upath.toUnix(walked), names)
+        } catch (error) {
+          // Thrown by the filter it would end the process, as by a listener
+          return fail(error)
+        }
       },
     })
+
+    const fail = (error: unknown): never[] => {
+      walker.end()
+      reject(toError(error))
+      return []
+    }
 
     walker.on('path', (found, stat) => {
       try {
@@ -44,8 +53,7 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
         }
       } catch (error) {
         // Thrown by a listener it would end the process, not fail the build
-        walker.end()
-        reject(toError(error))
+        fail(error)
       }
     })
 
@@ -64,6 +72,17 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
     walker.on('end', () => {
       resolve()
     })
+  })
+}
+
+// Which is a directory is not known here: a name without a dot is filtered as
+// one, and a file is filtered when its path is emitted
+function namesToWalk(filter: IndexBuild['filter'], dirpath: string, names: readonly string[]): string[] {
+  if (!filter.dir(dirpath) || isWithinItself(dirpath)) {
+    return []
+  }
+  return names.filter((name) => {
+    return name.includes('.') || filter.dir(`${dirpath}/${name}`)
   })
 }
 
