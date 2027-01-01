@@ -3,24 +3,19 @@ import type { ChildProcess } from 'node:child_process'
 import { chromium } from 'playwright-core'
 import crypto from 'node:crypto'
 import diagnostics from 'node:diagnostics_channel'
-import { endWindowsTree } from './endWindowsTree'
 import { setTimeout } from 'node:timers/promises'
+import { startWindowsTreeHolder } from './holdWindowsTree'
+import type { WindowsTreeHolder } from './holdWindowsTree'
 
 // Of the start of Chromium
 const LAUNCH_MS = 120_000
-// Of each step of a stop: together they are under the limit of a stop in `browserSite`, so the step is named
-const TREE_MS = 60_000
-const EXIT_MS = 30_000
+// Of the end of a process group: under the limit of a stop in `browserSite`, so the step is named
+const GROUP_MS = 60_000
 const DOWNLOAD_COMMAND = 'yarn workspace @bemoje/work download-browser'
-// Node tells here of each child process this process makes
+// Node tells here of each child process this process makes, before it starts it
 const CHILD_PROCESSES = 'child_process'
 
-type Followed = {
-  readonly child: ChildProcess
-  readonly startedAfterMs: number
-  /** When the process was gone, in ms. */
-  readonly exited: Promise<number>
-}
+type Launched = { readonly child: ChildProcess; readonly pid: number }
 
 /**
  * The Chromium of Playwright for one suite. `stop` ends the process that `start` launched, also when the start failed,
@@ -34,12 +29,24 @@ type Followed = {
 export function makeSuiteChromium(): { start: () => Promise<Browser>; stop: () => Promise<void> } {
   // Chromium ignores an argument it does not know: it tells this launch from what else this process starts meanwhile
   const mark = `--suite-of-work-tests=${crypto.randomUUID()}`
-  const followed: Followed[] = []
+  let holder: WindowsTreeHolder | undefined
+  let launched: Launched | undefined
   const follow = (message: unknown) => {
-    followed.push(followChild((message as { process: ChildProcess }).process))
+    const { process: child } = message as { process: ChildProcess }
+    child.once('spawn', () => {
+      if (child.spawnargs.includes(mark)) {
+        // The cast holds because it has started
+        launched = { child, pid: child.pid as number }
+        holder?.hold(launched.pid)
+        child.once('exit', () => {
+          holder?.noteExit()
+        })
+      }
+    })
   }
   return {
     start: async () => {
+      holder = process.platform === 'win32' ? await startWindowsTreeHolder() : undefined
       diagnostics.subscribe(CHILD_PROCESSES, follow)
       try {
         return await launch(mark)
@@ -48,25 +55,14 @@ export function makeSuiteChromium(): { start: () => Promise<Browser>; stop: () =
       }
     },
     stop: async () => {
-      const launched = followed.find(({ child }) => {
-        return child.pid !== undefined && child.spawnargs.includes(mark)
-      })
+      const wrong = holder ? await holder.end() : launched && (await endGroup(launched.pid))
       if (launched) {
-        await endTree(launched)
+        letGoOf(launched.child)
+      }
+      if (wrong !== undefined) {
+        throw new Error(`the browser process ${launched?.pid} or what it started is not gone: ${wrong}`)
       }
     },
-  }
-}
-
-function followChild(child: ChildProcess): Followed {
-  return {
-    child,
-    startedAfterMs: Date.now(),
-    exited: new Promise((resolve) => {
-      child.once('exit', () => {
-        resolve(Date.now())
-      })
-    }),
   }
 }
 
@@ -79,28 +75,9 @@ async function launch(mark: string): Promise<Browser> {
   }
 }
 
-async function endTree({ child, startedAfterMs, exited }: Followed): Promise<void> {
-  // Node holds the process, so its id stays its own, until it has told of the exit
-  const hasExited = child.exitCode !== null || child.signalCode !== null
-  const root = { pid: child.pid!, startedAfterMs, ownIdUntilMs: hasExited ? await exited : Date.now() }
-  const wrong = process.platform === 'win32' ? await endWindowsTree(root, TREE_MS) : await endGroup(root.pid)
-  // By the handle node holds, also when the above could not
-  child.kill('SIGKILL')
-  if (!(await comesInTime(exited))) {
-    throw new Error(`the browser process ${child.pid} is not gone ${EXIT_MS} ms after its kill; ${wrong}`)
-  }
-  // Its pipes may be held by others: closed from this side, Playwright hears that the browser has closed
-  for (const pipe of child.stdio) {
-    pipe?.destroy()
-  }
-  if (wrong !== undefined) {
-    throw new Error(`the browser process ${child.pid} is gone, what it started may not be: ${wrong}`)
-  }
-}
-
 // Playwright starts it as the leader of a process group
 async function endGroup(leader: number): Promise<string | undefined> {
-  for (const end = Date.now() + EXIT_MS; Date.now() < end; await setTimeout(20)) {
+  for (const end = Date.now() + GROUP_MS; Date.now() < end; await setTimeout(20)) {
     try {
       process.kill(-leader, 'SIGKILL')
     } catch (error) {
@@ -108,17 +85,14 @@ async function endGroup(leader: number): Promise<string | undefined> {
       return code === 'ESRCH' ? undefined : message
     }
   }
-  return `the process group ${leader} is not gone ${EXIT_MS} ms after its kill`
+  return `the process group ${leader} is not gone ${GROUP_MS} ms after its kill`
 }
 
-async function comesInTime(event: Promise<unknown>): Promise<boolean> {
-  const overdue = new AbortController()
-  const came = event.then(() => {
-    return true
-  })
-  try {
-    return await Promise.race([came, setTimeout(EXIT_MS, false, { signal: overdue.signal })])
-  } finally {
-    overdue.abort()
+function letGoOf(child: ChildProcess): void {
+  // By the handle node holds, also when the above could not
+  child.kill('SIGKILL')
+  // Its pipes may be held by others: closed from this side, Playwright hears that the browser has closed
+  for (const pipe of child.stdio) {
+    pipe?.destroy()
   }
 }
