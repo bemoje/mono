@@ -14,6 +14,7 @@ import { stripVTControlCharacters } from 'node:util'
 import { testIndexCommand } from '../../helpers/testIndexCommand'
 import { testRecipe } from '../../helpers/testRecipe'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 /** What was opened and copied: no program, app or clipboard in a test. */
 const done = vi.hoisted(() => {
@@ -92,7 +93,7 @@ describe(searchOnce.name, () => {
     process.chdir(cwdBefore)
   })
   afterAll(() => {
-    return fs.removeSync(root)
+    return removeWhenFree(root)
   })
 
   /** Searches with the options, in any case, with a command line that the search does not read. */

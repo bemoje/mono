@@ -11,6 +11,7 @@ import type { Page } from 'puppeteer'
 import type { Browser } from 'puppeteer'
 import { scrapeExperience } from '../../../src/linkedin/scrapeExperience'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const APP_PATH = await vi.hoisted(async () => {
   const { mkdtempSync } = await import('node:fs')
@@ -35,7 +36,7 @@ vi.mock('../../../src/linkedin/utils/autoScroll', () => {
 })
 
 afterAll(async () => {
-  await fs.remove(APP_PATH)
+  await removeWhenFree(APP_PATH)
 })
 
 /** As much of a DOM element as the injected helpers use. */

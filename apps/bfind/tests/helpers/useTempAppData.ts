@@ -3,6 +3,7 @@ import { forgetVariables } from './forgetVariables'
 import fs from 'node:fs'
 import os from 'node:os'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 /**
  * Makes bfind keep its data in a temp directory, which is deleted after the tests of the file, and read no variable of
@@ -19,7 +20,7 @@ export async function useTempAppData(): Promise<string> {
     throw new Error(`bfind keeps its data in ${APPDATA_DIRPATH}, not in the temp directory of the test: ${root}`)
   }
   afterAll(() => {
-    return fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 })
+    return removeWhenFree(root)
   })
   return APPDATA_DIRPATH
 }

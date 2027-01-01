@@ -11,6 +11,7 @@ import { runFile } from '../src/runFile'
 import { runFileSync } from '../src/runFileSync'
 import { runProgram } from '../src/runProgram'
 import { runProgramSync } from '../src/runProgramSync'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const SW_SHOWNORMAL = 1
 // Its window is off the screen, with no button in the taskbar. It writes whether it is visible, and its pid, and ends
@@ -55,7 +56,7 @@ describe.runIf(process.platform === 'win32')('a GUI program on Windows', { timeo
     })
   }, 30_000)
   afterAll(() => {
-    fs.rmSync(base, { recursive: true, force: true, maxRetries: 10 })
+    return removeWhenFree(base)
   })
 
   it('should show its window, however it is started', async () => {

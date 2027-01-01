@@ -12,6 +12,7 @@ import upath from 'upath'
 import writeXlsxFile from 'write-excel-file/node'
 import { readExcelFile } from '../src/readExcelFile'
 import { writeExcelFile } from '../src/writeExcelFile'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 // made by Excel, for what the lib cannot write
 function readFixture(filename: string) {
@@ -36,7 +37,7 @@ describe(readExcelFile.name, () => {
 
   afterEach(async () => {
     vi.unstubAllEnvs()
-    await fs.rm(dirpath, { recursive: true, force: true })
+    await removeWhenFree(dirpath)
   })
 
   async function writeAndRead(sheets: Record<string, ExcelCell[][]>) {

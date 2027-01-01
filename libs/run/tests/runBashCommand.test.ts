@@ -1,3 +1,4 @@
+import { onTestFinished } from 'vitest'
 import type * as Script from '../src/internal/WINDOWS_JOB_HELPER_SCRIPT'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -7,6 +8,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { runBashCommand } from '../src/runBashCommand'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 // As on a busy machine
 vi.mock('../src/internal/WINDOWS_JOB_HELPER_SCRIPT', async (importOriginal) => {
@@ -29,6 +31,9 @@ const isAlive = (pid: number) => {
 describe.runIf(process.platform === 'win32')(runBashCommand.name, { timeout: 3 * EVENT_LIMIT_MS }, () => {
   it('should end what msys orphans also when the job helper is slow to be ready', async () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'run-bash-'))
+    onTestFinished(() => {
+      return removeWhenFree(directory)
+    })
     const pidFile = path.join(directory, 'child.pid')
     const stays = "require('fs').writeFileSync('child.pid', String(process.pid)); setTimeout(() => {}, 600000)"
     const code = '"$1" -e "$2" & until [ -s child.pid ]; do sleep 0.05; done; echo up; wait'
@@ -51,7 +56,6 @@ describe.runIf(process.platform === 'win32')(runBashCommand.name, { timeout: 3 *
       if (pid && isAlive(pid)) {
         process.kill(pid)
       }
-      fs.rmSync(directory, { recursive: true, force: true, maxRetries: 10 })
     }
   })
 })

@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { uniqueExportNames } from '../src/uniqueExportNames'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 RuleTester.afterAll = vitest.afterAll
 RuleTester.it = vitest.it
@@ -16,7 +17,7 @@ RuleTester.describe = vitest.describe
 // `tsconfigRootDir` when the filename of a test is relative.
 const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'unique-export-names-')))
 vitest.afterAll(() => {
-  return fs.rmSync(root, { recursive: true, force: true })
+  return removeWhenFree(root)
 })
 
 const write = (file: string, content = '') => {

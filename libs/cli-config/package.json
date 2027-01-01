@@ -19,6 +19,7 @@
     "access": "public"
   },
   "devDependencies": {
+    "@bemoje/fs": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "fs-extra": "^11.4.1",
     "tsup": "^9.0.0",

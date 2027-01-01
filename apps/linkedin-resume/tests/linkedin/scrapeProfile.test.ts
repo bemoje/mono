@@ -9,6 +9,7 @@ import { it } from 'vitest'
 import type { Logger } from '@bemoje/node/Logger'
 import { scrapeProfile } from '../../src/linkedin/scrapeProfile'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const APP_PATH = await vi.hoisted(async () => {
   const { mkdtempSync } = await import('node:fs')
@@ -85,7 +86,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 afterAll(async () => {
-  await fs.remove(APP_PATH)
+  await removeWhenFree(APP_PATH)
 })
 
 describe(scrapeProfile.name, () => {

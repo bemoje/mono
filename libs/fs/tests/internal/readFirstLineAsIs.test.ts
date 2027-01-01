@@ -9,6 +9,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { readFirstLineAsIs } from '../../src/internal/readFirstLineAsIs'
 import { vi } from 'vitest'
+import { removeWhenFree } from '../../src/removeWhenFree'
 
 describe(readFirstLineAsIs.name, () => {
   let dirpath: string
@@ -21,7 +22,7 @@ describe(readFirstLineAsIs.name, () => {
 
   afterEach(async () => {
     vi.restoreAllMocks()
-    await fs.remove(dirpath)
+    await removeWhenFree(dirpath)
   })
 
   it('should keep the whitespace around the line, and leave out its line break', async () => {

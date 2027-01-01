@@ -6,6 +6,7 @@ import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
 import { readShebangOfFile } from '../../src/internal/readShebangOfFile'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'read-shebang-'))
 let count = 0
@@ -17,7 +18,7 @@ const shebangOf = (content: string | Buffer) => {
 
 describe(readShebangOfFile.name, () => {
   afterAll(() => {
-    return fs.rmSync(base, { recursive: true, force: true })
+    return removeWhenFree(base)
   })
 
   it('should read the interpreter by its base name, and the arguments the shebang gives it', () => {

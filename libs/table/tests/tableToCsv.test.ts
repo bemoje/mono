@@ -10,6 +10,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { readCsvFile } from '@bemoje/spreadsheet/readCsvFile'
 import { tableToCsv } from '../src/tableToCsv'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 describe(tableToCsv.name, () => {
   it('examples', () => {
@@ -59,7 +60,7 @@ describe(tableToCsv.name, () => {
     })
 
     afterEach(async () => {
-      await fs.rm(dirpath, { recursive: true })
+      await removeWhenFree(dirpath)
     })
 
     it('should give the CSV reader of the repo the text of each cell', async () => {

@@ -6,10 +6,11 @@ import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
 import { readJsonIfThere } from '../../src/internal/readJsonIfThere'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'read-json-if-there-'))
 afterAll(() => {
-  return fs.rmSync(dir, { recursive: true, force: true })
+  return removeWhenFree(dir)
 })
 
 describe(readJsonIfThere.name, () => {

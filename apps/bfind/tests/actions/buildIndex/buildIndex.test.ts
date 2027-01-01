@@ -16,6 +16,7 @@ import { makeTempDir } from '../../helpers/makeTempDir'
 import { testRecipe } from '../../helpers/testRecipe'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const appData = await vi.hoisted(async () => {
   return (await import('../../helpers/useTempAppData')).useTempAppData()
@@ -56,7 +57,7 @@ describe(buildIndex.name, () => {
     vi.unstubAllEnvs()
   })
   afterAll(() => {
-    return fs.removeSync(root)
+    return removeWhenFree(root)
   })
 
   /** Builds with the settings of the tests, and those of the test in their place. */

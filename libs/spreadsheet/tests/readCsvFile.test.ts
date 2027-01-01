@@ -9,6 +9,7 @@ import { it } from 'vitest'
 import os from 'node:os'
 import { readCsvFile } from '../src/readCsvFile'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 describe(readCsvFile.name, () => {
   let dirpath: string
@@ -20,7 +21,7 @@ describe(readCsvFile.name, () => {
   })
 
   afterEach(async () => {
-    await fs.remove(dirpath)
+    await removeWhenFree(dirpath)
   })
 
   it('examples', async () => {

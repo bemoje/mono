@@ -11,6 +11,7 @@ import { presets } from '../src/presets'
 import { testDir } from './helpers/createApp'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const silent = { log: () => {}, info: () => {}, warn: () => {}, error: () => {}, debug: () => {} }
 
@@ -26,7 +27,7 @@ function configOfOwn(content: object) {
 
 describe(presets.name, () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
 
   it('should give the command the options, and the help the names of the presets as choices', () => {

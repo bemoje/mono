@@ -4,6 +4,7 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import os from 'node:os'
 import { pick } from 'es-toolkit/object/pick'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { runProgram } from '@bemoje/run/runProgram'
 import upath from 'upath'
 
@@ -32,6 +33,6 @@ export async function renderAppCommands(appPath: string): Promise<string> {
     })
     return stdout
   } finally {
-    await fs.rm(emptyDirpath, { recursive: true, force: true })
+    await removeWhenFree(emptyDirpath)
   }
 }

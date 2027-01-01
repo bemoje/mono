@@ -1,3 +1,4 @@
+import { onTestFinished } from 'vitest'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -12,6 +13,7 @@ import { runFileSync } from '../src/runFileSync'
 import { runNodeCommandSync } from '../src/runNodeCommandSync'
 import { runProgramSync } from '../src/runProgramSync'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const isWindows = process.platform === 'win32'
 
@@ -48,6 +50,9 @@ describe('the synchronous functions of run', { timeout: CHILDREN_LIMIT_MS }, () 
 
   it('should look for a program on the PATH only, never in cwd, as run does', () => {
     const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'run-sync-')))
+    onTestFinished(() => {
+      return removeWhenFree(base)
+    })
     const name = 'own-tool-of-run-sync'
     for (const [directory, says] of [
       ['cwd', 'cwd'],
@@ -69,7 +74,6 @@ describe('the synchronous functions of run', { timeout: CHILDREN_LIMIT_MS }, () 
       }).toThrow(`The program ${name} is not found on the PATH.`)
       expect(runProgramSync(name, [], { cwd, env }).stdout).toBe('path')
     }
-    fs.rmSync(base, { recursive: true, force: true })
   })
 
   it('should throw before the start as run does, and for ctrlC: parent, the same on every system', () => {
@@ -93,14 +97,19 @@ describe('the synchronous functions of run', { timeout: CHILDREN_LIMIT_MS }, () 
         '"a & b" Windows_NT 100%'
       )
       const base = fs.mkdtempSync(path.join(os.tmpdir(), 'run-sync-'))
+      onTestFinished(() => {
+        return removeWhenFree(base)
+      })
       fs.writeFileSync(path.join(base, 'echo.cmd'), '@echo off\r\necho %1\r\n')
       expect(runFileSync(path.join(base, 'echo.cmd'), ['a & b']).stdout).toBe('"a & b"')
-      fs.rmSync(base, { recursive: true, force: true })
     }
   )
 
   it.runIf(isWindows)('should leave the code page of a console that cmd code shares', async () => {
     const base = fs.mkdtempSync(path.join(os.tmpdir(), 'run-sync-'))
+    onTestFinished(() => {
+      return removeWhenFree(base)
+    })
     const parent = path.join(base, 'parent.mts')
     fs.writeFileSync(
       parent,
@@ -119,7 +128,6 @@ describe('the synchronous functions of run', { timeout: CHILDREN_LIMIT_MS }, () 
     )
     // Its hidden console is set to a page that is no system's default: a child that does not share it tells another
     expect((await runFile(parent)).stdout).toBe('1252 1252 1252 1252 1252')
-    fs.rmSync(base, { recursive: true, force: true })
   })
 
   it('should throw for onLine, which a run that is waited for cannot keep', () => {

@@ -7,6 +7,7 @@ import { it } from 'vitest'
 import { runCli } from '@bemoje/cli/runCli'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 await vi.hoisted(async () => {
   await (await import('./helpers/useTempAppData')).useTempAppData()
@@ -57,7 +58,7 @@ async function atTab(...words: string[]): Promise<string> {
 describe('a Tab of bfind', () => {
   afterEach(() => {
     vi.restoreAllMocks()
-    fs.removeSync(DATA_DIRPATH)
+    return removeWhenFree(DATA_DIRPATH)
   })
 
   it.each([

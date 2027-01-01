@@ -10,6 +10,7 @@ import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const testDir = getTempDataPath(`cli-config-source-${randomUUID()}`)
 let n = 0
@@ -44,7 +45,7 @@ function create(defaults: object, earlier: Options = {}) {
 
 describe(configSourceOf.name, () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
 
   it('should answer for a command and those below it with what the part of the declaring command sets', () => {

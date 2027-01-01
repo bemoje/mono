@@ -7,7 +7,8 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import path from 'node:path'
 import { runGit } from '../../src/git/runGit'
-import { removeAfterTest } from '../helpers/tempRepo'
+import { onTestFinished } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { useTempRepo } from '../helpers/tempRepo'
 import { writeFileIn } from '../helpers/tempRepo'
 
@@ -95,7 +96,9 @@ describe(fastForward.name, { timeout: 30_000 }, () => {
 
   it('should say why git failed also when a directory it made is a link by now', () => {
     const outside = fs.mkdtempSync(path.join(path.dirname(repo.path), 'outside-'))
-    removeAfterTest(outside)
+    onTestFinished(() => {
+      return removeWhenFree(outside)
+    })
     const linksThenFails: RunGit = (args, cwd, env) => {
       if (args[0] !== 'merge') {
         return runGit(args, cwd, env)

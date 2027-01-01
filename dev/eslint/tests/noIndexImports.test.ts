@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import { noIndexImports } from '../src/noIndexImports'
 import os from 'node:os'
 import path from 'node:path'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 RuleTester.afterAll = vitest.afterAll
 RuleTester.it = vitest.it
@@ -15,7 +16,7 @@ RuleTester.describe = vitest.describe
 // the rule compares real paths.
 const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'no-index-imports-')))
 vitest.afterAll(() => {
-  return fs.rmSync(root, { recursive: true, force: true })
+  return removeWhenFree(root)
 })
 
 const write = (file: string, content: string) => {

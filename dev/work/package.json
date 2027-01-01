@@ -21,6 +21,7 @@
     "@bemoje/date": "workspace:^",
     "@bemoje/devkit": "workspace:^",
     "@bemoje/fn": "workspace:^",
+    "@bemoje/fs": "workspace:^",
     "@bemoje/is": "workspace:^",
     "@bemoje/iter": "workspace:^",
     "@bemoje/node": "workspace:^",

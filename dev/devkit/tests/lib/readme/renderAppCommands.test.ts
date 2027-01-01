@@ -4,13 +4,15 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { renderAppCommands } from '../../../src/lib/readme/renderAppCommands'
 import { runProgram } from '@bemoje/run/runProgram'
 import { vi } from 'vitest'
 
 vi.mock('fs-extra', () => {
-  return { default: { mkdtemp: vi.fn(), rm: vi.fn() } }
+  return { default: { mkdtemp: vi.fn() } }
 })
+vi.mock('@bemoje/fs/removeWhenFree')
 vi.mock('@bemoje/run/runProgram')
 vi.mock('../../../src/repo/workspaces/getRepoRootDirpath', () => {
   return {
@@ -41,7 +43,7 @@ describe(renderAppCommands.name, () => {
         env: expect.objectContaining({ APPDATA: '/tmp/empty', HOME: '/tmp/empty', USERPROFILE: '/tmp/empty' }),
       })
     )
-    expect(fs.rm).toHaveBeenCalledWith('/tmp/empty', { recursive: true, force: true })
+    expect(removeWhenFree).toHaveBeenCalledWith('/tmp/empty')
   })
 
   it('should hand the app no variable of this process but those node needs', async () => {
@@ -65,6 +67,6 @@ describe(renderAppCommands.name, () => {
     vi.mocked(runProgram).mockRejectedValue(new Error('no cli'))
 
     await expect(renderAppCommands('apps/tool')).rejects.toThrow('no cli')
-    expect(fs.rm).toHaveBeenCalledWith('/tmp/empty', { recursive: true, force: true })
+    expect(removeWhenFree).toHaveBeenCalledWith('/tmp/empty')
   })
 })

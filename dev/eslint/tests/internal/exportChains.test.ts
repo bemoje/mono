@@ -6,10 +6,11 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'export-chains-')))
 afterAll(() => {
-  return fs.rmSync(root, { recursive: true, force: true })
+  return removeWhenFree(root)
 })
 
 /** A directory of its own for each test, with the files given, and the chains of the names its index.ts exports. */

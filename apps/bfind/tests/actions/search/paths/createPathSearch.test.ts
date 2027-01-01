@@ -1,3 +1,4 @@
+import { onTestFinished } from 'vitest'
 import { FILE_LIST_FILENAME } from '../../../../src/constants'
 import type { SearchOptions } from '../../../../src/actions/search/SearchOptions'
 import { afterAll } from 'vitest'
@@ -11,6 +12,7 @@ import { it } from 'vitest'
 import { makeTempDir } from '../../../helpers/makeTempDir'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 // Absolute on every OS: with a drive on Windows. The files are not there: the search reads only the index
 const ROOT = upath.resolve('/bfind-project')
@@ -42,7 +44,7 @@ describe(createPathSearch.name, () => {
   })
   afterAll(() => {
     vi.restoreAllMocks()
-    fs.rmSync(indexDirpath, { recursive: true, force: true })
+    return removeWhenFree(indexDirpath)
   })
 
   /**
@@ -311,19 +313,20 @@ describe(createPathSearch.name, () => {
 
     it('should search a directory reached through a link as the one it leads to', () => {
       const real = makeTempDir('createPathSearch', { 'target/a.ts': '' })
+      onTestFinished(() => {
+        return removeWhenFree(real)
+      })
       const link = `${real}/link`
       // A junction on Windows, which needs no right to it as a link does
       fs.symlinkSync(`${real}/target`, link, 'junction')
       const index = makeTempDir('createPathSearch', {
         [FILE_LIST_FILENAME]: JSON.stringify([`${real}/target/a.ts`]),
       })
-      try {
-        expect(searchIn(link, {}, index)).toEqual(['a.ts'])
-        expect(searchIn(ROOT, { cwd: link }, index)).toEqual([`${real}/target/a.ts`])
-      } finally {
-        fs.rmSync(real, { recursive: true, force: true })
-        fs.rmSync(index, { recursive: true, force: true })
-      }
+      onTestFinished(() => {
+        return removeWhenFree(index)
+      })
+      expect(searchIn(link, {}, index)).toEqual(['a.ts'])
+      expect(searchIn(ROOT, { cwd: link }, index)).toEqual([`${real}/target/a.ts`])
     })
 
     it.runIf(isWindows())('should ignore the case of the current working directory, as Windows does', () => {
@@ -334,7 +337,7 @@ describe(createPathSearch.name, () => {
       const OTHERS = ['Z:/work/a.ts', '//server/share/work/b.ts', '//server/share/work/-r.ts']
       const others = makeTempDir('createPathSearch', { [FILE_LIST_FILENAME]: JSON.stringify(OTHERS) })
       afterAll(() => {
-        return fs.rmSync(others, { recursive: true, force: true })
+        return removeWhenFree(others)
       })
 
       it.runIf(isWindows())('should give a path of another drive absolute (Windows has drives)', () => {

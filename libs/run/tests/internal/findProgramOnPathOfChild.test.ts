@@ -10,6 +10,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { platform } from '../../src/internal/platform'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const isWindows = process.platform === 'win32'
 const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'find-program-')))
@@ -31,7 +32,7 @@ describe(findProgramOnPathOfChild.name, () => {
     return vi.restoreAllMocks()
   })
   afterAll(() => {
-    return fs.rmSync(base, { recursive: true, force: true })
+    return removeWhenFree(base)
   })
 
   it('should find a program on the PATH of the environment the child gets', () => {

@@ -18,6 +18,7 @@ import { runProgram } from '@bemoje/run/runProgram'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 vi.mock('@bemoje/run/runProgram', () => {
   return {
@@ -108,7 +109,7 @@ describe(configCommand.name, () => {
   })
 
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
 
   it('should have the command defaults only with them to print', async () => {

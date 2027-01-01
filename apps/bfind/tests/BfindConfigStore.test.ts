@@ -7,13 +7,14 @@ import { expect } from 'vitest'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from './helpers/makeTempDir'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const HINT = String.raw`A backslash in a JSON string is written twice (\\). Or save the preset with: bfind presets set <name> <words...>`
 
 describe(BfindConfigStore.name, () => {
   const root = makeTempDir('BfindConfigStore')
   afterAll(() => {
-    return fs.rmSync(root, { recursive: true, force: true })
+    return removeWhenFree(root)
   })
 
   const filepath = `${root}/config.json`

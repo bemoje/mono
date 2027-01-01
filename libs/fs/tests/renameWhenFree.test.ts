@@ -4,20 +4,22 @@ import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
-import { isWindows } from '@bemoje/os/isWindows'
 import { it } from 'vitest'
 import os from 'node:os'
-import { renameWhenFree } from '../../../src/actions/buildIndex/renameWhenFree'
+import { removeWhenFree } from '../src/removeWhenFree'
+import { renameWhenFree } from '../src/renameWhenFree'
 import upath from 'upath'
 import { vi } from 'vitest'
-
-vi.mock('@bemoje/os/isWindows', () => {
-  return { isWindows: vi.fn() }
-})
 
 const base = upath.toUnix(fs.mkdtempSync(upath.join(os.tmpdir(), 'renameWhenFree-')))
 const from = upath.join(base, 'from')
 const to = upath.join(base, 'to')
+
+const original = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+function pretendPlatform(platform: NodeJS.Platform) {
+  Object.defineProperty(process, 'platform', { ...original, value: platform })
+}
 
 const held = (code = 'EPERM') => {
   return Object.assign(new Error(`${code}: held`), { code })
@@ -25,14 +27,15 @@ const held = (code = 'EPERM') => {
 
 describe(renameWhenFree.name, () => {
   beforeEach(() => {
-    vi.mocked(isWindows).mockReturnValue(true)
+    pretendPlatform('win32')
   })
   afterEach(() => {
+    Object.defineProperty(process, 'platform', original)
     vi.restoreAllMocks()
     fs.rmSync(to, { force: true })
   })
   afterAll(() => {
-    fs.rmSync(base, { recursive: true, force: true })
+    return removeWhenFree(base)
   })
 
   it('should give any other failure at once', async () => {
@@ -42,13 +45,13 @@ describe(renameWhenFree.name, () => {
   })
 
   it('should give a failure of a held file at once where it is no Windows', async () => {
-    vi.mocked(isWindows).mockReturnValue(false)
+    pretendPlatform('linux')
     const rename = vi.spyOn(fs.promises, 'rename').mockRejectedValue(held())
     await expect(renameWhenFree(from, to)).rejects.toThrow('EPERM')
     expect(rename).toHaveBeenCalledOnce()
   })
 
-  describe('a file that another program holds', () => {
+  describe('a file that another process holds', () => {
     it.each(['EACCES', 'EPERM', 'EBUSY'])('should be tried again (%s)', async (code) => {
       fs.writeFileSync(from, 'text')
       vi.spyOn(fs.promises, 'rename').mockRejectedValueOnce(held(code))
@@ -76,10 +79,13 @@ describe(renameWhenFree.name, () => {
       expect(rename).toHaveBeenCalledOnce()
     })
 
-    it('should be given up after a minute', async () => {
-      vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(60_000)
+    it.each([
+      ['a minute', undefined, 60_000],
+      ['the limit', { timeoutMs: 300 }, 300],
+    ])('should be given up after %s', async (_limit, options, elapsedMs) => {
+      vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(elapsedMs)
       const rename = vi.spyOn(fs.promises, 'rename').mockRejectedValue(held())
-      await expect(renameWhenFree(from, to)).rejects.toThrow('EPERM')
+      await expect(renameWhenFree(from, to, options)).rejects.toThrow('EPERM')
       expect(rename).toHaveBeenCalledOnce()
     })
   })

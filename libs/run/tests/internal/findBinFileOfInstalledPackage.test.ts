@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'find-bin-file-'))
 const install = (name: string, bin: unknown) => {
@@ -21,7 +22,7 @@ fs.mkdirSync(nested, { recursive: true })
 
 describe(findBinFileOfInstalledPackage.name, () => {
   afterAll(() => {
-    return fs.rmSync(root, { recursive: true, force: true })
+    return removeWhenFree(root)
   })
 
   it('should find the bin file, named in the package.json as a string or by name, from a directory up', () => {

@@ -11,6 +11,7 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from '../../../helpers/makeTempDir'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 /** The most that a search is waited for: only for one that is never done, as a busy machine may hold any up. */
 const DONE_LIMIT_MS = 30_000
@@ -41,7 +42,7 @@ describe(ContentSearch.name, { timeout: 2 * DONE_LIMIT_MS }, () => {
   }
   const ALL = ['hook.ts', 'guide.md', 'empty.txt', 'large.txt', 'binary.bin', 'nosuch.txt'].map(file)
   afterAll(() => {
-    return fs.rmSync(root, { recursive: true, force: true })
+    return removeWhenFree(root)
   })
 
   // The clock that ends a slice of time stands still, unless a test lets it go on (`takingMs`)
@@ -382,7 +383,7 @@ describe(ContentSearch.name, { timeout: 2 * DONE_LIMIT_MS }, () => {
       return `${placed}/${name}`
     })
     afterAll(() => {
-      return fs.rmSync(placed, { recursive: true, force: true })
+      return removeWhenFree(placed)
     })
 
     /** The terms with line numbers, as they are written after `-t`. */

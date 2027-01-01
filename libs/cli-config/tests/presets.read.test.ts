@@ -2,15 +2,15 @@ import { afterAll } from 'vitest'
 import { createApp } from './helpers/createApp'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'fs-extra'
 import { it } from 'vitest'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { presets } from '../src/presets'
 import { testDir } from './helpers/createApp'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 describe(`${presets.name}() read`, () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
 
   it('should give the options of a line, names of presets kept', () => {
