@@ -13,7 +13,9 @@ import colors from 'ansi-colors'
 import { countOf } from '../../../util/countOf'
 import { formatExtensionCounts } from './formatExtensionCounts'
 import { givenUpNotice } from '../givenUpNotice'
+import { handCommandToShell } from '../../../shell/handCommandToShell'
 import { isCancel } from '@bemoje/prompt/isCancel'
+import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { log } from '@clack/prompts'
 import { pathWithPlace } from '../content/places'
 import { readSearchHistory } from './searchHistory'
@@ -38,6 +40,8 @@ type CommandOptions = {
   help: (width: number) => string
   /** the words of the command line of bfind that searches for the words typed */
   commandLine: (words: string[]) => string[]
+  /** tells of a failure that the search goes on after */
+  isDebugging?: boolean
 }
 
 type FoundFor = Found & { input: string; unindexed?: string }
@@ -163,12 +167,22 @@ export async function interactiveSearch(
   const input = withoutHelp(prompt.userInput)
   saveToSearchHistory(input)
   const words = splitWords(input)
+  const commandLine = commandOptions.commandLine(words)
+  // The shell has the line that started the prompt as it is
+  if (!isEqual(commandLine, commandLineOfInput(initialInput, commandOptions))) {
+    handCommandToShell(commandLine, commandOptions)
+  }
   const enterActions = enterActionsOf(defaults, commandOptions.parse(words).action)
   const actions = await actionsToDo(enterActions, selected.length, { isChoosing: prompt.confirmedWithSecond })
   if (actions) {
     const places = placesShown(shown, placeByPath)
-    await runSearchActions(actions, { fspaths: selected, commandLine: commandOptions.commandLine(words), places })
+    await runSearchActions(actions, { fspaths: selected, commandLine, places })
   }
+}
+
+// None with a quote that is not closed
+function commandLineOfInput(input: string, { commandLine }: CommandOptions): string[] | undefined {
+  return quoteProblem(input) ? undefined : commandLine(splitWords(withoutHelp(input)))
 }
 
 function asksForHelp(input: string): boolean {

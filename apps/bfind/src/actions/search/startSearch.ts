@@ -30,7 +30,7 @@ type SearchRunContext = {
   cmd: ICommand
   argv: string[]
   args: [presets?: string[]]
-  opts: SearchOptions & StartOptions
+  opts: SearchOptions & StartOptions & { debug?: boolean }
 }
 
 type PromptReading = { options: Option[]; presets: Presets }
@@ -74,6 +74,7 @@ export async function startSearch(ctx: SearchRunContext): Promise<void> {
     commandLine: (typedWords) => {
       return commandLineOf(reading, typedWords)
     },
+    isDebugging: ctx.opts.debug,
   })
 }
 

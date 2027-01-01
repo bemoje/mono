@@ -35,6 +35,7 @@ bfind presets default -n -e ts   # every search starts from -n -e ts
 bfind presets                    # list the presets; bfind presets remove docs removes one
 bfind config edit                # edit the config file: what is indexed, ignored, and how many results are shown
 bfind config history             # where the copies of earlier configs are: bfind config restore <file> goes back to one
+bfind shell install bash         # have what you type in the prompt in the history of bash (or powershell)
 bfind index                      # build the index anew now, without waiting for a search to do it
 ```
 
@@ -66,3 +67,22 @@ In `config.json`, which is JSON, each backslash is written twice. A preset that 
 In the prompt, the words typed before any option are globs of the path too (`-f` adds more after another option). A glob without wildcards is found anywhere in the path. One with wildcards (`src/*.ts`) must match the path to its end, at any depth unless it is absolute. A glob with `!` before it must not match (`src !test`; on a command line `'!test'`, quoted for bash). `-b` takes globs of the name of the file alone (`-b '*.test.ts' '!e2e'`). A `[` in a path is written `[[]`.
 
 The options of `bfind` work too, each as a word of its own, or with its value as `--text=foo`, which a value that starts with a dash needs (`--text=--foo`): `-t` for regexes of the content (`-t ^export\s+class`, which matches the case, or `-t /^export\s+class/i` with flags, or in Git Bash, which makes a word that starts with `/` a path, `-t '\/^export\s+class/i'`: `^` and `$` are the ends of a line, and a space is written `\s`; a file in which a regex takes longer than 200 ms is skipped, and counted below the paths; a term with `!` before it leaves out the files it matches, as `-t foo !bar !/baz/i` does, and `\!==` searches for `!==`; in Git Bash `'!\/bar/i'`), `-e` for the extensions of the files (`-e ts tsx`, with or without the dot; `-e !json` leaves them out), `-c some/dir` to search another directory than the current one (the word after `-c` is the directory, so write `-c .` before more globs), `-A` for absolute paths. `-a` says what enter does with the files selected, without asking (`-a openInEditor`): in place of `defaultActions` of the config. The globs are matched in the part of a path below the directory searched; an absolute one in all of it. A glob with `|` matches when any of its parts does: `mono .ts|.mjs -t class|abstract` (quote it on a command line, where `|` is a pipe; a glob with wildcards too, which a shell may expand).
+
+## The history of your shell
+
+Type `-e .txt` in the prompt of `bfind`, and up-arrow in the shell gives `bfind`. With one line in the profile of your shell it gives `bfind -e .txt`. `bfind shell install <powershell|bash>` adds the line, after asking, or add it yourself:
+
+```powershell
+# $PROFILE, of PowerShell 7 or Windows PowerShell 5.1
+if (Get-Command bfind -ErrorAction SilentlyContinue) { bfind shell powershell | Out-String | Invoke-Expression }
+```
+
+```bash
+# ~/.bashrc
+command -v bfind >/dev/null && eval "$(bfind shell bash)"
+```
+
+The line makes `bfind` a function that runs the program and then adds the search to the history. It starts bfind once for each new terminal. To remove it all, remove the line.
+
+- A search with a line break or another control character in it is not added, nor in PowerShell one with a word that is `~` or starts with `~/`.
+- In PowerShell, `$LASTEXITCODE` is that of bfind, but `$?`, `&&` and `||` see a function that succeeded.

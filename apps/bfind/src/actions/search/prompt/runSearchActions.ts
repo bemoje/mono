@@ -1,10 +1,12 @@
 import type { SearchAction } from './SearchAction'
 import colors from 'ansi-colors'
+import { commandLineForShell } from '../../../shell/commandLineForShell'
 import { countOf } from '../../../util/countOf'
 import { isWindows } from '@bemoje/os/isWindows'
 import { openInEditor } from './openInEditor'
 import { openWithDefaultApp } from './openWithDefaultApp'
 import { pathWithPlace } from '../content/places'
+import { runningWrapper } from '../../../shell/runningWrapper'
 import { savePreset } from '../../presets/savePreset'
 
 // The files selected in the prompt, the command line that finds them, and the
@@ -58,7 +60,8 @@ function shownPathsOf({ fspaths, places }: Selection): string[] {
 }
 
 async function copyCommand({ commandLine }: Selection): Promise<void> {
-  const command = ['bfind', ...commandLine.map(quoteForShell)].join(' ')
+  const shell = runningWrapper()?.shell ?? (isWindows() ? 'powershell' : 'bash')
+  const command = commandLineForShell(commandLine, shell)
   await copyToClipboard(command, `the command: ${command}`)
 }
 
@@ -67,13 +70,4 @@ async function copyToClipboard(text: string, what: string): Promise<void> {
   // ES module misses the default export
   await (await import('clipboardy')).default.write(text)
   console.log(colors.dim(`Copied ${what} to the clipboard.`))
-}
-
-function quoteForShell(word: string): string {
-  if (/^[\w./:@%+=,-]+$/.test(word)) {
-    return word
-  }
-  // PowerShell doubles a single quote in single quotes, and a POSIX shell ends
-  // the quotes around it
-  return `'${word.replaceAll("'", isWindows() ? "''" : "'\\''")}'`
 }

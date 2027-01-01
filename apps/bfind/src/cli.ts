@@ -2,11 +2,15 @@ import { toError } from '@bemoje/fn/toError'
 import { Command } from '@bemoje/cli/Command'
 import type { Config } from './config'
 import { PRESET_MARK } from './actions/search/Presets'
+import { SHELLS } from './shell/Shell'
+import { SHELL_SETUPS } from './shell/shellSetups'
+import type { Shell } from './shell/Shell'
 import { addSearchOptions } from './actions/search/addSearchOptions'
 import { buildIndex } from './actions/buildIndex/buildIndex'
 import { configCommand } from '@bemoje/cli-config/configCommand'
 import { configFile } from './config'
 import { defaultPreset } from './actions/presets/defaultPreset'
+import { installShellWrapper } from './actions/shell/installShellWrapper'
 import pkg from '../package.json' with { type: 'json' }
 import { printConfigPaths } from './actions/config/printConfigPaths'
 import { printPresets } from './actions/presets/printPresets'
@@ -69,7 +73,9 @@ export const cli = new Command('bfind')
           ...(defaultPreset ? [`It is now: ${defaultPreset}`] : []),
           '-a: what enter does without asking, in place of defaultActions of the config.',
           '-I, --no-interactive: a path a line, for a pipe. Exit code 1 when none is',
-          'found. -i, --interactive takes back that of a preset: the later one wins.'
+          'found. -i, --interactive takes back that of a preset: the later one wins.',
+          '',
+          'bfind shell: have what you type in the prompt in the history of your shell.'
         )
 
         .addArgument('[presets...]', {
@@ -158,6 +164,46 @@ export const cli = new Command('bfind')
           )
         })
     )
+  })
+
+  .addCommand('shell', (cmd) => {
+    return cmd
+      .setSummary('Have a search typed in the prompt in the history of PowerShell or bash.')
+      .setDescription(
+        'A search typed in the prompt is a command of the history of your shell: up-arrow',
+        'gives bfind -e .txt, not bfind. The profile of the shell has a line for it.',
+        '',
+        'PowerShell:',
+        SHELL_SETUPS.powershell.profileLine,
+        '',
+        'bash:',
+        SHELL_SETUPS.bash.profileLine,
+        '',
+        'bfind shell install <powershell|bash> adds it.'
+      )
+      .addCommand('powershell', (sub) => {
+        return sub.setSummary('Print what the line in the profile of PowerShell loads.').setAction(() => {
+          console.log(SHELL_SETUPS.powershell.wrapper)
+        })
+      })
+      .addCommand('bash', (sub) => {
+        return sub.setSummary('Print what the line in the profile of bash loads.').setAction(() => {
+          console.log(SHELL_SETUPS.bash.wrapper)
+        })
+      })
+      .addCommand('install', (sub) => {
+        return sub
+          .setSummary('Add the line to the profile of the shell, after asking.')
+          .addArgument('<shell>', { description: 'The shell.', choices: [...SHELLS] })
+          .addOption('--profile <file>', {
+            description: 'The profile, when it is not the default one.',
+            required: false,
+          })
+          .addOption('-y, --yes', { description: 'Add it without asking.' })
+          .setAction(async (shell, opts) => {
+            await installShellWrapper(shell as Shell, opts)
+          })
+      })
   })
 
   // What every config file has, and what is bfind's own

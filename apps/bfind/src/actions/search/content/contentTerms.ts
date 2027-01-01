@@ -16,6 +16,8 @@ const NEGATIONS = /^!+/
 // starts with `/`
 const REGEX_LITERAL = /^\\?\/(.+)\/([a-z]*)$/s
 
+const ESCAPED_OR_SLASH = /\\.|\//gs
+
 // What makes a pattern more than plain text. Not the `|` of alternatives
 const REGEX_OPERATOR = /[\\^$.*+?()[\]{}]/
 
@@ -83,6 +85,29 @@ export function regexProblem(options: SearchOptions): string | undefined {
   } catch (error) {
     return String(error)
   }
+}
+
+/**
+ * The term written anew with a backslash before each slash, but for the one before the flags: it is the same one, and
+ * Git Bash makes no path of it.
+ */
+export function escapeSlashes(written: string): string {
+  const [negations = ''] = NEGATIONS.exec(written) ?? []
+  const unnegated = written.slice(negations.length)
+  const [, pattern, flags] = REGEX_LITERAL.exec(unnegated) ?? []
+  const escaped = pattern ? `\\/${escapeEachSlash(pattern)}/${flags}` : escapeEachSlash(unnegated)
+  // Else //x would be read as a backslash between slashes, and a flag
+  const isMadeLiteral = !pattern && REGEX_LITERAL.test(escaped)
+  return `${negations}${isMadeLiteral ? `[/]${escaped.slice(2)}` : escaped}`
+}
+
+// An alternative of nothing is left out of plain text only, which one with a
+// backslash is not
+function escapeEachSlash(pattern: string): string {
+  const texts = REGEX_OPERATOR.test(pattern) ? [] : alternatives(pattern)
+  return (texts.join('|') || pattern).replaceAll(ESCAPED_OR_SLASH, (found) => {
+    return found === '/' ? '\\/' : found
+  })
 }
 
 function readRegex(written: string): { pattern: string; flags: string } {

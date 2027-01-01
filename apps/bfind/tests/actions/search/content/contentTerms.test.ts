@@ -1,5 +1,6 @@
 import { contentTermsOf } from '../../../../src/actions/search/content/contentTerms'
 import { describe } from 'vitest'
+import { escapeSlashes } from '../../../../src/actions/search/content/contentTerms'
 import { expect } from 'vitest'
 import { placedTermOf } from '../../../../src/actions/search/content/contentTerms'
 import { it } from 'vitest'
@@ -104,6 +105,28 @@ describe(contentTermsOf.name, () => {
 
   it('should leave out a negated term without an alternative', () => {
     expect(contentTermsOf({ text: ['!', '!|', '!/|/i', '!!'] })).toEqual([])
+  })
+})
+
+describe(escapeSlashes.name, () => {
+  it('should write a backslash before each slash that has none, but the one before the flags', () => {
+    expect(
+      ['/a/i', '\\/a/', '!/a/b/i', '/a/B', '^a/b\\/c', '!!/a', 'a'].map((written) => {
+        return escapeSlashes(written)
+      })
+    ).toEqual(['\\/a/i', '\\/a/', '!\\/a\\/b/i', '\\/a\\/B', '^a\\/b\\/c', '!!\\/a', 'a'])
+  })
+
+  it('should give the same regex, also with two slashes alone and an alternative of nothing', () => {
+    for (const written of ['/a/i', '/a/b/', '/a/B', '//', '//i', '/a|', '|/a|/b', '[/]', '/|/i']) {
+      const [term] = contentTermsOf({ text: [written] })
+      const [same] = contentTermsOf({ text: [escapeSlashes(written)] })
+      expect(same?.regex.flags, written).toBe(term?.regex.flags)
+      // A slash is written three ways
+      expect(same?.regex.source.replaceAll(/\[\\?\/\]/g, '\\/'), written).toBe(
+        term?.regex.source.replaceAll(/\[\\?\/\]/g, '\\/')
+      )
+    }
   })
 })
 

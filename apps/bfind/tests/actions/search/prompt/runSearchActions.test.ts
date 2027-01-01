@@ -3,7 +3,9 @@ import { afterAll } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import fs from 'fs-extra'
 import { it } from 'vitest'
+import { makeTempDir } from '../../../helpers/makeTempDir'
 import { runSearchActions } from '../../../../src/actions/search/prompt/runSearchActions'
 import { stripVTControlCharacters } from 'node:util'
 import { vi } from 'vitest'
@@ -110,6 +112,25 @@ describe(runSearchActions.name, () => {
     done.isWindows = true
     await run(['copyCommand'], [], ['-f', `it's`])
     expect(done.steps[0]).toBe(`copied: bfind -f 'it''s'`)
+  })
+
+  it('should quote it for the shell of the wrapper that runs bfind, whatever the platform', async () => {
+    const root = makeTempDir('runSearchActions', { command: '' })
+    vi.stubEnv('BFIND_COMMAND_FILE', `${root}/command`)
+    vi.stubEnv('BFIND_SHELL', 'powershell')
+    await run(['copyCommand'], [], ['-f', `it's`])
+    vi.stubEnv('BFIND_SHELL', 'bash')
+    done.isWindows = true
+    await run(['copyCommand'], [], ['-f', `it's`])
+    // Left over from a run that has ended
+    fs.removeSync(root)
+    await run(['copyCommand'], [], ['-f', `it's`])
+    vi.unstubAllEnvs()
+    expect(
+      done.steps.filter((step) => {
+        return step.startsWith('copied')
+      })
+    ).toEqual([`copied: bfind -f 'it''s'`, `copied: bfind -f 'it'\\''s'`, `copied: bfind -f 'it''s'`])
   })
 
   it('should open the files in the editor, and with the app of their type', async () => {

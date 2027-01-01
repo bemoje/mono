@@ -1,3 +1,4 @@
+import { SHELL_SETUPS } from '../src/shell/shellSetups'
 import colors from 'ansi-colors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -23,6 +24,15 @@ const interactiveSearch = vi.hoisted(() => {
 
 vi.mock('../src/actions/search/prompt/interactiveSearch', () => {
   return { interactiveSearch }
+})
+
+/** No profile is changed in a test of the command line. */
+const installShellWrapper = vi.hoisted(() => {
+  return vi.fn()
+})
+
+vi.mock('../src/actions/shell/installShellWrapper', () => {
+  return { installShellWrapper }
 })
 
 const { cli } = await import('../src/cli')
@@ -99,6 +109,69 @@ describe('bfind without a command', () => {
     expect(help).toMatch(/i +\| index/)
     expect(help).not.toContain('s | search')
     expect(help).not.toContain('bfind search')
+  })
+})
+
+describe('bfind presets', () => {
+  it('should save, list, and remove a preset, and set the defaultPreset', async () => {
+    const configFilepath = (await import('../src/constants')).CONFIG_FILEPATH
+    const before = fs.readFileSync(configFilepath, 'utf8')
+    const print = vi.spyOn(console, 'log').mockImplementation(() => {})
+    for (const words of [
+      ['set', 'docs', '-e', 'md'],
+      ['remove', 'mono'],
+      ['default', '-n'],
+    ]) {
+      await cli.parseArgv(['presets', ...words]).execute()
+    }
+    print.mockClear()
+    await cli.parseArgv(['presets']).execute()
+    const listed = print.mock.calls.flat()
+    print.mockRestore()
+    fs.writeFileSync(configFilepath, before)
+    expect(listed).toEqual([
+      'In every search (defaultPreset): -n',
+      'ts       -e ts',
+      'noTests  -b !*.test.*',
+      'docs     -e md',
+    ])
+  })
+})
+
+describe('bfind shell', () => {
+  /** What a command line prints. */
+  const printedBy = async (...words: string[]) => {
+    const print = vi.spyOn(console, 'log').mockImplementation(() => {})
+    await cli.parseArgv(words).execute()
+    const printed = print.mock.calls
+    print.mockRestore()
+    return printed
+  }
+
+  it('should print the wrapper of the shell, and nothing else', async () => {
+    expect(await printedBy('shell', 'powershell')).toEqual([[SHELL_SETUPS.powershell.wrapper]])
+    expect(await printedBy('shell', 'bash')).toEqual([[SHELL_SETUPS.bash.wrapper]])
+  })
+
+  it('should show its help without a shell: what it is for, the line of each profile, and install', () => {
+    const shell = cli.parseArgv(['shell'])
+    expect(shell.errors).toBeUndefined()
+    const help = shell.cmd.renderHelp({ noColor: true }).replaceAll(/\s+/g, ' ')
+    expect(help).toContain('up-arrow gives bfind -e .txt, not bfind.')
+    expect(help).toContain(SHELL_SETUPS.powershell.profileLine)
+    expect(help).toContain(SHELL_SETUPS.bash.profileLine)
+    expect(help).toContain('bfind shell install <powershell|bash>')
+    expect(cli.renderHelp({ noColor: true })).toContain('bfind shell: ')
+  })
+
+  it('should install for a shell that it has, with the options given', async () => {
+    await cli.parseArgv(['shell', 'install', 'bash', '--profile', 'rc', '-y']).execute()
+    expect(installShellWrapper).toHaveBeenCalledExactlyOnceWith(
+      'bash',
+      expect.objectContaining({ profile: 'rc', yes: true })
+    )
+    expect(cli.parseArgv(['shell', 'install', 'zsh']).errors).toHaveLength(1)
+    expect(cli.parseArgv(['shell', 'install']).errors).toHaveLength(1)
   })
 })
 

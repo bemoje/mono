@@ -1,0 +1,49 @@
+import type { Shell } from './Shell'
+import { escapeSlashes } from '../actions/search/content/contentTerms'
+import { isWindows } from '@bemoje/os/isWindows'
+import { quoteForShell } from './quoteForShell'
+
+// An option with its value in the word itself
+const OWN_VALUE = /^(--[a-z]+)=(.*)$/s
+
+const REGEX_OPTIONS: ReadonlySet<string> = new Set(['-t', '--text'])
+
+// Git Bash leaves it as it is, slashes and all
+const NO_PATH_OF_GIT_BASH = /^[a-z\d.*][\w./*-]*$/i
+
+/** The line that runs bfind with the words of a search in the shell: each word is read as it is, and none as code. */
+export function commandLineForShell(words: readonly string[], shell: Shell): string {
+  const typed = shell === 'bash' && isWindows() ? wordsForGitBash(words) : words
+  return [
+    'bfind',
+    ...typed.map((word) => {
+      return quoteForShell(word, shell)
+    }),
+  ].join(' ')
+}
+
+// Git Bash makes a Windows path of a word with a slash, as of /x/i, !/x, a=/x
+function wordsForGitBash(words: readonly string[]): string[] {
+  let option = ''
+  return words.map((word) => {
+    const [, longOption, ownValue] = OWN_VALUE.exec(word) ?? []
+    if (longOption) {
+      option = longOption
+      return `${option}=${valueForGitBash(ownValue, option)}`
+    }
+    if (word.startsWith('-')) {
+      option = word
+      return word
+    }
+    return option ? valueForGitBash(word, option) : word
+  })
+}
+
+// A glob and a directory mean the same with backslashes, and a regex with its
+// slashes escaped
+function valueForGitBash(value: string, option: string): string {
+  if (!value.includes('/') || NO_PATH_OF_GIT_BASH.test(value)) {
+    return value
+  }
+  return REGEX_OPTIONS.has(option) ? escapeSlashes(value) : value.replaceAll('/', '\\')
+}

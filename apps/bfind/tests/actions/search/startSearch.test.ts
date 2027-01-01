@@ -160,6 +160,13 @@ describe(startSearch.name, () => {
     expect(commandLine(['-t', 'a'])).toEqual(['-t', 'a'])
   })
 
+  it('should say to the prompt whether it is debugging', async () => {
+    await cli.parseArgv(['-D', 's']).execute()
+    expect(started.interactiveSearch.mock.calls[0][2]).toMatchObject({ isDebugging: true })
+    await search()
+    expect(started.interactiveSearch.mock.calls[1][2].isDebugging).toBeFalsy()
+  })
+
   it('should fail for a word that is no preset: a glob of the path is given by -f', async () => {
     await expect(search('src')).rejects.toThrow('src is no preset: the config has none (presets).')
     expect(started.interactiveSearch).not.toHaveBeenCalled()

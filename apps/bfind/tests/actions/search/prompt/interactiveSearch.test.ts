@@ -33,6 +33,8 @@ type FakePrompt = {
     options(this: FakePrompt): { value: string; label: string }[]
     noMatches(): string | undefined
     validate(): string | undefined
+    filter(): boolean
+    maxItems: number
     footer(): string | undefined
   }
   userInput: string
@@ -50,6 +52,7 @@ const ui = vi.hoisted(() => {
     cancelled: Symbol('cancelled'),
     chooseActions: vi.fn(),
     runSearchActions: vi.fn(),
+    handCommandToShell: vi.fn(),
     warn: vi.fn(),
     builds: [] as unknown[],
   }
@@ -90,6 +93,9 @@ vi.mock('../../../../src/actions/search/prompt/chooseActions', async (original) 
 })
 vi.mock('../../../../src/actions/search/prompt/runSearchActions', () => {
   return { runSearchActions: ui.runSearchActions }
+})
+vi.mock('../../../../src/shell/handCommandToShell', () => {
+  return { handCommandToShell: ui.handCommandToShell }
 })
 vi.mock('@clack/prompts', async (original) => {
   const clack = await original<typeof import('@clack/prompts')>()
@@ -171,6 +177,7 @@ describe(interactiveSearch.name, () => {
     ui.builds = []
     ui.chooseActions.mockReset()
     ui.runSearchActions.mockReset()
+    ui.handCommandToShell.mockReset()
     ui.warn.mockReset()
     process.stdout.columns = 100
     colors.enabled = true
@@ -194,6 +201,19 @@ describe(interactiveSearch.name, () => {
     expect(prompt.opts.initialUserInput).toBe('docs ')
     expect(prompt.opts.history).toEqual(['src index'])
     expect(ui.builds).toHaveLength(0)
+  })
+
+  it('should be as high as the terminal leaves room for, and 80 wide where its size is not known', () => {
+    const { rows } = process.stdout
+    const maxItemsOf = (terminalRows: number | undefined) => {
+      process.stdout.rows = terminalRows as number
+      return open('').prompt.opts.maxItems
+    }
+    const shown = [40, 10, undefined].map(maxItemsOf)
+    process.stdout.rows = rows
+    expect(shown).toEqual([32, 5, 20])
+    process.stdout.columns = undefined as never
+    expect(open('?').prompt.opts.footer()).toBe('the help, 77 wide')
   })
 
   describe('the options', () => {
@@ -223,6 +243,27 @@ describe(interactiveSearch.name, () => {
           return option.value
         })
       ).toEqual([NOTES])
+    })
+
+    it('should all be shown by the prompt, which filters none of them by what is typed', () => {
+      expect(open('docs').prompt.opts.filter()).toBe(true)
+    })
+
+    it('should be searched anew in a newer index, for the same that is typed', async () => {
+      const { prompt, options } = open('docs')
+      expect(options()).toHaveLength(3)
+      await saveIndex(testConfig(), Date.now() + 1000, FSPATHS.slice(0, 1))
+      await vi.waitFor(
+        () => {
+          expect(prompt.refresh).toHaveBeenCalled()
+        },
+        { timeout: 5000 }
+      )
+      expect(
+        options().map((option) => {
+          return option.value
+        })
+      ).toEqual([GUIDE])
     })
 
     it('should be shown absolute once -A is typed', () => {
@@ -462,6 +503,7 @@ describe(interactiveSearch.name, () => {
       await done
       expect(ui.runSearchActions).not.toHaveBeenCalled()
       expect(ui.chooseActions).not.toHaveBeenCalled()
+      expect(ui.handCommandToShell).not.toHaveBeenCalled()
       expect(readSearchHistory()).toEqual([])
     })
 
@@ -476,6 +518,34 @@ describe(interactiveSearch.name, () => {
       )
       expect(ui.chooseActions).not.toHaveBeenCalled()
       expect(readSearchHistory()).toEqual(['docs guide'])
+    })
+
+    describe('the shell', () => {
+      /** What the shell is handed when one is typed in the prompt that started with the other. */
+      const handedFor = async (startedWith: string, typed: string) => {
+        ui.handCommandToShell.mockReset()
+        const { prompt, done } = open(startedWith)
+        prompt.userInput = typed
+        prompt.answer([GUIDE])
+        await done
+        return ui.handCommandToShell.mock.calls.map(([words]) => {
+          return words
+        })
+      }
+
+      it('should be handed the command line of what was typed, also when nothing is typed any more', async () => {
+        expect(await handedFor('', "docs 'a b' ?")).toEqual([['search', 'docs', 'a b']])
+        expect(await handedFor('docs ', '')).toEqual([['search']])
+      })
+
+      it('should be handed nothing for what the prompt started with, which it has already', async () => {
+        expect(await handedFor('docs guide ', ' docs  "guide" ?')).toEqual([])
+        expect(await handedFor('', '')).toEqual([])
+      })
+
+      it('should be handed what was typed over a quote that was not closed', async () => {
+        expect(await handedFor("'docs", 'docs')).toEqual([['search', 'docs']])
+      })
     })
 
     it('should ask what to do when the default actions say so, with the others chosen already', async () => {
