@@ -118,6 +118,11 @@ describe(installShellWrapper.name, () => {
     expect(fs.readFileSync(profile, 'utf8')).toBe(`${BASH_LINE}\n`)
   })
 
+  it('should not take an empty file name for the default profile', async () => {
+    await expect(installShellWrapper('bash', { profile: '', yes: true })).rejects.toThrow('EISDIR')
+    expect(asked.profileOfShell).not.toHaveBeenCalled()
+  })
+
   it.each([
     { stdin: false, stdout: true },
     { stdin: true, stdout: false },

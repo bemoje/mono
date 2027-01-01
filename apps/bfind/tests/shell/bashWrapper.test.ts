@@ -70,6 +70,16 @@ describe('BASH_WRAPPER', () => {
     expect(await run(`set +o history\n${TYPED}${PRINT_HISTORY}; echo end`, { LINE: 'bfind -A' })).toEqual(['end'])
   })
 
+  it('should not read the history file again when nothing is in the history yet', async () => {
+    const env = { LINE: 'bfind -A', HISTIGNORE: '*' }
+    expect(await run(`echo old > "$HISTFILE"; ${TYPED}; history`, env)).toEqual([''])
+  })
+
+  it('should add the line also where the name of the history file cannot be changed', async () => {
+    const shown = await run(`readonly HISTFILE\n${TYPED}${PRINT_HISTORY}`, { LINE: 'bfind -A' })
+    expect(shown).toEqual(['readonly HISTFILE', TYPED, 'bfind -A'])
+  })
+
   it('should end with the exit code of bfind, also where a failure ends the shell', async () => {
     const env = { LINE: 'bfind -A', CODE: '3' }
     expect(await run(`set +e\n${TYPED}\necho "code $?"`, env)).toEqual(['code 3'])

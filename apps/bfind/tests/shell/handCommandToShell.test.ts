@@ -68,7 +68,7 @@ describe(handCommandToShell.name, () => {
 
   it('should write nothing for PowerShell with a word that it makes the home directory of', () => {
     vi.stubEnv('BFIND_SHELL', 'powershell')
-    for (const word of ['~', '~/a', '~\\a']) {
+    for (const word of ['~', '~/a', '~\\a', '~/a" b"']) {
       handCommandToShell(['-c', word])
       expect(written()).toBe('')
     }

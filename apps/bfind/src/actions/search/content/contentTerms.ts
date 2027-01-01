@@ -18,6 +18,19 @@ const REGEX_LITERAL = /^\\?\/(.+)\/([a-z]*)$/s
 
 const ESCAPED_OR_SLASH = /\\.|\//gs
 
+// Git Bash makes a path only of a word with one of these
+const SLASH = /[\\/]/
+
+// It may make one of what follows one of these, also of the slash before the
+// flags, as in \/a=/i, or a list of paths of the word, as of \d:.
+const PATH_START = /[=":]/
+
+// But none of a word that has one of these
+const NO_PATH = /[`'*?[\]]/
+
+// Matches nothing, anywhere
+const EMPTY_GROUP = '(?:)'
+
 // What makes a pattern more than plain text. Not the `|` of alternatives
 const REGEX_OPERATOR = /[\\^$.*+?()[\]{}]/
 
@@ -88,17 +101,22 @@ export function regexProblem(options: SearchOptions): string | undefined {
 }
 
 /**
- * The term written anew with a backslash before each slash, but for the one before the flags: it is the same one, and
- * Git Bash makes no path of it.
+ * The term written anew so that Git Bash makes no path of it: with a backslash before each slash, but for the one before
+ * the flags. It finds the same.
  */
-export function escapeSlashes(written: string): string {
+export function termForGitBash(written: string): string {
+  if (!SLASH.test(written)) {
+    return written
+  }
   const [negations = ''] = NEGATIONS.exec(written) ?? []
   const unnegated = written.slice(negations.length)
   const [, pattern, flags] = REGEX_LITERAL.exec(unnegated) ?? []
-  const escaped = pattern ? `\\/${escapeEachSlash(pattern)}/${flags}` : escapeEachSlash(unnegated)
+  const escaped = withoutPathStart(escapeEachSlash(pattern ?? unnegated))
+  if (pattern) {
+    return `${negations}\\/${escaped}/${flags}`
+  }
   // Else //x would be read as a backslash between slashes, and a flag
-  const isMadeLiteral = !pattern && REGEX_LITERAL.test(escaped)
-  return `${negations}${isMadeLiteral ? `[/]${escaped.slice(2)}` : escaped}`
+  return `${negations}${REGEX_LITERAL.test(escaped) ? `[/]${escaped.slice(2)}` : escaped}`
 }
 
 // An alternative of nothing is left out of plain text only, which one with a
@@ -108,6 +126,10 @@ function escapeEachSlash(pattern: string): string {
   return (texts.join('|') || pattern).replaceAll(ESCAPED_OR_SLASH, (found) => {
     return found === '/' ? '\\/' : found
   })
+}
+
+function withoutPathStart(pattern: string): string {
+  return PATH_START.test(pattern) && !NO_PATH.test(pattern) ? `${EMPTY_GROUP}${pattern}` : pattern
 }
 
 function readRegex(written: string): { pattern: string; flags: string } {

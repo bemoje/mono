@@ -32,7 +32,7 @@ export async function installShellWrapper(
   console.log(`This line is added to ${filepath}:\n\n${profileLine}\n`)
   if (yes || (await isConfirmed())) {
     appendLine(filepath, current, profileLine)
-    const load = profile ? `${source} ${quoteForShell(filepath, shell)}` : reload
+    const load = profile === undefined ? reload : `${source} ${quoteForShell(filepath, shell)}`
     console.log(`Added. A new terminal has it. One that is open loads it with: ${load}`)
   } else {
     console.log('Nothing is changed.')
@@ -40,7 +40,7 @@ export async function installShellWrapper(
 }
 
 async function filepathOf(shell: Shell, profile: string | undefined): Promise<string> {
-  return profile ? path.resolve(profile) : await profileOfShell(shell)
+  return profile === undefined ? await profileOfShell(shell) : path.resolve(profile)
 }
 
 function readProfile(filepath: string): Profile {

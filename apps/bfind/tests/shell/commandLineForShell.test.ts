@@ -37,7 +37,8 @@ describe(commandLineForShell.name, () => {
       expect(commandLineForShell(['-t', '/a/i', '!/b/c/', '^/d', '-A'], 'bash')).toBe(
         `bfind -t '\\/a/i' '!\\/b\\/c/' '^\\/d' -A`
       )
-      expect(commandLineForShell(['--text=-x=/a', '/b/'], 'bash')).toBe(`bfind '--text=-x=\\/a' '\\/b/'`)
+      expect(commandLineForShell(['-t', '\\d:.\\d'], 'bash')).toBe(`bfind -t '(?:)\\d:.\\d'`)
+      expect(commandLineForShell(['--text=-x/a', '/b/'], 'bash')).toBe(`bfind '--text=-x\\/a' '\\/b/'`)
     })
 
     it('should write a glob and a directory with backslashes, which bfind reads as slashes', () => {

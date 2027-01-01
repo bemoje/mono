@@ -11,7 +11,9 @@ export const BASH_WRAPPER = String.raw`function bfind {
   command rm -f -- "$file"
   eval "$trapped"
   if [[ -n $line && -o history ]]; then
-    # With the history on, history -s takes out the command that was typed
+    # With the history on, history -s takes out the command that was typed. Turned on again, a history with nothing
+    # added yet is read from its file once more, if there is one
+    local HISTFILE= 2> /dev/null || :
     set +o history
     history -s "$line"
     set -o history

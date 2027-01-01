@@ -8,7 +8,14 @@ export const POWERSHELL_WRAPPER = String.raw`function bfind {
   try {
     $env:BFIND_COMMAND_FILE = $file
     $env:BFIND_SHELL = 'powershell'
-    if ($MyInvocation.ExpectingInput) { $input | & $program @args } else { & $program @args }
+    if ($env:OS -ne 'Windows_NT') {
+      # A word with a wildcard would be replaced by the files that match, though it was typed in quotes. Not so the
+      # string here
+      $words = $args -ne $null | ForEach-Object { "'" + ($_ -join ',' -replace "'", "'\''") + "'" }
+      if ($MyInvocation.ExpectingInput) { $input | & sh -c "exec bfind $words" } else { & sh -c "exec bfind $words" }
+    }
+    elseif ($MyInvocation.ExpectingInput) { $input | & $program @args }
+    else { & $program @args }
   }
   finally {
     $env:BFIND_COMMAND_FILE = $null
@@ -19,7 +26,7 @@ export const POWERSHELL_WRAPPER = String.raw`function bfind {
       [IO.File]::Delete($file)
     }
     # cmd.exe, which runs a batch file, would read these as code
-    if ($program.Name -match '\.(cmd|bat)$' -and $line -match '[&|<>^%"]') { $line = '' }
+    if ($program.Name -match '\.(cmd|bat)$' -and $line -match '[&|<>^%"()]') { $line = '' }
     # Before 7.3 a program is given a double quote only behind a backslash. 5.1 quotes a word with a space and
     # lets its last backslash escape that quote
     $passing = Get-Variable PSNativeCommandArgumentPassing -ValueOnly -ErrorAction Ignore

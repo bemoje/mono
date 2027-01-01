@@ -6,7 +6,7 @@ import { runningWrapper } from './runningWrapper'
 // A control character, as the history has a command a line. PowerShell makes
 // the home directory of a ~, also in quotes
 const UNWRITABLE_WORD: Readonly<Record<Shell, RegExp>> = {
-  powershell: /\p{Cc}|^~(?:[\\/]\S*)?$/u,
+  powershell: /\p{Cc}|^~(?:[\\/]|$)/u,
   bash: /\p{Cc}/u,
 }
 

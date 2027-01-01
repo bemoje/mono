@@ -84,5 +84,6 @@ command -v bfind >/dev/null && eval "$(bfind shell bash)"
 
 The line makes `bfind` a function that runs the program and then adds the search to the history. It starts bfind once for each new terminal. To remove it all, remove the line.
 
-- A search with a line break or another control character in it is not added, nor in PowerShell one with a word that is `~` or starts with `~/`.
+- A search with a line break or another control character in it is not added, nor in PowerShell one with a word that is `~` or starts with `~/`, or, where `bfind` is a `.cmd` and no `.ps1`, one with any of `&|<>^%"()`.
+- In PowerShell on Linux and macOS, `bfind` gets a wildcard as it is typed, also without quotes.
 - In PowerShell, `$LASTEXITCODE` is that of bfind, but `$?`, `&&` and `||` see a function that succeeded.

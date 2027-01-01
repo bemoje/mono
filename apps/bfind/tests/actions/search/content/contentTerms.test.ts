@@ -1,9 +1,9 @@
 import { contentTermsOf } from '../../../../src/actions/search/content/contentTerms'
 import { describe } from 'vitest'
-import { escapeSlashes } from '../../../../src/actions/search/content/contentTerms'
 import { expect } from 'vitest'
 import { placedTermOf } from '../../../../src/actions/search/content/contentTerms'
 import { it } from 'vitest'
+import { termForGitBash } from '../../../../src/actions/search/content/contentTerms'
 import { regexProblem } from '../../../../src/actions/search/content/contentTerms'
 
 describe(contentTermsOf.name, () => {
@@ -108,22 +108,42 @@ describe(contentTermsOf.name, () => {
   })
 })
 
-describe(escapeSlashes.name, () => {
+describe(termForGitBash.name, () => {
   it('should write a backslash before each slash that has none, but the one before the flags', () => {
     expect(
       ['/a/i', '\\/a/', '!/a/b/i', '/a/B', '^a/b\\/c', '!!/a', 'a'].map((written) => {
-        return escapeSlashes(written)
+        return termForGitBash(written)
       })
     ).toEqual(['\\/a/i', '\\/a/', '!\\/a\\/b/i', '\\/a\\/B', '^a\\/b\\/c', '!!\\/a', 'a'])
   })
 
+  it('should start a regex with an empty group where Git Bash would read a path after a =, " or :', () => {
+    expect(
+      ['/a=/i', '!/(a=)/i', '/a="/', '\\d:.\\d', '/[^"]="/i', '/(?:a)=/', 'a=b'].map((written) => {
+        return termForGitBash(written)
+      })
+    ).toEqual(['\\/(?:)a=/i', '!\\/(?:)(a=)/i', '\\/(?:)a="/', '(?:)\\d:.\\d', '\\/[^"]="/i', '\\/(?:a)=/', 'a=b'])
+  })
+
   it('should give the same regex, also with two slashes alone and an alternative of nothing', () => {
-    for (const written of ['/a/i', '/a/b/', '/a/B', '//', '//i', '/a|', '|/a|/b', '[/]', '/|/i']) {
+    for (const written of [
+      '/a/i',
+      '/a/b/',
+      '/a/B',
+      '//',
+      '//i',
+      '/a|',
+      '|/a|/b',
+      '[/]',
+      '/|/i',
+      '/a=/i',
+      '/=|b/',
+    ]) {
       const [term] = contentTermsOf({ text: [written] })
-      const [same] = contentTermsOf({ text: [escapeSlashes(written)] })
+      const [same] = contentTermsOf({ text: [termForGitBash(written)] })
       expect(same?.regex.flags, written).toBe(term?.regex.flags)
-      // A slash is written three ways
-      expect(same?.regex.source.replaceAll(/\[\\?\/\]/g, '\\/'), written).toBe(
+      // A slash is written three ways, and an empty group matches nothing
+      expect(same?.regex.source.replace('(?:)', '').replaceAll(/\[\\?\/\]/g, '\\/'), written).toBe(
         term?.regex.source.replaceAll(/\[\\?\/\]/g, '\\/')
       )
     }

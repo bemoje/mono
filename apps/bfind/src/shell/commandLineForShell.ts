@@ -1,7 +1,7 @@
 import type { Shell } from './Shell'
-import { escapeSlashes } from '../actions/search/content/contentTerms'
 import { isWindows } from '@bemoje/os/isWindows'
 import { quoteForShell } from './quoteForShell'
+import { termForGitBash } from '../actions/search/content/contentTerms'
 
 // An option with its value in the word itself
 const OWN_VALUE = /^(--[a-z]+)=(.*)$/s
@@ -39,11 +39,10 @@ function wordsForGitBash(words: readonly string[]): string[] {
   })
 }
 
-// A glob and a directory mean the same with backslashes, and a regex with its
-// slashes escaped
+// A glob and a directory mean the same with backslashes
 function valueForGitBash(value: string, option: string): string {
-  if (!value.includes('/') || NO_PATH_OF_GIT_BASH.test(value)) {
+  if (NO_PATH_OF_GIT_BASH.test(value)) {
     return value
   }
-  return REGEX_OPTIONS.has(option) ? escapeSlashes(value) : value.replaceAll('/', '\\')
+  return REGEX_OPTIONS.has(option) ? termForGitBash(value) : value.replaceAll('/', '\\')
 }
