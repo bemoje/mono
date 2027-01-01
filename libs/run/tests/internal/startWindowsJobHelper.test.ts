@@ -247,6 +247,16 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, { timeout: 4 * EVENT_LIMIT
     ).toBe(true)
   })
 
+  it('should stop waiting, and fail, for a helper that ends or does not start before it is ready', () => {
+    expect(startWindowsJobHelper('exit 1').waitWhileStarting(EVENT_LIMIT_MS)).toBe('failed')
+    vi.stubEnv('SystemRoot', 'C:\\no-such-windows')
+    try {
+      expect(startWindowsJobHelper().waitWhileStarting(EVENT_LIMIT_MS)).toBe('failed')
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('should fail by a command that cannot be sent, before the end of the helper is heard of', () => {
     const helper = startWindowsJobHelper(WRITE_READY)
     expect(helper.waitWhileStarting(EVENT_LIMIT_MS)).toBe('ready')

@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import path from 'node:path'
 import { runGit } from '../../src/git/runGit'
+import { removeDirectory } from '../helpers/tempRepo'
 import { useTempRepo } from '../helpers/tempRepo'
 import { writeFileIn } from '../helpers/tempRepo'
 
@@ -106,7 +107,7 @@ describe(fastForward.name, { timeout: 30_000 }, () => {
         fastForward(repo.path, commit, linksThenFails)
       }).toThrow('boom')
     } finally {
-      fs.rmSync(outside, { recursive: true, force: true })
+      removeDirectory(outside)
     }
   })
 

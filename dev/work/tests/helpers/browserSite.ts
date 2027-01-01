@@ -21,11 +21,13 @@ import net from 'node:net'
 import { newEvent } from './fixtures'
 import os from 'node:os'
 import path from 'node:path'
+import { removeDirectory } from './tempRepo'
 import { runGit } from '../../src/git/runGit'
 import { saveAgentStep } from '../../src/database/liveTable'
 import { startSiteServer } from '../../src/server/siteServer'
 import { storedReportPath } from '@bemoje/devkit/src/lib/report/storedReportPath'
 import { toError } from '@bemoje/fn/toError'
+import { vi } from 'vitest'
 import { writeEvents } from './tempRepo'
 import { writeFileIn } from './tempRepo'
 import { worktreePathOf } from '../../src/git/worktrees'
@@ -71,8 +73,10 @@ const LOOPBACK = '127.0.0.1'
 const WAIT_MS = 20_000
 // Shorter than the hook that starts it, for the same reason
 const LAUNCH_MS = 20_000
-// The whole start: the checkout, the server, and then two waits of the browser
-const START_MS = 60_000
+// The whole start, and the whole stop: the checkout, the server and the browser, on a busy machine
+const SITE_HOOK_MS = 60_000
+// Of a test, and of the hooks around it
+const TEST_MS = 30_000
 // Shorter than a hook too: what has not closed by then hangs
 const CLOSE_MS = 10_000
 const DOWNLOAD_COMMAND = 'yarn workspace @bemoje/work download-browser'
@@ -110,10 +114,11 @@ export function useBrowserSite(): BrowserSite {
   let starting: Promise<Served> | undefined
   let served: Served | undefined
   let visit: Visit | undefined
+  vi.setConfig({ testTimeout: TEST_MS, hookTimeout: TEST_MS })
   beforeAll(async () => {
     starting = serveSeededSite(closers)
     served = await starting
-  }, START_MS)
+  }, SITE_HOOK_MS)
   beforeEach(async () => {
     visit = await visitWith(requireThere(served).chromium.browser)
   })
@@ -131,7 +136,7 @@ export function useBrowserSite(): BrowserSite {
     // A start that outlasted its hook still goes on, and would open what nothing closes
     await Promise.allSettled([starting])
     await closeAll(closers)
-  })
+  }, SITE_HOOK_MS)
   return {
     get checkout() {
       return requireThere(served).checkout
@@ -160,7 +165,7 @@ function requireThere<Value>(value: Value | undefined): Value {
 async function serveSeededSite(closers: Closer[]): Promise<Served> {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'work-site-'))
   closers.push(() => {
-    fs.rmSync(directory, { recursive: true, force: true, maxRetries: 5 })
+    removeDirectory(directory)
   })
   const checkout = makeSeededCheckout(path.join(directory, 'checkout'))
   // A cache of its own: the one in the repo is of the site the owner may be running

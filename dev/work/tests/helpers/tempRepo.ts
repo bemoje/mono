@@ -15,7 +15,7 @@ export function useTempRepo(): { readonly path: string } {
   })
   afterEach(() => {
     // there is one: beforeEach made it
-    fs.rmSync(current!, { recursive: true, force: true })
+    removeDirectory(current!)
     current = undefined
   })
   return {
@@ -27,6 +27,11 @@ export function useTempRepo(): { readonly path: string } {
       return current
     },
   }
+}
+
+/** Removes a directory, waiting for what a process that just ended still holds of it. */
+export function removeDirectory(directory: string): void {
+  fs.rmSync(directory, { recursive: true, force: true, maxRetries: 10 })
 }
 
 /** Writes events into the database of `mainCheckout` at the ISO time `at`, as the commands do. */

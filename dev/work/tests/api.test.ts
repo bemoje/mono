@@ -16,6 +16,7 @@ import { readEvents } from '../src/database/eventsTable'
 import path from 'node:path'
 import { reportDeskOf } from '../src/reports/reportDesk'
 import { saveLawBook } from '../src/laws/saveLawBook'
+import { removeDirectory } from './helpers/tempRepo'
 import { useTempRepo } from './helpers/tempRepo'
 import { writeEvents } from './helpers/tempRepo'
 import { writeFileIn } from './helpers/tempRepo'
@@ -252,7 +253,7 @@ describe('report endpoints', () => {
       expect((await ask('tests-of', 'src/a.ts')).status).toBe(200)
       expect(runDevkit.mock.calls[0]?.[0]).toEqual(['report', 'tests-of', '--json', '--', 'src/a.ts'])
     } finally {
-      fs.rmSync(outside, { recursive: true, force: true })
+      removeDirectory(outside)
     }
   })
 

@@ -11,6 +11,7 @@ import { lawFileTexts } from '../src/laws/saveLawBook'
 import path from 'node:path'
 import { readLawBook } from '../src/laws/lawBookFile'
 import { runGit } from '../src/git/runGit'
+import { PROCESS_TEST_MS } from './helpers/limits'
 
 /** The checkout this test is in: a worktree checks its own files. */
 const ROOT = runGit(['rev-parse', '--show-toplevel'], import.meta.dirname).trim()
@@ -18,7 +19,7 @@ const ROOT = runGit(['rev-parse', '--show-toplevel'], import.meta.dirname).trim(
 /** The tracked files that cite the laws: every CLAUDE.md, the commands and the READMEs. */
 const CITING = [':(glob)**/CLAUDE.md', '.claude/commands', ':(glob)**/README.md'] as const
 
-describe('the law files of the repository', () => {
+describe('the law files of the repository', { timeout: PROCESS_TEST_MS }, () => {
   it('.claude/laws.md is what the app makes of .claude/laws.json', async () => {
     const made = await lawFileTexts(ROOT, readLawBook(ROOT))
     expect(fs.readFileSync(path.join(ROOT, LAWS_TEXT_FILE), 'utf8')).toBe(made[LAWS_TEXT_FILE])
