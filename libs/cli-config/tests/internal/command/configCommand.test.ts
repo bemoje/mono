@@ -145,6 +145,15 @@ describe(configCommand.name, () => {
       expect(await run('edit')).toContain('Invalid config')
       expect(runProgram).toHaveBeenCalledOnce()
     })
+
+    it('should throw what is no failure of the config, and open nothing', async () => {
+      const { run, configFile } = create()
+      vi.spyOn(configFile, 'load').mockImplementation(() => {
+        throw new TypeError('broken')
+      })
+      await expect(run('edit')).rejects.toThrow('broken')
+      expect(runProgram).not.toHaveBeenCalled()
+    })
   })
 
   describe('history', () => {

@@ -1,5 +1,6 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import { assertConfigFailure } from '../file/assertConfigFailure'
 import { defaultOpenInEditorCommand } from '@bemoje/os/defaultOpenInEditorCommand'
 
 /** Opens the config file in a text editor, made when there is none. Also a config that is not valid, to fix it. */
@@ -11,7 +12,8 @@ export async function editConfig(
   try {
     configFile.load()
   } catch (error) {
-    logger.error((error as Error).message)
+    assertConfigFailure(error)
+    logger.error(error.message)
   }
   const [program, ...args] = defaultOpenInEditorCommand().split(' ')
   // loaded only to edit: the config of a CLI is there at each start of it
