@@ -59,7 +59,9 @@ export function presets(
     const plugin = pluginOf(kept)
     // on the root
     config.cli.beforeRead(() => {
-      config.cli.addCommand('p | presets', presetsCommand(kept))
+      const command = presetsCommand(kept)
+      config.cli.addCommand('p | presets', command)
+      kept.setting.addReader(command)
     })
     showNames(config.cli, kept)
     return addNamesOption(cmd)

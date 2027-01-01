@@ -1,43 +1,26 @@
 import type { CliWithConfig } from '../types/CliWithConfig'
-import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { DefaultValues } from './DefaultValues'
 import type { KeptConfig } from './KeptConfig'
 import type { Option } from '@bemoje/cli/Option'
 import { configurableCommandsOf } from './configurableCommandsOf'
-import { isOfTheConfig } from './isOfTheConfig'
-import { loadWithMistakes } from './loadWithMistakes'
+import { loadAsFarAsValid } from './loadAsFarAsValid'
 import { makeConfigFile } from './makeConfigFile'
 import { readDefaultValues } from './readDefaultValues'
 import { soundPartOf } from './soundPartOf'
-import { toError } from '@bemoje/fn/toError'
 
 /**
- * Makes the config file of the commands and loads it, and sets the defaults that it says on their options, those of
- * each command without a mistake. Without a file none is written. What is wrong with the config is kept.
+ * Makes the config file of the commands and reads it, and sets the defaults that it says on their options, those of
+ * each command without a mistake. Nothing is written, as the command that runs is not known yet. What is wrong with
+ * the config is kept.
  */
 export function loadKeptConfig(cli: CliWithConfig, kept: KeptConfig): void {
   kept.commands = kept.settings.defaults ? configurableCommandsOf(cli) : undefined
+  // before the defaults are replaced: its schema says those of the app
   kept.file = makeConfigFile(cli, kept)
-  const content = loadAsFarAsValid(kept, kept.file)
+  const content = loadAsFarAsValid(kept, makeConfigFile(cli, kept, { isReadOnly: true }))
   if (kept.commands) {
     const { defaults = {} } = soundPartOf(content, kept.mistakes, kept.commands)
     replaceDefaults(kept, kept.commands, defaults)
-  }
-}
-
-// nothing of a config that cannot be read
-function loadAsFarAsValid(kept: KeptConfig, file: ConfigFile<object>): unknown {
-  try {
-    const { content, mistakes } = loadWithMistakes(file)
-    kept.mistakes = mistakes
-    return content
-  } catch (error) {
-    const failure = toError(error)
-    if (!isOfTheConfig(failure)) {
-      throw failure
-    }
-    kept.failure = failure
-    return undefined
   }
 }
 

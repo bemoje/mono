@@ -68,6 +68,21 @@ describe('config', () => {
     expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(text)
   })
 
+  it('should list the mistakes of a config of before, and leave the file as it is', async () => {
+    const before = JSON.stringify({ rootdirs: ['rel'], presets: { bad: 1 } })
+    fs.outputFileSync(CONFIG_FILEPATH, before)
+    vi.resetModules()
+    const { cli } = await import('../src/cli')
+    await cli.parseArgv(['config', 'check']).execute()
+    expect(process.exitCode).toBe(1)
+    process.exitCode = undefined
+    const printed = String(vi.mocked(console.log).mock.calls.at(-1)![0])
+    expect(printed).toContain('presets/bad: Expected string, got 1 (stops bfind search, bfind presets, ')
+    expect(printed).toContain('defaults/bfind index/rootdirs: Got `rel`.')
+    expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(before)
+    expect(fs.readdirSync(appData)).toEqual([upath.basename(CONFIG_FILEPATH)])
+  })
+
   it('should save a config of before in the new shape, and keep the one of before in the history', async () => {
     const before = JSON.stringify({ rootdirs: ['C:/repos'], defaultPreset: '-n', maxResults: 3 })
     fs.outputFileSync(CONFIG_FILEPATH, before)

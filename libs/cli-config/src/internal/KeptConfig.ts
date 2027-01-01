@@ -13,11 +13,11 @@ export type KeptConfig = {
   history: DirectoryHistory
   /** no mistake stops it, nor what is below it */
   command: ReturnType<typeof configCommand>
-  /** the settings of plugins, by name, each with the command that took its plugin */
-  added: Map<string, { schema: TSchema; taker: ICommand }>
+  /** the settings of plugins, by name, each with the command that took its plugin and those that read it */
+  added: Map<string, { schema: TSchema; taker: ICommand; readers: ICommand[] }>
   /** the default of the app, of each option whose default the config replaced */
   replacedDefaults: Map<Option, Option['defaultValue']>
-  /** what is wrong with the config as it was first read */
+  /** what is wrong with the config as it was last loaded, in the order of the file */
   mistakes: readonly ConfigMistake[]
   /** why the config could not be read */
   failure?: Error

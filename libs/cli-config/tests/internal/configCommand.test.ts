@@ -86,7 +86,10 @@ function commandOf(
   const file = () => {
     return configFile
   }
-  return configCommand({ ...paths, file, history: configFile.history!, defaults })
+  const mistakeLines = () => {
+    return []
+  }
+  return configCommand({ ...paths, file, history: configFile.history!, mistakeLines, defaults })
 }
 
 describe(configCommand.name, () => {
@@ -115,7 +118,7 @@ describe(configCommand.name, () => {
     await command.parseArgv(['d']).execute()
     expect(logger.log).toHaveBeenCalledExactlyOnceWith('{\n  "app": {}\n}')
     const without = commandOf(configFile, { filepath, historyDirpath })
-    expect(Object.keys(without.commands)).toEqual(['edit', 'path', 'history', 'restore', 'reset'])
+    expect(Object.keys(without.commands)).toEqual(['edit', 'path', 'check', 'history', 'restore', 'reset'])
   })
 
   it('should print the path of the config file', async () => {

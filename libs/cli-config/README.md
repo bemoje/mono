@@ -52,7 +52,7 @@ const cli = new Command('app')
 
 `config` is used on the root before a command is added, and `presets` after it: the compiler says so where not, and where the command or one above it has them already. Each puts what it gives on the command, as `cmd.plugins.config` and `cmd.plugins.presets`, also as `ctx.cmd.plugins`.
 
-The config is loaded before the first word is read. Without a file it is an empty one: the file is made when something is saved to it, or by `config edit`. A whole CLI: [config.example.ts](./examples/config.example.ts).
+The config is read before the first word is read, and what loading changes is written when a command runs. Without a file it is an empty one: the file is made when something is saved to it, or by `config edit`. A whole CLI: [config.example.ts](./examples/config.example.ts).
 
 The file holds `defaults` and `presets`, nothing else: what a user sets is an option of a command.
 
@@ -71,11 +71,17 @@ It stops only what it concerns, with an error that names each entry. Every other
 | `presets`                                                          | the command that takes presets and those below it, as above, and the `presets` commands                          |
 | neither, as a command that there is not, or a file that is no JSON | each command that declares a configurable option itself                                                          |
 
-The help, the version and the `config` commands always run. The action of an option runs all the same: one that is to stop too throws what `ctx.cmd.plugins.config.errorFor(ctx.cmd)` gives. Nothing is written over a mistake in `presets` or one of no command, and a config of an earlier shape is moved whole or not at all.
+The help, the version and the `config` commands always run. The error of `Invalid config.` ends with the command that lists every mistake, `app config check`. The action of an option runs all the same: one that is to stop too throws what `ctx.cmd.plugins.config.errorFor(ctx.cmd)` gives. Nothing is written over a mistake in `presets` or one of no command, and a config of an earlier shape is moved whole or not at all.
 
 ## The config command
 
-`config edit`, `path`, `history`, `restore <file>` and `reset`, and with `defaults`, `config defaults`. `restore` takes the path of a file, or the name of a copy as `history` lists it.
+`config edit`, `path`, `check`, `history`, `restore <file>` and `reset`, and with `defaults`, `config defaults`. `restore` takes the path of a file, or the name of a copy as `history` lists it.
+
+`check` lists every mistake of the file as it is, in its order, each with the commands it stops, and exits with 1 when there is one. It writes nothing: a config of an earlier shape is checked as it would be after its move.
+
+```
+defaults/app search/ext: Expected array, got 5 (stops app search)
+```
 
 ## Defaults
 

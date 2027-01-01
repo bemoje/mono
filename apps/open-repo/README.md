@@ -17,6 +17,7 @@ orepo                  # the prompt with every repo: type to narrow, enter opens
 orepo mono             # opens mono at once
 orepo open config      # a repo that is named as a command
 orepo config edit      # edit the config file
+orepo config check     # list every mistake of it, and the commands that each stops
 orepo config history   # where the copies of earlier configs are: orepo config restore <file> goes back to one
 ```
 
@@ -41,7 +42,7 @@ Set the globs of your repo directories first, with `orepo config edit`, as the d
 - `--repo-globs <globs...>` (`repoGlobs`): every directory they match is a repo, with or without a `.git`; a directory inside another one that matched is not listed. `~` at the start is the home directory. They are read at each start. The option takes every word after it, so write it last: `orepo mono --repo-globs '~/repos/*'`.
 - `--ide-launch-command <command>` (`ideLaunchCommand`): the command that opens a repo, `code` by default. The directory is its last argument. Quote a path with spaces: `"\"C:/Program Files/x/x.exe\" -n"`. It is started without a shell.
 
-`orepo config defaults` prints those that hold now. A config of an earlier version is moved to this shape as it loads, and kept in the history. A mistake in the config stops `open`, with an error that names the entry; `orepo config edit` still runs.
+`orepo config defaults` prints those that hold now. A config of an earlier version is moved to this shape when a command runs, and kept in the history. A mistake in the config stops `open`, with an error that names the entry; `orepo config` still runs, and `orepo config check` lists every mistake.
 
 ## Commands
 

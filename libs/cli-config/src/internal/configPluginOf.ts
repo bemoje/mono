@@ -39,11 +39,15 @@ export function configPluginOf(
           `The setting \`${name}\` is of one command: not of both ${defaultsKeyOf(other)} and ${defaultsKeyOf(taker)}.`
         )
       }
-      kept.added.set(name, { schema, taker })
+      const readers: ICommand[] = []
+      kept.added.set(name, { schema, taker, readers })
       const fileToUpdate = () => {
         return makeConfigFile(withConfig(), kept, { setting: name })
       }
-      return configSettingOf<T>(name, kept, { file, fileToUpdate })
+      const addReader = (cmd: ICommand) => {
+        readers.push(cmd)
+      }
+      return { ...configSettingOf<T>(name, kept, { file, fileToUpdate }), addReader }
     },
     errorFor: (cmd) => {
       return errorFor(cmd, kept)

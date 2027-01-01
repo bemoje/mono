@@ -140,11 +140,12 @@ describe(config.name, () => {
   }
 
   describe('without defaults and presets', () => {
-    it('should load the config before the first word, and give the config command alone', () => {
+    it('should write the schema once a command runs, and give the config command alone', async () => {
       const { cli, filepath } = bare({})
       const schemaFilepath = filepath.replace(/json$/, 'schema.json')
+      cli.setLogger({ ...console, log: () => {} }).renderHelp()
       expect(fs.existsSync(schemaFilepath)).toBe(false)
-      cli.renderHelp()
+      await cli.parseArgv(['config', 'path']).execute()
       expect(fs.existsSync(schemaFilepath)).toBe(true)
       expect(cli.plugins.config.file.load()).toEqual({})
       expect(Object.keys(cli.commands)).toEqual(['config'])

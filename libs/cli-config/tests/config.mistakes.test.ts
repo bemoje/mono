@@ -2,6 +2,7 @@ import { Command } from '@bemoje/cli/Command'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import { Type } from '@sinclair/typebox'
 import { afterAll } from 'vitest'
+import { afterEach } from 'vitest'
 import { config } from '../src/config'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -97,7 +98,7 @@ describe(`${config.name}() with a mistake`, () => {
         defaults: { 'app search': { depth: 9, label: 3 }, 'app shell install': { nonsense: 1 } },
       })
       await expect(run('search')).rejects.toThrow(
-        /^Invalid config\.\n {2}defaults\/app search\/label: Expected string, got 3$/
+        /^Invalid config\.\n {2}defaults\/app search\/label: Expected string, got 3\nEvery mistake: app config check$/
       )
       await run('config', 'defaults')
       expect(JSON.parse(output())['app search']).toMatchObject({ depth: 1, label: 'none' })
@@ -201,6 +202,172 @@ describe(`${config.name}() with a mistake`, () => {
     it('should set the defaults of the commands without a mistake, for those that run', async () => {
       const { run } = create({ defaults: { 'app': { debug: true }, 'app serch': {} } })
       await expect(run('shell', 'print')).resolves.toEqual({ printed: true })
+    })
+  })
+
+  describe('config check', () => {
+    afterEach(() => {
+      process.exitCode = undefined
+    })
+
+    const ALL = 'app, app search, app shell install, app a/b~c, app presets, app presets set, app presets remove'
+
+    it('should say that there is no mistake, and make nothing where there is no file', async () => {
+      const { run, output, filepath } = create()
+      await run('config', 'check')
+      expect(output()).toBe(`There is no mistake in ${filepath}`)
+      expect(process.exitCode).toBeUndefined()
+      expect(fs.existsSync(upath.dirname(filepath))).toBe(false)
+    })
+
+    it('should write nothing beside a config that is sound, neither its schema nor a copy', async () => {
+      const { run, output, filepath } = create({ presets: {} })
+      await run('c', 'c')
+      expect(output()).toBe(`There is no mistake in ${filepath}`)
+      expect(fs.readdirSync(upath.dirname(filepath))).toEqual(['config.json'])
+      await run('config', 'path')
+      expect(fs.readdirSync(upath.dirname(filepath))).toHaveLength(3)
+    })
+
+    it('should list each mistake in the order of the file, with the commands it stops, and exit with 1', async () => {
+      const kept = {
+        presets: { a: 1 },
+        defaults: {
+          'app shell install': { yes: 'x' },
+          'app serch': {},
+          'app search': { label: 3, depth: 'y' },
+          'app': { debug: 'x' },
+        },
+        other: 1,
+      }
+      const { run, output, filepath } = create(kept)
+      await run('config', 'check')
+      expect(process.exitCode).toBe(1)
+      expect(output().split('\n')).toEqual([
+        'presets/a: Expected string, got 1 (stops app search, app presets, app presets set, app presets remove)',
+        'defaults/app shell install/yes: Expected boolean, got "x" (stops app shell install)',
+        expect.stringMatching(new RegExp(`^defaults/app serch: .+ \\(stops ${ALL}\\)$`)),
+        'defaults/app search/label: Expected string, got 3 (stops app search)',
+        'defaults/app search/depth: Expected number, got "y" (stops app search)',
+        'defaults/app/debug: Expected boolean, got "x" (stops app, app search, app shell install, app a/b~c)',
+      ])
+      expect(JSON.parse(fs.readFileSync(filepath, 'utf8'))).toEqual(kept)
+      expect(fs.readdirSync(upath.dirname(filepath))).toEqual(['config.json'])
+    })
+
+    it('should stop in the commands what it lists', async () => {
+      const { run } = create({ defaults: { app: { debug: 'x' } } })
+      for (const argv of [['search'], ['shell', 'install'], ['a/b~c']]) {
+        await expect(run(...argv)).rejects.toThrow('Every mistake: app config check')
+      }
+      await expect(run('shell', 'print')).resolves.toEqual({ printed: false })
+      await expect(run('presets')).resolves.toBeUndefined()
+    })
+
+    it('should name itself in the error of a preset that is named', async () => {
+      const { run } = create({ presets: { a: 1 } })
+      await expect(run('search', '-p', 'a')).rejects.toThrow('Every mistake: app config check')
+      await expect(run('presets', 'set', 'b', '--depth', '2')).rejects.toThrow('Every mistake: app config check')
+    })
+
+    it('should say a file that cannot be read with the commands it stops', async () => {
+      const { run, output, filepath } = create('{')
+      await run('config', 'check')
+      expect(output()).toContain(`${filepath} is no JSON at line 1, column 2`)
+      expect(output()).toContain(`(stops ${ALL})`)
+      expect(process.exitCode).toBe(1)
+      expect(fs.readdirSync(upath.dirname(filepath))).toEqual(['config.json'])
+    })
+
+    it('should read the file as it is now', async () => {
+      const { run, output, filepath } = create('{')
+      await run('config', 'reset', '--yes')
+      await run('config', 'check')
+      expect(output()).toBe(`There is no mistake in ${filepath}`)
+      await expect(run('search')).resolves.toMatchObject({ depth: 1 })
+      fs.writeFileSync(filepath, '{')
+      await run('config', 'check')
+      expect(output()).toContain('is no JSON')
+    })
+
+    it('should say of a mistake that stops no command that it does', async () => {
+      const filepath = upath.join(testDir, String(++n), 'config.json')
+      const logged: string[] = []
+      const log = (line: unknown) => {
+        return void logged.push(String(line))
+      }
+      const cli = new Command('app').setLogger({ log, info: log, warn: log, error: log, debug: log }).use(
+        config({
+          filepath,
+          history: { dirpath: upath.join(testDir, String(n), 'history') },
+          check: () => {
+            return [
+              { place: ['gone'], problem: 'Second.' },
+              { place: ['gone', 'far'], problem: 'Third.\nMore of it.' },
+              { place: [], problem: 'First.' },
+            ]
+          },
+        })
+      )
+      await cli.parseArgv(['config', 'check']).execute()
+      expect(logged.join('\n').split('\n')).toEqual([
+        'the value: First. (stops no command)',
+        'gone: Second. (stops no command)',
+        'gone/far: Third. (stops no command)',
+        'More of it.',
+      ])
+    })
+
+    it('should check a config of an earlier shape as after its move, which it does not do', async () => {
+      const filepath = upath.join(testDir, String(++n), 'config.json')
+      const text = '{"depth":"x"}'
+      fs.outputFileSync(filepath, text)
+      const logged: string[] = []
+      const log = (line: unknown) => {
+        return void logged.push(String(line))
+      }
+      const cli = new Command('app')
+        .setLogger({ log, info: log, warn: log, error: log, debug: log })
+        .use(
+          config({
+            filepath,
+            history: { dirpath: upath.join(testDir, String(n), 'history') },
+            defaults: true,
+            upgrade: (content, app) => {
+              const { depth, ...rest } = content as { depth?: unknown }
+              return depth === undefined
+                ? content
+                : app.cli.plugins.config.withDefaultsOf(rest, app.cli.commands.search, { depth })
+            },
+          })
+        )
+        .addCommand('search', (cmd) => {
+          return cmd.addOption('--depth <n>', { type: 'number' }).setAction(() => {})
+        })
+      await cli.parseArgv(['config', 'check']).execute()
+      expect(logged).toEqual(['defaults/app search/depth: Expected number, got "x" (stops app search)'])
+      expect(fs.readFileSync(filepath, 'utf8')).toBe(text)
+      expect(fs.readdirSync(upath.dirname(filepath))).toEqual(['config.json'])
+    })
+
+    it('should write the move of a config of an earlier shape only once a command runs', async () => {
+      const filepath = upath.join(testDir, String(++n), 'config.json')
+      fs.outputFileSync(filepath, '{"old":true}')
+      const cli = new Command('app')
+        .setLogger({ log: () => {}, info: () => {}, warn: () => {}, error: () => {}, debug: () => {} })
+        .use(
+          config({
+            filepath,
+            history: { dirpath: upath.join(testDir, String(n), 'history') },
+            upgrade: () => {
+              return {}
+            },
+          })
+        )
+      await cli.parseArgv(['--help']).execute()
+      expect(fs.readFileSync(filepath, 'utf8')).toBe('{"old":true}')
+      await cli.parseArgv(['config', 'path']).execute()
+      expect(fs.readJsonSync(filepath)).not.toHaveProperty('old')
     })
   })
 

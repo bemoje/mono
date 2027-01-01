@@ -1,9 +1,9 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConfigSetting } from '../types/ConfigSetting'
-import { InvalidConfigError } from './InvalidConfigError'
 import type { KeptConfig } from './KeptConfig'
 import { isOfSettingOrNoCommand } from './isOfSettingOrNoCommand'
 import { loadWithMistakes } from './loadWithMistakes'
+import { stoppedErrorOf } from './stoppedErrorOf'
 
 type Files = {
   /** refuses any mistake */
@@ -12,12 +12,12 @@ type Files = {
   fileToUpdate: () => ConfigFile<object>
 }
 
-/** The setting of the name in the config file of a CLI. */
+/** How the setting of the name in the config file of a CLI is read and updated. */
 export function configSettingOf<T extends object>(
   name: string,
   kept: KeptConfig,
   { file, fileToUpdate }: Files
-): ConfigSetting<T> {
+): Pick<ConfigSetting<T>, 'read' | 'update'> {
   // the schema of the setting has checked that it is what the plugin takes
   type Content = Record<string, T>
   return {
@@ -27,7 +27,7 @@ export function configSettingOf<T extends object>(
         return isOfSettingOrNoCommand(mistake, name, kept)
       })
       if (refused.length) {
-        throw new InvalidConfigError(refused)
+        throw stoppedErrorOf(refused, kept)
       }
       return (content as Content)[name]
     },
