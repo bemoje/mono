@@ -80,13 +80,17 @@ function addCandidatesCommand(cmd: AnyCommand, plugin: CompletionPlugin): void {
   })
 }
 
-// one a line, the text and the description percent-encoded, a tab between
+// one a line, its fields percent-encoded, a tab between: the text, the
+// description, and what a menu shows where the shell takes that
 function printCandidates(plugin: CompletionPlugin, shell: CompletionShell, handed: readonly string[]): void {
   try {
-    const words = COMPLETION_SETUPS[shell].wordsOf(handed)
-    const lines = plugin.candidates(words).map(({ text, description }) => {
+    const { wordsOf, listTextsOf } = COMPLETION_SETUPS[shell]
+    const candidates = plugin.candidates(wordsOf(handed))
+    const listTexts = listTextsOf?.(candidates) ?? []
+    const lines = candidates.map(({ text, description }, index) => {
       const oneLine = description.replaceAll(/\s+/g, ' ')
-      return `${encodeURIComponent(text)}\t${encodeURIComponent(oneLine)}\n`
+      const fields = [text, oneLine, ...listTexts.slice(index, index + 1)]
+      return `${fields.map(encodeURIComponent).join('\t')}\n`
     })
     // not by the logger, which may add to it
     process.stdout.write(lines.join(''))

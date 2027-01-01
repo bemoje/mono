@@ -605,6 +605,8 @@ The script asks the app at every Tab, by its name and its aliases, also where a 
 
 With none of these the shell completes the files. Windows PowerShell 5.1 asks for nothing after `-` or `--` alone. Run by `runCli`, the app writes no error at a Tab and exits with 0, whatever fails.
 
+In PowerShell a menu, as that of `MenuComplete` or of PSFzf, shows a line each: the flags as the help shows them, the name or the choice, then the description, cut to the width of the terminal. The whole description is the tooltip, and what is put on the line stays the long flag, the name or the choice. bash shows words only.
+
 Each Tab starts the app: what only an action needs is best imported in the action.
 
 An app that prints a script of its own adds that of `plugins.completion.script('powershell')` to it. A plugin gives choices that are known only at run time by replacing `optionAsShown` of the help:

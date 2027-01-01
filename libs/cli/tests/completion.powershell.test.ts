@@ -95,11 +95,12 @@ for (const shell of ['pwsh', 'powershell']) {
         expect(textsOf('app dep')).toEqual(['deploy'])
         expect(result.found['app '][1]).toEqual({
           text: 'deploy',
-          list: 'deploy',
+          list: 'deploy      Deploy it.',
           tooltip: 'Deploy it.',
           type: 'ParameterValue',
         })
         expect(textsOf('app deploy --no')).toEqual(['--no-color'])
+        expect(result.found['app deploy --mode '][0].list).toBe('fast  How.')
         expect(result.found['app deploy --no'][0].type).toBe('ParameterName')
         expect(textsOf('app deploy --mode ')).toEqual(['fast', 'safe'])
         expect(textsOf("app deploy --mode '")).toEqual(['fast', 'safe'])

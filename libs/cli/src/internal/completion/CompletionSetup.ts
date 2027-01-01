@@ -1,3 +1,5 @@
+import type { CompletionCandidate } from '../../types/CompletionCandidate'
+
 /** What completion takes in one shell. */
 export type CompletionSetup = {
   /** the name of the shell */
@@ -10,4 +12,6 @@ export type CompletionSetup = {
   script: (names: readonly string[]) => string
   /** the words typed, of those that the script hands over */
   wordsOf: (handed: readonly string[]) => string[]
+  /** what its menu shows for each candidate, none where the script takes only the text and the description */
+  listTextsOf?: (candidates: readonly CompletionCandidate[]) => readonly string[]
 }

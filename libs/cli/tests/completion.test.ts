@@ -141,8 +141,18 @@ describe(completion.name, () => {
 
     it('should say of a flag what the help says', () => {
       expect(app().plugins.completion.candidates(['--color'])).toEqual([
-        { text: '--color', description: 'Color. (negate: --no-color)' },
+        { text: '--color', description: 'Color. (negate: --no-color)', term: '-c, --color' },
       ])
+    })
+
+    it('should name a flag for a menu as the help does, and a negation by itself', () => {
+      const terms = app()
+        .plugins.completion.candidates(['--no'])
+        .map(({ text, term }) => {
+          return [text, term]
+        })
+      expect(terms).toContainEqual(['--no-color', undefined])
+      expect(app().plugins.completion.candidates(['--cw'])[0].term).toBe('    --cwd [dir]')
     })
   })
 
@@ -335,6 +345,18 @@ describe(completion.name, () => {
       expect(await written(['bash', '--', ''], cli)).toBe('')
       expect(await written(['fish', '--', ''])).toBe('')
       expect(process.exitCode).toBeUndefined()
+    })
+
+    // the scripts of before ask for no third field, and would read it as the description
+    it('should write what a menu shows as a third field, where a script of PowerShell asks for it', async () => {
+      vi.stubEnv('COMPLETION_MENU_WIDTH', '80')
+      expect(await written(['powershell', ...['deploy', '--mo'].map(hex)])).toBe(
+        `--mode\t${encodeURIComponent('How. (choices: fast, safe)')}\t${encodeURIComponent(
+          '-m, --mode <mode>  How. (choices: fast, safe)'
+        )}\n`
+      )
+      expect(await written(['bash', '--', 'dep'])).toBe('deploy\tDeploy%20it.\n')
+      vi.unstubAllEnvs()
     })
   })
 })

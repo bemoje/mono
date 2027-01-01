@@ -111,7 +111,7 @@ describe(Command.prototype.overrideOption.name, () => {
     expect(helpOf(on)).toMatch(/^Options\n.*\n\s+--level <level>\s+How\. \(default: info\)$/m)
     expect(cli.plugins.completion.candidates(['off', '--l'])).toEqual([])
     expect(cli.plugins.completion.candidates(['off', 'on', '--l'])).toEqual([
-      { text: '--level', description: 'How. (default: info)' },
+      { text: '--level', description: 'How. (default: info)', term: '    --level <level>' },
     ])
   })
 
