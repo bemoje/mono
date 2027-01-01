@@ -26,6 +26,7 @@ describe(renderAppCommands.name, () => {
   })
   afterEach(() => {
     vi.resetAllMocks()
+    vi.unstubAllEnvs()
   })
 
   it('should hand the app the empty directory for its data and home, and remove it', async () => {
@@ -36,9 +37,28 @@ describe(renderAppCommands.name, () => {
     expect(runProgram).toHaveBeenCalledExactlyOnceWith(
       process.execPath,
       ['--import', 'tsx', expect.stringContaining('printCommandsHelp.ts'), 'apps/tool/src/cli.ts'],
-      expect.objectContaining({ env: { APPDATA: '/tmp/empty', HOME: '/tmp/empty', USERPROFILE: '/tmp/empty' } })
+      expect.objectContaining({
+        env: expect.objectContaining({ APPDATA: '/tmp/empty', HOME: '/tmp/empty', USERPROFILE: '/tmp/empty' }),
+      })
     )
     expect(fs.rm).toHaveBeenCalledWith('/tmp/empty', { recursive: true, force: true })
+  })
+
+  it('should hand the app no variable of this process but those node needs', async () => {
+    vi.stubEnv('SystemRoot', 'the root')
+    for (const name of ['TOOL_DEBUG', 'FORCE_COLOR', 'XDG_CONFIG_HOME', 'NODE_OPTIONS']) {
+      vi.stubEnv(name, '1')
+    }
+    vi.mocked(runProgram).mockResolvedValue({ stdout: '' } as never)
+
+    await renderAppCommands('apps/tool')
+
+    const { env, extendEnv } = vi.mocked(runProgram).mock.calls[0][2]!
+    expect(extendEnv).toBe(false)
+    expect(env).toHaveProperty('SystemRoot', 'the root')
+    expect(['APPDATA', 'HOME', 'USERPROFILE', 'SystemRoot', 'TEMP', 'TMP', 'TMPDIR']).toEqual(
+      expect.arrayContaining(Object.keys(env!))
+    )
   })
 
   it('should remove the directory also when the app fails', async () => {

@@ -20,8 +20,8 @@ const CLI_PACKAGE = '@bemoje/cli'
 /**
  * Renders the READMEs that devkit writes, and writes none: the root readme, each part between its tags made new, the
  * README of each lib that exports something, with the list of its exports between its tags, and that of each app
- * with a command line of the repo's own lib, with the help of its commands. Before Prettier formats them. What the config of the repo says that
- * cannot be taken is left out of the lists.
+ * with a command line of the repo's own lib, with the help of its commands. Before Prettier formats them. What the
+ * config of the repo says that cannot be taken is left out of the lists.
  *
  * @returns Each README, by its path from the root, the root's first.
  */

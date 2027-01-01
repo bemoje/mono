@@ -59,7 +59,7 @@ The later option wins, also over a preset, but the lists (`-f`, `-b`, `-e`, `-t`
 
 ## Actions
 
-- `--open [launch]` opens each file with the app of the OS for its type (3 at most), or with the launch command (`code`, `"code -n"`; 25 at most).
+- `--open [launch]` opens each file with the app of the OS for its type (3 at most), or with the launch command (`code`, `"code -n"`; 25 at most). `--clip` copies to the clipboard of the system.
 - The word after `--open` is the launch command: `bfind --open src` starts `src`. It is cut at spaces and started without a shell, once a file, and not waited for. `code` opens at the line and column when there is one.
 - Without the prompt, the actions are done with all the files found. Without any, their paths are printed. With more files than `--open` takes, nothing is done. The exit code is 1 when nothing is found, and nothing is done then.
 - In the prompt, `Enter` does the actions with the files selected. Without any, it asks what to do with them, as `Ctrl + O` always does.
