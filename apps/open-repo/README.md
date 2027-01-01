@@ -29,7 +29,7 @@ With only options, `orepo --debug` opens the prompt, but `--help` and `--version
 
 ## Completion
 
-Tab completes the commands and flags, also those of a search, of `orepo` and `open-repo` with this line in the profile of your shell:
+Tab completes the commands and flags, also those of a search, of `orepo` and `open-repo` with this line in the profile of your shell. A menu of PowerShell also shows the short flag and the description of each:
 
 ```powershell
 # $PROFILE, of PowerShell 7 or Windows PowerShell 5.1

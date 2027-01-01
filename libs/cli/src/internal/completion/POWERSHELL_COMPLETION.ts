@@ -27,17 +27,20 @@ const SCRIPT = String.raw`Register-ArgumentCompleter -Native -CommandName __NAME
     'x' + [System.BitConverter]::ToString([System.Text.Encoding]::UTF8.GetBytes($_)).Replace('-', '')
   })
   $exitCode = $global:LASTEXITCODE
-  $lines = try { & $program completion candidates --at-tab powershell @encoded 2>$null } catch { }
+  # --menu-width asks for a third field, what a menu shows, cut to the terminal
+  $width = [int]$Host.UI.RawUI.WindowSize.Width
+  $lines = try { & $program completion candidates --at-tab powershell --menu-width $width @encoded 2>$null } catch { }
   $global:LASTEXITCODE = $exitCode
   foreach ($line in $lines) {
-    $text, $tooltip = $line -split [char]9 | ForEach-Object { [System.Uri]::UnescapeDataString($_) }
+    $text, $tooltip, $shown = $line -split [char]9 | ForEach-Object { [System.Uri]::UnescapeDataString($_) }
     if (-not $text) { continue }
     # What is not plain goes in single quotes, where nothing is code
     $quoted = if ($text -match '^(--[a-z][a-z0-9-]*|[./]*[a-z_][a-z0-9_./\\-]*)\z') { $text }
     else { "'" + [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($text) + "'" }
     $type = if ($text.StartsWith('-')) { 'ParameterName' } else { 'ParameterValue' }
+    if (-not $shown) { $shown = $text }
     # What the terminal shows has no escape sequence of its own
-    $shown = $text -replace '\p{C}', '?'
+    $shown = $shown -replace '\p{C}', '?'
     if (-not $tooltip) { $tooltip = $text }
     [System.Management.Automation.CompletionResult]::new($quoted, $shown, $type, ($tooltip -replace '\p{C}', '?'))
   }

@@ -2,7 +2,8 @@ import { STYLE_CODE } from './STYLE_CODE'
 
 const ELLIPSIS = ' ...'
 
-const STYLE_CODE_OR_CHARACTER = new RegExp(`${STYLE_CODE.source}|.`, 'gs')
+// by code point: half of a pair is no character, and cannot be percent-encoded
+const STYLE_CODE_OR_CHARACTER = new RegExp(`${STYLE_CODE.source}|.`, 'gsu')
 
 /**
  * The line cut to `width`, the ellipsis included: `'some info ab ...'`. The style codes are all kept, so a style that

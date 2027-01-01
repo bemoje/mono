@@ -101,7 +101,7 @@ function valuesAfterEquals(help: Help, current: string): CompletionCandidate[] {
   })
   const values = option ? valueCandidates(help, option) : []
   return values.map(({ text, description }) => {
-    return { text: `${flag}=${text}`, description }
+    return { text: `${flag}=${text}`, description, term: text }
   })
 }
 
@@ -113,13 +113,12 @@ function valueCandidates(help: Help, option: Option): CompletionCandidate[] {
 
 function flagCandidates(help: Help, options: readonly Option[], current: string): CompletionCandidate[] {
   const isNegationTyped = current.startsWith('--no')
-  return help.visibleOptions().flatMap((option) => {
+  const visible = help.visibleOptions()
+  return visible.flatMap((option) => {
     const description = help.optionDescription(option)
+    const flag = { text: `--${option.long}`, description, term: help.optionTerm(option, visible) }
     const negation = isNegationTyped ? negationOf(option, options) : undefined
-    const flags = negation ? [`--${option.long}`, negation] : [`--${option.long}`]
-    return flags.map((text) => {
-      return { text, description }
-    })
+    return negation ? [flag, { text: negation, description }] : [flag]
   })
 }
 

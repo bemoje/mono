@@ -180,7 +180,7 @@ command -v bfind >/dev/null && eval "$(bfind shell bash)"
 
 ### Completion
 
-Tab completes the commands, the long flags and the values that have choices, as the names of the presets after `-p`. It writes no file and reads no index. Where there is nothing of bfind to offer, it completes the files. In Windows PowerShell 5.1, type at least one letter of a flag: it asks nothing for `-` or `--` alone.
+Tab completes the commands, the long flags and the values that have choices, as the names of the presets after `-p`. In PowerShell its menu also shows the short flag and the description of each. It writes no file and reads no index. Where there is nothing of bfind to offer, it completes the files. In Windows PowerShell 5.1, type at least one letter of a flag: it asks nothing for `-` or `--` alone.
 
 ### History
 

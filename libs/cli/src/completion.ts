@@ -7,6 +7,7 @@ import type { Plugins } from './types/Plugins'
 import type { SubCommands } from './types/SubCommands'
 import { COMPLETION_SETUPS } from './internal/completion/COMPLETION_SETUPS'
 import { findCompletionCandidates } from './internal/completion/findCompletionCandidates'
+import { listTextsOf } from './internal/completion/listTextsOf'
 
 // the name that the plugin takes is free
 type PluginsBefore = Plugins & { completion?: never }
@@ -69,24 +70,46 @@ function addScriptCommand(cmd: AnyCommand, name: string, shell: CompletionShell,
 // middleware runs around and which also runs for a command line that is wrong
 function addCandidatesCommand(cmd: AnyCommand, plugin: CompletionPlugin): void {
   cmd.addCommand('candidates', (sub) => {
-    return sub.setHideFromHelp().addOption('--at-tab <shell>', {
-      required: false,
-      hideFromHelp: true,
-      action: (ctx) => {
-        // the shell, and the words, after the flag
-        printCandidates(plugin, ctx.argv[1] as CompletionShell, ctx.argv.slice(2))
-      },
-    })
+    return (
+      sub
+        .setHideFromHelp()
+        // a script that takes a third field gives it: one of before reads
+        // `$text, $tooltip`, and the last of those would take that field too
+        .addOption('--menu-width <columns>', {
+          required: false,
+          type: 'number',
+          hideFromHelp: true,
+          hideFromConfig: true,
+        })
+        .addOption('--at-tab <shell>', {
+          required: false,
+          hideFromHelp: true,
+          action: (ctx) => {
+            const menuWidth = ctx.opts.menuWidth as number | undefined
+            // the words follow the shell, and the width where one is given
+            const handed = ctx.argv.slice(menuWidth === undefined ? 2 : 4)
+            printCandidates(plugin, ctx.argv[1] as CompletionShell, handed, menuWidth)
+          },
+        })
+    )
   })
 }
 
-// one a line, the text and the description percent-encoded, a tab between
-function printCandidates(plugin: CompletionPlugin, shell: CompletionShell, handed: readonly string[]): void {
+// one a line, its fields percent-encoded, a tab between: the text, the
+// description, and what a menu shows where its width is given
+function printCandidates(
+  plugin: CompletionPlugin,
+  shell: CompletionShell,
+  handed: readonly string[],
+  menuWidth: number | undefined
+): void {
   try {
-    const words = COMPLETION_SETUPS[shell].wordsOf(handed)
-    const lines = plugin.candidates(words).map(({ text, description }) => {
+    const candidates = plugin.candidates(COMPLETION_SETUPS[shell].wordsOf(handed))
+    const listTexts = menuWidth === undefined ? [] : listTextsOf(candidates, menuWidth)
+    const lines = candidates.map(({ text, description }, index) => {
       const oneLine = description.replaceAll(/\s+/g, ' ')
-      return `${encodeURIComponent(text)}\t${encodeURIComponent(oneLine)}\n`
+      const fields = [text, oneLine, ...listTexts.slice(index, index + 1)]
+      return `${fields.map(encodeURIComponent).join('\t')}\n`
     })
     // not by the logger, which may add to it
     process.stdout.write(lines.join(''))
