@@ -81,6 +81,17 @@ describe(pruneIndexes.name, () => {
     expect(indexNames()).toEqual([String(started)])
   })
 
+  it('should go on when one cannot be deleted, and delete it after a later build', async () => {
+    for (const name of ['1', '2', '3', '4']) {
+      makeIndex(name)
+    }
+    vi.spyOn(nodeFs.promises, 'rm').mockRejectedValueOnce(new Error('EBUSY: in use'))
+    await pruneIndexes()
+    expect(indexNames()).toEqual(['1', '3', '4'])
+    await pruneIndexes()
+    expect(indexNames()).toEqual(['3', '4'])
+  })
+
   it('should delete what is no index', async () => {
     makeIndex('5')
     makeIndex('junk')

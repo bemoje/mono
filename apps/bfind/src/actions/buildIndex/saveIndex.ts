@@ -36,7 +36,7 @@ export async function saveIndex(
 }
 
 async function writeIndex(dirpath: string, recipe: IndexRecipe, fspaths: readonly string[]): Promise<void> {
-  makeEmptyDirectory(dirpath)
+  await makeEmptyDirectory(dirpath)
   await fs.promises.writeFile(upath.join(dirpath, FILE_LIST_FILENAME), JSON.stringify(fspaths), 'utf8')
   // Last, and whole at once: it is what says that the index is complete
   const configFilepath = upath.join(dirpath, INDEX_CONFIG_FILENAME)
@@ -44,9 +44,9 @@ async function writeIndex(dirpath: string, recipe: IndexRecipe, fspaths: readonl
   await renameWhenFree(`${configFilepath}.tmp`, configFilepath)
 }
 
-function makeEmptyDirectory(dirpath: string): void {
+async function makeEmptyDirectory(dirpath: string): Promise<void> {
   ensureDirectory(dirpath)
   for (const name of fs.readdirSync(dirpath)) {
-    fs.rmSync(upath.join(dirpath, name), { recursive: true, force: true })
+    await fs.promises.rm(upath.join(dirpath, name), { recursive: true, force: true })
   }
 }

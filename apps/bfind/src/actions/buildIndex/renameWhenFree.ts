@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { isWindows } from '@bemoje/os/isWindows'
 import { setTimeout } from 'node:timers/promises'
 import { toError } from '@bemoje/fn/toError'
 
@@ -18,7 +19,7 @@ export async function renameWhenFree(from: string, to: string): Promise<void> {
       return await fs.promises.rename(from, to)
     } catch (error) {
       const { code = '' } = error as NodeJS.ErrnoException
-      const isHeld = process.platform === 'win32' && HELD_CODES.has(code)
+      const isHeld = isWindows() && HELD_CODES.has(code)
       if (!isHeld || Date.now() - start >= GIVE_UP_AFTER_MS) {
         throw toError(error)
       }
