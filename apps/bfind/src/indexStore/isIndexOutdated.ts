@@ -1,6 +1,6 @@
 import { INDEX_CONFIG_FILENAME } from '../constants'
 import type { IndexSettings } from './IndexSettings'
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { readIndexRecipe } from './readIndexRecipe'
 import upath from 'upath'

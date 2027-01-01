@@ -1,7 +1,7 @@
 import type { IndexBuild } from './IndexBuild'
 import { countFileExtension } from './countFileExtension'
 import { dirpathsOfPATH } from './dirpathsOfPATH'
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
 import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { leadsToFile } from './leadsToFile'

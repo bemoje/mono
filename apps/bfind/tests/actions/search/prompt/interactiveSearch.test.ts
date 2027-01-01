@@ -463,8 +463,10 @@ describe(interactiveSearch.name, () => {
           return option.value
         })
       }
+      // The guide is found before the last file is searched: the footer tells when it has ended
       await vi.waitFor(() => {
-        return expect(values()).toEqual([GUIDE])
+        expect(values()).toEqual([GUIDE])
+        expect(prompt.opts.footer()).toBe('1 match\n.md 1')
       })
       prompt.userInput = 'docs -t nothing'
       expect(values()).toEqual([GUIDE])

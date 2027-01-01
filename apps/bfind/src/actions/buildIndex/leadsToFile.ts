@@ -1,4 +1,4 @@
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
 import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { toError } from '@bemoje/fn/toError'

@@ -1,5 +1,5 @@
 import type { Shell } from './Shell'
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import { isShell } from './Shell'
 
 /**

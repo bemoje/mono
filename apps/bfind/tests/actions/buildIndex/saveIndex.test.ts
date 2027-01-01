@@ -7,6 +7,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findIndexes } from '../../../src/indexStore/findIndexes'
 import fs from 'fs-extra'
+import nodeFs from 'node:fs'
 import { it } from 'vitest'
 import { saveIndex } from '../../../src/actions/buildIndex/saveIndex'
 import { testRecipe } from '../../helpers/testRecipe'
@@ -23,6 +24,17 @@ beforeEach(() => {
 afterEach(() => {
   return vi.restoreAllMocks()
 })
+
+// fails for the one file, as a full disk does
+function failFsPromise(method: 'writeFile' | 'rename', failingName: string): void {
+  const call = nodeFs.promises[method] as (...args: unknown[]) => Promise<void>
+  vi.spyOn(nodeFs.promises, method).mockImplementation((async (fspath: unknown, ...rest: unknown[]) => {
+    if (upath.basename(String(fspath)) === failingName) {
+      throw new Error('ENOSPC: no space left on device')
+    }
+    return call(fspath, ...rest)
+  }) as never)
+}
 
 describe(saveIndex.name, () => {
   it('should write the paths and the recipe to a directory named by when the build started', async () => {
@@ -46,25 +58,29 @@ describe(saveIndex.name, () => {
     expect(fs.existsSync(upath.join(dirpath, 'left.txt'))).toBe(false)
   })
 
-  it.each(['writeFile', 'writeJson', 'rename'] as const)(
+  it.each([
+    ['the file list', 'writeFile', FILE_LIST_FILENAME],
+    ['the recipe', 'writeFile', `${INDEX_CONFIG_FILENAME}.tmp`],
+    ['the rename of the recipe', 'rename', `${INDEX_CONFIG_FILENAME}.tmp`],
+  ] as const)(
     'should leave no directory of its own behind when %s fails, and every other as it is',
-    async (method) => {
+    async (_what, method, filename) => {
       await saveIndex(testRecipe(), 1, [])
       fs.outputFileSync(upath.join(INDEX_DATA_DIRPATH, '2', FILE_LIST_FILENAME), 'of another build')
-      vi.spyOn(fs, method).mockRejectedValue(new Error('ENOSPC: no space left on device') as never)
+      failFsPromise(method, filename)
       await expect(saveIndex(testRecipe(), 3, ['/a'])).rejects.toThrow('ENOSPC')
       expect(fs.readdirSync(INDEX_DATA_DIRPATH).sort()).toEqual(['1', '2'])
     }
   )
 
   it('should fail by why it could not write, also when what it wrote cannot be deleted', async () => {
-    vi.spyOn(fs, 'writeFile').mockRejectedValue(new Error('ENOSPC: no space left on device') as never)
-    vi.spyOn(fs, 'remove').mockRejectedValue(new Error('EPERM: in use') as never)
+    vi.spyOn(nodeFs.promises, 'writeFile').mockRejectedValue(new Error('ENOSPC: no space left on device') as never)
+    vi.spyOn(nodeFs.promises, 'rm').mockRejectedValue(new Error('EPERM: in use') as never)
     await expect(saveIndex(testRecipe(), 1, [])).rejects.toThrow('ENOSPC')
   })
 
   it('should keep the index that it completed when the older ones cannot be listed', async () => {
-    vi.spyOn(fs, 'readdir').mockRejectedValue(new Error('EIO: cannot list') as never)
+    vi.spyOn(nodeFs.promises, 'readdir').mockRejectedValue(new Error('EIO: cannot list') as never)
     await expect(saveIndex(testRecipe(), 1, [])).rejects.toThrow('EIO')
     expect(findIndexes()).toEqual([upath.join(INDEX_DATA_DIRPATH, '1')])
   })

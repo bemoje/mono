@@ -3,6 +3,7 @@ import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
+import nodeFs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
 import { resolveDirpathGlobs } from '../src/resolveDirpathGlobs'
@@ -29,8 +30,8 @@ function linkTo(target: string, linkpath: string) {
 
 /** Makes every call of the method fail for the path, as for what there is no right to. */
 function failFsCall(method: 'lstatSync' | 'readdirSync', failingPath: string, code: string) {
-  const call = fs[method] as (...args: unknown[]) => unknown
-  vi.spyOn(fs, method).mockImplementation(((fspath: string, ...rest: unknown[]) => {
+  const call = nodeFs[method] as (...args: unknown[]) => unknown
+  vi.spyOn(nodeFs, method).mockImplementation(((fspath: string, ...rest: unknown[]) => {
     if (upath.resolve(fspath) === failingPath) {
       throw Object.assign(new Error(code), { code })
     }

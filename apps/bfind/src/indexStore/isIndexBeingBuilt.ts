@@ -3,7 +3,7 @@ import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { toError } from '@bemoje/fn/toError'
 import { INDEX_BUILD_ABANDONED_AFTER_MS } from '../constants'
 import { INDEX_LOCK_FILEPATH } from '../constants'
-import fs from 'fs-extra'
+import fs from 'node:fs'
 
 /** Whether a process is building the index: the lock is there, and the process that wrote it still runs. */
 export function isIndexBeingBuilt(): boolean {

@@ -5,12 +5,13 @@ import type { SearchOptions } from '../SearchOptions'
 import { basenameGlobsOf } from './pathGlobs'
 import { extensionsOf } from './extensionsOf'
 import { belowDirectory } from '../../../util/belowDirectory'
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
 import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { normalizeFileExtension } from '../../../util/normalizeFileExtension'
 import { pathGlobsOf } from './pathGlobs'
 import picomatch from 'picomatch'
+import { readJsonFile } from '../../../util/readJsonFile'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 
@@ -29,7 +30,7 @@ type GlobMatcher = (casedPath: string, casedBelow: string) => boolean
  * that is asked for.
  */
 export function createPathSearch(indexDirpath: string): (options: SearchOptions) => string[] {
-  const fspaths = fs.readJsonSync(upath.join(indexDirpath, FILE_LIST_FILENAME)) as string[]
+  const fspaths = readJsonFile(upath.join(indexDirpath, FILE_LIST_FILENAME)) as string[]
   // made once, for the first search that needs them
   let lowerCasedPaths: string[] | undefined
 

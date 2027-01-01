@@ -1,7 +1,7 @@
 import { FILE_LIST_FILENAME } from '../../constants'
 import type { IndexBuild } from './IndexBuild'
 import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import { round } from 'es-toolkit/math/round'
 import upath from 'upath'
 import { sort } from '@bemoje/iter/sort'
@@ -15,7 +15,7 @@ export async function summarizeBuild(
   indexDirpath: string,
   startedAt: number
 ): Promise<Record<string, unknown>> {
-  const { size } = await fs.stat(upath.join(indexDirpath, FILE_LIST_FILENAME))
+  const { size } = await fs.promises.stat(upath.join(indexDirpath, FILE_LIST_FILENAME))
   return {
     ...(build.fileExtensions && { fileExtensions: mostFirst(build.fileExtensions) }),
     filesIndexed: build.fspaths.length,
