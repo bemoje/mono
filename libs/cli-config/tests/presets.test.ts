@@ -10,6 +10,7 @@ import { it } from 'vitest'
 import { presets } from '../src/presets'
 import { testDir } from './helpers/createApp'
 import upath from 'upath'
+import { vi } from 'vitest'
 
 const silent = { log: () => {}, info: () => {}, warn: () => {}, error: () => {}, debug: () => {} }
 
@@ -43,6 +44,27 @@ describe(presets.name, () => {
     for (const content of [undefined, '{']) {
       expect(createApp(content).cmd.renderHelp({ noColor: true })).not.toContain('choices')
     }
+  })
+
+  it('should let a bug through that the help meets as it reads the names', () => {
+    const dirpath = upath.join(testDir, `own-${++n}`)
+    const filepath = upath.join(dirpath, 'config.json')
+    fs.outputJsonSync(filepath, {})
+    const upgrade = vi.fn((content: unknown) => {
+      return content
+    })
+    const cli = new Command('app')
+      .use(config({ filepath, history: { dirpath: upath.join(dirpath, 'history') }, upgrade }))
+      .addCommand('search', (cmd) => {
+        return cmd.use(presets())
+      })
+    cli.parseArgv([])
+    upgrade.mockImplementation(() => {
+      throw new TypeError('a bug')
+    })
+    expect(() => {
+      return cli.commands.search.renderHelp()
+    }).toThrow('a bug')
   })
 
   it('should give the action what the presets say', async () => {
@@ -91,7 +113,23 @@ describe(presets.name, () => {
     expect(two.commands.search.plugins.presets.lines).toEqual({ mine: '--no-line-numbers' })
   })
 
-  it('should refuse a second command, naming both', () => {
+  it('should not compile where the presets are already, on the same command and on one below it', () => {
+    const twice = () => {
+      return new Command('app').use(configOfOwn({})).addCommand('search', (cmd) => {
+        const taken = cmd.use(presets())
+        // @ts-expect-error: there are presets
+        taken.use(presets())
+        return taken.addCommand('deep', (deep) => {
+          // @ts-expect-error: there are presets above
+          deep.use(presets())
+          return deep
+        })
+      })
+    }
+    expect(twice).toThrow('The setting `presets` is of one command')
+  })
+
+  it('should refuse a second command beside the first, which compiles, naming both', () => {
     const cli = new Command('app').use(configOfOwn({})).addCommand('search', (cmd) => {
       return cmd.use(presets())
     })

@@ -10,6 +10,7 @@ import { defaultsKeyOf } from '../defaultsKeyOf'
 import { errorFor } from './errorFor'
 import { makeConfigFile } from './makeConfigFile'
 import { withDefaultsOf } from './withDefaultsOf'
+import { writtenDefaultOf } from './writtenDefaultOf'
 
 /** What the config puts on the root, by what it keeps of the CLI. `withConfig` is the root, once it has it. */
 export function configPluginOf(
@@ -46,6 +47,10 @@ export function configPluginOf(
     },
     errorFor: (cmd) => {
       return errorFor(cmd, kept)
+    },
+    writtenDefaultOf: (cmd, name) => {
+      // without them the file may still say some, which nothing reads
+      return kept.settings.defaults ? writtenDefaultOf(cmd, name, file()) : undefined
     },
     withDefaultsOf: (content, cmd, values) => {
       return withDefaultsOf(content, cmd, values, kept.replacedDefaults)

@@ -151,6 +151,36 @@ describe(`${config.name}() with a mistake`, () => {
       await expect(run('presets', 'set', 'b', '--depth', '2')).rejects.toThrow('presets/a')
       await expect(run('shell', 'install')).resolves.toEqual({ installed: false })
     })
+
+    it('should stop every command below it that declares an option of its own, which inherits --presets', async () => {
+      const dirpath = upath.join(testDir, String(++n))
+      const filepath = upath.join(dirpath, 'config.json')
+      fs.outputJsonSync(filepath, {
+        presets: { deep: '--depth 5', bad: 1 },
+        defaults: { 'app find': { presets: ['deep'] } },
+      })
+      const cli = new Command('app')
+        .use(config({ filepath, history: { dirpath: upath.join(dirpath, 'history') }, defaults: true }))
+        .addCommand('find', (cmd) => {
+          return cmd
+            .addOption('--depth <n>', { type: 'number', defaultValue: 1 })
+            .use(presets())
+            .addCommand('files', (sub) => {
+              return sub.addOption('--flat').setAction(() => {
+                return 'found'
+              })
+            })
+            .addCommand('count', (sub) => {
+              return sub.setAction(() => {
+                return 'counted'
+              })
+            })
+        })
+      await expect(cli.parseArgv(['find', 'files']).execute()).rejects.toThrow(
+        'Invalid config.\n  presets/bad: Expected string, got 1'
+      )
+      await expect(cli.parseArgv(['find', 'count']).execute()).resolves.toBe('counted')
+    })
   })
 
   describe('of no command', () => {

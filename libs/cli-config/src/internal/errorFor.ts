@@ -22,12 +22,8 @@ export function errorFor(cmd: ICommand, kept: KeptConfig): Error | undefined {
   const keys = line.map(defaultsKeyOf)
   const concerns = (mistake: ConfigMistake): boolean => {
     const key = commandKeyOf(mistake, kept)
-    if (key !== undefined) {
-      // a command with options of its own inherits those of the ones above
-      return key === keys[0] || (declaresDefaults && keys.includes(key))
-    }
-    const taker = kept.added.get(mistake.place[0])?.taker
-    return taker ? taker === cmd : declaresDefaults
+    // a command with options of its own inherits those of the ones above
+    return key === keys[0] || (declaresDefaults && (key === undefined || keys.includes(key)))
   }
   const concerning = kept.mistakes.filter(concerns)
   return concerning.length ? new InvalidConfigError(concerning) : undefined

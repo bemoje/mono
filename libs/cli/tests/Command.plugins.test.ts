@@ -20,10 +20,13 @@ function verbose<A extends Arguments, O extends Options, S extends SubCommands, 
 
 type Greeter = { greet: () => string }
 
-// an object of its own at every use
-function greeter<A extends Arguments, O extends Options, S extends SubCommands, P extends Plugins>(
-  cmd: Command<A, O, S, P>
-) {
+// an object of its own at every use. The name has to be free
+function greeter<
+  A extends Arguments,
+  O extends Options,
+  S extends SubCommands,
+  P extends Plugins & { greeter?: never },
+>(cmd: Command<A, O, S, P>) {
   return cmd.addPlugin('greeter', {
     greet: () => {
       return `hello from ${cmd.name}`
@@ -141,15 +144,29 @@ describe(Command.prototype.addPlugin.name, () => {
     expect(cli.plugins.greeter).toBeUndefined()
   })
 
-  it('should let the nearest of a name win', () => {
+  it('should refuse a name that a command below has, and leave the command without it', () => {
     const cli = new Command('x').addCommand('a', (a) => {
-      return a.use(greeter).addCommand('deep')
+      return a.addCommand('deep', (deep) => {
+        return deep.use(greeter)
+      })
     })
-    cli.use(greeter)
-    const a = cli.commands.a
-    expect(a.plugins.greeter.greet()).toBe('hello from a')
-    expect((a.commands.deep.plugins as Plugins).greeter).toBe(a.plugins.greeter)
-    expect((cli.plugins as Plugins).greeter).not.toBe(a.plugins.greeter)
+    expect(() => {
+      return cli.use(greeter)
+    }).toThrow('Cannot add the plugin "greeter" to "x": it, or a command above or below it, has one of that name.')
+    expect('greeter' in cli.plugins).toBe(false)
+    expect(cli.commands.a.commands.deep.plugins.greeter.greet()).toBe('hello from deep')
+  })
+
+  it('should take one name on two commands beside each other', () => {
+    const cli = new Command('x')
+      .addCommand('a', (a) => {
+        return a.use(greeter)
+      })
+      .addCommand('b', (b) => {
+        return b.use(greeter)
+      })
+    expect(cli.commands.a.plugins.greeter.greet()).toBe('hello from a')
+    expect(cli.commands.b.plugins.greeter.greet()).toBe('hello from b')
   })
 
   it('should refuse a name that the command has', () => {
@@ -164,7 +181,7 @@ describe(Command.prototype.addPlugin.name, () => {
     expect(() => {
       return cli.addCommand('a', (a) => {
         return a.addCommand('deep', (deep) => {
-          return deep.use(greeter)
+          return deep.addPlugin('greeter', {})
         })
       })
     }).toThrow('Cannot add the plugin "greeter" to "deep"')
@@ -214,6 +231,23 @@ describe(Command.prototype.addPlugin.name, () => {
       const made = new Command('made')
       const cli = new Command('x').addCommand('made', made).use(greeter)
       expect((made.plugins as Plugins).greeter).toBe(cli.plugins.greeter)
+    })
+  })
+
+  describe('of a command adopted elsewhere that has a name of its new parent', () => {
+    it('should refuse the command, also when one below it has the name, and leave it as it was', () => {
+      const made = new Command('made').use(greeter)
+      const deep = new Command('made').addCommand('deep', (sub) => {
+        return sub.use(greeter)
+      })
+      for (const command of [made, deep]) {
+        const cli = new Command('x').use(greeter)
+        expect(() => {
+          return cli.addCommand('sub', command)
+        }).toThrow('it or a command below it has a plugin "greeter", as "x" has')
+        expect(command.parent).toBeUndefined()
+        expect(Object.keys(cli.commands)).toEqual([])
+      }
     })
   })
 
@@ -309,6 +343,23 @@ describe(Command.prototype.addPlugin.name, () => {
       const parsed = cli.parseArgv([])
       expectTypeOf(parsed.cmd.plugins.greeter).toEqualTypeOf<Greeter>()
       await expect(parsed.execute()).resolves.toBe('hello from x')
+    })
+  })
+
+  describe('of a plugin whose type says that the name has to be free', () => {
+    it('should not compile where the command or one above it has the name', () => {
+      const cli = new Command('x').use(greeter)
+      expect(() => {
+        // @ts-expect-error a greeter is there
+        cli.use(greeter)
+      }).toThrow('Cannot add the plugin "greeter" to "x"')
+      expect(() => {
+        cli.addCommand('a', (a) => {
+          // @ts-expect-error a greeter is above
+          a.use(greeter)
+          return a
+        })
+      }).toThrow('Cannot add the plugin "greeter" to "a"')
     })
   })
 

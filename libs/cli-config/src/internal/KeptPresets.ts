@@ -8,5 +8,7 @@ export type KeptPresets = PresetsSettings & {
   command: ICommand
   /** the line of each preset by its name */
   setting: ConfigSetting<Record<string, string>>
+  /** the default of `--presets` in the config file, as it is written */
+  writtenDefault: () => unknown
   ofLines: (lines: Readonly<Record<string, string>>) => PresetsOfLines
 }

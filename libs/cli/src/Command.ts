@@ -309,15 +309,15 @@ export class Command<
 
   /**
    * put what a plugin gives on the command, as `plugins.<name>` of it and of every command below it, and return the
-   * command typed with it. A name that the command or one above it has is an error.
+   * command typed with it. A name that the command, one above it or one below it has is an error.
    */
   addPlugin<Name extends string, Plugin extends object>(
     name: Name,
     plugin: Plugin
   ): Command<A, O, Subs, P & { [K in Name]: Plugin }> {
-    if (name in this.plugins) {
+    if (name in this.plugins || pluginNamesWithin(this).includes(name)) {
       throw new Error(
-        `Cannot add the plugin "${name}" to "${this.name}": it or a command above it has one of that name.`
+        `Cannot add the plugin "${name}" to "${this.name}": it, or a command above or below it, has one of that name.`
       )
     }
     // defined, not assigned, as a subcommand is
@@ -465,6 +465,12 @@ export class Command<
       if (other) {
         refuse(`its option ${own.flags} has the long name or the short flag of ${other.flags}`)
       }
+    }
+    const takenPlugin = pluginNamesWithin(made).find((plugin) => {
+      return plugin in this.plugins
+    })
+    if (takenPlugin !== undefined) {
+      refuse(`it or a command below it has a plugin "${takenPlugin}", as "${this.name}" has`)
     }
     const siblings: ICommand[] = valuesOf(this.commands)
     for (const alias of made.aliases) {
@@ -831,6 +837,11 @@ function assertCanAddSubcommand(parent: AnyCommand, name: string): void {
       `Command name "${path}" is already used by a sibling command or its aliases: ${taken.join(', ')}`
     )
   }
+}
+
+function pluginNamesWithin(command: AnyCommand): string[] {
+  const subcommands: AnyCommand[] = valuesOf(command.commands)
+  return [...Object.keys(command.plugins), ...subcommands.flatMap(pluginNamesWithin)]
 }
 
 function optionsBelow(command: ICommand): Option[] {

@@ -173,6 +173,27 @@ describe(config.name, () => {
     })
   })
 
+  describe('where the config is already', () => {
+    const plugin = () => {
+      return config({ filepath: '', history: { dirpath: '' } })
+    }
+
+    it('should not compile on the same command, nor on one below it', () => {
+      const cli = new Command('app').use(plugin())
+      expect(() => {
+        // @ts-expect-error: there is a config
+        cli.use(plugin())
+      }).toThrow('Cannot add the plugin "config" to "app"')
+      expect(() => {
+        cli.addCommand('search', (cmd) => {
+          // @ts-expect-error: there is a config above
+          cmd.use(plugin())
+          return cmd
+        })
+      }).toThrow('Cannot add the plugin "config" to "search"')
+    })
+  })
+
   describe('without a config file', () => {
     it('should run as with an empty one, and write nothing', async () => {
       const { cli, run, filepath } = create()

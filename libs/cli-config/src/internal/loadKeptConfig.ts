@@ -1,11 +1,11 @@
 import type { CliWithConfig } from '../types/CliWithConfig'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { DefaultValues } from './DefaultValues'
-import { InvalidConfigError } from './InvalidConfigError'
 import type { KeptConfig } from './KeptConfig'
 import type { Option } from '@bemoje/cli/Option'
 import { configurableCommandsOf } from './configurableCommandsOf'
 import { isOfTheConfig } from './isOfTheConfig'
+import { loadWithMistakes } from './loadWithMistakes'
 import { makeConfigFile } from './makeConfigFile'
 import { readDefaultValues } from './readDefaultValues'
 import { soundPartOf } from './soundPartOf'
@@ -28,13 +28,11 @@ export function loadKeptConfig(cli: CliWithConfig, kept: KeptConfig): void {
 // nothing of a config that cannot be read
 function loadAsFarAsValid(kept: KeptConfig, file: ConfigFile<object>): unknown {
   try {
-    return file.loadOrDefaults()
+    const { content, mistakes } = loadWithMistakes(file)
+    kept.mistakes = mistakes
+    return content
   } catch (error) {
     const failure = toError(error)
-    if (failure instanceof InvalidConfigError) {
-      kept.mistakes = failure.mistakes
-      return failure.content
-    }
     if (!isOfTheConfig(failure)) {
       throw failure
     }

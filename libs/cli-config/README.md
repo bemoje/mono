@@ -11,7 +11,7 @@ The config file of a CLI, as plugins: the config command, defaults of the option
 - [**config**](./src/config.ts): The plugin of the root of a CLI with a config file: the command that tends to the file, and the defaults of the options when the app takes them. The file is loaded before the first word is read. It is used before a command is added. A mistake in the config stops only the commands that it concerns, and never the help, the version or the config commands.
 - [**defaultsKeyOf**](./src/defaultsKeyOf.ts): What names a command among the defaults of a config: the names from the root, never an alias, as `'app index'`.
 - [**joinWords**](./src/joinWords.ts): The words as one line, which is cut into the same words again: a word is in quotes where it has to be. Throws for a word that neither quote can hold.
-- [**presets**](./src/presets.ts): The plugin of the command whose options the presets hold: `-p, --presets <names...>`, whose presets are read where they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. A preset may name others, and the default of `--presets` names those that a run starts from when none is named. It also adds the `presets` command to the root. It needs the config, and one command of a CLI takes it.
+- [**presets**](./src/presets.ts): The plugin of the command whose options the presets hold: `-p, --presets <names...>`, whose presets are read where they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. A preset may name others, and the default of `--presets` names those that a run starts from when none is named. It also adds the command of the presets to the root. It needs the config, and one command of a CLI takes it.
 - [**splitWords**](./src/splitWords.ts): The words of a line, cut at whitespace: of a preset, or of what is typed. A word that starts with a quote runs to the next same quote before whitespace or the end, and has all between them as it is. A quote elsewhere and a backslash are characters as any other. Throws for a word whose quote nothing closes.
 - [**writtenWordsOf**](./src/writtenWordsOf.ts): The words of a line as they are written in it: one in quotes has them.
 
@@ -19,11 +19,11 @@ Types:
 
 - [**CliWithConfig**](./src/types/CliWithConfig.ts): The root command of a CLI that took the config.
 - [**ConfigMistake**](./src/types/ConfigMistake.ts): Something wrong in the content of a config, and where it is.
-- [**ConfigPlugin**](./src/types/ConfigPlugin.ts): What the config puts on the root, as `cmd.plugins.config`.
+- [**ConfigPlugin**](./src/types/ConfigPlugin.ts): What the plugin of a config puts on the root.
 - [**ConfigSetting**](./src/types/ConfigSetting.ts): A setting that a plugin has the config file keep.
 - [**ConfigSettings**](./src/types/ConfigSettings.ts): What an app says of its config.
 - [**PresetsOfLines**](./src/types/PresetsOfLines.ts): The presets of a CLI, by their lines. A preset is read where it is named, as if its words were typed there, and may name others.
-- [**PresetsPlugin**](./src/types/PresetsPlugin.ts): What the presets put on their command, as `cmd.plugins.presets`: the presets of the config file, which each member reads at each call.
+- [**PresetsPlugin**](./src/types/PresetsPlugin.ts): What the plugin of the presets puts on its command: the presets of the config file, read at each call.
 - [**PresetsSettings**](./src/types/PresetsSettings.ts): What an app says of its presets.
 
 <!-- EXPORTS_END -->
@@ -50,7 +50,7 @@ const cli = new Command('app')
   )
 ```
 
-`config` is used on the root before a command is added, and `presets` below it: the compiler says so where not. Each puts what it gives on the command, as `cmd.plugins.config` and `cmd.plugins.presets`, also as `ctx.cmd.plugins`.
+`config` is used on the root before a command is added, and `presets` after it: the compiler says so where not, and where the command or one above it has them already. Each puts what it gives on the command, as `cmd.plugins.config` and `cmd.plugins.presets`, also as `ctx.cmd.plugins`.
 
 The config is loaded before the first word is read. Without a file it is an empty one: the file is made when something is saved to it, or by `config edit`. A whole CLI: [config.example.ts](./examples/config.example.ts).
 
@@ -68,10 +68,10 @@ It stops only what it concerns, with an error that names each entry. Every other
 | The mistake is in                                                  | It stops                                                                                                         |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | the defaults of a command                                          | that command, and each command below it that declares a configurable option itself, as it inherits those options |
-| `presets`                                                          | the command that takes presets, and the `presets` commands                                                       |
+| `presets`                                                          | the command that takes presets and those below it, as above, and the `presets` commands                          |
 | neither, as a command that there is not, or a file that is no JSON | each command that declares a configurable option itself                                                          |
 
-The help, the version and the `config` commands always run. Nothing is written over a mistake in `presets` or one of no command, and a config of an earlier shape is moved whole or not at all.
+The help, the version and the `config` commands always run. The action of an option runs all the same: one that is to stop too throws what `ctx.cmd.plugins.config.errorFor(ctx.cmd)` gives. Nothing is written over a mistake in `presets` or one of no command, and a config of an earlier shape is moved whole or not at all.
 
 ## The config command
 

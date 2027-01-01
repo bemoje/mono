@@ -3,7 +3,7 @@ import type { ConfigSetting } from '../types/ConfigSetting'
 import { InvalidConfigError } from './InvalidConfigError'
 import type { KeptConfig } from './KeptConfig'
 import { isOfSettingOrNoCommand } from './isOfSettingOrNoCommand'
-import { toError } from '@bemoje/fn/toError'
+import { loadWithMistakes } from './loadWithMistakes'
 
 type Files = {
   /** refuses any mistake */
@@ -22,21 +22,14 @@ export function configSettingOf<T extends object>(
   type Content = Record<string, T>
   return {
     read: () => {
-      try {
-        return (file().loadOrDefaults() as Content)[name]
-      } catch (error) {
-        const failure = toError(error)
-        if (!(failure instanceof InvalidConfigError)) {
-          throw failure
-        }
-        const refused = failure.mistakes.filter((mistake) => {
-          return isOfSettingOrNoCommand(mistake, name, kept)
-        })
-        if (refused.length) {
-          throw new InvalidConfigError(refused, failure.content)
-        }
-        return (failure.content as Content)[name]
+      const { content, mistakes } = loadWithMistakes(file())
+      const refused = mistakes.filter((mistake) => {
+        return isOfSettingOrNoCommand(mistake, name, kept)
+      })
+      if (refused.length) {
+        throw new InvalidConfigError(refused)
       }
+      return (content as Content)[name]
     },
     update: (change) => {
       fileToUpdate().update((config) => {

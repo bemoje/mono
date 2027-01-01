@@ -1,11 +1,15 @@
+import { Command } from '@bemoje/cli/Command'
 import { afterAll } from 'vitest'
+import { config } from '../../src/config'
 import { createApp } from '../helpers/createApp'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
+import { presets } from '../../src/presets'
 import { presetsCommand } from '../../src/internal/presetsCommand'
 import { testDir } from '../helpers/createApp'
+import upath from 'upath'
 
 describe(presetsCommand.name, () => {
   afterAll(() => {
@@ -93,6 +97,41 @@ describe(presetsCommand.name, () => {
         'The preset a is named by the default of --presets and the preset b: change that first.'
       )
       expect(app.saved().presets.a).toBe('-n')
+    })
+
+    it.each([
+      ['another mistake in the part', { 'app search': { ext: 1, presets: ['a'] } }],
+      ['the default itself mistaken', { 'app search': { presets: 'a' } }],
+      ['a mistake in another part', { 'app search': { presets: ['a'] }, 'app': { debug: 1 } }],
+    ])('should go by the default of --presets as it is written, with %s', async (_what, defaults) => {
+      const content = { presets: { a: '-n' }, defaults }
+      const app = createApp(content)
+      await expect(app.run('presets', 'r', 'a')).rejects.toThrow(
+        'The preset a is named by the default of --presets'
+      )
+      expect(app.saved()).toEqual(content)
+    })
+
+    it('should remove one that no default names beside a mistake, which stays as it is written', async () => {
+      for (const defaults of [{ 'app search': { ext: 1, presets: ['b'] } }, { 'app search': null }]) {
+        const app = createApp({ presets: { a: '-n', b: '-n' }, defaults })
+        await app.run('presets', 'r', 'a')
+        expect(app.saved()).toMatchObject({ presets: { b: '-n' }, defaults })
+      }
+    })
+
+    it('should go by no default where the app takes none from the config', async () => {
+      const dirpath = upath.join(testDir, 'without-defaults')
+      const filepath = upath.join(dirpath, 'config.json')
+      fs.outputJsonSync(filepath, { presets: { a: '' }, defaults: { 'app search': { presets: ['a'] } } })
+      const cli = new Command('app')
+        .use(config({ filepath, history: { dirpath: upath.join(dirpath, 'history') } }))
+        .addCommand('search', (cmd) => {
+          return cmd.use(presets())
+        })
+        .setLogger({ log: () => {}, info: () => {}, warn: () => {}, error: () => {}, debug: () => {} })
+      await cli.parseArgv(['presets', 'remove', 'a']).execute()
+      expect(fs.readJsonSync(filepath).presets).toEqual({})
     })
 
     it('should remove one that only itself or a line that cannot be cut names', async () => {

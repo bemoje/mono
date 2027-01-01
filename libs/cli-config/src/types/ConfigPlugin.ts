@@ -18,6 +18,8 @@ export type ConfigPlugin = {
   addSetting: <T extends object>(name: string, schema: TSchema, taker: ICommand) => ConfigSetting<T>
   /** why the command cannot run with the config as it is, if it cannot */
   errorFor: (cmd: ICommand) => Error | undefined
+  /** the default that the file sets of the option of the name, as it is written, also where there is a mistake */
+  writtenDefaultOf: (cmd: ICommand, name: string) => unknown
   /**
    * The content of a config with the values as defaults of the options of the command, as a setting of an earlier shape
    * is moved to the option that took its place. A value that is undefined or the default of the app is left out, and one

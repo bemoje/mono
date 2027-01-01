@@ -15,6 +15,9 @@ import { optionAsShown } from './internal/optionAsShown'
 import upath from 'upath'
 import type * as example from '../examples/config.example'
 
+// of a command that takes the config: the name is free
+type PluginsBefore = Plugins & { config?: never }
+
 /**
  * The plugin of the root of a CLI with a config file: the command that tends to the file, and the defaults of the
  * options when the app takes them. The file is loaded before the first word is read. It is used before a command is
@@ -27,10 +30,10 @@ import type * as example from '../examples/config.example'
  */
 export function config(
   settings: ConfigSettings
-): <O extends Options, P extends Plugins>(
+): <O extends Options, P extends PluginsBefore>(
   cli: Command<[], O, SubCommands, P>
 ) => Command<[], O, SubCommands, P & { config: ConfigPlugin }> {
-  return <O extends Options, P extends Plugins>(cli: Command<[], O, SubCommands, P>) => {
+  return <O extends Options, P extends PluginsBefore>(cli: Command<[], O, SubCommands, P>) => {
     const kept = keep(settings)
     const withConfig: Command<[], O, SubCommands, P & { config: ConfigPlugin }> = cli.addPlugin(
       'config',

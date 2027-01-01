@@ -4,6 +4,7 @@ import type { ConfigPlugin } from './types/ConfigPlugin'
 import type { ConfigSetting } from './types/ConfigSetting'
 import type { KeptPresets } from './internal/KeptPresets'
 import type { Options } from '@bemoje/cli/Options'
+import type { Plugins } from '@bemoje/cli/Plugins'
 import type { PresetsPlugin } from './types/PresetsPlugin'
 import type { PresetsSettings } from './types/PresetsSettings'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
@@ -18,6 +19,10 @@ import { presetsOfLines } from './internal/presetsOfLines'
 import { saveCommandLine } from './internal/saveCommandLine'
 import { toError } from '@bemoje/fn/toError'
 
+// of a command that takes the presets: they need the config, and the name is
+// free
+type PluginsBefore = Plugins & { config: ConfigPlugin; presets?: never }
+
 /**
  * The plugin of the command whose options the presets hold: `-p, --presets <names...>`, whose presets are read where
  * they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. A preset
@@ -28,7 +33,7 @@ import { toError } from '@bemoje/fn/toError'
  */
 export function presets(
   settings: PresetsSettings = {}
-): <A extends Arguments, O extends Options, S extends SubCommands, P extends { config: ConfigPlugin }>(
+): <A extends Arguments, O extends Options, S extends SubCommands, P extends PluginsBefore>(
   cmd: Command<A, O, S, P>
 ) => Command<
   A,
@@ -36,7 +41,7 @@ export function presets(
   S,
   P & { presets: PresetsPlugin }
 > {
-  return <A extends Arguments, O extends Options, S extends SubCommands, P extends { config: ConfigPlugin }>(
+  return <A extends Arguments, O extends Options, S extends SubCommands, P extends PluginsBefore>(
     cmd: Command<A, O, S, P>
   ) => {
     const { config } = cmd.plugins
@@ -44,6 +49,9 @@ export function presets(
       ...settings,
       command: cmd,
       setting: config.addSetting('presets', presetSettings.presets, cmd),
+      writtenDefault: () => {
+        return config.writtenDefaultOf(cmd, 'presets')
+      },
       ofLines: (lines) => {
         return presetsOfLines({ command: cmd, hintFor: settings.hintFor, lines })
       },

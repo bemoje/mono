@@ -504,22 +504,28 @@ const cli = new Command('tool').use(verbose).setAction((opts) => {
 })
 ```
 
-What a plugin gives, it puts on the command with `addPlugin(name, object)`. That is `cmd.plugins.<name>` on that command and on every command below it, as `ctx.cmd.plugins` in an action, a middleware and the action of an option. A name that the command or one above it has is an error. The object is made when the plugin is used, so that no two commands share it.
+What a plugin gives, it puts on the command with `addPlugin(name, object)`. That is `cmd.plugins.<name>` on that command and on every command below it, as `ctx.cmd.plugins` in an action, a middleware and the action of an option. A name that the command, one above it or one below it has is an error. The object is made when the plugin is used, so that no two commands share it.
 
-A plugin that needs another asks for it in `P`, and does not compile where the other is not:
+A plugin that puts an object on the command says in `P` that the name must be free, and then does not compile where it is taken. One that needs another asks for it there, and does not compile where the other is not:
 
 ```ts
-function greeter<A extends Arguments, O extends Options, S extends SubCommands, P extends Plugins>(
-  cmd: Command<A, O, S, P>
-) {
+function greeter<
+  A extends Arguments,
+  O extends Options,
+  S extends SubCommands,
+  P extends Plugins & { greeter?: never },
+>(cmd: Command<A, O, S, P>) {
   return cmd.addPlugin('greeter', { greet: () => `Hello from ${cmd.name}` })
 }
 
 type Greeting = { greeter: { greet: () => string } }
 
-function shouter<A extends Arguments, O extends Options, S extends SubCommands, P extends Greeting>(
-  cmd: Command<A, O, S, P>
-) {
+function shouter<
+  A extends Arguments,
+  O extends Options,
+  S extends SubCommands,
+  P extends Plugins & Greeting & { shouter?: never },
+>(cmd: Command<A, O, S, P>) {
   return cmd.addPlugin('shouter', { shout: () => cmd.plugins.greeter.greet().toUpperCase() })
 }
 

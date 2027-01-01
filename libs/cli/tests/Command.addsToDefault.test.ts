@@ -33,6 +33,12 @@ describe(`${Command.name} a list that adds to its default`, () => {
     })
   })
 
+  it('should have what is given alone without a default', () => {
+    const tags = new Command('x').addOption('--tag <tags...>', { required: false, addsToDefault: true })
+    expect(tags.parseArgv(['--tag', 'a', 'a', 'b']).opts.tag).toEqual(['a', 'b'])
+    expect(tags.parseArgv([]).opts.tag).toBeUndefined()
+  })
+
   it('should add the environment, unless the command line has the option', () => {
     vi.stubEnv('IGNORE', 'c,a')
     expect(parse().ignore).toEqual(['a', 'b', 'c'])
