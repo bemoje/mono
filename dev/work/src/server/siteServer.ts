@@ -100,20 +100,19 @@ export async function startSiteServer(
       ),
     ],
   })
+  const stop = async () => {
+    // First, so that no request the server waits out waits for the thread
+    await pages?.close()
+    await server.close()
+  }
   try {
     await server.listen()
   } catch (error) {
-    await pages?.close()
+    // Vite watches from when it is made: left open, the process would not end
+    await stop()
     throw toError(error)
   }
-  return {
-    url: `http://${LOOPBACK}:${how.port}/`,
-    stop: async () => {
-      // First, so that no request the server waits out waits for the thread
-      await pages?.close()
-      await server.close()
-    },
-  }
+  return { url: `http://${LOOPBACK}:${how.port}/`, stop }
 }
 
 // What the page may load and run: only its own files. A style element needs the
