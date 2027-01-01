@@ -17,7 +17,7 @@ const cli = new Command('app')
   .addCommand('search', (cmd) => {
     return cmd
       .addOption('-e, --ext [exts...]')
-      .addOption('-f, --filepath [paths...]', { takesBareWords: true })
+      .addOption('-f, --filepath [paths...]', { routeArgumentsHere: true })
       .use(presets())
       .setAction((opts) => {
         console.log(opts)

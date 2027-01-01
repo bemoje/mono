@@ -16,7 +16,7 @@ export function readPresetWords(
     options,
     hintFor,
   }: Pick<PresetsSettings, 'hintFor'> & {
-    /** those that a preset may hold: what they say of bare words is ignored */
+    /** those that a preset may hold: what they say of routing arguments is ignored */
     options: readonly Option[]
   },
   names: readonly string[]
@@ -25,14 +25,14 @@ export function readPresetWords(
     const hint = word === undefined ? undefined : hintFor?.(word)
     throw new Error([`${preset} ${problem}`, ...(hint ? [hint] : [])].join('\n'))
   }
-  const { given, bareWords, errors } = readOptions(words, lineOptionsOf(options))
+  const { given, unroutedArguments, errors } = readOptions(words, lineOptionsOf(options))
   const [error] = errors
   if (error) {
     fail(`cannot be read: ${error.message}`, error.word)
   }
-  const [bareWord] = bareWords
-  if (bareWord !== undefined) {
-    fail(`has ${bareWord}, which is no option nor the value of one.`, bareWord)
+  const [argument] = unroutedArguments
+  if (argument !== undefined) {
+    fail(`has ${argument}, which is no option nor the value of one.`, argument)
   }
   for (const entry of given) {
     const problem = entry.option.long === 'presets' ? namesProblem(entry, names) : undefined

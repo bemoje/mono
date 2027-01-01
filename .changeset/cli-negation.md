@@ -6,7 +6,7 @@
 
 New:
 
-- `takesBareWords` on a list option: a word that is no option is a value of it.
+- `routeArgumentsHere` on a list option: an argument that is no option nor the value of one is a value of it.
 - `readOptions`, `optionValuesOf`, `writeOptionWords` and the type `GivenOption`: read words as a command does, and write them again, with `longNames` each option by its long flag.
 - `Command.expand`: make more of the options given, as a preset does.
 

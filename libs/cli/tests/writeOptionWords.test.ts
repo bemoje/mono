@@ -9,7 +9,7 @@ import { readOptions } from '../src/readOptions'
 import { writeOptionWords } from '../src/writeOptionWords'
 
 const OPTIONS: readonly Option[] = [
-  createOption('-f, --filepath [globs...]', { takesBareWords: true }),
+  createOption('-f, --filepath [globs...]', { routeArgumentsHere: true }),
   createOption('-t, --text [regexes...]'),
   createOption('-c, --cwd [dir]', { implicitValue: '.' }),
   createOption('-n, --line-numbers'),

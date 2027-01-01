@@ -60,7 +60,7 @@ describe(presetsCommand.name, () => {
       expect(app.saved().presets).toEqual({ mine: '--line-numbers', other: 'src' })
     })
 
-    it('should refuse a bare word, an unknown option, a name that is none, and a cycle, and save nothing', async () => {
+    it('should refuse an argument that is no option, an unknown option, a name that is none, and a cycle, and save nothing', async () => {
       const app = createApp({ presets: { a: '-n', b: '-p a' } })
       const cases: [string[], string][] = [
         [['mine', 'src'], 'The preset mine has src, which is no option nor the value of one.'],

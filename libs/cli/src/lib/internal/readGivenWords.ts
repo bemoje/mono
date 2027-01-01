@@ -1,6 +1,7 @@
 import type { GivenOption } from '../../types/GivenOption'
 import type { Option } from '../../types/Option'
 import type { ReadWord } from './ReadWord'
+import { isArgumentRoute } from './isArgumentRoute'
 import { numberProblem } from './numberProblem'
 import { readWords } from './readWords'
 import { toError } from '@bemoje/fn/toError'
@@ -8,8 +9,8 @@ import { toError } from '@bemoje/fn/toError'
 type Given = Extract<ReadWord, { given: GivenOption }>
 
 /**
- * Reads the words as the options of a command: a word that is no option nor the value of one is a value of the option
- * that takes bare words, where it stands, when there is such an option. Each value is the one that the option keeps.
+ * Reads the words as the options of a command: an argument that is no option nor the value of one is a value of the
+ * option that arguments are routed to, where it stands, when there is one. Each value is the one that the option keeps.
  */
 export function readGivenWords(
   words: readonly string[],
@@ -17,15 +18,13 @@ export function readGivenWords(
   settings?: { wholeWords?: boolean }
 ): ReadWord[] {
   const read = readWords(words, options, settings)
-  const taker = options.find((option) => {
-    return option.takesBareWords && option.variadic
-  })
+  const route = options.find(isArgumentRoute)
   // last, when each list has all its words
-  return (taker ? withBareWordsOf(taker, read) : read).map(withKeptValues)
+  return (route ? withRoutedArguments(route, read) : read).map(withKeptValues)
 }
 
-// bare words that follow each other are the values of one entry
-function withBareWordsOf(taker: Option, read: readonly ReadWord[]): ReadWord[] {
+// routed arguments that follow each other are the values of one entry
+function withRoutedArguments(route: Option, read: readonly ReadWord[]): ReadWord[] {
   let open: GivenOption | undefined
   return read.flatMap((item): ReadWord[] => {
     if (!('word' in item)) {
@@ -36,7 +35,7 @@ function withBareWordsOf(taker: Option, read: readonly ReadWord[]): ReadWord[] {
       open.values.push(item.word)
       return []
     }
-    open = { option: taker, rawName: `--${taker.long}`, isNegated: false, values: [item.word] }
+    open = { option: route, rawName: `--${route.long}`, isNegated: false, values: [item.word] }
     return [{ index: item.index, given: open }]
   })
 }

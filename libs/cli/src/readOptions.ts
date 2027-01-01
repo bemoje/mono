@@ -7,16 +7,16 @@ import { readGivenWords } from './lib/internal/readGivenWords'
 type Read = {
   /** the options in the order of the words, without those that are wrong */
   given: GivenOption[]
-  /** the words that are no option nor the value of one, when no option takes them */
-  bareWords: string[]
+  /** the arguments that are no option nor the value of one, when they are routed to no option */
+  unroutedArguments: string[]
   /** what is wrong, in the order of the words, each with the option at fault as it was named */
   errors: { word: string; message: string }[]
 }
 
 /**
  * Reads words as the command line reads them: the options given, in their order, and what is wrong with them. A
- * required option that is not given is no error. A bare word is a value of the option that takes bare words.
- * To read several lines in a row, read each on its own and join the lists.
+ * required option that is not given is no error. An argument that is no option nor the value of one is a value of the
+ * option that arguments are routed to. To read several lines in a row, read each on its own and join the lists.
  */
 export function readOptions(
   words: readonly string[],
@@ -24,22 +24,22 @@ export function readOptions(
   settings: {
     /**
      * for text that is still being typed: an option is only a word of its own (`-t`, `--no-color`) or one with its
-     * value (`--text=x`), and every other word (`-tname`, `--nosuch`, `--`) is a value or a bare word, but for a long
+     * value (`--text=x`), and every other word (`-tname`, `--nosuch`, `--`) is a value or an argument, but for a long
      * name typed in another case (`--lineNumbers`), which is an unknown option
      */
     wholeWords?: boolean
   } = {}
 ): Read {
-  const read: Read = { given: [], bareWords: [], errors: [] }
+  const read: Read = { given: [], unroutedArguments: [], errors: [] }
   for (const item of readGivenWords(words, options, settings)) {
     addTo(read, item)
   }
   return read
 }
 
-function addTo({ given, bareWords, errors }: Read, item: ReadWord): void {
+function addTo({ given, unroutedArguments, errors }: Read, item: ReadWord): void {
   if ('word' in item) {
-    bareWords.push(item.word)
+    unroutedArguments.push(item.word)
   } else if ('unknown' in item) {
     const { rawName, message } = item.unknown
     errors.push({ word: rawName, message })

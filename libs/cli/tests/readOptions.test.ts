@@ -8,7 +8,7 @@ import { it } from 'vitest'
 import { readOptions } from '../src/readOptions'
 
 const OPTIONS: readonly Option[] = [
-  createOption('-f, --filepath [globs...]', { takesBareWords: true }),
+  createOption('-f, --filepath [globs...]', { routeArgumentsHere: true }),
   createOption('-t, --text [regexes...]'),
   createOption('-i, --include <globs...>'),
   createOption('-c, --cwd [dir]', { implicitValue: '.' }),
@@ -22,7 +22,7 @@ const OPTIONS: readonly Option[] = [
 
 const read = (line: string, wholeWords = false) => {
   const result = readOptions(line.split(' '), OPTIONS, { wholeWords })
-  return { given: told(result.given), errors: result.errors, bareWords: result.bareWords }
+  return { given: told(result.given), errors: result.errors, unroutedArguments: result.unroutedArguments }
 }
 
 // what is given, as short as it can be told: the name as written, then the values
@@ -62,7 +62,7 @@ describe(readOptions.name, () => {
   })
 
   it('should give nothing of no words', () => {
-    expect(readOptions([], OPTIONS)).toEqual({ given: [], bareWords: [], errors: [] })
+    expect(readOptions([], OPTIONS)).toEqual({ given: [], unroutedArguments: [], errors: [] })
   })
 
   it('should give an entry for each flag given together, the last taking the rest of the word or the next', () => {
@@ -119,7 +119,7 @@ describe(readOptions.name, () => {
       return value.toUpperCase()
     }
     const options = [
-      createOption('-e, --ext [exts...]', { takesBareWords: true, normalizeValue: upper }),
+      createOption('-e, --ext [exts...]', { routeArgumentsHere: true, normalizeValue: upper }),
       createOption('-m, --mode <mode>', { choices: ['FAST'], normalizeValue: upper }),
       createOption('-p, --plain <text>'),
     ]
@@ -135,7 +135,7 @@ describe(readOptions.name, () => {
     it.each([{ wholeWords: false }, { wholeWords: true }])(
       'should keep every value given to the option, also in a list, %j',
       ({ wholeWords }) => {
-        expect(values('bare -e a b --ext=c d -p g', wholeWords)).toEqual([['BARE'], ['A', 'B'], ['C', 'D'], ['g']])
+        expect(values('lone -e a b --ext=c d -p g', wholeWords)).toEqual([['LONE'], ['A', 'B'], ['C', 'D'], ['g']])
       }
     )
 
@@ -167,11 +167,11 @@ describe(readOptions.name, () => {
     ])
   })
 
-  it('should give --no- of a flag no value: the word after it is a bare word', () => {
+  it('should give --no- of a flag no value: the word after it is a routed argument', () => {
     expect(given('--no-plain x')).toEqual([['--no-plain'], ['--filepath', 'x']])
   })
 
-  it('should give bare words to the option that takes them, where they stand', () => {
+  it('should give routed arguments to their option, where they stand', () => {
     expect(given('a b -n c -f d e -c dir g -- -h -i')).toEqual([
       ['--filepath', 'a', 'b'],
       ['-n'],
@@ -183,9 +183,9 @@ describe(readOptions.name, () => {
     ])
   })
 
-  it('should give bare words apart when no option takes them', () => {
+  it('should give arguments apart when they are routed to no option', () => {
     expect(readOptions(['a', '-n', 'b', '--', '-p'], [OPTIONS[7]])).toMatchObject({
-      bareWords: ['a', 'b', '-p'],
+      unroutedArguments: ['a', 'b', '-p'],
       errors: [],
     })
   })
@@ -194,7 +194,7 @@ describe(readOptions.name, () => {
     it('should tell them in the order of the words, each option at fault as it was named, and leave it out', () => {
       expect(read('-z --nosuch=1 --no-zz --clip -n=')).toEqual({
         given: [['-n']],
-        bareWords: [],
+        unroutedArguments: [],
         errors: [
           { word: '-z', message: 'Unknown option -z' },
           { word: '--nosuch', message: 'Unknown option --nosuch' },
@@ -210,7 +210,7 @@ describe(readOptions.name, () => {
         { word: '--plain', message: 'Option --plain does not take a value: --plain=1' },
         { word: '--no-plain', message: 'Option --no-plain does not take a value: --no-plain=1' },
       ])
-      expect(read('--no-cwd=x', true).bareWords).toEqual([])
+      expect(read('--no-cwd=x', true).unroutedArguments).toEqual([])
       expect(read('--no-cwd=x').errors).toEqual([
         { word: '--no-cwd', message: 'Option --no-cwd does not take a value: --no-cwd=x' },
       ])
@@ -236,12 +236,12 @@ describe(readOptions.name, () => {
         expect(read('--no-cwd x', wholeWords)).toEqual({
           given: [['--no-cwd'], ['--filepath', 'x']],
           errors: [],
-          bareWords: [],
+          unroutedArguments: [],
         })
       }
     )
 
-    it('should refuse a value that is none of the choices, also one of a list and a bare word', () => {
+    it('should refuse a value that is none of the choices, also one of a list and a routed argument', () => {
       expect(read('--clip x --kind a z').errors).toEqual([
         {
           word: '--clip',
@@ -252,7 +252,7 @@ describe(readOptions.name, () => {
           message: 'Invalid option value --kind [kinds...]: Got `a,z`. Accepted values: [`a`,`b`]',
         },
       ])
-      const kinds = createOption('--kind [kinds...]', { takesBareWords: true, choices: ['a'] })
+      const kinds = createOption('--kind [kinds...]', { routeArgumentsHere: true, choices: ['a'] })
       expect(readOptions(['b'], [kinds]).errors).toHaveLength(1)
     })
 
@@ -276,7 +276,7 @@ describe(readOptions.name, () => {
       ])
     })
 
-    it('should take every other word for a value or a bare word', () => {
+    it('should take every other word for a value or an argument', () => {
       const words = ['-tname', '--nosuch', '--plain=true', '--no-plain=1', '--']
       for (const word of [...words, '-np', '-n=1', '-c-', '-', '-z', '']) {
         expect(given(word, true), word).toEqual([['--filepath', word]])
