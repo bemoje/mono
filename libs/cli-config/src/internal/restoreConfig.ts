@@ -2,7 +2,7 @@ import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { KeptHistory } from './KeptHistory'
 import { confirmOrYes } from './confirmOrYes'
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 

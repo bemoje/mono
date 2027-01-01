@@ -2,15 +2,15 @@ import assert from 'assert'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import { isWindows } from '../src/isWindows'
 import { it } from 'vitest'
 import { runProgram } from '@bemoje/run/runProgram'
 import { vi } from 'vitest'
 import { winExplorerOpenDirectory } from '../src/winExplorerOpenDirectory'
 
-vi.mock('fs-extra', () => {
-  return { default: { exists: vi.fn(), stat: vi.fn() } }
+vi.mock('node:fs', () => {
+  return { default: { existsSync: vi.fn(), promises: { stat: vi.fn() } } }
 })
 vi.mock('@bemoje/run/runProgram', () => {
   return {
@@ -21,15 +21,15 @@ vi.mock('../src/isWindows', () => {
   return { isWindows: vi.fn() }
 })
 
-const mockFs = vi.mocked(fs)
+const mockFs = vi.mocked(fs, true)
 const mockRun = vi.mocked(runProgram)
 const mockIsWindows = vi.mocked(isWindows)
 
 /** A path that exists: a file or a directory. */
 const exists = (isFile: boolean) => {
   mockIsWindows.mockReturnValue(true)
-  mockFs.exists.mockResolvedValue(true as never)
-  mockFs.stat.mockResolvedValue({
+  mockFs.existsSync.mockReturnValue(true)
+  mockFs.promises.stat.mockResolvedValue({
     isFile: () => {
       return isFile
     },
@@ -76,15 +76,15 @@ describe(winExplorerOpenDirectory.name, () => {
     mockIsWindows.mockReturnValue(false)
     await expect(winExplorerOpenDirectory('C:\\Users')).rejects.toThrow('Not Windows OS')
     expect(mockIsWindows).toHaveBeenCalledOnce()
-    expect(mockFs.exists).not.toHaveBeenCalled()
+    expect(mockFs.existsSync).not.toHaveBeenCalled()
   })
 
   it('should throw when the path does not exist', async () => {
     mockIsWindows.mockReturnValue(true)
-    mockFs.exists.mockResolvedValue(false as never)
+    mockFs.existsSync.mockReturnValue(false)
     await expect(winExplorerOpenDirectory('C:\\NonExistent')).rejects.toThrow('Path does not exist')
-    expect(mockFs.exists).toHaveBeenCalledWith('C:\\NonExistent')
-    expect(mockFs.stat).not.toHaveBeenCalled()
+    expect(mockFs.existsSync).toHaveBeenCalledWith('C:\\NonExistent')
+    expect(mockFs.promises.stat).not.toHaveBeenCalled()
     expect(mockRun).not.toHaveBeenCalled()
   })
 })

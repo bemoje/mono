@@ -439,10 +439,8 @@ __metadata:
     "@bemoje/fn": "workspace:^"
     "@bemoje/run": "workspace:^"
     "@types/command-exists": "npm:^1.2.3"
-    "@types/fs-extra": "npm:^11.0.4"
     command-exists: "npm:^1.2.9"
     es-toolkit: "npm:^1.53.2"
-    fs-extra: "npm:^11.4.1"
     tsup: "npm:^9.0.0"
     upath: "npm:^3.0.8"
   languageName: unknown

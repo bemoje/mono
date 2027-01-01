@@ -26,13 +26,13 @@
   "devDependencies": {
     "@bemoje/os": "workspace:^",
     "@types/fs-extra": "^11.0.4",
+    "fs-extra": "^11.4.1",
     "tsup": "^9.0.0"
   },
   "dependencies": {
     "@bemoje/tschema": "workspace:^",
     "@sinclair/typebox": "^0.34.52",
     "es-toolkit": "^1.53.2",
-    "fs-extra": "^11.4.1",
     "upath": "^3.0.8"
   },
   "exports": {

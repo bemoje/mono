@@ -1,6 +1,7 @@
 import type { JsonFileStore } from './JsonFileStore'
 import type { ConfigStore } from './types/ConfigStore'
-import fs from 'fs-extra'
+import fs from 'node:fs'
+import { outputFileSync } from './internal/outputFileSync'
 import upath from 'upath'
 
 /**
@@ -59,7 +60,7 @@ export class JsonFileStoreWithSchema<T> implements ConfigStore<T> {
     }
     const text = `${JSON.stringify({ ...this.jsonSchema, properties }, null, 2)}\n`
     if (!fs.existsSync(this.schemaFilepath) || fs.readFileSync(this.schemaFilepath, 'utf8') !== text) {
-      fs.outputFileSync(this.schemaFilepath, text)
+      outputFileSync(this.schemaFilepath, text)
     }
   }
 }

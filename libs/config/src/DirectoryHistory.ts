@@ -1,6 +1,7 @@
 import type { ConfigHistory } from './types/ConfigHistory'
 import type { ConfigHistoryEntry } from './types/ConfigHistoryEntry'
-import fs from 'fs-extra'
+import fs from 'node:fs'
+import { outputFileSync } from './internal/outputFileSync'
 import upath from 'upath'
 
 // when it was taken, then which of that second, from the second one on
@@ -30,9 +31,9 @@ export class DirectoryHistory implements ConfigHistory {
     if (this.entries()[0]?.read() === text) {
       return
     }
-    fs.outputFileSync(this.filepathOf(this.nameFor(date)), text)
+    outputFileSync(this.filepathOf(this.nameFor(date)), text)
     for (const old of this.entries().slice(this.max)) {
-      fs.removeSync(this.filepathOf(old.id))
+      fs.rmSync(this.filepathOf(old.id), { recursive: true, force: true })
     }
   }
 
