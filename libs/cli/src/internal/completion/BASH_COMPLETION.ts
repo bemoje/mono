@@ -1,4 +1,6 @@
 import type { CompletionSetup } from './CompletionSetup'
+import os from 'node:os'
+import path from 'node:path'
 import { unquoteBashWord } from './unquoteBashWord'
 
 // The words go to the program as its arguments, and a candidate comes back
@@ -67,9 +69,17 @@ const PLAIN_NAME = /^\w[\w.-]*$/
 export const BASH_COMPLETION: Readonly<CompletionSetup> = {
   title: 'bash',
   profile: '~/.bashrc',
-  profileLine: (name) => {
+  findProfile: async () => {
+    // HOME first, as bash does, also Git's on Windows
+    return path.join(process.env.HOME || os.homedir(), '.bashrc')
+  },
+  profileLines: (name, command) => {
     const word = PLAIN_NAME.test(name) ? name : quote(name)
-    return `command -v ${word} >/dev/null && eval "$(${word} completion bash)"`
+    const bare = `eval "$(${word} ${command})"`
+    return [`command -v ${word} >/dev/null && ${bare}`, bare]
+  },
+  loadCommand: (filepath) => {
+    return `source ${filepath === undefined ? '~/.bashrc' : quote(filepath)}`
   },
   script: (names) => {
     const functionName = `_${names[0].replaceAll(/\W/g, '_')}_completion`
@@ -87,6 +97,6 @@ export const BASH_COMPLETION: Readonly<CompletionSetup> = {
   },
 }
 
-function quote(name: string): string {
-  return `'${name.replaceAll("'", `'\\''`)}'`
+function quote(text: string): string {
+  return `'${text.replaceAll("'", `'\\''`)}'`
 }

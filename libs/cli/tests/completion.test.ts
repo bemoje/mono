@@ -76,7 +76,7 @@ describe(completion.name, () => {
       expect(offered('config ')).toEqual(['edit'])
       expect(offered('--verbose config ')).toEqual(['edit'])
       expect(offered('-v config e')).toEqual(['edit'])
-      expect(offered('completion ')).toEqual(['bash', 'powershell'])
+      expect(offered('completion ')).toEqual(['install', 'print', 'uninstall'])
     })
 
     it('should offer none where the word would not be read as one', () => {
@@ -240,18 +240,58 @@ describe(completion.name, () => {
   })
 
   describe('the commands', () => {
-    it('should print the script of a shell, for the name and the aliases of the app', async () => {
+    /** What a command line of the app logs. */
+    const loggedBy = async (cli: Command<[], {}, {}, { completion: CompletionPlugin }>, words: string) => {
       const log = vi.fn()
-      const cli = new Command('app')
-        .setAliases('ap')
-        .use(completion())
+      await cli
         .setLogger({ ...console, log })
-      await cli.parseArgv(['completion', 'powershell']).execute()
-      expect(log).toHaveBeenLastCalledWith(cli.plugins.completion.script('powershell'))
-      expect(log.mock.lastCall![0]).toContain("-CommandName 'app', 'ap' -ScriptBlock")
-      await cli.parseArgv(['completion', 'bash']).execute()
-      expect(log).toHaveBeenLastCalledWith(cli.plugins.completion.script('bash'))
-      expect(log.mock.lastCall![0]).toMatch(/\ncomplete -o default -F _app_completion -- 'app' 'ap'$/)
+        .parseArgv(words.split(' '))
+        .execute()
+      return log.mock.calls
+    }
+
+    it('should print the script of a shell, for the name and the aliases of the app', async () => {
+      const cli = new Command('app').setAliases('ap').use(completion())
+      for (const shell of ['powershell', 'bash'] as const) {
+        const script = [[cli.plugins.completion.script(shell)]]
+        expect(await loggedBy(cli, `completion print ${shell}`)).toEqual(script)
+        // the words of before
+        expect(await loggedBy(cli, `completion ${shell}`)).toEqual(script)
+      }
+      expect(cli.plugins.completion.script('powershell')).toContain("-CommandName 'app', 'ap' -ScriptBlock")
+      expect(cli.plugins.completion.script('bash')).toMatch(
+        /\ncomplete -o default -F _app_completion -- 'app' 'ap'$/
+      )
+      expect(cli.parseArgv(['completion', 'print', 'fish']).errors).toHaveLength(1)
+    })
+
+    it('should add what the app adds to the script, and say of the command what the app says', async () => {
+      const cli = new Command('app').use(
+        completion({
+          addedScript: (shell) => {
+            return `# more of ${shell}`
+          },
+          summary: 'Set up the shell.',
+          description: ['Both.'],
+        })
+      )
+      const plain = new Command('app').use(completion()).plugins.completion
+      expect(await loggedBy(cli, 'completion print bash')).toEqual([[`# more of bash\n${plain.script('bash')}`]])
+      const help = cli.parseArgv(['completion']).cmd.renderHelp({ noColor: true })
+      expect(help).toContain('Set up the shell.')
+      expect(help).toContain('Both.')
+    })
+
+    it('should keep the former name, hidden, with what printed and installed the script', async () => {
+      const cli = new Command('app').use(completion({ formerName: 'shell' }))
+      for (const shell of ['powershell', 'bash'] as const) {
+        expect(await loggedBy(cli, `shell ${shell}`)).toEqual([[cli.plugins.completion.script(shell)]])
+      }
+      expect(cli.renderHelp({ noColor: true })).not.toContain('shell')
+      expect(cli.plugins.completion.candidates([''])).toEqual([expect.objectContaining({ text: 'completion' })])
+      expect(cli.plugins.completion.candidates(['sh'])).toEqual([])
+      expect(cli.parseArgv(['shell', 'install', 'bash']).errors).toBeUndefined()
+      expect(new Command('app').use(completion()).parseArgv(['shell']).errors).toBeDefined()
     })
 
     it('should quote a name, and make that of a function from it', () => {
@@ -273,25 +313,28 @@ describe(completion.name, () => {
     it('should quote a name in the line of the profile where it is not one plain word', () => {
       const lineOf = (shell: string, name: string) => {
         const cli = new Command(name).use(completion())
-        return cli.parseArgv(['completion', shell]).cmd.renderHelp({ noColor: true })
+        return cli.parseArgv(['completion', 'print']).cmd.renderHelp({ noColor: true }).split(`${shell}, `)[1]
       }
       expect(lineOf('bash', "my app's")).toContain(
-        `command -v 'my app'\\''s' >/dev/null && eval "$('my app'\\''s' completion bash)"`
+        `command -v 'my app'\\''s' >/dev/null && eval "$('my app'\\''s' completion print bash)"`
       )
-      expect(lineOf('powershell', "my app's\u2019")).toContain(
-        "(Get-Command 'my app''s\u2019\u2019' -ErrorAction SilentlyContinue) { & 'my app''s\u2019\u2019' completion powershell |"
+      expect(lineOf('PowerShell', "my app's\u2019")).toContain(
+        "(Get-Command 'my app''s\u2019\u2019' -ErrorAction SilentlyContinue) { & 'my app''s\u2019\u2019' completion print powershell |"
       )
     })
 
-    it('should say the line of the profile in the help, unwrapped, and leave out what a script calls', () => {
+    it('should say the lines of the profiles in the help, unwrapped, and leave out what is for a program', () => {
       const help = (...words: string[]) => {
         return app().parseArgv(words).cmd.renderHelp({ noColor: true })
       }
-      expect(help('completion', 'bash')).toContain('command -v app >/dev/null && eval "$(app completion bash)"')
-      expect(help('completion', 'powershell')).toContain(
-        'if (Get-Command app -ErrorAction SilentlyContinue) { app completion powershell | Out-String | Invoke-Expression }'
+      expect(help('completion', 'print')).toContain(
+        'command -v app >/dev/null && eval "$(app completion print bash)"'
+      )
+      expect(help('completion', 'print')).toContain(
+        'if (Get-Command app -ErrorAction SilentlyContinue) { app completion print powershell | Out-String | Invoke-Expression }'
       )
       expect(help('completion')).not.toContain('candidates')
+      expect(help('completion')).not.toMatch(/^ +(bash|powershell)/m)
     })
 
     /** What the command that the scripts call writes to stdout for these words. */

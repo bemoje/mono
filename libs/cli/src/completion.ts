@@ -1,23 +1,32 @@
 import type { AnyCommand } from './internal/commands/AnyCommand'
 import type { Command } from './Command'
 import type { CompletionPlugin } from './types/CompletionPlugin'
+import type { CompletionSettings } from './types/CompletionSettings'
 import type { CompletionShell } from './types/CompletionShell'
 import type { Options } from './types/Options'
 import type { Plugins } from './types/Plugins'
 import type { SubCommands } from './types/SubCommands'
 import { COMPLETION_SETUPS } from './internal/completion/COMPLETION_SETUPS'
 import { findCompletionCandidates } from './internal/completion/findCompletionCandidates'
+import { installBlock } from './internal/completion/profile/installBlock'
 import { listTextsOf } from './internal/completion/listTextsOf'
+import type { ProfileRequest } from './internal/completion/profile/ProfileRequest'
+import { uninstallBlock } from './internal/completion/profile/uninstallBlock'
 
 // the name that the plugin takes is free
 type PluginsBefore = Plugins & { completion?: never }
 
+const SHELLS = ['bash', 'powershell'] as const satisfies readonly CompletionShell[]
+
 /**
  * The plugin of the root of a CLI whose commands, flags and choices Tab completes in PowerShell and bash, from the
- * commands as they are at that moment. It adds the command that prints the script of a shell. The script
- * completes the app by its name and its aliases.
+ * commands as they are at that moment. It adds the command completion, which prints the script of a shell, and puts
+ * the line that loads it into the profile of the shell and takes it out again. The script completes the app by its
+ * name and its aliases.
  */
-export function completion(): <O extends Options, S extends SubCommands, P extends PluginsBefore>(
+export function completion(
+  settings: CompletionSettings = {}
+): <O extends Options, S extends SubCommands, P extends PluginsBefore>(
   cli: Command<[], O, S, P>
 ) => Command<[], O, S, P & { completion: CompletionPlugin }> {
   return <O extends Options, S extends SubCommands, P extends PluginsBefore>(cli: Command<[], O, S, P>) => {
@@ -26,43 +35,120 @@ export function completion(): <O extends Options, S extends SubCommands, P exten
         return findCompletionCandidates(cli, words)
       },
       script: (shell) => {
-        return COMPLETION_SETUPS[shell].script([cli.name, ...cli.aliases])
+        const completing = COMPLETION_SETUPS[shell].script([cli.name, ...cli.aliases])
+        return settings.addedScript ? `${settings.addedScript(shell)}\n${completing}` : completing
       },
     }
     return cli
       .beforeRead(() => {
-        addCompletionCommand(cli, plugin)
+        addCompletionCommands(cli, plugin, settings)
       })
       .addPlugin('completion', plugin)
   }
 }
 
-function addCompletionCommand(cli: AnyCommand, plugin: CompletionPlugin): void {
+function addCompletionCommands(cli: AnyCommand, plugin: CompletionPlugin, settings: CompletionSettings): void {
+  const { formerName, description = [] } = settings
+  const { summary = `Have Tab complete ${cli.name} in PowerShell or bash.` } = settings
   cli.addCommand('completion', (cmd) => {
-    cmd.setSummary(`Have Tab complete ${cli.name} in PowerShell or bash.`)
-    addScriptCommand(cmd, cli.name, 'powershell', plugin)
-    addScriptCommand(cmd, cli.name, 'bash', plugin)
+    cmd.setSummary(summary).setDescription(...description)
+    addPrintCommand(cmd, cli.name, plugin)
+    addInstallCommand(cmd, cli, formerName)
+    addUninstallCommand(cmd, cli, formerName)
+    addShellCommands(cmd, plugin)
     addCandidatesCommand(cmd, plugin)
     return cmd
   })
+  if (formerName !== undefined) {
+    // a line of a profile runs it at every start of a shell
+    cli.addCommand(formerName, (cmd) => {
+      cmd.setHideFromHelp().setSummary('The name that completion had before.')
+      addShellCommands(cmd, plugin)
+      addInstallCommand(cmd, cli, formerName)
+      return cmd
+    })
+  }
 }
 
-function addScriptCommand(cmd: AnyCommand, name: string, shell: CompletionShell, plugin: CompletionPlugin): void {
-  const { title, profile, profileLine } = COMPLETION_SETUPS[shell]
-  cmd.addCommand(shell, (sub) => {
+function addPrintCommand(cmd: AnyCommand, name: string, plugin: CompletionPlugin): void {
+  const profiles = SHELLS.flatMap((shell) => {
+    const { title, profile, profileLines } = COMPLETION_SETUPS[shell]
+    return ['', `${title}, ${profile}:`, profileLines(name, `completion print ${shell}`)[0]]
+  })
+  cmd.addCommand('print', (sub) => {
     return (
       sub
-        .setSummary(`Print the script that completes ${name} in ${title}.`)
-        .setDescription(`Add this line to ${profile}:`, '', profileLine(name))
+        .setSummary('Print what the line in the profile loads.')
+        .setDescription(`${name} completion install <shell> puts this line into the profile:`, ...profiles)
         // a line that is wrapped cannot be copied
         .setHelpSettings({ minWidthToWrap: Number.POSITIVE_INFINITY })
+        .addArgument('<shell>', { description: 'The shell.', choices: [...SHELLS] })
+        .setAction((shell, _opts, ctx) => {
+          ctx.logger.log(plugin.script(shell as CompletionShell))
+        })
+    )
+  })
+}
+
+// print by the words of before
+function addShellCommands(cmd: AnyCommand, plugin: CompletionPlugin): void {
+  for (const shell of SHELLS) {
+    cmd.addCommand(shell, (sub) => {
+      return sub
+        .setHideFromHelp()
+        .setSummary(`Print what the line in the profile of ${COMPLETION_SETUPS[shell].title} loads.`)
         .setAction(
           (ctx) => {
             ctx.logger.log(plugin.script(shell))
           },
           { onlyCtx: true }
         )
-    )
+    })
+  }
+}
+
+function addInstallCommand(cmd: AnyCommand, cli: AnyCommand, formerName: string | undefined): void {
+  addProfileCommand(cmd, cli, formerName, {
+    name: 'install',
+    summary: 'Add the line to the profile, after asking.',
+    yes: 'Add it without asking.',
+    change: installBlock,
+  })
+}
+
+function addUninstallCommand(cmd: AnyCommand, cli: AnyCommand, formerName: string | undefined): void {
+  addProfileCommand(cmd, cli, formerName, {
+    name: 'uninstall',
+    summary: 'Take the line out of the profile, after asking.',
+    yes: 'Take it out without asking.',
+    change: uninstallBlock,
+  })
+}
+
+function addProfileCommand(
+  cmd: AnyCommand,
+  cli: AnyCommand,
+  formerName: string | undefined,
+  command: { name: string; summary: string; yes: string; change: (request: ProfileRequest) => Promise<void> }
+): void {
+  cmd.addCommand(command.name, (sub) => {
+    return sub
+      .setSummary(command.summary)
+      .addArgument('<shell>', { description: 'The shell.', choices: [...SHELLS] })
+      .addOption('--profile <file>', {
+        description: 'The profile, when it is not the default one.',
+        required: false,
+      })
+      .addOption('-y, --yes', { description: command.yes })
+      .setAction((shell, opts, ctx) => {
+        return command.change({
+          app: { names: [cli.name, ...cli.aliases], formerName },
+          shell: shell as CompletionShell,
+          profile: opts.profile as string | undefined,
+          yes: opts.yes as boolean | undefined,
+          logger: ctx.logger,
+        })
+      })
   })
 }
 

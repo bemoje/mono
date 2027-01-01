@@ -35,7 +35,7 @@ type Match = { text: string; list: string; tooltip: string; type: string }
 function testScript(root: string): string {
   return `$env:PATH = '${root}/bin' + [IO.Path]::PathSeparator + $env:PATH
 Set-Location '${root}'
-app completion powershell | Out-String | Invoke-Expression
+app completion print powershell | Out-String | Invoke-Expression
 $global:LASTEXITCODE = 7
 $found = @{}
 foreach ($line in (Get-Content -Raw lines.json | ConvertFrom-Json)) {

@@ -39,14 +39,14 @@ bfind config edit                  # edit the config file: defaults of the optio
 bfind config defaults              # print the default of every option, to paste into it
 bfind config check                 # list every mistake of it, and the commands that each stops
 bfind config history               # where the copies of earlier configs are: bfind config restore <file> goes back to one
-bfind shell install bash           # have Tab complete bfind in bash (or powershell), and the prompt in its history
+bfind completion install bash      # have Tab complete bfind in bash (or powershell), and the prompt in its history
 bfind index                        # build the index anew now, without waiting for a search to do it
 bfind index --ignore-dirnames-glob tmp   # ... and leave out directories named tmp too
 ```
 
 ## Options
 
-A word without an option before it is a glob of the path, as after `-f`: `bfind foo bar` is `bfind -f foo bar`. A long flag is read only as it is written here: `--line-numbers`, not `--lineNumbers`. What bfind writes to be read later names each option by its long flag, also where you typed the short one, and so has such words after `--filepath`: the `This search` line of `?`, a preset that it saves, the history of your shell and the command of `--clip command`. A first word that names a command is that command: `bfind index` builds the index, and `bfind -f index` searches for it. So too `config`, `presets`, `shell` and `completion`.
+A word without an option before it is a glob of the path, as after `-f`: `bfind foo bar` is `bfind -f foo bar`. A long flag is read only as it is written here: `--line-numbers`, not `--lineNumbers`. What bfind writes to be read later names each option by its long flag, also where you typed the short one, and so has such words after `--filepath`: the `This search` line of `?`, a preset that it saves, the history of your shell and the command of `--clip command`. A first word that names a command is that command: `bfind index` builds the index, and `bfind -f index` searches for it. So too `config`, `presets`, `completion` and `shell`.
 
 The later option wins, also over a preset, but the lists (`-f`, `-b`, `-e`, `-t`) only grow. `--no-<long>` turns off a flag, `--open`, `--clip` or `--cwd`, also what a preset or a default turns on: `--no-line-numbers`, `--no-open`. Every other option that takes a value cannot be negated.
 
@@ -147,19 +147,25 @@ What is typed is read as the command line is, but an option is only a word of it
 
 ## Your shell
 
-With one line in the profile of your shell, Tab completes bfind, and a search typed in the prompt is in the history of the shell. `bfind shell install <powershell|bash>` adds the line, after asking, or add it yourself:
+With one line in the profile of your shell, Tab completes bfind, and a search typed in the prompt is in the history of the shell. `bfind completion install <powershell|bash>` adds the line after asking, and `bfind completion uninstall <powershell|bash>` takes it out again. `--profile <file>` names another profile than the default one, and `-y` does not ask. The line stands between two comments:
 
 ```powershell
 # $PROFILE, of PowerShell 7 or Windows PowerShell 5.1
-if (Get-Command bfind -ErrorAction SilentlyContinue) { bfind shell powershell | Out-String | Invoke-Expression }
+# >>> bfind completion >>>
+if (Get-Command bfind -ErrorAction SilentlyContinue) { bfind completion print powershell | Out-String | Invoke-Expression }
+# <<< bfind completion <<<
 ```
 
 ```bash
 # ~/.bashrc
-command -v bfind >/dev/null && eval "$(bfind shell bash)"
+# >>> bfind completion >>>
+command -v bfind >/dev/null && eval "$(bfind completion print bash)"
+# <<< bfind completion <<<
 ```
 
-`bfind shell powershell` and `bfind shell bash` run with any config but one with a mistake in `defaults` under their own name, so a broken one prints nothing in a new terminal. The line starts bfind once for each new terminal, and Tab once more each time. To remove it all, remove the line.
+`install` replaces a block that is there, and a line that loads bfind without the comments: nothing else in the file changes.
+
+`bfind completion print` runs with any config but one with a mistake in `defaults` under its own name, so a broken one prints nothing in a new terminal. The line starts bfind once for each new terminal, and Tab once more each time.
 
 ### Completion
 
@@ -216,8 +222,8 @@ Defaults of the options: bfind config edit. bfind config defaults prints them.
 Presets of the config are named by -p, which takes every word after it: write
 it last.
 
-bfind shell: have Tab complete bfind in your shell, and what you type in the prompt
-in its history.
+bfind completion: have Tab complete bfind in your shell, and keep a search of
+the prompt in its history.
 
 Options
   -D, --debug                            Show the stack trace of an error. (negate: --no-debug)
@@ -255,11 +261,6 @@ Output Options
 Commands
   i    | index [opts]                    Build the search index anew, now: scan the root directories. A search does so
                                          by itself.
-       | shell [opts]                    Have PowerShell or bash complete bfind, and keep a search of the prompt in its
-                                         history.
-       |   powershell [opts]             Print what the line in the profile of PowerShell loads.
-       |   bash [opts]                   Print what the line in the profile of bash loads.
-       |   install [opts] <shell>        Add the line to the profile of the shell, after asking.
   c    | config [opts]                   The config file: edit it, see where it is, go back to an earlier one.
   c e  |   edit [opts]                   Edit the config file in a text editor.
   c p  |   path [opts]                   Print the path of the config file.
@@ -274,9 +275,11 @@ Commands
   p    | presets [opts]                  The presets: list, set or remove them.
   p s  |   set [opts] <name> <words...>  Save options as a preset, in place of one of that name.
   p r  |   remove [opts] <name>          Remove a preset.
-       | completion [opts]               Have Tab complete bfind in PowerShell or bash.
-       |   powershell [opts]             Print the script that completes bfind in PowerShell.
-       |   bash [opts]                   Print the script that completes bfind in bash.
+       | completion [opts]               Have Tab complete bfind, and keep a search of the prompt in the history of your
+                                         shell.
+       |   print [opts] <shell>          Print what the line in the profile loads.
+       |   install [opts] <shell>        Add the line to the profile, after asking.
+       |   uninstall [opts] <shell>      Take the line out of the profile, after asking.
 
 Examples
   bfind src index.ts                        Both words anywhere in the path.
@@ -345,90 +348,6 @@ Ignore Options
       --ignore-filepaths-regex [regexes...]        Regexes of file paths. (adds to the default)
 
 An option has an environment variable too: --counts is BFIND_INDEX_COUNTS.
-```
-
-### `bfind shell`
-
-```text
-Usage bfind shell [cmd] [opts]
-
-Have PowerShell or bash complete bfind, and keep a search of the prompt in its history.
-
-Tab completes the commands, the flags and their values, as the names of presets.
-
-A search typed in the prompt is a command of the history of your shell: up-arrow
-gives bfind --interactive --ext .txt, not bfind -i. The profile of the shell
-has a line for it.
-
-PowerShell:
-if (Get-Command bfind -ErrorAction SilentlyContinue) { bfind shell powershell | Out-String | Invoke-Expression }
-
-bash:
-command -v bfind >/dev/null && eval "$(bfind shell bash)"
-
-bfind shell install <powershell|bash> adds it.
-
-Options
-  -D, --debug             Show the stack trace of an error. (negate: --no-debug)
-  -h, --help              Display help information
-  -v, --version           Display semver version
-
-Commands
-  powershell [opts]       Print what the line in the profile of PowerShell loads.
-  bash [opts]             Print what the line in the profile of bash loads.
-  install [opts] <shell>  Add the line to the profile of the shell, after asking.
-
-An option has an environment variable too: --debug is BFIND_DEBUG.
-```
-
-### `bfind shell powershell`
-
-```text
-Usage bfind shell powershell [opts]
-
-Print what the line in the profile of PowerShell loads.
-
-Options
-  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
-  -h, --help     Display help information
-  -v, --version  Display semver version
-
-An option has an environment variable too: --debug is BFIND_DEBUG.
-```
-
-### `bfind shell bash`
-
-```text
-Usage bfind shell bash [opts]
-
-Print what the line in the profile of bash loads.
-
-Options
-  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
-  -h, --help     Display help information
-  -v, --version  Display semver version
-
-An option has an environment variable too: --debug is BFIND_DEBUG.
-```
-
-### `bfind shell install`
-
-```text
-Usage bfind shell install [opts] <shell>
-
-Add the line to the profile of the shell, after asking.
-
-Arguments
-  <shell>               The shell. (choices: powershell, bash)
-
-Options
-  -D, --debug           Show the stack trace of an error. (negate: --no-debug)
-  -h, --help            Display help information
-      --profile <file>  The profile, when it is not the default one.
-  -v, --version         Display semver version
-  -y, --yes             Add it without asking. (negate: --no-yes)
-
-An option has an environment variable too: --profile is BFIND_SHELL_INSTALL_PROFILE.
 ```
 
 ### `bfind config`
@@ -668,30 +587,45 @@ An option has an environment variable too: --debug is BFIND_DEBUG.
 ```text
 Usage bfind completion [cmd] [opts]
 
-Have Tab complete bfind in PowerShell or bash.
+Have Tab complete bfind, and keep a search of the prompt in the history of your shell.
+
+Tab completes the commands, the flags and their values, as the names of presets.
+
+A search typed in the prompt is a command of the history of your shell: up-arrow
+gives bfind --interactive --ext .txt, not bfind -i.
+
+bfind completion install <shell> adds the line for both to the profile.
 
 Options
-  -D, --debug        Show the stack trace of an error. (negate: --no-debug)
-  -h, --help         Display help information
-  -v, --version      Display semver version
+  -D, --debug               Show the stack trace of an error. (negate: --no-debug)
+  -h, --help                Display help information
+  -v, --version             Display semver version
 
 Commands
-  powershell [opts]  Print the script that completes bfind in PowerShell.
-  bash [opts]        Print the script that completes bfind in bash.
+  print [opts] <shell>      Print what the line in the profile loads.
+  install [opts] <shell>    Add the line to the profile, after asking.
+  uninstall [opts] <shell>  Take the line out of the profile, after asking.
 
 An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
-### `bfind completion powershell`
+### `bfind completion print`
 
 ```text
-Usage bfind completion powershell [opts]
+Usage bfind completion print [opts] <shell>
 
-Print the script that completes bfind in PowerShell.
+Print what the line in the profile loads.
 
-Add this line to $PROFILE:
+bfind completion install <shell> puts this line into the profile:
 
-if (Get-Command bfind -ErrorAction SilentlyContinue) { bfind completion powershell | Out-String | Invoke-Expression }
+bash, ~/.bashrc:
+command -v bfind >/dev/null && eval "$(bfind completion print bash)"
+
+PowerShell, $PROFILE:
+if (Get-Command bfind -ErrorAction SilentlyContinue) { bfind completion print powershell | Out-String | Invoke-Expression }
+
+Arguments
+  <shell>        The shell. (choices: bash, powershell)
 
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
@@ -701,23 +635,44 @@ Options
 An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
-### `bfind completion bash`
+### `bfind completion install`
 
 ```text
-Usage bfind completion bash [opts]
+Usage bfind completion install [opts] <shell>
 
-Print the script that completes bfind in bash.
+Add the line to the profile, after asking.
 
-Add this line to ~/.bashrc:
-
-command -v bfind >/dev/null && eval "$(bfind completion bash)"
+Arguments
+  <shell>               The shell. (choices: bash, powershell)
 
 Options
-  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
-  -h, --help     Display help information
-  -v, --version  Display semver version
+  -D, --debug           Show the stack trace of an error. (negate: --no-debug)
+  -h, --help            Display help information
+      --profile <file>  The profile, when it is not the default one.
+  -v, --version         Display semver version
+  -y, --yes             Add it without asking. (negate: --no-yes)
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+An option has an environment variable too: --profile is BFIND_COMPLETION_INSTALL_PROFILE.
+```
+
+### `bfind completion uninstall`
+
+```text
+Usage bfind completion uninstall [opts] <shell>
+
+Take the line out of the profile, after asking.
+
+Arguments
+  <shell>               The shell. (choices: bash, powershell)
+
+Options
+  -D, --debug           Show the stack trace of an error. (negate: --no-debug)
+  -h, --help            Display help information
+      --profile <file>  The profile, when it is not the default one.
+  -v, --version         Display semver version
+  -y, --yes             Take it out without asking. (negate: --no-yes)
+
+An option has an environment variable too: --profile is BFIND_COMPLETION_UNINSTALL_PROFILE.
 ```
 
 <!-- COMMANDS_END -->

@@ -1,4 +1,5 @@
 import type { CompletionSetup } from './CompletionSetup'
+import { findPowerShellProfile } from './findPowerShellProfile'
 
 // Each word is handed over in hex: PowerShell drops an empty word, changes a
 // quote on the way to a program, and a script or a batch file in front of the
@@ -53,10 +54,15 @@ const PLAIN_NAME = /^\w[\w.-]*$/
 export const POWERSHELL_COMPLETION: Readonly<CompletionSetup> = {
   title: 'PowerShell',
   profile: '$PROFILE',
-  profileLine: (name) => {
+  findProfile: findPowerShellProfile,
+  profileLines: (name, command) => {
     const word = PLAIN_NAME.test(name) ? name : quote(name)
     const call = word === name ? name : `& ${word}`
-    return `if (Get-Command ${word} -ErrorAction SilentlyContinue) { ${call} completion powershell | Out-String | Invoke-Expression }`
+    const bare = `${call} ${command} | Out-String | Invoke-Expression`
+    return [`if (Get-Command ${word} -ErrorAction SilentlyContinue) { ${bare} }`, bare]
+  },
+  loadCommand: (filepath) => {
+    return `. ${filepath === undefined ? '$PROFILE' : quote(filepath)}`
   },
   script: (names) => {
     // a function as the replacement: a $ of a name stays
@@ -74,8 +80,8 @@ export const POWERSHELL_COMPLETION: Readonly<CompletionSetup> = {
 }
 
 // PowerShell takes a curly quote for a straight one
-function quote(name: string): string {
-  return `'${name.replaceAll(/['\u2018-\u201B]/g, '$&$&')}'`
+function quote(text: string): string {
+  return `'${text.replaceAll(/['\u2018-\u201B]/g, '$&$&')}'`
 }
 
 // in ASCII: a letter that the code page of a terminal garbles may come out as a

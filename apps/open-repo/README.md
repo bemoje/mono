@@ -29,17 +29,7 @@ With only options, `orepo --debug` opens the prompt, but `--help` and `--version
 
 ## Completion
 
-Tab completes the commands and flags, also those of a search, of `orepo` and `open-repo` with this line in the profile of your shell. A menu of PowerShell also shows the short flag and the description of each:
-
-```powershell
-# $PROFILE, of PowerShell 7 or Windows PowerShell 5.1
-if (Get-Command open-repo -ErrorAction SilentlyContinue) { open-repo completion powershell | Out-String | Invoke-Expression }
-```
-
-```bash
-# ~/.bashrc
-command -v open-repo >/dev/null && eval "$(open-repo completion bash)"
-```
+Tab completes the commands and flags, also those of a search, of `orepo` and `open-repo`. A menu of PowerShell also shows the short flag and the description of each. One line in the profile of your shell does it: `open-repo completion install <powershell|bash>` adds it after asking, and `open-repo completion uninstall <powershell|bash>` takes it out again. `--profile <file>` names another profile than the default one, and `-y` does not ask.
 
 `completion` is a command, so `orepo open completion` searches for a repo of that name.
 
@@ -287,27 +277,35 @@ Usage open-repo completion [cmd] [opts]
 Have Tab complete open-repo in PowerShell or bash.
 
 Options
-  -D, --debug        Show the stack trace of an error. (negate: --no-debug)
-  -h, --help         Display help information
-  -v, --version      Display semver version
+  -D, --debug               Show the stack trace of an error. (negate: --no-debug)
+  -h, --help                Display help information
+  -v, --version             Display semver version
 
 Commands
-  bash [opts]        Print the script that completes open-repo in bash.
-  powershell [opts]  Print the script that completes open-repo in PowerShell.
+  install [opts] <shell>    Add the line to the profile, after asking.
+  print [opts] <shell>      Print what the line in the profile loads.
+  uninstall [opts] <shell>  Take the line out of the profile, after asking.
 
 An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
 ```
 
-### `open-repo completion powershell`
+### `open-repo completion print`
 
 ```text
-Usage open-repo completion powershell [opts]
+Usage open-repo completion print [opts] <shell>
 
-Print the script that completes open-repo in PowerShell.
+Print what the line in the profile loads.
 
-Add this line to $PROFILE:
+open-repo completion install <shell> puts this line into the profile:
 
-if (Get-Command open-repo -ErrorAction SilentlyContinue) { open-repo completion powershell | Out-String | Invoke-Expression }
+bash, ~/.bashrc:
+command -v open-repo >/dev/null && eval "$(open-repo completion print bash)"
+
+PowerShell, $PROFILE:
+if (Get-Command open-repo -ErrorAction SilentlyContinue) { open-repo completion print powershell | Out-String | Invoke-Expression }
+
+Arguments
+  <shell>        The shell. (choices: bash, powershell)
 
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
@@ -317,23 +315,44 @@ Options
 An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
 ```
 
-### `open-repo completion bash`
+### `open-repo completion install`
 
 ```text
-Usage open-repo completion bash [opts]
+Usage open-repo completion install [opts] <shell>
 
-Print the script that completes open-repo in bash.
+Add the line to the profile, after asking.
 
-Add this line to ~/.bashrc:
-
-command -v open-repo >/dev/null && eval "$(open-repo completion bash)"
+Arguments
+  <shell>               The shell. (choices: bash, powershell)
 
 Options
-  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
-  -h, --help     Display help information
-  -v, --version  Display semver version
+  -D, --debug           Show the stack trace of an error. (negate: --no-debug)
+  -h, --help            Display help information
+      --profile <file>  The profile, when it is not the default one.
+  -v, --version         Display semver version
+  -y, --yes             Add it without asking. (negate: --no-yes)
 
-An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
+An option has an environment variable too: --profile is OPEN_REPO_COMPLETION_INSTALL_PROFILE.
+```
+
+### `open-repo completion uninstall`
+
+```text
+Usage open-repo completion uninstall [opts] <shell>
+
+Take the line out of the profile, after asking.
+
+Arguments
+  <shell>               The shell. (choices: bash, powershell)
+
+Options
+  -D, --debug           Show the stack trace of an error. (negate: --no-debug)
+  -h, --help            Display help information
+      --profile <file>  The profile, when it is not the default one.
+  -v, --version         Display semver version
+  -y, --yes             Take it out without asking. (negate: --no-yes)
+
+An option has an environment variable too: --profile is OPEN_REPO_COMPLETION_UNINSTALL_PROFILE.
 ```
 
 <!-- COMMANDS_END -->

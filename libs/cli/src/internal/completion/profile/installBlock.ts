@@ -1,0 +1,38 @@
+import { COMPLETION_SETUPS } from '../COMPLETION_SETUPS'
+import type { ProfileRequest } from './ProfileRequest'
+import { findProfilePath } from './findProfilePath'
+import { isAllowed } from './isAllowed'
+import { profileBlockOf } from './profileBlockOf'
+import { readProfile } from './readProfile'
+import { withBlock } from './withBlock'
+import { writeProfile } from './writeProfile'
+
+/** Puts the block of the app into the profile, after showing it and asking. Nothing else in the file changes. */
+export async function installBlock(request: ProfileRequest): Promise<void> {
+  const { app, shell, profile, logger } = request
+  const block = profileBlockOf(app, shell)
+  const shown = [block.start, block.line, block.end].join('\n')
+  const filepath = await findProfilePath(request)
+  const current = readProfile(filepath)
+  if (!current) {
+    throw new Error(
+      `${filepath} is not in UTF-8 or UTF-16 LE. Nothing is changed: add these lines by hand:\n\n${shown}`
+    )
+  }
+  const { text, replaced } = withBlock(current.text, block, filepath)
+  if (text === current.text) {
+    logger.log(`${filepath} has it already. Nothing is changed.`)
+    return
+  }
+  logger.log(`This is written to ${filepath}:\n\n${shown}\n`)
+  if (replaced.length) {
+    logger.log(`In place of:\n\n${replaced.join('').trimEnd()}\n`)
+  }
+  if (!(await isAllowed('Write it?', request))) {
+    logger.log('Nothing is changed.')
+    return
+  }
+  writeProfile(filepath, current, text)
+  const load = COMPLETION_SETUPS[shell].loadCommand(profile === undefined ? undefined : filepath)
+  logger.log(`Written. A new terminal has it. One that is open loads it with: ${load}`)
+}
