@@ -1,5 +1,4 @@
 import { cli } from '../src/cli'
-import { config } from '../src/config'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
@@ -15,7 +14,7 @@ await vi.hoisted(async () => {
 cli.renderHelp()
 
 const upgrade = (content: unknown) => {
-  return upgradeConfig(content, { cli, presets: config.presets })
+  return upgradeConfig(content, { cli })
 }
 
 /** The defaults that the move makes of a `defaultPreset`, with the presets. */

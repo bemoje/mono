@@ -75,7 +75,7 @@ export class Help implements IHelp {
 
   visibleCommands(cmd: ICommand = this.cmd): ICommand[] {
     const visible = Object.values(cmd.commands).filter((c) => {
-      return !c.hidden
+      return !c.hideFromHelp
     })
     if (this.sortSubcommands) {
       visible.sort((a: ICommand, b: ICommand) => {
@@ -140,7 +140,7 @@ export class Help implements IHelp {
 
   visibleOptions(): Option[] {
     const visible = getCommandOptions(this.takingCommand()).filter((option: Option) => {
-      return !option.hidden
+      return !option.hideFromHelp
     })
     if (this.sortOptions) {
       visible.sort(this.compareOptions)

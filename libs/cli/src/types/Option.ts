@@ -18,7 +18,8 @@ export type Option = {
   /** the value of an option written `[value]` when it is given without one (`--cwd`), which is an error without it */
   implicitValue?: string | number
   env?: string
-  hidden?: boolean
+  /** the help leaves the option out */
+  hideFromHelp?: boolean
   choices?: string[] | number[]
   /** of a list: what is given comes after the default, no value twice, in place of replacing it */
   addsToDefault?: boolean

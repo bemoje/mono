@@ -14,7 +14,6 @@ describe(formatOptionsHelp.name, () => {
     .addOption('-a, --absolute')
     .addOption('-p, --presets <names...>', {
       description: 'Presets of the config.',
-      choices: ['ts', 'docs'],
       required: false,
     })
   const options = command.options.filter((option) => {
@@ -25,7 +24,7 @@ describe(formatOptionsHelp.name, () => {
     return colors.stripColor(formatOptionsHelp(command, options, layout)).split('\n')
   }
 
-  it('should list the options, each with its description in one column, and no names of presets', () => {
+  it('should list the options, each with its description in one column, and the presets option by its description', () => {
     expect(formatted({ width: 200 })).toEqual([
       '  -f, --filepath [globs...]  Globs that each must match the path, and none with !.',
       '  -a, --absolute             (negate: --no-absolute)',

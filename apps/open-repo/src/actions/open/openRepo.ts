@@ -1,4 +1,3 @@
-import { config } from '../../config'
 import { findRepos } from './findRepos'
 import { matchRepos } from './matchRepos'
 import { openInEditor } from './openInEditor'
@@ -9,8 +8,11 @@ const NO_REPO_GLOBS =
 const NO_REPOS = 'No directory matches the repoGlobs of the config. Run "orepo config edit" to change them.'
 
 /** Opens the repo that the search picks, or else the one chosen in the prompt. */
-export async function openRepo(search: string | undefined, logger: Pick<Console, 'log'>): Promise<void> {
-  const { repoGlobs, ideLaunchCommand } = config.file.load()
+export async function openRepo(
+  search: string | undefined,
+  { repoGlobs, ideLaunchCommand }: { repoGlobs: string[]; ideLaunchCommand: string },
+  logger: Pick<Console, 'log'>
+): Promise<void> {
   const dirpaths = findRepos(repoGlobs)
   if (!dirpaths.length) {
     logger.log(repoGlobs.length ? NO_REPOS : NO_REPO_GLOBS)

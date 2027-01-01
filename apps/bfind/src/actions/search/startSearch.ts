@@ -1,6 +1,5 @@
 import type { Config } from '../../config'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
-import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import type { SearchOptions } from './SearchOptions'
@@ -10,6 +9,7 @@ import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { interactiveSearch } from './prompt/interactiveSearch'
 import { joinWords } from '@bemoje/cli-config/joinWords'
 import { loadConfig } from '../../loadConfig'
+import { promptOptionsOf } from './promptOptionsOf'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { readSearchHistory } from './prompt/searchHistory'
 import { readSearchLine } from './prompt/readSearchLine'
@@ -20,15 +20,15 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 
 const DEFAULTS_NOTE = 'Set defaults of the options in the config: bfind config edit'
 
-// Options that say how the search is started. The prompt does not read them
-const START_OPTION_NAMES: ReadonlySet<string> = new Set(['last', 'savePreset'])
-
 type SearchRunContext = Pick<RunContext, 'cmd' | 'argv' | 'logger'> & {
   opts: { interactive?: boolean; last?: boolean; debug?: boolean }
 }
 
 // A search of what is typed, with its options as given and what they say
 type Typed = { given: GivenOption[]; options: SearchOptions }
+
+// what the options of a search are read by
+type From = Parameters<typeof searchOptionsOf>[1]
 
 /**
  * The action of a search: searches for what the command line asks for, once, or in the prompt, which starts with it
@@ -45,17 +45,19 @@ export async function startSearch(
     ctx.logger.log(helpOfBfind())
     return
   }
-  const config = loadConfig()
+  const config = loadConfig(ctx.cmd)
   const options = promptOptionsOf(ctx.cmd)
   const typed = typedOptionsOf(ctx, options)
   assertNoRegexMadePath(typed)
   const lastLine = ctx.opts.last ? lastSearched(config) : ''
-  const search = searchWithoutPrompt(lastLine, typed, options, config)
+  const from = { cmd: ctx.cmd, presets: config.presets }
+  const search = searchWithoutPrompt(lastLine, typed, options, from)
   if (search) {
     const commandLine = writeOptionWords(search.given, { longNames: true })
     return await searchOnce(config, search.options, commandLine, indexOptionsOfBfind())
   }
   return await interactiveSearch(config, promptTextOf(lastLine, typed), {
+    cmd: ctx.cmd,
     options,
     indexOptions: indexOptionsOfBfind(),
     help: (width, thisSearch) => {
@@ -64,13 +66,6 @@ export async function startSearch(
       return formatOptionsHelp(ctx.cmd, options, layout)
     },
     isDebugging: ctx.opts.debug,
-  })
-}
-
-// Not the builtin ones, nor those that say how the search is started
-function promptOptionsOf(cmd: ICommand): Option[] {
-  return cmd.options.filter((option) => {
-    return !option.builtin && !START_OPTION_NAMES.has(option.name)
   })
 }
 
@@ -91,14 +86,14 @@ function searchWithoutPrompt(
   lastLine: string,
   typed: readonly GivenOption[],
   options: readonly Option[],
-  config: Config
+  from: From
 ): Typed | undefined {
   let search: Typed
   try {
     const given = [...readSearchLine(lastLine, options), ...typed]
-    search = { given, options: searchOptionsOf(given, config) }
+    search = { given, options: searchOptionsOf(given, from) }
   } catch (error) {
-    if (searchOptionsOf(typed, config).interactive) {
+    if (searchOptionsOf(typed, from).interactive) {
       return undefined
     }
     throw toError(error)

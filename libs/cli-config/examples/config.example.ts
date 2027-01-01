@@ -1,30 +1,28 @@
-import { CliConfig } from '../src/CliConfig'
 import { Command } from '@bemoje/cli/Command'
-import { Type } from '@sinclair/typebox'
+import { config } from '../src/config'
 import os from 'node:os'
 import path from 'node:path'
+import { presets } from '@bemoje/cli-config/presets'
 
 const dirpath = path.join(os.tmpdir(), 'app-config')
-
-const config = new CliConfig({
-  filepath: path.join(dirpath, 'config.json'),
-  settings: { maxResults: Type.Integer({ default: 0 }) },
-  history: { dirpath: path.join(dirpath, 'history') },
-  defaults: true,
-  presets: {},
-})
 
 const cli = new Command('app')
   .addCommand('search', (cmd) => {
     return cmd
       .addOption('-e, --ext [exts...]')
       .addOption('-f, --filepath [paths...]', { takesBareWords: true })
-      .use(config.presets.addOn)
+      .use(presets())
       .setAction((opts) => {
-        console.log(opts, config.file.load().maxResults)
+        console.log(opts)
       })
   })
-  .use(config.addOn)
+  .use(
+    config({
+      filepath: path.join(dirpath, 'config.json'),
+      history: { dirpath: path.join(dirpath, 'history') },
+      defaults: true,
+    })
+  )
   .setDefaultCommand('search')
 
 await cli.parseArgv(['config', 'reset', '--yes']).execute()

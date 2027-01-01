@@ -1,7 +1,8 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { promptOptions } from '../../../helpers/searchCommand'
+import { promptOptionsOf } from '../../../../src/actions/search/promptOptionsOf'
+import { searchCommand } from '../../../helpers/searchCommand'
 import { readSearchLine } from '../../../../src/actions/search/prompt/readSearchLine'
 import { testConfig } from '../../../helpers/testConfig'
 import { thisSearchLine } from '../../../../src/actions/search/prompt/thisSearchLine'
@@ -18,10 +19,11 @@ describe(thisSearchLine.name, () => {
 
   /** The line of what is typed, with the defaults of the options as a config sets them. */
   const lineOf = (typed: string, defaults: Record<string, string | boolean | string[]> = {}) => {
-    const options = promptOptions().map((option) => {
+    const cmd = searchCommand()
+    const options = promptOptionsOf(cmd).map((option) => {
       return option.name in defaults ? { ...option, defaultValue: defaults[option.name] } : option
     })
-    return thisSearchLine(readSearchLine(typed, options), config, options)
+    return thisSearchLine(readSearchLine(typed, options), { cmd, presets: config.presets }, options)
   }
 
   it('should read the presets in, and say what is off only where it would else be on', () => {

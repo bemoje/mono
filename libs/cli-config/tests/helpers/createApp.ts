@@ -1,11 +1,11 @@
-import { CliConfig } from '../../src/CliConfig'
 import { Command } from '@bemoje/cli/Command'
 import type { Option } from '@bemoje/cli/Option'
-import type { Presets } from '../../src/Presets'
 import type { PresetsSettings } from '../../src/types/PresetsSettings'
 import { Type } from '@sinclair/typebox'
+import { config } from '../../src/config'
 import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
+import { presets } from '../../src/presets'
 import { randomUUID } from 'node:crypto'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
@@ -17,8 +17,11 @@ let n = 0
 
 type App = {
   cli: Command
-  presets: Presets
+  /** the search command, which has the presets */
+  cmd: Command
+  /** its options, its commands complete */
   options: Option[]
+  filepath: string
   /** the config file as it is now */
   saved: () => { presets: Record<string, string>; other: string }
   parse: (...argv: string[]) => ReturnType<Command['parseArgv']>
@@ -27,19 +30,12 @@ type App = {
 }
 
 /** A CLI with presets and defaults in a config file of its own: `run` gives what it logged. */
-export function createApp(config?: object | string, settings: PresetsSettings = {}): App {
+export function createApp(content?: object | string, settings: PresetsSettings = {}): App {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')
-  if (config !== undefined) {
-    fs.outputFileSync(filepath, typeof config === 'string' ? config : JSON.stringify(config))
+  if (content !== undefined) {
+    fs.outputFileSync(filepath, typeof content === 'string' ? content : JSON.stringify(content))
   }
-  const ofApp = new CliConfig({
-    filepath,
-    settings: { other: Type.String({ default: 'kept' }) },
-    history: { dirpath: upath.join(dirpath, 'history') },
-    defaults: true,
-    presets: settings,
-  })
   const logged: string[] = []
   const log = (line: unknown) => {
     return void logged.push(stripVTControlCharacters(String(line)))
@@ -53,16 +49,26 @@ export function createApp(config?: object | string, settings: PresetsSettings = 
         .setAction((opts) => {
           return opts
         })
-        .use(ofApp.presets.addOn)
+        .use(presets(settings))
     })
-    .use(ofApp.addOn)
+    .use(
+      config({
+        filepath,
+        settings: { other: Type.String({ default: 'kept' }) },
+        history: { dirpath: upath.join(dirpath, 'history') },
+        defaults: true,
+      })
+    )
     .setDefaultCommand('search')
 
+  const cmd = cli.commands.search as unknown as Command
   return {
     cli: cli as unknown as Command,
-    presets: ofApp.presets,
+    cmd,
+    filepath,
     get options() {
-      return ofApp.presets.options
+      cli.renderHelp()
+      return cmd.options
     },
     saved: () => {
       return fs.readJsonSync(filepath)

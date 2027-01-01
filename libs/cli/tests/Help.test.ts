@@ -94,7 +94,10 @@ describe(Help.name, () => {
   describe(Help.prototype.visibleCommands.name, () => {
     it('should filter hidden commands', () => {
       const cmd = mockCmd({
-        commands: { visible: mockCmd({ name: 'visible' }), hidden: mockCmd({ name: 'hidden', hidden: true }) },
+        commands: {
+          visible: mockCmd({ name: 'visible' }),
+          hidden: mockCmd({ name: 'hidden', hideFromHelp: true }),
+        },
       })
       const help = new Help(cmd)
       const result = help.visibleCommands()
@@ -248,7 +251,7 @@ describe(Help.name, () => {
         options: [
           mockOption({ short: 'b', long: 'beta', name: 'beta' }),
           mockOption({ short: 'a', long: 'alpha', name: 'alpha' }),
-          mockOption({ short: 'h', long: 'hidden', name: 'hidden', hidden: true }),
+          mockOption({ short: 'h', long: 'hidden', name: 'hidden', hideFromHelp: true }),
         ],
       })
       const help = new Help(cmd)
@@ -262,7 +265,7 @@ describe(Help.name, () => {
         options: [
           mockOption({ short: 'b', long: 'beta', name: 'beta' }),
           mockOption({ short: 'a', long: 'alpha', name: 'alpha' }),
-          mockOption({ short: 'h', long: 'hidden', name: 'hidden', hidden: true }),
+          mockOption({ short: 'h', long: 'hidden', name: 'hidden', hideFromHelp: true }),
         ],
       })
       const help = new Help(cmd)
@@ -1113,7 +1116,7 @@ describe(Help.name, () => {
             })
         })
         .addCommand('debug', (debug) => {
-          return debug.setHidden().addExample('', 'Hidden.')
+          return debug.setHideFromHelp().addExample('', 'Hidden.')
         })
     }
 
@@ -1206,7 +1209,7 @@ describe(Help.name, () => {
       .setSummary('An app.')
       .addCommand('search', (cmd) => {
         return cmd
-          .setHidden()
+          .setHideFromHelp()
           .setSummary('Search.')
           .addArgument('[words...]', { description: 'What to look for.' })
           .addOption('-t, --text', { description: 'In the text.' })

@@ -185,24 +185,24 @@ describe(Command.name, () => {
       })
     })
 
-    describe(Command.prototype.setHidden.name, () => {
-      it('should set hidden to true by default', () => {
+    describe(Command.prototype.setHideFromHelp.name, () => {
+      it('should set hideFromHelp to true by default', () => {
         const cmd = new Command('test')
-        const result = cmd.setHidden()
-        expect(cmd.hidden).toBe(true)
+        const result = cmd.setHideFromHelp()
+        expect(cmd.hideFromHelp).toBe(true)
         expect(result).toBe(cmd) // Should return this for chaining
       })
 
-      it('should set hidden to explicit value', () => {
+      it('should set hideFromHelp to explicit value', () => {
         const cmd = new Command('test')
-        cmd.setHidden(false)
-        expect(cmd.hidden).toBe(false)
+        cmd.setHideFromHelp(false)
+        expect(cmd.hideFromHelp).toBe(false)
       })
 
-      it('should set hidden to true when explicitly passed undefined', () => {
+      it('should set hideFromHelp to true when explicitly passed undefined', () => {
         const cmd = new Command('test')
-        cmd.setHidden(undefined)
-        expect(cmd.hidden).toBe(true) // setHidden defaults to true when passed undefined
+        cmd.setHideFromHelp(undefined)
+        expect(cmd.hideFromHelp).toBe(true) // setHideFromHelp defaults to true when passed undefined
       })
     })
 
@@ -231,7 +231,7 @@ describe(Command.name, () => {
       cmd.setAliases(['t', 'tst'])
       cmd.setSummary('Test summary')
       cmd.setDescription('Test description')
-      cmd.setHidden(true)
+      cmd.setHideFromHelp(true)
       cmd.setGroup('utilities')
       cmd.addOption('-v, --verbose', { description: 'verbose output' })
       const child = cmd.addCommand('child').commands.child
@@ -242,7 +242,7 @@ describe(Command.name, () => {
       expect(cmd.aliases).toEqual(['t', 'tst'])
       expect(cmd.summary).toBe('Test summary')
       expect(cmd.description).toBe('Test description')
-      expect(cmd.hidden).toBe(true)
+      expect(cmd.hideFromHelp).toBe(true)
       expect(cmd.group).toBe('utilities')
       expect(cmd.parent).toBe(parent)
       expect(Object.values(cmd.commands)).toContain(child)

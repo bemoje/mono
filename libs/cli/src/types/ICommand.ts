@@ -23,7 +23,7 @@ export interface ICommand {
   /** its examples, each what follows its name path on the command line */
   examples: Example[]
   /** whether help listings leave it out */
-  hidden?: boolean
+  hideFromHelp?: boolean
   /** the group it is listed under in the help of its parent */
   group?: string
   /** the name of the subcommand that runs a command line which names none */

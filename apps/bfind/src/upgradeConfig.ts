@@ -1,21 +1,19 @@
-import { Command } from '@bemoje/cli/Command'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
-import type { Option } from '@bemoje/cli/Option'
-import type { Presets } from '@bemoje/cli-config/Presets'
-import type { PresetsConfig } from '@bemoje/cli-config/PresetsConfig'
-import { addIndexOptions } from './actions/buildIndex/addIndexOptions'
-import { addSearchOptions } from './actions/search/addSearchOptions'
-import { defaultsKeyOf } from '@bemoje/cli-config/defaultsKeyOf'
-import { isEqual } from 'es-toolkit/predicate/isEqual'
+import { INDEXED_OPTION_NAMES } from './indexStore/INDEXED_OPTION_NAMES'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import { omit } from 'es-toolkit/object/omit'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { pickBy } from 'es-toolkit/object/pickBy'
+import { presetsOf } from '@bemoje/cli-config/presetsOf'
 import { toError } from '@bemoje/fn/toError'
+import { withDefaultsOf } from '@bemoje/cli-config/withDefaultsOf'
 
 // Settings that there are no longer, with nothing in their place
 const REMOVED_SETTINGS = ['relativeAtGitRoot', 'defaultActions'] as const
+
+// The settings that are options of `bfind index` now, by the names of those
+const INDEX_SETTINGS = [...INDEXED_OPTION_NAMES, 'printScanErrors', 'printScanIgnored'] as const
 
 // The one setting of the index that is not named as its option
 const SETTINGS_NAMED_APART: Readonly<Record<string, string>> = { rootdirsIncludePath: 'rootdirsIncludePATH' }
@@ -27,77 +25,58 @@ type Content = Record<string, unknown>
  * and the words of the default preset those of `bfind search`. What is the default of bfind already is not kept, and a
  * default that the config has wins. Throws for a default preset that cannot be read.
  */
-export function upgradeConfig(content: unknown, app: { cli: ICommand; presets?: Presets }): unknown {
+export function upgradeConfig(content: unknown, { cli }: { cli: ICommand }): unknown {
   if (!isPlainObject(content)) {
     return content
   }
   const kept: Content = omit(content as Content, REMOVED_SETTINGS)
-  // of new commands: those of the app may have the defaults of a config
-  const indexOptions = addIndexOptions(new Command('index')).options.filter(({ builtin }) => {
-    return !builtin
-  })
-  const oldSettings = [...indexOptions.map(settingOf), 'defaultPreset'].filter((setting) => {
+  const oldSettings = [...INDEX_SETTINGS.map(settingOf), 'defaultPreset'].filter((setting) => {
     return Object.hasOwn(kept, setting)
   })
   if (!oldSettings.length) {
     return kept
   }
-  const moved = {
-    [defaultsKeyOf(app.cli.commands.index)]: indexDefaultsIn(kept, indexOptions),
-    // the config of bfind takes presets
-    [defaultsKeyOf(app.cli.commands.search)]: searchDefaultsIn(kept, app.presets!),
-  }
-  return withDefaults(omit(kept, oldSettings), moved)
+  const { index, search } = cli.commands
+  const ofIndex = withDefaultsOf(omit(kept, oldSettings), index, indexValuesIn(kept))
+  return withDefaultsOf(ofIndex, search, searchValuesIn(kept, search))
 }
 
-function settingOf({ name }: Option): string {
+function settingOf(name: string): string {
   return SETTINGS_NAMED_APART[name] ?? name
 }
 
 // each as it is: what is wrong with one is told where the config is checked
-function indexDefaultsIn(content: Content, options: readonly Option[]): Content {
+function indexValuesIn(content: Content): Content {
   return Object.fromEntries(
-    options.flatMap((option): [string, unknown][] => {
-      const value = content[settingOf(option)]
-      return value === undefined || isDeveloperDefault(value, option) ? [] : [[option.name, value]]
+    INDEX_SETTINGS.map((name) => {
+      return [name, content[settingOf(name)]]
     })
   )
 }
 
-function searchDefaultsIn(content: Content, presets: Presets): Content {
+function searchValuesIn(content: Content, search: ICommand): Content {
   const { defaultPreset: line } = content
-  if (line === undefined || line === '') {
-    return {}
-  }
-  const values = optionValuesOf(readDefaultPreset(line, content, presets))
-  const options = addSearchOptions(new Command('search')).options
-  return pickBy(values as Content, (value, name) => {
-    const option = options.find((own) => {
-      return own.name === name
-    })
-    return value !== undefined && !(option && isDeveloperDefault(value, option))
-  })
+  return line === undefined || line === '' ? {} : optionValuesOf(readDefaultPreset(line, content, search))
 }
 
 // When an option is said by the line and by a preset that it names, the preset
 // would win over a default: then the presets are read in, and not named
-function readDefaultPreset(line: unknown, { presets: lines }: Content, presets: Presets): GivenOption[] {
+function readDefaultPreset(line: unknown, { presets: lines }: Content, search: ICommand): GivenOption[] {
   try {
     if (typeof line !== 'string') {
       throw new TypeError('The defaultPreset is no text.')
     }
-    const config: PresetsConfig = {
-      presets: isPlainObject(lines)
-        ? (pickBy(lines as Content, (preset) => {
-            return typeof preset === 'string'
-          }) as PresetsConfig['presets'])
-        : {},
-    }
-    const given = presets.read('The defaultPreset', line, config)
+    const presetLines = isPlainObject(lines)
+      ? (pickBy(lines as Content, (preset) => {
+          return typeof preset === 'string'
+        }) as Record<string, string>)
+      : {}
+    const { read, expand } = presetsOf(search, presetLines)
+    const given = read('The defaultPreset', line)
     if (!given.some(isNaming)) {
       return given
     }
-    const expanded = presets.expand(given, config)
+    const expanded = expand(given)
     const isSaidTwice = expanded.some((entry) => {
       return (
         !given.includes(entry) &&
@@ -126,26 +105,4 @@ function asErrorOfConfig(failure: Error): Error {
 
 function isNaming({ option }: GivenOption): boolean {
   return option.long === 'presets'
-}
-
-// a flag without a default is off
-function isDeveloperDefault(value: unknown, { type, defaultValue }: Option): boolean {
-  return isEqual(value, defaultValue ?? (type === 'boolean' ? false : undefined))
-}
-
-// What the config has already wins. What is no object is left as it is, and
-// told of where the config is checked
-function withDefaults(content: Content, moved: Record<string, Content>): Content {
-  const { defaults = {} } = content
-  if (!isPlainObject(defaults)) {
-    return content
-  }
-  const merged: Content = { ...(defaults as Content) }
-  for (const [key, values] of Object.entries(moved)) {
-    const own = merged[key] ?? {}
-    if (Object.keys(values).length && isPlainObject(own)) {
-      merged[key] = { ...values, ...(own as Content) }
-    }
-  }
-  return { ...content, defaults: merged }
 }

@@ -40,10 +40,7 @@ function readAsTyped(option: Option, written: Value): Pick<ReadDefault, 'value' 
   const words = writeOptionWords([{ option, rawName: `--${option.long}`, isNegated: false, values }], {
     longNames: true,
   })
-  // the names of the presets are in the same file: what is none is told where
-  // they are read
-  const checked = option.long === 'presets' ? { ...option, choices: undefined } : option
-  const { given, errors } = readOptions(words, [checked])
+  const { given, errors } = readOptions(words, [option])
   return {
     value: optionValuesOf(given)[option.name] as Value,
     problems: errors.map(({ message }) => {

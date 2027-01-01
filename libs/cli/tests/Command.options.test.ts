@@ -197,9 +197,12 @@ describe(Command.name, () => {
     })
 
     it('should handle hidden options', () => {
-      const cmd = new Command('test').addOption('-H, --hidden', { description: 'hidden option', hidden: true })
+      const cmd = new Command('test').addOption('-H, --hidden', {
+        description: 'hidden option',
+        hideFromHelp: true,
+      })
 
-      expect(cmd.options.pop()?.hidden).toBe(true)
+      expect(cmd.options.pop()?.hideFromHelp).toBe(true)
     })
 
     it('should handle option groups', () => {

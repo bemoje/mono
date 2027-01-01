@@ -7,14 +7,15 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
-import { config } from '../src/config'
+import { presetsOf } from '@bemoje/cli-config/presetsOf'
+import { promptOptionsOf } from '../src/actions/search/promptOptionsOf'
 import { vi } from 'vitest'
 
 const appData = await vi.hoisted(async () => {
   return (await import('./helpers/useTempAppData')).useTempAppData()
 })
 
-describe('config.presets', () => {
+describe('the presets of bfind', () => {
   // the config is made of the commands
   beforeAll(() => {
     cli.renderHelp()
@@ -31,9 +32,9 @@ describe('config.presets', () => {
     fs.outputJsonSync(CONFIG_FILEPATH, config)
   }
 
-  it('should hold the configurable options of a search, and neither -l nor -s', () => {
+  it('should be of the options of a search, and neither -l nor -s', () => {
     expect(
-      config.presets.options.map((option) => {
+      promptOptionsOf(cli.commands.search).map((option) => {
         return option.name
       })
     ).toEqual([
@@ -65,10 +66,10 @@ describe('config.presets', () => {
   ])('should say, for a preset with %s, what to write in its place', (line, hint) => {
     withConfig({ presets: { old: line } })
     expect(() => {
-      return config.presets.assertValid()
+      return presetsOf(cli).assertValid()
     }).toThrow('The preset old')
     expect(() => {
-      return config.presets.assertValid()
+      return presetsOf(cli).assertValid()
     }).toThrow(hint)
   })
 

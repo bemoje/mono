@@ -11,7 +11,8 @@ import fs from 'fs-extra'
 import { interactiveSearch } from '../../../../src/actions/search/prompt/interactiveSearch'
 import { it } from 'vitest'
 import { makeTempDir } from '../../../helpers/makeTempDir'
-import { promptOptions } from '../../../helpers/searchCommand'
+import { promptOptionsOf } from '../../../../src/actions/search/promptOptionsOf'
+import { searchCommand } from '../../../helpers/searchCommand'
 import { readSearchHistory } from '../../../../src/actions/search/prompt/searchHistory'
 import { saveIndex } from '../../../../src/actions/buildIndex/saveIndex'
 import { saveToSearchHistory } from '../../../../src/actions/search/prompt/searchHistory'
@@ -141,12 +142,13 @@ describe(interactiveSearch.name, () => {
   const colorsBefore = colors.enabled
 
   /** Opens the prompt of a search, with what is typed, and gives it with the search that goes on until it is answered. */
-  function open(typed: string, settings: Partial<Config> = {}, options = promptOptions()) {
+  function open(typed: string, settings: Partial<Config> = {}, options = promptOptionsOf(searchCommand())) {
     const config = testConfig(settings)
     const help = vi.fn((width: number, thisSearch?: string) => {
       return `the help, ${width} wide`
     })
-    const done = interactiveSearch(config, typed, { options, indexOptions: testIndexOptions(), help })
+    const cmd = searchCommand()
+    const done = interactiveSearch(config, typed, { cmd, options, indexOptions: testIndexOptions(), help })
     const prompt = ui.prompts.at(-1) as FakePrompt
     return {
       prompt,

@@ -1,7 +1,7 @@
-import type { Config } from '../../../config'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
-import { config as appConfig } from '../../../config'
+import { presetsOf } from '@bemoje/cli-config/presetsOf'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { joinWords } from '@bemoje/cli-config/joinWords'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
@@ -13,18 +13,24 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
  * `--presets` has a default, which is read when a line names none, the names typed stay, where they are among the
  * lists, and the other options come after them.
  */
-export function thisSearchLine(given: readonly GivenOption[], config: Config, options: readonly Option[]): string {
+export function thisSearchLine(
+  given: readonly GivenOption[],
+  /** the search command, and the line of each preset by its name */
+  { cmd, presets }: { cmd: ICommand; presets: Readonly<Record<string, string>> },
+  options: readonly Option[]
+): string {
+  const { expand } = presetsOf(cmd, presets)
   const presetsOption = options.find(isNamingPresets)
   const namedByDefault = presetsOption?.defaultValue as string[] | undefined
   if (!presetsOption || !namedByDefault?.length) {
     const ofSearch = options.filter((option) => {
       return !isNamingPresets(option)
     })
-    return lineOf(resolveGivenOptions(appConfig.presets.expand(given, config), ofSearch))
+    return lineOf(resolveGivenOptions(expand(given), ofSearch))
   }
   const naming = { option: presetsOption, rawName: '--presets', isNegated: false, values: namedByDefault }
-  const expand = (entries: readonly GivenOption[]) => {
-    return appConfig.presets.expand(entries.some(isNaming) ? entries : [naming, ...entries], config)
+  const expandAfterDefault = (entries: readonly GivenOption[]) => {
+    return expand(entries.some(isNaming) ? entries : [naming, ...entries])
   }
   const lists = fewestLists(
     given.filter(({ option }) => {
@@ -35,8 +41,8 @@ export function thisSearchLine(given: readonly GivenOption[], config: Config, op
   const single = options.filter(({ variadic }) => {
     return !variadic
   })
-  const ofLists = optionValuesOf(expand(lists), { defaultsOf: single })
-  return lineOf([...lists, ...changesAfter(ofLists, expand(given), single)])
+  const ofLists = optionValuesOf(expandAfterDefault(lists), { defaultsOf: single })
+  return lineOf([...lists, ...changesAfter(ofLists, expandAfterDefault(given), single)])
 }
 
 // The presets that are named in a row are named at once. A list before one

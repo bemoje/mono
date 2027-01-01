@@ -25,13 +25,18 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./CliConfig": "./src/CliConfig.ts",
-    "./Presets": "./src/Presets.ts",
+    "./config": "./src/config.ts",
+    "./configFileOf": "./src/configFileOf.ts",
     "./defaultsKeyOf": "./src/defaultsKeyOf.ts",
     "./joinWords": "./src/joinWords.ts",
+    "./presets": "./src/presets.ts",
+    "./presetsOf": "./src/presetsOf.ts",
     "./splitWords": "./src/splitWords.ts",
+    "./withDefaultsOf": "./src/withDefaultsOf.ts",
+    "./worksWithoutConfig": "./src/worksWithoutConfig.ts",
     "./writtenWordsOf": "./src/writtenWordsOf.ts",
-    "./PresetsConfig": "./src/types/PresetsConfig.ts",
+    "./ConfigSettings": "./src/types/ConfigSettings.ts",
+    "./PresetsOfCommand": "./src/types/PresetsOfCommand.ts",
     "./PresetsSettings": "./src/types/PresetsSettings.ts"
   },
   "devkit": {

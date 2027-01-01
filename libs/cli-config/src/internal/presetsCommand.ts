@@ -1,5 +1,6 @@
 import { Command } from '@bemoje/cli/Command'
 import type { KeptPresets } from './KeptPresets'
+import { presetOptionsOf } from './presetOptionsOf'
 import { printPresets } from './printPresets'
 import { readPresetWords } from './readPresetWords'
 import { removePreset } from './removePreset'
@@ -28,7 +29,7 @@ export function presetsCommand(kept: KeptPresets): Command {
           .setAction((name, words, _opts, ctx) => {
             // a preset may name itself only to be told that it does
             const names = [...new Set([...Object.keys(load()), name])]
-            const settings = { options: kept.presets.options, hintFor: kept.hintFor }
+            const settings = { options: presetOptionsOf(kept.command), hintFor: kept.hintFor }
             const given = readPresetWords(`The preset ${name}`, words, settings, names)
             writePreset(kept, name, given, ctx.logger)
           })

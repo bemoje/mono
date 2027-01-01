@@ -1,17 +1,20 @@
-import { CliConfig } from '../src/CliConfig'
 import { Command } from '@bemoje/cli/Command'
+import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConfigStore } from '@bemoje/config/ConfigStore'
 import { Type } from '@sinclair/typebox'
 import { afterAll } from 'vitest'
+import { config } from '../src/config'
+import { configFileOf } from '../src/configFileOf'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { expectTypeOf } from 'vitest'
 import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
+import { presets } from '../src/presets'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { worksWithoutConfig } from '../src/worksWithoutConfig'
 
 const testDir = getTempDataPath('cli-config-defaults')
 let n = 0
@@ -31,16 +34,6 @@ function create({ kept, store, upgrade, check }: Settings = {}) {
   if (kept !== undefined) {
     fs.outputFileSync(filepath, typeof kept === 'string' ? kept : JSON.stringify(kept))
   }
-  const config = new CliConfig({
-    filepath,
-    settings: { maxResults: Type.Integer({ default: 0 }) },
-    history: { dirpath: upath.join(dirpath, 'history') },
-    defaults: true,
-    presets: {},
-    store,
-    upgrade,
-    check,
-  })
   const logged: string[] = []
   const log = (line: unknown) => {
     return void logged.push(stripVTControlCharacters(String(line)))
@@ -71,24 +64,34 @@ function create({ kept, store, upgrade, check }: Settings = {}) {
         .addOption('--pipe')
         .addOption('--last', { hideFromConfig: true })
         .addOption('--wipe', { action: () => {} })
-        .use(config.presets.addOn)
+        .use(presets())
         .setAction((query, opts) => {
           return { query, ...opts }
         })
     })
     .addCommand('stats', (cmd) => {
-      return cmd.setAction(() => {
-        return config.file.load().maxResults
+      return cmd.setAction((_opts, ctx) => {
+        return (configFileOf(ctx.cmd).load() as { maxResults: number }).maxResults
       })
     })
     .addCommand('shell', (cmd) => {
-      return cmd.use(config.worksWithoutConfig).addCommand('print', (sub) => {
+      return cmd.use(worksWithoutConfig).addCommand('print', (sub) => {
         return sub.setAction(() => {
           return 'printed'
         })
       })
     })
-    .use(config.addOn)
+    .use(
+      config({
+        filepath,
+        settings: { maxResults: Type.Integer({ default: 0 }) },
+        history: { dirpath: upath.join(dirpath, 'history') },
+        defaults: true,
+        store,
+        upgrade,
+        check,
+      })
+    )
     .use((cmd) => {
       cmd.commands.config.addCommand('where', (sub) => {
         return sub.setAction(() => {
@@ -105,7 +108,9 @@ function create({ kept, store, upgrade, check }: Settings = {}) {
     return { result, output: logged.join('\n') }
   }
   return {
-    config,
+    file: () => {
+      return configFileOf(cli)
+    },
     cli,
     filepath,
     run,
@@ -120,83 +125,90 @@ function create({ kept, store, upgrade, check }: Settings = {}) {
 
 const HELP = { noColor: true } as const
 
-describe(CliConfig.name, () => {
+describe(config.name, () => {
   afterAll(() => {
     return fs.removeSync(testDir)
   })
 
-  describe('without defaults and upgrade', () => {
-    const bare = () => {
-      const filepath = upath.join(testDir, String(++n), 'config.json')
-      const config = new CliConfig({
-        filepath,
-        settings: { name: Type.String({ default: 'x' }) },
-        history: { dirpath: upath.join(testDir, String(n), 'history') },
-      })
-      const cli = new Command('app').use(config.addOn)
-      return { filepath, config, cli }
+  /** An app of nothing but what is given, with a config file of its own. */
+  const bare = (kept?: object, { defaults }: { defaults?: boolean } = {}) => {
+    const filepath = upath.join(testDir, String(++n), 'config.json')
+    if (kept !== undefined) {
+      fs.outputJsonSync(filepath, kept)
     }
+    const history = { dirpath: upath.join(testDir, String(n), 'history') }
+    const cli = new Command('app').addOption('--color').use(config({ filepath, history, defaults }))
+    return { filepath, cli }
+  }
 
-    it('should have the config file at once, and read nothing before it is asked for', () => {
-      const { config, cli, filepath } = bare()
-      cli.renderHelp()
+  describe('without defaults and presets', () => {
+    it('should load the config before the first word, and give the config command alone', () => {
+      const { cli, filepath } = bare()
       expect(fs.existsSync(filepath)).toBe(false)
-      expect(config.file.load()).toEqual({ name: 'x' })
-      expectTypeOf(config.file.load()).toEqualTypeOf<{ name: string }>()
-    })
-
-    it('should give the config command, and no presets, nor defaults to print', () => {
-      const { config, cli } = bare()
+      cli.renderHelp()
+      expect(fs.existsSync(filepath)).toBe(true)
+      expect(configFileOf(cli).load()).toEqual({})
       expect(Object.keys(cli.commands)).toEqual(['config'])
       expect(Object.keys(cli.commands.config.commands)).not.toContain('defaults')
-      expect(config.presets).toBeUndefined()
     })
   })
 
-  describe('without settings', () => {
-    it('should have what the features add, and nothing else', async () => {
-      const filepath = upath.join(testDir, String(++n), 'config.json')
-      const config = new CliConfig({
-        filepath,
-        history: { dirpath: upath.join(testDir, String(n), 'history') },
-        defaults: true,
-        presets: {},
-      })
-      fs.outputJsonSync(filepath, { defaults: { app: { color: true } } })
-      const cli = new Command('app').addOption('--color').use(config.addOn)
-      cli.renderHelp()
-      const loaded = config.file.load()
-      expect(loaded).toEqual({ defaults: { app: { color: true } }, presets: {} })
-      expectTypeOf<keyof typeof loaded>().toEqualTypeOf<'defaults' | 'presets'>()
+  describe('with defaults', () => {
+    it('should keep them in the config, and nothing else', () => {
+      const { cli } = bare({ defaults: { app: { color: true } } }, { defaults: true })
       expect(cli.parseArgv([]).opts).toEqual({ color: true })
-    })
-
-    it('should be an empty config without features too', () => {
-      const config = new CliConfig({
-        filepath: upath.join(testDir, String(++n), 'config.json'),
-        history: { dirpath: upath.join(testDir, String(n), 'history') },
-      })
-      expect(config.file.load()).toEqual({})
-      expectTypeOf<keyof ReturnType<typeof config.file.load>>().toEqualTypeOf<never>()
+      expect(configFileOf(cli).load()).toEqual({ defaults: { app: { color: true } } })
     })
   })
 
-  describe('file', () => {
-    it('should be there only once the commands are complete', () => {
-      const { config, cli } = create()
-      expect(() => {
-        return config.file
-      }).toThrow('it is there once they are complete')
-      cli.renderHelp()
-      expect(config.file.load()).toMatchObject({ maxResults: 0, presets: {}, defaults: {} })
-      expectTypeOf(config.file.load().maxResults).toEqualTypeOf<number>()
+  describe('two trees of commands', () => {
+    it('should each have its own config, defaults and failure', async () => {
+      const one = bare({ defaults: { app: { color: true } } }, { defaults: true })
+      const two = bare({ defaults: 1 }, { defaults: true })
+      expect(one.cli.parseArgv([]).opts).toEqual({ color: true })
+      expect(two.cli.parseArgv([]).opts).toEqual({})
+      expect(configFileOf(one.cli)).not.toBe(configFileOf(two.cli))
+      await expect(two.cli.parseArgv([]).execute()).rejects.toThrow('Invalid config.')
+      await expect(one.cli.setLogger(console).parseArgv(['config', 'path']).execute()).resolves.toBeUndefined()
     })
+  })
 
+  describe('the config of a CLI with presets', () => {
     it('should give the commands and the config command, and those the app adds to it', async () => {
       const { cli, run } = create()
-      expect(Object.keys(cli.commands)).toEqual(['search', 'stats', 'shell', 'presets', 'config'])
+      cli.renderHelp()
+      expect(Object.keys(cli.commands)).toEqual(['search', 'stats', 'shell', 'config', 'presets'])
       expect(Object.keys(cli.commands.config.commands)).toContain('defaults')
       expect((await run('config', 'where')).result).toBe('here')
+    })
+  })
+
+  describe('an option that the help leaves out', () => {
+    it('should be configurable as any other, and be held by a preset', async () => {
+      const filepath = upath.join(testDir, String(++n), 'config.json')
+      fs.outputJsonSync(filepath, {
+        presets: { deep: '--depth 5' },
+        defaults: { 'app search': { depth: 3 } },
+      })
+      const logged: string[] = []
+      const log = (line: unknown) => {
+        return void logged.push(String(line))
+      }
+      const cli = new Command('app')
+        .setLogger({ log, info: log, warn: log, error: log, debug: log })
+        .addCommand('search', (cmd) => {
+          return cmd
+            .addOption('--depth <n>', { type: 'number', defaultValue: 1, hideFromHelp: true })
+            .use(presets())
+        })
+        .use(config({ filepath, history: { dirpath: upath.join(testDir, String(n), 'history') }, defaults: true }))
+      expect(cli.commands.search.renderHelp(HELP)).not.toContain('--depth')
+      expect(cli.parseArgv(['search']).opts).toMatchObject({ depth: 3 })
+      expect(cli.parseArgv(['search', '-p', 'deep']).opts).toMatchObject({ depth: 5 })
+      const schema = fs.readJsonSync(filepath.replace(/json$/, 'schema.json'))
+      expect(schema.properties.defaults.properties['app search'].properties.depth).toMatchObject({ default: 1 })
+      await cli.parseArgv(['config', 'defaults']).execute()
+      expect(JSON.parse(logged.at(-1)!)['app search']).toMatchObject({ depth: 3 })
     })
   })
 
@@ -235,14 +247,14 @@ describe(CliConfig.name, () => {
     })
 
     it('should write no default of an option into the file, also when the config is changed or reset', () => {
-      const { config, cli, saved } = create({ kept: { defaults: { 'app search': {} } } })
+      const { file, cli, saved } = create({ kept: { defaults: { 'app search': {} } } })
       cli.renderHelp()
       expect(saved().defaults).toEqual({ 'app search': {} })
-      config.file.update((current) => {
+      file().update((current) => {
         return { ...current, maxResults: 3 }
       })
       expect(saved().defaults).toEqual({ 'app search': {} })
-      config.file.reset()
+      file().reset()
       expect(saved().defaults).toEqual({})
     })
 
@@ -319,11 +331,6 @@ describe(CliConfig.name, () => {
 
     it('should refuse what normalizing a value throws, on load, update and restore', async () => {
       const filepath = upath.join(testDir, String(++n), 'config.json')
-      const config = new CliConfig({
-        filepath,
-        history: { dirpath: upath.join(testDir, String(n), 'history') },
-        defaults: true,
-      })
       const cli = new Command('app')
         .addOption('--name <name>', {
           required: false,
@@ -335,20 +342,23 @@ describe(CliConfig.name, () => {
             return name.toUpperCase()
           },
         })
-        .use(config.addOn)
+        .use(config({ filepath, history: { dirpath: upath.join(testDir, String(n), 'history') }, defaults: true }))
       cli.renderHelp()
+      const file = () => {
+        return configFileOf(cli) as ConfigFile<{ defaults: object }>
+      }
       const message =
         'Invalid config.\n  defaults/app/name: Invalid option value --name <name>: Got `no`. Not that.'
       expect(() => {
-        return config.file.restore('{"defaults":{"app":{"name":"no"}}}')
+        return file().restore('{"defaults":{"app":{"name":"no"}}}')
       }).toThrow(message)
       expect(() => {
-        return config.file.update((current) => {
+        return file().update((current) => {
           return { ...current, defaults: { app: { name: 'b' } } }
         })
       }).toThrow('Accepted values: [`A`]')
-      expect(config.file.load().defaults).toEqual({})
-      expect(config.file.restore('{"defaults":{"app":{"name":"a"}}}').defaults).toEqual({ app: { name: 'a' } })
+      expect(file().load().defaults).toEqual({})
+      expect(file().restore('{"defaults":{"app":{"name":"a"}}}').defaults).toEqual({ app: { name: 'a' } })
     })
 
     it('should answer a confirmation in advance, also of the config commands', async () => {
@@ -358,15 +368,11 @@ describe(CliConfig.name, () => {
     })
 
     it('should not take an option whose name every object has', async () => {
-      const config = new CliConfig({
-        filepath: upath.join(testDir, String(++n), 'config.json'),
-        history: { dirpath: upath.join(testDir, String(n), 'history') },
-        defaults: true,
-      })
-      const cli = new Command('app').addOption('--to-string').addOption('--pipe').use(config.addOn)
-      cli.renderHelp()
+      const { cli } = bare(undefined, { defaults: true })
+      const other = cli.addOption('--to-string').addOption('--pipe')
+      other.renderHelp()
       const load = () => {
-        return config.file.restore('{"defaults":{"app":{"pipe":true}}}').defaults
+        return (configFileOf(other).restore('{"defaults":{"app":{"pipe":true}}}') as { defaults: object }).defaults
       }
       expect(load()).toEqual({ app: { pipe: true } })
     })
@@ -490,13 +496,13 @@ describe(CliConfig.name, () => {
       const check = vi.fn((config: object, { cli }: { cli: { name: string } }) => {
         return 'maxResults' in config && config.maxResults === 7 ? [`maxResults: not 7 in ${cli.name}`] : []
       })
-      const { run, config, saved } = create({ kept: { maxResults: 7 }, check })
+      const { run, file, saved } = create({ kept: { maxResults: 7 }, check })
       await expect(run('stats')).rejects.toThrow('Invalid config.\n  maxResults: not 7 in app')
       expect((await run('config', 'path')).output).toContain('config.json')
       expect(saved()).toEqual({ maxResults: 7 })
-      config.file.reset()
+      file().reset()
       expect(() => {
-        return config.file.update((current) => {
+        return file().update((current) => {
           return { ...current, maxResults: 7 }
         })
       }).toThrow('not 7')

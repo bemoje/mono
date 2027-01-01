@@ -155,7 +155,8 @@ describe(startSearch.name, () => {
       withConfig(DATA)
       await search('foo', '-p', 'docs', '--no-line-numbers', '-i')
       const given = readSearchLine(typed(), settings().options)
-      expect(said(searchOptionsOf(given, { ...DATA }))).toEqual({
+      const from = { cmd: settings().cmd, presets: DATA.presets }
+      expect(said(searchOptionsOf(given, from))).toEqual({
         interactive: true,
         filepath: ['foo', 'docs'],
         presets: ['docs'],

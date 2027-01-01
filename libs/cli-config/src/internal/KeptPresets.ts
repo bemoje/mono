@@ -1,11 +1,10 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
-import type { Presets } from '../Presets'
-import type { PresetsConfig } from '../types/PresetsConfig'
+import type { ICommand } from '@bemoje/cli/ICommand'
 import type { PresetsSettings } from '../types/PresetsSettings'
 
-/** The presets with the config file that keeps them, and what the app says of them. */
+/** The presets of a CLI: the command that took them, the config file that keeps them, and what the app says of them. */
 export type KeptPresets = PresetsSettings & {
-  presets: Presets
-  /** for some apps there only once their commands are complete */
-  file: () => ConfigFile<PresetsConfig>
+  command: ICommand
+  /** there once the commands are complete */
+  file: () => ConfigFile<{ presets: Record<string, string> }>
 }

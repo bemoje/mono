@@ -1,21 +1,15 @@
-import { CONFIG_FILEPATH } from '../../../src/constants'
 import { PassThrough } from 'node:stream'
 import type * as Clack from '@clack/prompts'
 import { autocomplete } from '@clack/prompts'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
 import { openRepo } from '../../../src/actions/open/openRepo'
 import { runProgram } from '@bemoje/run/runProgram'
 import upath from 'upath'
 import { vi } from 'vitest'
-
-await vi.hoisted(async () => {
-  await (await import('../../helpers/useTempAppData')).useTempAppData()
-})
 
 vi.mock('@bemoje/run/runProgram')
 vi.mock('@clack/prompts', async (importOriginal) => {
@@ -29,9 +23,8 @@ const [bfind, mono, monorepo] = ['bfind', 'mono', 'monorepo'].map((name) => {
 })
 const logger = { log: vi.fn() }
 
-function setRepoGlobs(repoGlobs: string[]): void {
-  fs.mkdirSync(upath.dirname(CONFIG_FILEPATH), { recursive: true })
-  fs.writeFileSync(CONFIG_FILEPATH, JSON.stringify({ repoGlobs }))
+function settings(repoGlobs = [`${root}/repos/*`]) {
+  return { repoGlobs, ideLaunchCommand: 'code' }
 }
 
 function expectOpened(dirpath: string): void {
@@ -54,38 +47,36 @@ function promptOptions() {
 describe(openRepo.name, () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    setRepoGlobs([`${root}/repos/*`])
   })
 
   it('should open the repo that the search picks, without the prompt', async () => {
-    await openRepo('mono', logger)
+    await openRepo('mono', settings(), logger)
     expectOpened(mono)
     expect(autocomplete).not.toHaveBeenCalled()
   })
 
   it('should open the prompt with every repo when there is no search', async () => {
     vi.mocked(autocomplete).mockResolvedValue(bfind)
-    await openRepo(undefined, logger)
+    await openRepo(undefined, settings(), logger)
     expect(promptOptions()).toEqual({ dirpaths: [bfind, mono, monorepo], typed: '' })
     expectOpened(bfind)
   })
 
   it('should open the prompt with the search typed when several repos match', async () => {
     vi.mocked(autocomplete).mockResolvedValue(monorepo)
-    await openRepo('mon', logger)
+    await openRepo('mon', settings(), logger)
     expect(promptOptions().typed).toBe('mon')
     expectOpened(monorepo)
   })
 
   it('should say that no repo matches, and open the prompt empty', async () => {
-    await openRepo('zzz', logger)
+    await openRepo('zzz', settings(), logger)
     expect(logger.log).toHaveBeenCalledExactlyOnceWith('No repo has "zzz" in its name.')
     expect(promptOptions()).toEqual({ dirpaths: [bfind, mono, monorepo], typed: '' })
   })
 
   it('should say to run orepo config edit, with an example, for no repoGlobs', async () => {
-    setRepoGlobs([])
-    await openRepo('mono', logger)
+    await openRepo('mono', settings([]), logger)
     expect(logger.log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Run "orepo config edit"'))
     expect(logger.log).toHaveBeenCalledWith(expect.stringContaining('"repoGlobs": ["~/repos/*"]'))
     expect(autocomplete).not.toHaveBeenCalled()
@@ -93,8 +84,7 @@ describe(openRepo.name, () => {
   })
 
   it('should say so when no directory matches the globs', async () => {
-    setRepoGlobs([`${root}/none/*`])
-    await openRepo(undefined, logger)
+    await openRepo(undefined, settings([`${root}/none/*`]), logger)
     expect(logger.log).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining('No directory matches the repoGlobs')
     )
@@ -112,7 +102,7 @@ describe(openRepo.name, () => {
         output: new PassThrough(),
       })
     })
-    await openRepo(undefined, logger)
+    await openRepo(undefined, settings(), logger)
     expect(autocomplete).toHaveBeenCalledOnce()
     expect(runProgram).not.toHaveBeenCalled()
   })

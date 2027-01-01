@@ -1,7 +1,7 @@
 import { Command } from '@bemoje/cli/Command'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { DefaultValues } from './DefaultValues'
-import type { KeptConfigs } from './KeptConfigs'
+import type { KeptHistory } from './KeptHistory'
 import { editConfig } from './editConfig'
 import { printConfigHistory } from './printConfigHistory'
 import { resetConfig } from './resetConfig'
@@ -25,8 +25,8 @@ export function configCommand({
   history,
   historyDirpath,
   defaults,
-}: KeptConfigs & {
-  /** for some apps there only once their commands are complete */
+}: KeptHistory & {
+  /** there once the commands are complete */
   file: () => ConfigFile<unknown>
   filepath: string
   /** the default that holds now of every configurable option */

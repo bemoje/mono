@@ -6,7 +6,18 @@ import type { Shell } from './shell/Shell'
 import { addIndexOptions } from './actions/buildIndex/addIndexOptions'
 import { addSearchOptions } from './actions/search/addSearchOptions'
 import { buildIndex } from './actions/buildIndex/buildIndex'
-import { config } from './config'
+import { CONFIG_FILEPATH } from './constants'
+import { CONFIG_HISTORY_DIRPATH } from './constants'
+import { CONFIG_HISTORY_MAX } from './constants'
+import { BfindConfigStore } from './BfindConfigStore'
+import { assertNoRegexMadePath } from './actions/search/assertNoRegexMadePath'
+import { config } from '@bemoje/cli-config/config'
+import { hintForRemoved } from './actions/search/removedOptions'
+import { ownSettings } from './config'
+import { presets } from '@bemoje/cli-config/presets'
+import { relativeRootdirsIn } from './relativeRootdirsIn'
+import { upgradeConfig } from './upgradeConfig'
+import { worksWithoutConfig } from '@bemoje/cli-config/worksWithoutConfig'
 import { indexOptionsOf } from './indexStore/indexOptionsOf'
 import { indexRecipeOf } from './actions/buildIndex/indexRecipeOf'
 import { installShellWrapper } from './actions/shell/installShellWrapper'
@@ -43,7 +54,7 @@ export const cli = new Command('bfind')
   .addCommand('s | search', (cmd) => {
     const search = addSearchOptions(cmd)
       .addAliases('f', 'files')
-      .setHidden(true)
+      .setHideFromHelp(true)
       .setSummary(
         'Search files: a word without an option is a glob of the path. With -i, in a prompt that searches as you type.'
       )
@@ -95,7 +106,7 @@ export const cli = new Command('bfind')
       .addExample('-t foo -n --open code', 'Open the files in VS Code at foo.')
       .addExample('-t foo -p docs', 'With the options of preset docs.')
       .addExample("'**/*.test.ts' --save-preset tests", 'Save it as preset tests.')
-    return search.use(config.presets.addOn)
+    return search.use(presets({ hintFor: hintForRemoved, assertSavable: assertNoRegexMadePath }))
   })
 
   .addCommand('i | index', (cmd) => {
@@ -118,7 +129,7 @@ export const cli = new Command('bfind')
         description: 'Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.',
       })
       .setAction((opts, ctx) => {
-        return buildIndex(indexRecipeOf(ctx, loadConfig()), opts)
+        return buildIndex(indexRecipeOf(ctx, loadConfig(ctx.cmd)), opts)
       })
   })
 
@@ -126,7 +137,7 @@ export const cli = new Command('bfind')
     return (
       cmd
         // its lines are run at every start of a shell
-        .use(config.worksWithoutConfig)
+        .use(worksWithoutConfig)
         .setSummary('Have a search typed in the prompt in the history of PowerShell or bash.')
         .setDescription(
           'A search typed in the prompt is a command of the history of your shell: up-arrow',
@@ -168,7 +179,19 @@ export const cli = new Command('bfind')
   })
 
   // The commands config and presets
-  .use(config.addOn)
+  .use(
+    config({
+      filepath: CONFIG_FILEPATH,
+      settings: ownSettings,
+      history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
+      defaults: true,
+      store: (kept) => {
+        return new BfindConfigStore(kept)
+      },
+      upgrade: upgradeConfig,
+      check: relativeRootdirsIn,
+    })
+  )
   // What is bfind's own
   .use((cmd) => {
     cmd.commands.config.addCommand('ps | paths', (sub) => {

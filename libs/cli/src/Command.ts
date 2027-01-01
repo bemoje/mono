@@ -84,7 +84,7 @@ export class Command<
   summary?: string
   description: string
   examples: Example[]
-  hidden?: boolean
+  hideFromHelp?: boolean
   group?: string
   /** the name of the subcommand that runs a command line which names none */
   defaultCommand?: string
@@ -242,9 +242,9 @@ export class Command<
     return this
   }
 
-  /** sets whether command is hidden from help */
-  setHidden(hidden: boolean | undefined = true): this {
-    this.hidden = hidden
+  /** sets whether the help leaves the command out */
+  setHideFromHelp(hideFromHelp: boolean | undefined = true): this {
+    this.hideFromHelp = hideFromHelp
     return this
   }
 

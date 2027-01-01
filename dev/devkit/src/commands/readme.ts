@@ -40,8 +40,8 @@ export async function readmeAction({ logger }: RunContextOf<DevkitCommands['read
 // command is left out.
 function renderCommandList({ commands }: Pick<ICommand, 'commands'>, depth = 0): string {
   return Object.values(commands)
-    .filter(({ hidden }) => {
-      return !hidden
+    .filter(({ hideFromHelp }) => {
+      return !hideFromHelp
     })
     .flatMap((command) => {
       const about = command.summary || command.description.split('\n')[0]

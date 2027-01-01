@@ -3,16 +3,17 @@ import type { KeptPresets } from './KeptPresets'
 import type { Option } from '@bemoje/cli/Option'
 import { lineOptionsOf } from './lineOptionsOf'
 import { omit } from 'es-toolkit/object/omit'
+import { presetOptionsOf } from './presetOptionsOf'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { splitWords } from '../splitWords'
 
 /** Removes the preset of the name, and says so. Throws when there is none, and while something names it. */
-export function removePreset({ presets, file }: KeptPresets, name: string, logger: ConsoleLike): void {
+export function removePreset({ command, file }: KeptPresets, name: string, logger: ConsoleLike): void {
   const config = file().load()
   if (!Object.hasOwn(config.presets, name)) {
     throw new Error(`There is no preset ${name}.`)
   }
-  const namers = namersOf(name, config.presets, presets.options)
+  const namers = namersOf(name, config.presets, presetOptionsOf(command))
   if (namers.length) {
     throw new Error(`The preset ${name} is named by ${namers.join(' and ')}: change that first.`)
   }

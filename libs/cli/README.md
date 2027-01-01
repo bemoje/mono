@@ -247,12 +247,12 @@ The variable is read when argv is parsed. A value comes from argv, then from the
 
 **Hidden from the config** - an option with `hideFromConfig: true` has no property in the config file of an app that takes its defaults from one, so its default is yours alone.
 
-**Hidden options** are excluded from help output:
+**Hidden from the help** - the help leaves out an option with `hideFromHelp: true`, and a command after `setHideFromHelp()`:
 
 ```ts
 const cmd = new Command('tool').addOption('-x, --experimental', {
   description: 'Experimental feature',
-  hidden: true,
+  hideFromHelp: true,
 })
 ```
 
@@ -365,7 +365,7 @@ new Command('app').addCommand('i | add | install') // the same: the aliases, eac
 
 ```ts
 new Command('app')
-  .addCommand('search', (cmd) => cmd.addArgument('[words...]').setHidden())
+  .addCommand('search', (cmd) => cmd.addArgument('[words...]').setHideFromHelp())
   .addCommand('index')
   .setDefaultCommand('search')
 ```

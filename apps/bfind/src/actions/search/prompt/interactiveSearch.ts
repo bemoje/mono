@@ -2,6 +2,7 @@ import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultis
 import type { Config } from '../../../config'
 import type { Found } from '../Search'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ICommand } from '@bemoje/cli/ICommand'
 import { NewestIndex } from '../paths/NewestIndex'
 import type { Option } from '@bemoje/cli/Option'
 import { Search } from '../Search'
@@ -38,6 +39,8 @@ const MIN_PATH_ROWS = 5
 const ROWS_WITHOUT_PATHS = 8
 
 type PromptSettings = {
+  /** the search command */
+  cmd: ICommand
   /** those that what is typed is read by */
   options: readonly Option[]
   /** those of `bfind index` that decide what the index holds */
@@ -69,9 +72,10 @@ export async function interactiveSearch(
   initialInput: string,
   settings: PromptSettings
 ): Promise<void> {
+  const from = { cmd: settings.cmd, presets: config.presets }
   const read = (input: string): Typed => {
     const given = readSearchLine(withoutHelp(input), settings.options)
-    return { given, search: searchOptionsOf(given, config) }
+    return { given, search: searchOptionsOf(given, from) }
   }
   const problemOf = (input: string): string | undefined => {
     try {
@@ -87,7 +91,7 @@ export async function interactiveSearch(
   }
   // None for what cannot be read
   const thisSearchOf = (input: string): string | undefined => {
-    return problemOf(input) ? undefined : thisSearchLine(read(input).given, config, settings.options)
+    return problemOf(input) ? undefined : thisSearchLine(read(input).given, from, settings.options)
   }
   const maxShown = config.maxResults || Infinity
   const index = new NewestIndex(config, settings.indexOptions, () => {

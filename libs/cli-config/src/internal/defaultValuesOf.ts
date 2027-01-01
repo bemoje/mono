@@ -1,5 +1,6 @@
 import type { DefaultValues } from './DefaultValues'
 import type { Option } from '@bemoje/cli/Option'
+import { valueWithoutDefault } from './valueWithoutDefault'
 
 /**
  * The default that holds now of each option, in the shape that a config sets it. A flag without one is off, a
@@ -16,11 +17,4 @@ export function defaultValuesOf(commands: ReadonlyMap<string, readonly Option[]>
 function entryOf(option: Option): [string, DefaultValues[string][string]][] {
   const value = option.defaultValue ?? valueWithoutDefault(option)
   return value === undefined ? [] : [[option.name, value]]
-}
-
-function valueWithoutDefault({ type, variadic }: Option): false | [] | undefined {
-  if (type === 'boolean') {
-    return false
-  }
-  return variadic ? [] : undefined
 }

@@ -8,7 +8,6 @@ export function testConfig(settings: Partial<Config> = {}): Config {
   return {
     ...(Value.Default(Type.Object(ownSettings), {}) as Config),
     presets: {},
-    defaults: {},
     caseInsensitive: true,
     ...settings,
   }

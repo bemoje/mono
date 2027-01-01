@@ -18,8 +18,7 @@ const MIN_WIDTH_TO_WRAP = 20
 
 /**
  * The `options`, each with its description, as the help of `cmd` lists them, and then the presets, each with its name
- * and its words, all wrapped to the width in one column. The option that names presets has its description, not the
- * names. The line of this search, if there is one, comes first.
+ * and its words, all wrapped to the width in one column. The line of this search, if there is one, comes first.
  */
 export function formatOptionsHelp(
   cmd: ICommand,
@@ -33,7 +32,7 @@ export function formatOptionsHelp(
   const items = [
     ...ofThisSearch,
     ...options.map((option) => {
-      return [help.optionTerm(option, options), help.optionDescription(withoutPresetNames(option))]
+      return [help.optionTerm(option, options), help.optionDescription(option)]
     }),
   ]
   const names = Object.keys(presets)
@@ -54,11 +53,6 @@ export function formatOptionsHelp(
     }),
     ...(note ? [help.formatItem(note, note.length, '')] : []),
   ].join('\n')
-}
-
-// The names are listed below, with what they hold
-function withoutPresetNames(option: Option): Option {
-  return option.name === 'presets' ? { ...option, choices: undefined } : option
 }
 
 // Normal intensity and magenta, as one code: the prompt dims its footer, where

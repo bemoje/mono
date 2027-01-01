@@ -25,7 +25,7 @@ describe(loadConfig.name, () => {
 
   const load = (config: object) => {
     fs.outputJsonSync(CONFIG_FILEPATH, config)
-    return loadConfig()
+    return loadConfig(cli)
   }
 
   it('should give the config when every preset can be read', () => {
