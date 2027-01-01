@@ -19,15 +19,15 @@ describe('configFile', () => {
   })
 
   it('should load the defaults before there is a config, with what the file sets after', () => {
-    expect(configFile.load()).toMatchObject({ reindexAfterMinutes: 10, defaultActions: ['ask', 'copyCommand'] })
+    expect(configFile.load()).toMatchObject({ reindexAfterMinutes: 10, presets: {}, defaultPreset: '' })
     fs.outputJsonSync(CONFIG_FILEPATH, { reindexAfterMinutes: 3 })
-    expect(configFile.load()).toMatchObject({ reindexAfterMinutes: 3, defaultActions: ['ask', 'copyCommand'] })
+    expect(configFile.load()).toMatchObject({ reindexAfterMinutes: 3, maxResults: 0 })
   })
 
-  it('should load presets by their names, and not a name that starts with - or +, or has whitespace', () => {
+  it('should load presets by their names, and not a name that starts with -, or has whitespace', () => {
     fs.outputJsonSync(CONFIG_FILEPATH, { presets: { 'docs': '-f docs', 'ts.src': '' } })
     expect(configFile.load().presets).toEqual({ 'docs': '-f docs', 'ts.src': '' })
-    for (const name of ['-x', '+x', 'a b', '']) {
+    for (const name of ['-x', 'a b', '']) {
       fs.outputJsonSync(CONFIG_FILEPATH, { presets: { [name]: '' } })
       expect(() => {
         return configFile.load()
@@ -40,11 +40,10 @@ describe('configFile', () => {
     expect(configFile.load()).toMatchObject({ maxResults: 3 })
   })
 
-  it('should not load a config with a default action that is not known', () => {
-    fs.outputJsonSync(CONFIG_FILEPATH, { defaultActions: ['delete'] })
-    expect(() => {
-      return configFile.load()
-    }).toThrow()
+  it('should load a config that has default actions, and save it without them', () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { defaultActions: ['delete'], maxResults: 3 })
+    expect(configFile.load()).toMatchObject({ maxResults: 3 })
+    expect(fs.readJsonSync(CONFIG_FILEPATH)).not.toHaveProperty('defaultActions')
   })
 
   it('should load a config that has relativeAtGitRoot, and save it without it', () => {

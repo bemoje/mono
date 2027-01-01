@@ -28,18 +28,19 @@ describe(readSearchHistory.name, () => {
   })
 })
 
-describe('an option that there is no longer', () => {
-  it('should be left out of what was searched, and the rest stay as typed', () => {
+describe('a word that is gone', () => {
+  it('should leave out the whole line that has one, and the others as typed', () => {
     fs.writeFileSync(
       SEARCH_HISTORY_FILEPATH,
-      `src -R\n--relative -t 'a  -R b'\n-f x --no-relative\n-r  Relative\n`
+      `src -R\n--relative -t 'a  b'\n-f x --no-relative\n-t 'a  -R b'\n-a openInEditor\nsrc  -I\n-r  Relative\n`
     )
-    expect(readSearchHistory()).toEqual(['src', `-t 'a  -R b'`, '-f x', '-r  Relative'])
+    expect(readSearchHistory()).toEqual([`-t 'a  -R b'`, '-r  Relative'])
   })
 
-  it('should leave a search of nothing where it was the whole search, which is the last one', () => {
-    fs.writeFileSync(SEARCH_HISTORY_FILEPATH, 'src\n-R\n')
-    expect(readSearchHistory()).toEqual(['src', ''])
+  it('should leave out a line that types a preset of the config as +name, and none with another +', () => {
+    fs.writeFileSync(SEARCH_HISTORY_FILEPATH, '+docs src\n+page.svelte\n')
+    expect(readSearchHistory(['docs'])).toEqual(['+page.svelte'])
+    expect(readSearchHistory()).toEqual(['+docs src', '+page.svelte'])
   })
 })
 

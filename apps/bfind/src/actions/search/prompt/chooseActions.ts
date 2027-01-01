@@ -1,94 +1,94 @@
-import type { SearchAction } from './SearchAction'
+import type { SearchActions } from '../searchActions'
 import { countOf } from '../../../util/countOf'
 import { isCancel } from '@clack/prompts'
 import { log } from '@clack/prompts'
+import { maxFilesToOpen } from '../openFiles'
 import { multiselect } from '@clack/prompts'
+import { openingLabel } from '../openFiles'
 
-// The actions of a group exclude each other. Its name is how the group is
-// called where two of it are chosen
-const GROUPS = [
-  { id: 'clipboard', name: 'clipboard' },
-  { id: 'open', name: 'ones that open' },
-] as const
+// In the order they are listed
+const CHOICES = ['open', 'print', 'copyPaths', 'copyCommand'] as const
 
-type ActionGroup = (typeof GROUPS)[number]['id']
-
-type OfferedAction = { value: SearchAction; label: string; group?: ActionGroup; maxFiles?: number }
-
-const ACTIONS: readonly OfferedAction[] = [
-  { value: 'copyPaths', label: 'Copy the paths to the clipboard', group: 'clipboard' },
-  { value: 'copyCommand', label: 'Copy the command of the search to the clipboard', group: 'clipboard' },
-  { value: 'savePreset', label: 'Save the search as a preset' },
-  { value: 'print', label: 'Print the paths' },
-  { value: 'openInEditor', label: 'Open in the text editor', group: 'open', maxFiles: 25 },
-  { value: 'openWithDefaultApp', label: 'Open each with the default app of its type', group: 'open', maxFiles: 3 },
-]
+type Choice = (typeof CHOICES)[number]
 
 /**
- * Why the actions cannot be done with `count` files: more than one of the clipboard or that open the files, or one
- * that opens more files than it may. Nothing when they can.
- */
-export function actionsProblem(actions: readonly SearchAction[], count: number): string | undefined {
-  const chosen = ACTIONS.filter((action) => {
-    return actions.includes(action.value)
-  })
-  const crowded = GROUPS.find((group) => {
-    return (
-      chosen.filter((action) => {
-        return action.group === group.id
-      }).length > 1
-    )
-  })
-  if (crowded) {
-    return `Choose one action of the ${crowded.name} at most.`
-  }
-  const over = chosen.find((action) => {
-    return !canBeDoneWith(action, count)
-  })
-  return over && `${over.label}: at most ${over.maxFiles} files.`
-}
-
-/**
- * Asks which actions to do with `count` files, until they can be done, with `preselected` chosen already. An action
- * that opens more files than it may is disabled. Nothing when the user cancels.
+ * Asks what to do with `count` files, with the actions given chosen already, until they can be done together: opening
+ * with the launch command of those given, else with the app of the OS. Opening more files than are opened at most is
+ * disabled. Nothing when the user cancels.
  */
 export async function chooseActions(
   count: number,
-  preselected: readonly SearchAction[] = []
-): Promise<SearchAction[] | undefined> {
-  const offered = new Set(
-    ACTIONS.filter((action) => {
-      return canBeDoneWith(action, count)
-    }).map((action) => {
-      return action.value
-    })
-  )
-  const chosen = await multiselect({
+  preselected: SearchActions = {}
+): Promise<SearchActions | undefined> {
+  const launch = preselected.open ?? ''
+  const chosen = await askChoices(count, launch, choicesOf(preselected))
+  return chosen && actionsOf(chosen, launch)
+}
+
+function choicesOf({ open, pipe, clip }: SearchActions): Choice[] {
+  const isChosen: Readonly<Record<Choice, boolean>> = {
+    open: open !== undefined,
+    print: !!pipe,
+    copyPaths: clip === 'paths',
+    copyCommand: clip === 'command',
+  }
+  return CHOICES.filter((choice) => {
+    return isChosen[choice]
+  })
+}
+
+async function askChoices(
+  count: number,
+  launch: string,
+  preselected: readonly Choice[]
+): Promise<Choice[] | undefined> {
+  const maxFiles = maxFilesToOpen(launch)
+  const isTooMany = count > maxFiles
+  const labels: Readonly<Record<Choice, string>> = {
+    open: openingLabel(launch),
+    print: 'Print the paths',
+    copyPaths: 'Copy the paths to the clipboard',
+    copyCommand: 'Copy the command of the search to the clipboard',
+  }
+  const chosen = await multiselect<Choice>({
     message: `What to do with ${countOf(count, 'file')}?`,
-    options: ACTIONS.map((action) => {
+    options: CHOICES.map((value) => {
+      const isOpening = value === 'open'
       return {
-        value: action.value,
-        label: action.label,
-        disabled: !canBeDoneWith(action, count),
-        hint: action.maxFiles === undefined ? undefined : `at most ${action.maxFiles} files`,
+        value,
+        label: labels[value],
+        disabled: isOpening && isTooMany,
+        hint: isOpening ? `at most ${maxFiles} files` : undefined,
       }
     }),
-    initialValues: preselected.filter((value) => {
-      return offered.has(value)
+    initialValues: preselected.filter((choice) => {
+      return choice !== 'open' || !isTooMany
     }),
     required: true,
   })
   if (isCancel(chosen)) {
-    return
+    return undefined
   }
-  const problem = actionsProblem(chosen, count)
-  if (!problem) {
-    return chosen
+  if (chosen.includes('copyPaths') && chosen.includes('copyCommand')) {
+    log.warn('Choose one action of the clipboard at most.')
+    return askChoices(count, launch, chosen)
   }
-  log.warn(problem)
-  return chooseActions(count, chosen)
+  return chosen
 }
 
-function canBeDoneWith(action: OfferedAction, count: number): boolean {
-  return action.maxFiles === undefined || count <= action.maxFiles
+function actionsOf(chosen: readonly Choice[], launch: string): SearchActions {
+  const actions: SearchActions = {}
+  if (chosen.includes('open')) {
+    actions.open = launch
+  }
+  if (chosen.includes('print')) {
+    actions.pipe = true
+  }
+  if (chosen.includes('copyPaths')) {
+    actions.clip = 'paths'
+  }
+  if (chosen.includes('copyCommand')) {
+    actions.clip = 'command'
+  }
+  return actions
 }

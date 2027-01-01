@@ -1,4 +1,4 @@
-import { asOperand } from '../../../util/asOperand'
+import { asOperand } from '../../util/asOperand'
 import { isOSX } from '@bemoje/os/isOSX'
 import { isWindows } from '@bemoje/os/isWindows'
 import path from 'node:path'

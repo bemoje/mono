@@ -1,4 +1,5 @@
 import type { Config } from '../../../../src/config'
+import type { SearchOptions } from '../../../../src/actions/search/SearchOptions'
 import { EventEmitter } from 'node:events'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
@@ -10,11 +11,10 @@ import fs from 'fs-extra'
 import { interactiveSearch } from '../../../../src/actions/search/prompt/interactiveSearch'
 import { it } from 'vitest'
 import { makeTempDir } from '../../../helpers/makeTempDir'
-import { parseSearchInput } from '../../../../src/actions/search/prompt/parseSearchInput'
+import { promptOptions } from '../../../helpers/searchCommand'
 import { readSearchHistory } from '../../../../src/actions/search/prompt/searchHistory'
 import { saveIndex } from '../../../../src/actions/buildIndex/saveIndex'
 import { saveToSearchHistory } from '../../../../src/actions/search/prompt/searchHistory'
-import { searchOptions } from '../../../helpers/searchCommand'
 import { stripVTControlCharacters } from 'node:util'
 import { testConfig } from '../../../helpers/testConfig'
 import { vi } from 'vitest'
@@ -91,7 +91,7 @@ vi.mock('../../../../src/actions/search/prompt/chooseActions', async (original) 
     chooseActions: ui.chooseActions,
   }
 })
-vi.mock('../../../../src/actions/search/prompt/runSearchActions', () => {
+vi.mock('../../../../src/actions/search/runSearchActions', () => {
   return { runSearchActions: ui.runSearchActions }
 })
 vi.mock('../../../../src/shell/handCommandToShell', () => {
@@ -140,17 +140,11 @@ describe(interactiveSearch.name, () => {
 
   /** Opens the prompt of a search, with what is typed, and gives it with the search that goes on until it is answered. */
   function open(typed: string, settings: Partial<Config> = {}) {
-    const config = testConfig({ defaultActions: ['print'], ...settings })
+    const config = testConfig({ defaultPreset: '--pipe', ...settings })
     const done = interactiveSearch(config, typed, {
-      parse: (words) => {
-        return parseSearchInput(searchOptions, words)
-      },
+      options: promptOptions(),
       help: (width) => {
         return `the help, ${width} wide`
-      },
-      // The words of the command line, as the search gives them: here, those typed after the name of the command
-      commandLine: (words) => {
-        return ['search', ...words]
       },
     })
     const prompt = ui.prompts.at(-1) as FakePrompt
@@ -161,6 +155,11 @@ describe(interactiveSearch.name, () => {
         return prompt.opts.options.call(prompt)
       },
     }
+  }
+
+  /** The actions that are done with what is selected: the other options of the search come with them. */
+  function actions(said: SearchOptions) {
+    return expect.objectContaining(said)
   }
 
   /** What the actions are given of what was selected, with the places of the paths that were shown with one. */
@@ -266,8 +265,8 @@ describe(interactiveSearch.name, () => {
       ).toEqual([GUIDE])
     })
 
-    it('should be shown absolute once -A is typed', () => {
-      const { options } = open('docs gui -A')
+    it('should be shown absolute once -a is typed', () => {
+      const { options } = open('docs gui -a')
       expect(
         options().map((option) => {
           return option.value
@@ -405,8 +404,8 @@ describe(interactiveSearch.name, () => {
       prompt.answer([GUIDE])
       await done
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
-        ['print'],
-        selection([GUIDE], ['search', 'docs', '-t', 'guide', '-n'], [[GUIDE, '1:3']])
+        actions({ pipe: true }),
+        selection([GUIDE], ['--filepath', 'docs', '-t', 'guide', '-n'], [[GUIDE, '1:3']])
       )
     })
   })
@@ -507,14 +506,14 @@ describe(interactiveSearch.name, () => {
       expect(readSearchHistory()).toEqual([])
     })
 
-    it('should do the default actions with what is selected, and save what was typed, without the ?', async () => {
+    it('should do what the options say with what is selected, and save what was typed, without the ?', async () => {
       const { prompt, done } = open('docs ')
       prompt.userInput = 'docs guide ?'
       prompt.answer([GUIDE])
       await done
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
-        ['print'],
-        selection([GUIDE], ['search', 'docs', 'guide'])
+        actions({ pipe: true }),
+        selection([GUIDE], ['--filepath', 'docs', 'guide'])
       )
       expect(ui.chooseActions).not.toHaveBeenCalled()
       expect(readSearchHistory()).toEqual(['docs guide'])
@@ -534,35 +533,44 @@ describe(interactiveSearch.name, () => {
       }
 
       it('should be handed the command line of what was typed, also when nothing is typed any more', async () => {
-        expect(await handedFor('', "docs 'a b' ?")).toEqual([['search', 'docs', 'a b']])
-        expect(await handedFor('docs ', '')).toEqual([['search']])
+        expect(await handedFor('', "docs 'a b' ?")).toEqual([['--filepath', 'docs', 'a b']])
+        expect(await handedFor('docs ', '')).toEqual([[]])
       })
 
       it('should be handed nothing for what the prompt started with, which it has already', async () => {
-        expect(await handedFor('docs guide ', ' docs  "guide" ?')).toEqual([])
+        expect(await handedFor('--filepath docs guide ', ' docs  "guide" ?')).toEqual([])
         expect(await handedFor('', '')).toEqual([])
       })
 
-      it('should be handed what was typed over a quote that was not closed', async () => {
-        expect(await handedFor("'docs", 'docs')).toEqual([['search', 'docs']])
+      it('should be handed what was typed over a line that could not be read', async () => {
+        expect(await handedFor("'docs", 'docs')).toEqual([['--filepath', 'docs']])
+        expect(await handedFor('--clip x', 'docs')).toEqual([['--filepath', 'docs']])
       })
     })
 
-    it('should ask what to do when the default actions say so, with the others chosen already', async () => {
-      const { prompt, done } = open('docs', { defaultActions: ['ask', 'copyPaths'] })
-      ui.chooseActions.mockResolvedValueOnce(['print'])
+    it('should ask what to do when the options say nothing', async () => {
+      const { prompt, done } = open('docs', { defaultPreset: '' })
+      ui.chooseActions.mockResolvedValueOnce({ pipe: true })
       prompt.answer([GUIDE, README])
       await done
-      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(2, ['copyPaths'])
+      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(2, actions({ filepath: ['docs'] }))
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
-        ['print'],
-        selection([GUIDE, README], ['search', 'docs'])
+        { pipe: true },
+        selection([GUIDE, README], ['--filepath', 'docs'])
       )
       expect(ui.warn).not.toHaveBeenCalled()
     })
 
+    it('should ask when pipe is turned off and nothing else is said', async () => {
+      const { prompt, done } = open('docs --no-pipe')
+      ui.chooseActions.mockResolvedValueOnce(undefined)
+      prompt.answer([GUIDE])
+      await done
+      expect(ui.chooseActions).toHaveBeenCalledOnce()
+    })
+
     it('should do nothing when the user cancels what it asks, but keep the search in the history', async () => {
-      const { prompt, done } = open('docs', { defaultActions: ['ask'] })
+      const { prompt, done } = open('docs', { defaultPreset: '' })
       ui.chooseActions.mockResolvedValueOnce(undefined)
       prompt.answer([GUIDE])
       await done
@@ -570,82 +578,85 @@ describe(interactiveSearch.name, () => {
       expect(readSearchHistory()).toEqual(['docs'])
     })
 
-    it('should say why and ask when the default actions cannot be done with so many files', async () => {
-      const { prompt, done } = open('docs', { defaultActions: ['openWithDefaultApp'] })
-      ui.chooseActions.mockResolvedValueOnce(['print'])
+    it('should say why and ask when the actions cannot be done with so many files', async () => {
+      const { prompt, done } = open('docs --open', { defaultPreset: '' })
+      ui.chooseActions.mockResolvedValueOnce({ pipe: true })
       prompt.answer([GUIDE, README, NOTES, 'src/index.ts'])
       await done
       expect(ui.warn).toHaveBeenCalledExactlyOnceWith(
-        'The actions cannot be done: Open each with the default app of its type: at most 3 files.'
+        'The actions cannot be done: Open each with the app of the OS for its type: at most 3 files.'
       )
-      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(4, ['openWithDefaultApp'])
+      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(4, actions({ open: '' }))
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
-        ['print'],
-        selection(expect.any(Array), ['search', 'docs'])
+        { pipe: true },
+        selection(expect.any(Array), ['--filepath', 'docs', '--open'])
       )
     })
 
-    it('should do the actions of -a, in place of the default ones, without asking', async () => {
-      const { prompt, done } = open('docs', { defaultActions: ['ask', 'print'] })
-      prompt.userInput = 'docs -a copyPaths openInEditor'
+    it('should do the actions of the options typed and of the default preset, without asking', async () => {
+      const { prompt, done } = open('docs', { defaultPreset: '--clip paths' })
+      prompt.userInput = 'docs --open code'
       prompt.answer([GUIDE])
       await done
       expect(ui.chooseActions).not.toHaveBeenCalled()
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
-        ['copyPaths', 'openInEditor'],
-        selection([GUIDE], ['search', 'docs', '-a', 'copyPaths', 'openInEditor'])
+        actions({ open: 'code', clip: 'paths' }),
+        selection([GUIDE], ['--filepath', 'docs', '--open', 'code'])
       )
     })
 
-    it('should say which of -a are no actions, and ask with the others chosen already', async () => {
-      const { prompt, done } = open('docs -a print nosuch src', { defaultActions: ['copyPaths'] })
-      ui.chooseActions.mockResolvedValueOnce(['print'])
-      prompt.answer([GUIDE])
-      await done
-      expect(ui.warn).toHaveBeenCalledExactlyOnceWith(
-        'Not an action: nosuch, src. The actions are copyPaths, copyCommand, savePreset, print, openInEditor, openWithDefaultApp.'
-      )
-      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(1, ['print'])
-      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
-        ['print'],
-        selection([GUIDE], ['search', 'docs', '-a', 'print', 'nosuch', 'src'])
-      )
-    })
-
-    it('should say why and ask when the actions of -a cannot be done with so many files', async () => {
-      const { prompt, done } = open('docs -a openWithDefaultApp')
-      ui.chooseActions.mockResolvedValueOnce(['print'])
-      prompt.answer([GUIDE, README, NOTES, 'src/index.ts'])
-      await done
-      expect(ui.warn).toHaveBeenCalledExactlyOnceWith(
-        'The actions cannot be done: Open each with the default app of its type: at most 3 files.'
-      )
-      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(4, ['openWithDefaultApp'])
-    })
-
-    it('should ask when it is confirmed with the key that chooses what to do', async () => {
+    it('should ask when it is confirmed with the key that chooses what to do, with the actions chosen', async () => {
       const { prompt, done } = open('docs')
-      ui.chooseActions.mockResolvedValueOnce(['copyPaths'])
+      ui.chooseActions.mockResolvedValueOnce({ clip: 'paths' })
       prompt.confirmedWithSecond = true
       prompt.answer([GUIDE])
       await done
-      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(1, ['print'])
+      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(1, actions({ pipe: true }))
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
-        ['copyPaths'],
-        selection([GUIDE], ['search', 'docs'])
+        { clip: 'paths' },
+        selection([GUIDE], ['--filepath', 'docs'])
       )
     })
   })
 
   describe('the key that chooses what to do', () => {
-    it('should be ctrl+o, once something would be confirmed, when enter does not ask already', () => {
+    it('should be ctrl+o, once something would be confirmed', () => {
       const { secondConfirm } = open('docs').prompt.opts
       expect(secondConfirm?.key).toBe('o')
       expect([secondConfirm?.when([]), secondConfirm?.when([GUIDE])]).toEqual([false, true])
     })
+  })
 
-    it('should not be there when enter asks', () => {
-      expect(open('docs', { defaultActions: ['ask', 'print'] }).prompt.opts.secondConfirm).toBeUndefined()
+  describe('the presets', () => {
+    const presets = { notes: '-f notes' }
+
+    it('should be read where they are named, as the command line reads them', () => {
+      const { options } = open('-p notes', { presets })
+      expect(
+        options().map((option) => {
+          return option.value
+        })
+      ).toEqual([NOTES])
+    })
+
+    it('should say in place of the paths that a name is no preset, and not take enter then', () => {
+      const { prompt, options } = open('docs -p nosuch', { presets })
+      expect(options()).toEqual([])
+      expect(prompt.opts.noMatches()).toContain('nosuch')
+      expect(prompt.opts.validate()).toContain('nosuch')
+    })
+
+    it('should say the same of an option that is wrong', () => {
+      const { prompt, options } = open('docs --clip')
+      expect(options()).toEqual([])
+      expect(prompt.opts.noMatches()).toBe('Option --clip requires a value')
+    })
+
+    it('should be history without the line that has a word that is gone', () => {
+      saveToSearchHistory('+notes')
+      saveToSearchHistory('docs -A')
+      saveToSearchHistory('docs')
+      expect(open('', { presets }).prompt.opts.history).toEqual(['docs'])
     })
   })
 

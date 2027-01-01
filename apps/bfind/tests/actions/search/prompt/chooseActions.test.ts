@@ -1,5 +1,3 @@
-import type { SearchAction } from '../../../../src/actions/search/prompt/SearchAction'
-import { actionsProblem } from '../../../../src/actions/search/prompt/chooseActions'
 import { beforeEach } from 'vitest'
 import { chooseActions } from '../../../../src/actions/search/prompt/chooseActions'
 import { describe } from 'vitest'
@@ -22,32 +20,6 @@ vi.mock('@clack/prompts', () => {
   }
 })
 
-describe(actionsProblem.name, () => {
-  it('should have no problem with no action, or with one of each kind', () => {
-    expect(actionsProblem([], 1)).toBeUndefined()
-    expect(actionsProblem(['print', 'copyPaths', 'openInEditor'], 25)).toBeUndefined()
-  })
-
-  it('should say that two actions of the clipboard cannot be done together', () => {
-    expect(actionsProblem(['copyPaths', 'copyCommand'], 1)).toBe('Choose one action of the clipboard at most.')
-  })
-
-  it('should say that two actions that open cannot be done together, before that one opens too many', () => {
-    const problem = 'Choose one action of the ones that open at most.'
-    expect(actionsProblem(['openInEditor', 'openWithDefaultApp'], 1)).toBe(problem)
-    expect(actionsProblem(['openInEditor', 'openWithDefaultApp'], 26)).toBe(problem)
-  })
-
-  it('should say which action opens more files than it may', () => {
-    expect(actionsProblem(['openInEditor'], 25)).toBeUndefined()
-    expect(actionsProblem(['openInEditor'], 26)).toBe('Open in the text editor: at most 25 files.')
-    expect(actionsProblem(['openWithDefaultApp'], 3)).toBeUndefined()
-    expect(actionsProblem(['print', 'openWithDefaultApp'], 4)).toBe(
-      'Open each with the default app of its type: at most 3 files.'
-    )
-  })
-})
-
 describe(chooseActions.name, () => {
   beforeEach(() => {
     clack.multiselect.mockReset()
@@ -59,11 +31,26 @@ describe(chooseActions.name, () => {
     return clack.multiselect.mock.calls[nth][0]
   }
 
-  it('should give what the user chooses', async () => {
+  /** What the prompt was asked of each choice. */
+  const offered = (property: 'value' | 'label' | 'disabled' | 'hint') => {
+    return asked().options.map((option: Record<string, unknown>) => {
+      return option[property]
+    })
+  }
+
+  it('should offer to open with the app of the OS, to print, and to copy the paths or the command', async () => {
     clack.multiselect.mockResolvedValueOnce(['print'])
-    expect(await chooseActions(2)).toEqual(['print'])
+    await chooseActions(2)
     expect(asked().message).toBe('What to do with 2 files?')
     expect(asked().initialValues).toEqual([])
+    expect(offered('value')).toEqual(['open', 'print', 'copyPaths', 'copyCommand'])
+    expect(offered('label')).toEqual([
+      'Open each with the app of the OS for its type',
+      'Print the paths',
+      'Copy the paths to the clipboard',
+      'Copy the command of the search to the clipboard',
+    ])
+    expect(offered('hint')).toEqual(['at most 3 files', undefined, undefined, undefined])
   })
 
   it('should ask about one file as one', async () => {
@@ -72,46 +59,51 @@ describe(chooseActions.name, () => {
     expect(asked().message).toBe('What to do with 1 file?')
   })
 
+  it.each([
+    [['open'], { open: '' }],
+    [['print'], { pipe: true }],
+    [['copyPaths'], { clip: 'paths' }],
+    [['copyCommand'], { clip: 'command' }],
+    [['open', 'print', 'copyPaths'], { open: '', pipe: true, clip: 'paths' }],
+  ])('should give the actions of %j', async (chosen, actions) => {
+    clack.multiselect.mockResolvedValueOnce(chosen)
+    expect(await chooseActions(2)).toEqual(actions)
+  })
+
+  it.each([
+    [{ open: 'code -n', pipe: true }, ['open', 'print']],
+    [{ clip: 'paths' as const }, ['copyPaths']],
+    [{ clip: 'command' as const }, ['copyCommand']],
+    [{ pipe: false }, []],
+  ])('should have those of %j chosen already', async (preselected, values) => {
+    clack.multiselect.mockResolvedValueOnce(['print'])
+    await chooseActions(2, preselected)
+    expect(asked().initialValues).toEqual(values)
+  })
+
+  it('should open with the launch command given, which opens more files', async () => {
+    clack.multiselect.mockResolvedValueOnce(['open'])
+    expect(await chooseActions(25, { open: 'code -n' })).toEqual({ open: 'code -n' })
+    expect(offered('label')[0]).toBe('Open each with code -n')
+    expect(offered('hint')[0]).toBe('at most 25 files')
+    expect(offered('disabled')[0]).toBe(false)
+  })
+
+  it('should disable opening more files than are opened, and not have it chosen already', async () => {
+    clack.multiselect.mockResolvedValueOnce(['print'])
+    await chooseActions(4, { open: '', pipe: true })
+    expect(offered('disabled')).toEqual([true, false, false, false])
+    expect(asked().initialValues).toEqual(['print'])
+  })
+
   it('should give nothing when the user cancels', async () => {
     clack.multiselect.mockResolvedValueOnce(clack.cancelled)
-    expect(await chooseActions(2, ['print'])).toBeUndefined()
+    expect(await chooseActions(2, { pipe: true })).toBeUndefined()
   })
 
-  it('should disable an action that opens more files than it may, and not have it chosen already', async () => {
-    clack.multiselect.mockResolvedValueOnce(['print'])
-    const preselected: SearchAction[] = ['openWithDefaultApp', 'openInEditor', 'print']
-    await chooseActions(4, preselected)
-    const disabled = asked()
-      .options.filter((option: { disabled: boolean }) => {
-        return option.disabled
-      })
-      .map((option: { value: string }) => {
-        return option.value
-      })
-    expect(disabled).toEqual(['openWithDefaultApp'])
-    expect(asked().initialValues).toEqual(['openInEditor', 'print'])
-  })
-
-  it('should say how many files an action can be done with at most', async () => {
-    clack.multiselect.mockResolvedValueOnce(['print'])
-    await chooseActions(1)
-    const hints = Object.fromEntries(
-      asked().options.map((option: { value: string; hint?: string }) => {
-        return [option.value, option.hint]
-      })
-    )
-    expect(hints).toEqual({
-      copyPaths: undefined,
-      copyCommand: undefined,
-      print: undefined,
-      openInEditor: 'at most 25 files',
-      openWithDefaultApp: 'at most 3 files',
-    })
-  })
-
-  it('should ask again, with what was chosen, until the actions can be done together', async () => {
+  it('should ask again, with what was chosen, while both of the clipboard are', async () => {
     clack.multiselect.mockResolvedValueOnce(['copyPaths', 'copyCommand']).mockResolvedValueOnce(['copyPaths'])
-    expect(await chooseActions(2)).toEqual(['copyPaths'])
+    expect(await chooseActions(2)).toEqual({ clip: 'paths' })
     expect(clack.warn).toHaveBeenCalledExactlyOnceWith('Choose one action of the clipboard at most.')
     expect(asked(1).initialValues).toEqual(['copyPaths', 'copyCommand'])
   })

@@ -13,100 +13,115 @@ await vi.hoisted(async () => {
   fs.mkdirSync(appData, { recursive: true })
   fs.writeFileSync(
     `${appData}/config.json`,
-    JSON.stringify({ presets: { ts: '-e ts', noTests: '-b !*.test.*', mono: '-f mono' } })
+    JSON.stringify({ presets: { ts: '-e ts tsx -n', docs: '-p ts --no-ext tsx -f docs' } })
   )
 })
 
-/** No prompt in a test. */
-const interactiveSearch = vi.hoisted(() => {
-  return vi.fn()
+/** No prompt and no search in a test of the command line. */
+const started = vi.hoisted(() => {
+  return { interactiveSearch: vi.fn(), searchOnce: vi.fn(), installShellWrapper: vi.fn() }
 })
 
 vi.mock('../src/actions/search/prompt/interactiveSearch', () => {
-  return { interactiveSearch }
+  return { interactiveSearch: started.interactiveSearch }
 })
-
-/** No profile is changed in a test of the command line. */
-const installShellWrapper = vi.hoisted(() => {
-  return vi.fn()
+vi.mock('../src/actions/search/searchOnce', () => {
+  return { searchOnce: started.searchOnce }
 })
-
+// No profile is changed either
 vi.mock('../src/actions/shell/installShellWrapper', () => {
-  return { installShellWrapper }
+  return { installShellWrapper: started.installShellWrapper }
 })
 
 const { cli } = await import('../src/cli')
 
+const CONFIG_FILEPATH = (await import('../src/constants')).CONFIG_FILEPATH
+
+/** What a command line prints. */
+const printedBy = async (words: string[], from: typeof cli = cli) => {
+  const print = vi.spyOn(console, 'log').mockImplementation(() => {})
+  await from.parseArgv(words).execute()
+  const printed = print.mock.calls
+  print.mockRestore()
+  return printed
+}
+
 describe('bfind without a command', () => {
   it('should search as bfind search does, and as s, f and files', async () => {
-    const named = ['search', 's', 'search', 'f'].map((command) => {
-      return [command, '+ts', '-f', 'src']
-    })
-    for (const words of [['+ts', '-f', 'src'], ...named, []]) {
-      interactiveSearch.mockClear()
-      await cli.parseArgv(words).execute()
-      expect(interactiveSearch.mock.calls[0][1], words.join(' ')).toBe(words.length ? '-e ts -f src ' : '')
+    for (const command of [[], ['search'], ['s'], ['f'], ['files']]) {
+      started.searchOnce.mockClear()
+      await cli.parseArgv([...command, 'src', '-p', 'ts']).execute()
+      expect(started.searchOnce.mock.calls[0][2], command.join(' ')).toEqual(['--filepath', 'src', '-p', 'ts'])
     }
   })
 
-  it('should take -s with a name, also that of a subcommand, and search without it', async () => {
-    expect(cli.parseArgv([]).errors).toBeUndefined()
+  it('should print its help with nothing on the command line, and search nothing', async () => {
+    started.searchOnce.mockClear()
+    started.interactiveSearch.mockClear()
+    const [[help]] = await printedBy([])
+    expect(help).toBe(cli.renderHelp())
+    expect(started.searchOnce).not.toHaveBeenCalled()
+    expect(started.interactiveSearch).not.toHaveBeenCalled()
+  })
+
+  it('should take a first word that names a subcommand for it, and any other for a glob of the path', () => {
+    const commandOf = (...words: string[]) => {
+      return cli.parseArgv(words).name
+    }
+    expect(commandOf('i', '-c')).toBe('index')
+    expect(commandOf('index')).toBe('index')
+    expect(commandOf('-D', 'presets')).toBe('presets')
+    expect(commandOf('config', 'path')).toBe('path')
+    expect(commandOf('-f', 'index')).toBe('search')
+    expect(commandOf('foo', 'index')).toBe('search')
+    // the value of an option of the search
+    expect(commandOf('-c', 'index')).toBe('search')
+    expect(cli.parseArgv(['foo', 'bar']).opts).toMatchObject({ filepath: ['foo', 'bar'] })
+  })
+
+  it('should take the options of a search, and not those that there are no longer', () => {
+    expect(cli.parseArgv(['-a', '--no-absolute']).opts).toMatchObject({ absolute: false })
+    expect(cli.parseArgv(['-i', '--no-interactive']).opts).toMatchObject({ interactive: false })
+    expect(cli.parseArgv(['--open', 'code', '--pipe', '--clip', 'paths']).opts).toMatchObject({
+      open: 'code',
+      pipe: true,
+      clip: 'paths',
+    })
+    for (const word of ['-A', '-I', '-N', '-R', '--action']) {
+      expect(cli.parseArgv([word]).errors, word).toEqual([`Unknown option ${word}`])
+    }
+  })
+
+  it('should take -s with a name, also that of a subcommand, and search without it', () => {
     expect(cli.parseArgv(['-s', 'index']).name).toBe('search')
     expect(cli.parseArgv(['-s', 'index']).opts).toMatchObject({ savePreset: 'index' })
     expect(cli.parseArgv(['-s']).errors).toEqual(['Option --save-preset requires a value'])
   })
 
-  it('should take -i, --interactive and --no-interactive, and show them in its help', () => {
-    expect(cli.parseArgv(['-i']).opts).toMatchObject({ interactive: true })
-    expect(cli.parseArgv(['--no-interactive']).opts).toMatchObject({ interactive: false })
-    expect(cli.parseArgv(['--no-interactive', '-i']).opts).toMatchObject({ interactive: true })
-    expect(cli.parseArgv(['-i', '--no-interactive']).opts).toMatchObject({ interactive: false })
-    expect(cli.renderHelp({ noColor: true })).toContain('-i, --[no-]interactive')
-  })
-
-  it('should take -n and --no-line-numbers, the later one winning, and show them in its help', () => {
-    expect(cli.parseArgv(['-n']).opts).toMatchObject({ lineNumbers: true })
-    expect(cli.parseArgv(['-n', '--no-line-numbers']).opts).toMatchObject({ lineNumbers: false })
-    expect(cli.parseArgv(['--no-line-numbers', '-An']).opts).toMatchObject({ absolute: true, lineNumbers: true })
-    expect(cli.parseArgv(['-i', '--no-line-numbers']).opts).toMatchObject({
-      interactive: true,
-      lineNumbers: false,
-    })
-    expect(cli.renderHelp({ noColor: true })).toContain('-n, --[no-]line-numbers')
-  })
-
-  it('should take -A and --no-absolute, and not -R, which there is no longer', () => {
-    expect(cli.parseArgv(['-A']).opts).toMatchObject({ absolute: true })
-    expect(cli.parseArgv(['-A', '--no-absolute']).opts).toMatchObject({ absolute: false })
-    expect(cli.parseArgv(['-R']).errors).toEqual(['Unknown option -R'])
-    expect(cli.renderHelp({ noColor: true })).toContain('-A, --[no-]absolute')
-  })
-
-  it('should take the words of presets default as they are, also those that start with a dash', () => {
-    const read = cli.parseArgv(['presets', 'default', '-n', '--text=-x', '--no-absolute'])
-    expect(read.name).toBe('default')
-    expect(read.errors).toBeUndefined()
-    expect(read.args).toEqual([['-n', '--text=-x', '--no-absolute']])
-    expect(cli.parseArgv(['p', 'd', '--clear']).opts).toMatchObject({ clear: true })
-  })
-
-  it('should leave a command line that names a subcommand to it', () => {
-    const commandOf = (...words: string[]) => {
-      return cli.parseArgv(words).name
-    }
-    expect(commandOf('i', '-c')).toBe('index')
-    expect(commandOf('-D', 'presets')).toBe('presets')
-    expect(commandOf('config', 'path')).toBe('path')
-    // the value of an option of the search
-    expect(commandOf('-c', 'index')).toBe('search')
+  it('should save the command line as a preset, with words without an option after --filepath', async () => {
+    const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
+    started.searchOnce.mockClear()
+    await printedBy(['foo', '-p', 'docs', '--no-clip', '-s', 'mine'])
+    expect(fs.readJsonSync(CONFIG_FILEPATH).presets.mine).toBe('--filepath foo -p docs --no-clip')
+    expect(started.searchOnce).not.toHaveBeenCalled()
+    await expect(cli.parseArgv(['-l', '-s', 'x']).execute()).rejects.toThrow('A preset cannot hold -l')
+    fs.writeFileSync(CONFIG_FILEPATH, before)
   })
 
   it('should list the options of the search and the subcommands in its help, and not search', () => {
     const help = cli.renderHelp({ noColor: true })
-    expect(help).toContain('Usage bfind [cmd] [opts] [presets...]')
-    expect(help).toContain('--filepath [globs...]')
-    expect(help).toMatch(/-s, +--save-preset <name> +Save as a preset; no search\./)
-    expect(help).toContain('bfind -f src index.ts')
+    expect(help).toContain('Usage bfind [cmd] [opts]\n')
+    expect(help).toContain('--[no-]filepath [globs...]')
+    expect(help).toContain('-a, --[no-]absolute')
+    expect(help).toContain('-i, --[no-]interactive')
+    expect(help).toContain('-n, --[no-]line-numbers')
+    expect(help).toContain('--[no-]open [launch]')
+    expect(help).toContain('--[no-]pipe')
+    expect(help).toContain('--[no-]clip <paths|command>')
+    expect(help).toContain('-p, --presets <names...>')
+    // joined: where it wraps is no matter here
+    expect(help.replaceAll(/\s+/g, ' ')).toContain('-s, --save-preset <name> Save the command line as a preset')
+    expect(help).toContain('bfind src index.ts')
     expect(help).toMatch(/i +\| index/)
     expect(help).not.toContain('s | search')
     expect(help).not.toContain('bfind search')
@@ -115,43 +130,30 @@ describe('bfind without a command', () => {
 
 describe('bfind presets', () => {
   it('should save, list, and remove a preset, and set the defaultPreset', async () => {
-    const configFilepath = (await import('../src/constants')).CONFIG_FILEPATH
-    const before = fs.readFileSync(configFilepath, 'utf8')
-    const print = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
     for (const words of [
-      ['set', 'docs', '-e', 'md'],
-      ['remove', 'mono'],
-      ['default', '-n'],
+      ['set', 'md', '-e', 'md'],
+      ['remove', 'docs'],
+      ['default', '-i', '--clip', 'command'],
     ]) {
-      await cli.parseArgv(['presets', ...words]).execute()
+      await printedBy(['presets', ...words])
     }
-    print.mockClear()
-    await cli.parseArgv(['presets']).execute()
-    const listed = print.mock.calls.flat()
-    print.mockRestore()
-    fs.writeFileSync(configFilepath, before)
-    expect(listed).toEqual([
-      'In every search (defaultPreset): -n',
-      'ts       -e ts',
-      'noTests  -b !*.test.*',
-      'docs     -e md',
-    ])
+    const listed = (await printedBy(['p'])).flat()
+    fs.writeFileSync(CONFIG_FILEPATH, before)
+    expect(listed).toEqual(['In every run (defaultPreset): -i --clip command', 'ts  -e ts tsx -n', 'md  -e md'])
+  })
+
+  it('should not save a word without an option, which a preset cannot hold', async () => {
+    await expect(cli.parseArgv(['presets', 'set', 'x', 'foo']).execute()).rejects.toThrow(
+      'The preset x has foo, which is no option nor the value of one.'
+    )
   })
 })
 
 describe('bfind shell', () => {
-  /** What a command line prints. */
-  const printedBy = async (...words: string[]) => {
-    const print = vi.spyOn(console, 'log').mockImplementation(() => {})
-    await cli.parseArgv(words).execute()
-    const printed = print.mock.calls
-    print.mockRestore()
-    return printed
-  }
-
   it('should print the wrapper of the shell, and nothing else', async () => {
-    expect(await printedBy('shell', 'powershell')).toEqual([[SHELL_SETUPS.powershell.wrapper]])
-    expect(await printedBy('shell', 'bash')).toEqual([[SHELL_SETUPS.bash.wrapper]])
+    expect(await printedBy(['shell', 'powershell'])).toEqual([[SHELL_SETUPS.powershell.wrapper]])
+    expect(await printedBy(['shell', 'bash'])).toEqual([[SHELL_SETUPS.bash.wrapper]])
   })
 
   it('should show its help without a shell: what it is for, the line of each profile, and install', () => {
@@ -167,7 +169,7 @@ describe('bfind shell', () => {
 
   it('should install for a shell that it has, with the options given', async () => {
     await cli.parseArgv(['shell', 'install', 'bash', '--profile', 'rc', '-y']).execute()
-    expect(installShellWrapper).toHaveBeenCalledExactlyOnceWith(
+    expect(started.installShellWrapper).toHaveBeenCalledExactlyOnceWith(
       'bash',
       expect.objectContaining({ profile: 'rc', yes: true })
     )
@@ -177,59 +179,42 @@ describe('bfind shell', () => {
 })
 
 describe('bfind search', () => {
-  it('should show a help in the prompt whose every line fits in 80 columns', async () => {
-    await cli.parseArgv(['f']).execute()
-    const { help } = interactiveSearch.mock.calls[0][2]
+  /** The help of the prompt that bfind starts for the words. */
+  const promptHelp = async (from: typeof cli, ...words: string[]) => {
+    started.interactiveSearch.mockClear()
+    await from.parseArgv(words).execute()
+    return started.interactiveSearch.mock.calls[0][2].help as (width: number) => string
+  }
+
+  it('should show a help in the prompt whose every line fits in 80 columns, with each preset', async () => {
+    const help = await promptHelp(cli, '-i')
     // beside the bar of the prompt, which takes 3
     const lines = colors.stripColor(help(77)).split('\n')
-    expect(lines).toEqual([
-      '  [presets...]               +ts +noTests +mono',
-      '  -f, --filepath [globs...]  Path globs. !glob excludes.',
-      '  -b, --basename [globs...]  File name globs. !glob excludes.',
-      '  -e, --ext [exts...]        Extensions. !ext excludes.',
-      '  -c, --cwd [dir]            Search this directory, not the cwd.',
-      '  -A, --[no-]absolute        Show every path absolute.',
-      '  -t, --text [regexes...]    Content regexes. !regex excludes.',
-      '  -n, --[no-]line-numbers    Add :line:column of the first -t match.',
-      '  -a, --action [actions...]  Actions to run, skipping the pick. (choices:',
-      '                             copyPaths, copyCommand, savePreset, print,',
-      '                             openInEditor, ...)',
-      '  -i, --[no-]interactive     Search in the prompt; -I: print the paths.',
+    expect(
+      lines.filter((line) => {
+        return line.length > 77
+      })
+    ).toEqual([])
+    expect(lines.slice(-2)).toEqual([
+      expect.stringMatching(/^ {2}ts +-e ts tsx -n$/),
+      expect.stringMatching(/^ {2}docs +-p ts --no-ext tsx -f docs$/),
     ])
-    expect(help(77)).toContain('\u001B[22;35m+noTests\u001B[39m')
   })
 
-  it('should show the default preset, marked as such, in the help and in that of the prompt', async () => {
-    const { CONFIG_FILEPATH } = await import('../src/constants')
-    fs.outputJsonSync(CONFIG_FILEPATH, { defaultPreset: '-n', presets: { ts: '-e ts' } })
+  it('should show the default preset in the help and in that of the prompt', async () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { defaultPreset: '--interactive -n' })
     vi.resetModules()
     const { cli } = await import('../src/cli')
-    expect(cli.renderHelp({ noColor: true })).toContain('It is now: -n')
-    interactiveSearch.mockClear()
-    await cli.parseArgv([]).execute()
-    const [, typed, { help, parse }] = interactiveSearch.mock.calls[0]
-    expect(typed).toBe('')
-    expect(parse([])).toEqual({ lineNumbers: true })
-    expect(colors.stripColor(help(77))).toContain(
-      '\n  defaultPreset              In every search: -n (bfind presets default)\n'
-    )
-  })
-
-  it('should show the description of the presets when there are none', async () => {
-    fs.outputJsonSync((await import('../src/constants')).CONFIG_FILEPATH, {})
-    vi.resetModules()
-    const { cli } = await import('../src/cli')
-    interactiveSearch.mockClear()
-    await cli.parseArgv(['f']).execute()
-    const [presetsLine] = interactiveSearch.mock.calls[0][2].help(77).split('\n')
-    expect(presetsLine).toBe('  [presets...]               Saved options, as +<name>.')
+    expect(cli.renderHelp({ noColor: true })).toContain('It is now: --interactive -n')
+    const help = await promptHelp(cli)
+    expect(colors.stripColor(help(77))).toContain('In every search: --interactive -n')
   })
 
   it.each([
     ['is no JSON', '{'],
     ['is not as its schema says', '{ "presets": 1 }'],
   ])('should load for a config that %s, so that it can be mended', async (_what, text) => {
-    fs.outputFileSync((await import('../src/constants')).CONFIG_FILEPATH, text)
+    fs.outputFileSync(CONFIG_FILEPATH, text)
     vi.resetModules()
     await expect(import('../src/cli')).resolves.toBeDefined()
   })

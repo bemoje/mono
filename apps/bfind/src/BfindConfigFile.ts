@@ -13,7 +13,7 @@ const PLACE = /(?:,? (?:in JSON )?at position \d+|, (?:\.{3})?").*$/s
 const UNEXPECTED_TOKEN = 'Unexpected token'
 // Settings that there are no longer: a config that has one loads, and is saved
 // without it
-const REMOVED_SETTINGS = ['relativeAtGitRoot'] as const
+const REMOVED_SETTINGS = ['relativeAtGitRoot', 'defaultActions'] as const
 
 /**
  * The config file of bfind: for one that is no JSON, the error says where, and what is often wrong. A setting that

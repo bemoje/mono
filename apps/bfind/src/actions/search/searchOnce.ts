@@ -4,22 +4,21 @@ import { NewestIndex } from './paths/NewestIndex'
 import { Search } from './Search'
 import type { SearchOptions } from './SearchOptions'
 import { givenUpNotice } from './givenUpNotice'
-import { pathWithPlace } from './content/places'
+import { hasActions } from './searchActions'
+import { openProblem } from './openFiles'
 import { regexProblem } from './content/contentTerms'
+import { runSearchActions } from './runSearchActions'
 import { searchesTooMuch } from './Search'
 import { unindexedNotice } from './unindexedNotice'
 
 /**
- * Searches once, without the prompt, and prints the paths found, a line each, for a pipe: all of them, once the
- * contents (`-t`) are searched. When there is no index yet, it waits for it to be built. The exit code is 1
- * when nothing is found, as of grep. Files that the search of the contents gave up are told of on stderr. With
- * line numbers, each path has the place of its match after it. When nothing is indexed in the directory searched,
- * that is told on stderr.
+ * Searches once, without the prompt, and does with all the files found what the options say: without any action it
+ * prints their paths, a line each, for a pipe. `commandLine` is the words that search for them. When there is no
+ * index yet, it waits for it to be built. The exit code is 1 when nothing is found, as of grep, and nothing is done
+ * then. Files that the search of the contents gave up are told of on stderr. When nothing is indexed in the directory
+ * searched, that is told on stderr. Throws, before anything is done, for more files than are opened at most.
  */
-export async function printSearch(config: Config, options: SearchOptions): Promise<void> {
-  if (options.action?.length) {
-    throw new Error('-a says what enter in the prompt does: without the prompt, the paths are printed.')
-  }
+export async function searchOnce(config: Config, options: SearchOptions, commandLine: string[]): Promise<void> {
   if (searchesTooMuch(options)) {
     throw new Error('Give two characters or more of the path, or another option to search by.')
   }
@@ -27,18 +26,22 @@ export async function printSearch(config: Config, options: SearchOptions): Promi
   if (problem) {
     throw new Error(problem)
   }
-  const { fspaths, places, tooSlow, unindexed } = await findAll(config, options)
-  for (const fspath of fspaths) {
-    console.log(pathWithPlace(fspath, places?.get(fspath)))
+  const { fspaths, places = new Map(), tooSlow, unindexed } = await findAll(config, options)
+  if (fspaths.length) {
+    const tooMany = openProblem(options, fspaths.length)
+    if (tooMany) {
+      throw new Error(`${tooMany} ${fspaths.length} are found.`)
+    }
+    const actions = hasActions(options) ? options : { pipe: true }
+    await runSearchActions(actions, { fspaths, places, commandLine })
+  } else {
+    process.exitCode = 1
   }
   if (tooSlow) {
     console.error(givenUpNotice(tooSlow))
   }
   if (unindexed) {
     console.error(unindexed)
-  }
-  if (!fspaths.length) {
-    process.exitCode = 1
   }
 }
 

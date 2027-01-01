@@ -1,4 +1,4 @@
-/** The options of a search, as what is typed in its prompt gives them. */
+/** The options of a search, as the words of its command line and of its prompt give them. */
 export type SearchOptions = {
   /**
    * globs that each must match the path of a file: one without wildcards is found anywhere in it, and none with `!`
@@ -17,8 +17,14 @@ export type SearchOptions = {
   absolute?: boolean
   /** the extensions of the files to search, with or without the dot, all when none; not those with `!` */
   ext?: string[]
-  /** the actions that enter in the prompt does with the files selected, without asking, as typed */
-  action?: string[]
-  /** search in the prompt, as when it is not said; `false`: search once and print the paths */
+  /** search in the prompt; else search once */
   interactive?: boolean
+  /** open each file found: with this command, or with the app of the OS when it is empty */
+  open?: string
+  /** print the paths found */
+  pipe?: boolean
+  /** copy the paths found, or the command of the search, to the clipboard */
+  clip?: 'paths' | 'command'
+  /** the presets named: what they hold is in the other fields */
+  presets?: string[]
 }

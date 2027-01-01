@@ -1,12 +1,15 @@
 import { Command } from '@bemoje/cli/Command'
-import { SEARCH_ACTIONS } from '../../../src/actions/search/prompt/SearchAction'
 import { addSearchOptions } from '../../../src/actions/search/addSearchOptions'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 
 describe(addSearchOptions.name, () => {
-  it('should add the options of a search and of its actions to a command', () => {
+  const searchCommand = () => {
+    return addSearchOptions(new Command('search'))
+  }
+
+  it('should add the options of a search and of what is done with it to a command', () => {
     const command = new Command('search').addOption('-l, --last')
     expect(addSearchOptions(command)).toBe(command)
     const added = command.options.filter((option) => {
@@ -14,21 +17,65 @@ describe(addSearchOptions.name, () => {
     })
     expect(
       added.map((option) => {
-        return option.name
+        return option.flags
       })
-    ).toEqual(['filepath', 'basename', 'ext', 'cwd', 'absolute', 'text', 'lineNumbers', 'action', 'interactive'])
-    expect(added.at(-2)?.choices).toEqual([...SEARCH_ACTIONS])
-    expect(command.parseArgv(['-c', '-t', 'a', 'b', '-A']).opts).toMatchObject({
-      cwd: '.',
-      text: ['a', 'b'],
-      absolute: true,
+    ).toEqual([
+      '-f, --filepath [globs...]',
+      '-b, --basename [globs...]',
+      '-e, --ext [exts...]',
+      '-c, --cwd [dir]',
+      '-a, --absolute',
+      '-t, --text [regexes...]',
+      '-n, --line-numbers',
+      '-i, --interactive',
+      '--open [launch]',
+      '--pipe',
+      '--clip <paths|command>',
+    ])
+    expect(
+      added.every((option) => {
+        return option.negate
+      })
+    ).toBe(true)
+  })
+
+  it('should read a word without an option before it as a glob of the path', () => {
+    expect(searchCommand().parseArgv(['foo', '-n', 'bar']).opts).toMatchObject({ filepath: ['foo', 'bar'] })
+  })
+
+  it('should read the options, and undo each by its --no-', () => {
+    const read = (...words: string[]) => {
+      return searchCommand().parseArgv(words).opts
+    }
+    expect(read('-c', '-t', 'a', 'b', '-a')).toMatchObject({ cwd: '.', text: ['a', 'b'], absolute: true })
+    expect(read('-a', '--no-absolute', '-n', '--no-line-numbers')).toMatchObject({
+      absolute: false,
+      lineNumbers: false,
     })
-    expect(command.parseArgv(['-A', '--no-absolute']).opts).toMatchObject({ absolute: false })
-    expect(command.parseArgv(['-n']).opts).toMatchObject({ lineNumbers: true })
-    expect(command.parseArgv(['-n', '--no-line-numbers']).opts).toMatchObject({ lineNumbers: false })
-    expect(command.parseArgv(['--no-line-numbers', '--line-numbers']).opts).toMatchObject({ lineNumbers: true })
-    expect(command.parseArgv(['--no-line-numbers', '-n']).opts).toMatchObject({ lineNumbers: true })
-    expect(command.parseArgv(['-i']).opts).toMatchObject({ interactive: true })
-    expect(command.parseArgv(['-i', '--no-interactive']).opts).toMatchObject({ interactive: false })
+    expect(read('-e', 'ts', 'md', '--no-ext', 'md')).toMatchObject({ ext: ['ts'] })
+    expect(read('-c', 'x', '--no-cwd')).not.toHaveProperty('cwd')
+    expect(read('--open', 'code', '--no-open')).not.toHaveProperty('open')
+    expect(read('--clip', 'paths', '--no-clip')).not.toHaveProperty('clip')
+  })
+
+  it('should take a launch command after --open, or the app of the OS without one', () => {
+    const read = (...words: string[]) => {
+      return searchCommand().parseArgv(words).opts
+    }
+    expect(read('--open')).toMatchObject({ open: '' })
+    expect(read('--open', 'code -n')).toMatchObject({ open: 'code -n' })
+    expect(read('--open', '--pipe')).toMatchObject({ open: '', pipe: true })
+  })
+
+  it('should take only paths or command after --clip', () => {
+    expect(searchCommand().parseArgv(['--clip', 'command']).opts).toMatchObject({ clip: 'command' })
+    expect(searchCommand().parseArgv(['--clip', 'x']).errors).toHaveLength(1)
+    expect(searchCommand().parseArgv(['--clip']).errors).toHaveLength(1)
+  })
+
+  it('should not have the short flags that turned an option off', () => {
+    expect(searchCommand().parseArgv(['-I']).errors).toEqual(['Unknown option -I'])
+    expect(searchCommand().parseArgv(['-N']).errors).toEqual(['Unknown option -N'])
+    expect(searchCommand().parseArgv(['-A']).errors).toEqual(['Unknown option -A'])
   })
 })

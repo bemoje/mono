@@ -1,127 +1,60 @@
 import type { Config } from '../../config'
+import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
-import { Presets } from './Presets'
+import type { RunContext } from '@bemoje/cli/RunContext'
 import type { SearchOptions } from './SearchOptions'
 import { assertNoRegexMadePath } from './assertNoRegexMadePath'
-import { configFile } from '../../config'
 import { formatOptionsHelp } from './prompt/formatOptionsHelp'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { interactiveSearch } from './prompt/interactiveSearch'
-import { joinWords } from '../../util/joinWords'
+import { joinWords } from '@bemoje/cli-config/joinWords'
 import { loadConfig } from '../../loadConfig'
-import { optionWordsOf } from './prompt/optionWordsOf'
-import { parseSearchInput } from './prompt/parseSearchInput'
-import { presetWordsOf } from '../presets/presetWordsOf'
-import { printSearch } from './printSearch'
+import { readOptions } from '@bemoje/cli/readOptions'
 import { readSearchHistory } from './prompt/searchHistory'
-import { searchWordsOf } from '../presets/searchWordsOf'
-import { setPreset } from '../presets/setPreset'
-import { splitWords } from '../../util/splitWords'
+import { readSearchLine } from './prompt/readSearchLine'
+import { searchOnce } from './searchOnce'
+import { searchOptionsOf } from './searchOptionsOf'
 import { toError } from '@bemoje/fn/toError'
-import { writeImplicitValues } from './prompt/writeImplicitValues'
+import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 
 // Options that say how the search is started. The prompt does not read them
-type StartOptions = { last?: boolean; savePreset?: string }
+const START_OPTION_NAMES: ReadonlySet<string> = new Set(['last', 'savePreset'])
 
-const START_OPTION_NAMES: ReadonlySet<string> = new Set<keyof StartOptions>(['last', 'savePreset'])
-
-type SearchRunContext = {
-  cmd: ICommand
-  argv: string[]
-  args: [presets?: string[]]
-  opts: SearchOptions & StartOptions & { debug?: boolean }
+type SearchRunContext = Pick<RunContext, 'cmd' | 'argv' | 'logger'> & {
+  opts: { interactive?: boolean; last?: boolean; debug?: boolean }
 }
 
-type PromptReading = { options: Option[]; presets: Presets }
+// A search of what is typed, with its options as given and what they say
+type Typed = { given: GivenOption[]; options: SearchOptions }
 
 /**
- * The action of a search: searches for what the command line asks for, in the prompt, which starts with it typed, or
- * at once when the last of `--interactive` and `--no-interactive` said is the latter, also by a preset. What is typed
- * in the prompt is read as the command line is. The presets named on
- * the command line are typed before the rest of it, and a preset typed in the prompt as `+name` is read in place of
- * its name. The default preset of the config is read before all of it, and is not typed. With `--save-preset`, the command line
- * is saved as a preset, and nothing is searched.
+ * The action of a search: searches for what the command line asks for, once, or in the prompt, which starts with it
+ * typed, when `--interactive` says so, also by a preset. With `--last`, what was searched last is typed before it.
+ * With nothing on the command line, it logs the help of bfind, unless the default preset asks for the prompt.
  */
-export async function startSearch(ctx: SearchRunContext): Promise<void> {
-  if (ctx.opts.savePreset !== undefined) {
-    return saveAsPreset(ctx.opts.savePreset, ctx)
+export async function startSearch(ctx: SearchRunContext, helpOfBfind: () => string): Promise<void> {
+  if (!ctx.argv.length && !ctx.opts.interactive) {
+    ctx.logger.log(helpOfBfind())
+    return
   }
   const config = loadConfig()
-  const reading = readingOf(ctx.cmd, config)
-  const { options, presets } = reading
-  assertNoRegexMadePath(ctx.opts)
-  const [typedPresets = []] = ctx.args
-  const words = commandLineWords(typedPresets, ctx.opts, reading)
-  const searchedLast = ctx.opts.last ? readSearchHistory().at(-1) : undefined
-  const parse = (typedWords: readonly string[]) => {
-    return presets.searchOptionsOf(typedWords)
+  const options = promptOptionsOf(ctx.cmd)
+  const typed = typedOptionsOf(ctx, options)
+  assertNoRegexMadePath(typed)
+  const lastLine = ctx.opts.last ? lastSearched(config) : ''
+  const search = searchWithoutPrompt(lastLine, typed, options, config)
+  if (search) {
+    return await searchOnce(config, search.options, writeOptionWords(search.given))
   }
-  const unprompted = searchWithoutPrompt(parse, searchedLast, words)
-  if (unprompted) {
-    return await printSearch(config, unprompted)
-  }
-  // What was searched last as it was typed, also with a quote that is not
-  // closed, to mend it in the prompt
-  const input = [searchedLast, joinWords(words)].filter(Boolean).join(' ')
-  // A space after it: the next word is typed at once
-  const typed = input ? `${input} ` : ''
-  return await interactiveSearch(config, typed, {
-    parse,
+  return await interactiveSearch(config, promptTextOf(lastLine, typed), {
+    options,
     help: (width) => {
-      return formatOptionsHelp(ctx.cmd, options, { width, defaultPreset: config.defaultPreset })
-    },
-    commandLine: (typedWords) => {
-      return commandLineOf(reading, typedWords)
+      const { defaultPreset, presets } = config
+      return formatOptionsHelp(ctx.cmd, options, { width, defaultPreset, presets })
     },
     isDebugging: ctx.opts.debug,
   })
-}
-
-// Nothing when the prompt is asked for. What was searched last with a quote
-// that is not closed is mended in it, unless no prompt is asked for
-function searchWithoutPrompt(
-  parse: (words: readonly string[]) => SearchOptions,
-  searchedLast = '',
-  words: readonly string[]
-): SearchOptions | undefined {
-  let lastWords: string[]
-  try {
-    lastWords = splitWords(searchedLast)
-  } catch (error) {
-    if (parse(words).interactive === false) {
-      throw toError(error)
-    }
-    return undefined
-  }
-  const search = parse([...lastWords, ...words])
-  return search.interactive === false ? search : undefined
-}
-
-// The words as they were typed. A preset has no preset in it, so with presets
-// named it is what they and the options say. The config is not checked first,
-// so that a preset that cannot be read can be replaced
-function saveAsPreset(name: string, ctx: SearchRunContext): void {
-  if (ctx.opts.last) {
-    throw new Error('--save-preset saves what is typed and searches nothing: it takes no -l.')
-  }
-  const [typedPresets = []] = ctx.args
-  const words = typedPresets.length
-    ? presetWordsOf(commandLineWords(typedPresets, ctx.opts, readingOf(ctx.cmd, configFile.load())))
-    : searchWordsOf(ctx.argv, getCommandOptions(ctx.cmd), promptOptionsOf(ctx.cmd))
-  setPreset(name, words)
-}
-
-function readingOf(cmd: ICommand, config: Pick<Config, 'presets' | 'defaultPreset'>): PromptReading {
-  const options = promptOptionsOf(cmd)
-  return { options, presets: new Presets(config.presets, options, config.defaultPreset) }
-}
-
-// For the command line: presets stay as typed, and globs typed without an
-// option go after `--filepath`, as the command line takes them
-function commandLineOf({ options, presets }: PromptReading, words: readonly string[]): string[] {
-  const typed = presets.splitTyped(words)
-  return [...typed.presets, ...optionWordsOf(options, parseSearchInput(options, typed.others))]
 }
 
 // Not the builtin ones, nor those that say how the search is started
@@ -131,12 +64,52 @@ function promptOptionsOf(cmd: ICommand): Option[] {
   })
 }
 
-// The words of the presets named, then the options given: of those, the ones
-// that the prompt reads
-function commandLineWords(
-  typedPresets: readonly string[],
-  opts: SearchOptions,
-  { options, presets }: PromptReading
-): string[] {
-  return [...writeImplicitValues(presets.wordsOf(typedPresets), options), ...optionWordsOf(options, opts)]
+// As the command line reads them, without those of the run
+function typedOptionsOf({ cmd, argv }: SearchRunContext, options: readonly Option[]): GivenOption[] {
+  return readOptions(argv, getCommandOptions(cmd)).given.filter(({ option }) => {
+    return options.includes(option)
+  })
+}
+
+function lastSearched({ presets }: Config): string {
+  return readSearchHistory(Object.keys(presets)).at(-1) ?? ''
+}
+
+// Nothing when the prompt is asked for. What was searched last that cannot be
+// read, as with a quote that is not closed, is mended in the prompt
+function searchWithoutPrompt(
+  lastLine: string,
+  typed: readonly GivenOption[],
+  options: readonly Option[],
+  config: Config
+): Typed | undefined {
+  let search: Typed
+  try {
+    const given = [...readSearchLine(lastLine, options), ...typed]
+    search = { given, options: searchOptionsOf(given, config) }
+  } catch (error) {
+    if (searchOptionsOf(typed, config).interactive) {
+      return undefined
+    }
+    throw toError(error)
+  }
+  return search.options.interactive ? undefined : search
+}
+
+// What was searched last as it was typed, then what is given. A space after it:
+// the next word is typed at once
+function promptTextOf(lastLine: string, typed: readonly GivenOption[]): string {
+  const words = writeOptionWords(withImplicitValue(typed))
+  const text = [lastLine, joinWords(words)].filter(Boolean).join(' ')
+  return text ? `${text} ` : ''
+}
+
+// An option that ends the text without its value has its implicit value after
+// it, so that the next word typed is not taken for it
+function withImplicitValue(given: readonly GivenOption[]): GivenOption[] {
+  const last = given.at(-1)
+  const implicitValue = last?.option.implicitValue
+  return !last || last.isNegated || last.values.length || implicitValue === undefined
+    ? [...given]
+    : [...given.slice(0, -1), { ...last, values: [implicitValue] }]
 }

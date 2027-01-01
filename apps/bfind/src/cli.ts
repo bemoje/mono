@@ -1,21 +1,17 @@
-import { toError } from '@bemoje/fn/toError'
 import { Command } from '@bemoje/cli/Command'
-import type { Config } from './config'
-import { PRESET_MARK } from './actions/search/Presets'
 import { SHELLS } from './shell/Shell'
 import { SHELL_SETUPS } from './shell/shellSetups'
 import type { Shell } from './shell/Shell'
+import { addPresetOptions } from '@bemoje/cli-config/addPresetOptions'
 import { addSearchOptions } from './actions/search/addSearchOptions'
 import { buildIndex } from './actions/buildIndex/buildIndex'
 import { configCommand } from '@bemoje/cli-config/configCommand'
 import { configFile } from './config'
-import { defaultPreset } from './actions/presets/defaultPreset'
 import { installShellWrapper } from './actions/shell/installShellWrapper'
 import pkg from '../package.json' with { type: 'json' }
 import { printConfigPaths } from './actions/config/printConfigPaths'
-import { printPresets } from './actions/presets/printPresets'
-import { removePreset } from './actions/presets/removePreset'
-import { setPreset } from './actions/presets/setPreset'
+import { presets } from './presets'
+import { presetsCommand } from '@bemoje/cli-config/presetsCommand'
 import { startSearch } from './actions/search/startSearch'
 
 /** The command line of bfind. */
@@ -43,63 +39,58 @@ export const cli = new Command('bfind')
   // The search: also what bfind does without a command, which the name is from
   // before
   .addCommand('s | search', (cmd) => {
-    const { presets, defaultPreset } = readPresets()
-    return (
-      addSearchOptions(cmd)
-        .addAliases('f', 'files')
-        .setHidden(true)
-        .setSummary(
-          'Search files, in a prompt that searches as you type: the options fill in what it starts with.'
-        )
-        .setDescription(
-          'Path globs (-f), each of which must match:',
-          'A plain word matches anywhere in the path. !glob excludes, quoted in bash.',
-          'One with wildcards (src/*.ts) matches to its end, at any depth unless absolute.',
-          'In the prompt, a word typed before any option is a path glob too.',
-          '-b: the same for the file name.',
-          '',
-          '-e: with or without the dot: ts tsx .json. !json excludes.',
-          '-c: search this directory. Without it, the cwd is searched.',
-          'Paths are relative to the cwd, and absolute outside it: all with -A.',
-          '',
-          'Content regexes (-t), each of which must match. !foo: no file that has foo.',
-          'A plain one matches the case. /regex/flags has flags: /x/i ignores case,',
-          'typed \\/x/i in Git Bash. ^ and $ are the ends of a line; \\s for a space.',
-          '-n: path:line:column, of the first match of the first -t term. -N: not.',
-          '',
-          'Presets of the config are typed as +<name>, in the prompt too. Their options',
-          'go before the others, as -l types what was searched last. defaultPreset of the',
-          'config is part of every search, before all else: bfind presets default.',
-          ...(defaultPreset ? [`It is now: ${defaultPreset}`] : []),
-          '-a: what enter does without asking, in place of defaultActions of the config.',
-          '-I, --no-interactive: a path a line, for a pipe. Exit code 1 when none is',
-          'found. -i, --interactive takes back that of a preset: the later one wins.',
-          '',
-          'bfind shell: have what you type in the prompt in the history of your shell.'
-        )
+    const { defaultPreset } = presets.configIfReadable()
+    const search = addSearchOptions(cmd)
+      .addAliases('f', 'files')
+      .setHidden(true)
+      .setSummary(
+        'Search files: a word without an option is a glob of the path. With -i, in a prompt that searches as you type.'
+      )
+      .setDescription(
+        'Path globs (-f, or words with no option before them), each of which must match:',
+        'A plain word matches anywhere in the path. !glob excludes, quoted in bash.',
+        'One with wildcards (src/*.ts) matches to its end, at any depth unless absolute.',
+        '-b: the same for the file name.',
+        '',
+        '-e: with or without the dot: ts tsx .json. !json excludes.',
+        '-c: search this directory. Without it, the cwd is searched.',
+        'Paths are relative to the cwd, and absolute outside it: all with -a.',
+        '',
+        'Content regexes (-t), each of which must match. !foo: no file that has foo.',
+        'A plain one matches the case. /regex/flags has flags: /x/i ignores case,',
+        'typed \\/x/i in Git Bash. ^ and $ are the ends of a line; \\s for a space.',
+        '-n: path:line:column, of the first match of the first -t term.',
+        '',
+        'Without -i, a path a line, for a pipe. Exit code 1 when none is found.',
+        '--open, --pipe and --clip say what is done with the files found. --no-<long>',
+        'undoes an option given before it, as one of a preset.',
+        '',
+        'Presets of the config are named by -p, which takes every word after it: write',
+        'it last. defaultPreset of the config is part of every search, before all else.',
+        ...(defaultPreset ? [`It is now: ${defaultPreset}`] : []),
+        '',
+        'bfind shell: have what you type in the prompt in the history of your shell.'
+      )
 
-        .addArgument('[presets...]', {
-          description: 'Saved options, as +<name>.',
-          choices: presetChoicesOf(presets),
-        })
+      .addOption('-l, --last', {
+        description: 'Start with the last search.',
+      })
+      .setAction(
+        (ctx) => {
+          return startSearch(ctx, helpOfBfind)
+        },
+        { onlyCtx: true }
+      )
 
-        // other
-        .addOption('-l, --last', {
-          description: 'Start with the last search.',
-        })
-        .addOption('-s, --save-preset <name>', {
-          description: 'Save as a preset; no search.',
-          required: false,
-        })
-        .setAction(startSearch, { onlyCtx: true })
-
-        .addExample('-f src index.ts', 'Both words anywhere in the path.')
-        .addExample("-f 'src/**/*.ts'", 'Wildcards: matched to the path end.')
-        .addExample("-f src '!test'", "No 'test' in the path.")
-        .addExample("-t useEffect '/usememo/i'", 'Both in the content; /i: any case.')
-        .addExample('+docs -t foo', 'With the options of preset docs.')
-        .addExample("-f '**/*.test.ts' --save-preset tests", 'Save it as preset tests.')
-    )
+      .addExample('src index.ts', 'Both words anywhere in the path.')
+      .addExample("'src/**/*.ts'", 'Wildcards: matched to the path end.')
+      .addExample("src '!test'", "No 'test' in the path.")
+      .addExample("-t useEffect '/usememo/i'", 'Both in the content; /i: any case.')
+      .addExample('-i', 'Search in the prompt.')
+      .addExample('-t foo -n --open code', 'Open the files in VS Code at foo.')
+      .addExample('-t foo -p docs', 'With the options of preset docs.')
+      .addExample("'**/*.test.ts' --save-preset tests", 'Save it as preset tests.')
+    return addPresetOptions(search, presets)
   })
 
   .addCommand('i | index', (cmd) => {
@@ -114,57 +105,7 @@ export const cli = new Command('bfind')
       .setAction(buildIndex)
   })
 
-  .addCommand('p | presets', (cmd) => {
-    return (
-      cmd
-        .setSummary('The presets of a search: list, set or remove them, and the defaultPreset.')
-        // A command with subcommands has no action: without one, this lists
-        .use((ctx, next) => {
-          return ctx.name === 'presets' ? printPresets() : next()
-        })
-        .addCommand('s | set', (sub) => {
-          return (
-            sub
-              .setSummary('Save the words as a preset, in place of one of that name.')
-              .addArgument('<name>', { description: 'What it is typed with, after a +.' })
-              .addArgument('<words...>', {
-                description: 'Options of a search and their values, as they are typed there.',
-              })
-              // The words are options of another command
-              .setFirstArgumentEndsOptions()
-              .setAction((name, words) => {
-                setPreset(name, words)
-              })
-              .addExample("docs --text '/\\bfoo\\b/i' -e md", 'Then: bfind +docs')
-          )
-        })
-        .addCommand('r | remove', (sub) => {
-          return sub
-            .setSummary('Remove a preset.')
-            .addArgument('<name>', { description: 'The name of the preset.' })
-            .setAction((name) => {
-              removePreset(name)
-            })
-        })
-        .addCommand('d | default', (sub) => {
-          return (
-            sub
-              .setSummary('Set, clear or print the defaultPreset, which every search starts from.')
-              .addArgument('[words...]', {
-                description: 'Options of a search and their values. Without any, it is printed.',
-              })
-              .addOption('--clear', { description: 'Empty it.' })
-              // The words are options of another command
-              .setUnknownOptionsAsArguments()
-              .setFirstArgumentEndsOptions()
-              .setAction((words, opts) => {
-                defaultPreset(words, opts)
-              })
-              .addExample('-n -e ts', 'Every search: ts files, with line numbers.')
-          )
-        })
-    )
-  })
+  .addCommand('p | presets', presetsCommand(presets))
 
   .addCommand('shell', (cmd) => {
     return cmd
@@ -221,31 +162,6 @@ export const cli = new Command('bfind')
 
   .setDefaultCommand('search')
 
-// None for a config that cannot be read: the search says why, and
-// `bfind config` can still mend it
-function readPresets(): Pick<Config, 'presets' | 'defaultPreset'> {
-  try {
-    return configFile.load()
-  } catch (error) {
-    const failure = toError(error)
-    if (!isOfTheConfig(failure)) {
-      throw failure
-    }
-    return { presets: {}, defaultPreset: '' }
-  }
-}
-
-// Not JSON, not as the schema says, or a failure of the file system
-function isOfTheConfig(error: Error): boolean {
-  return error.cause instanceof SyntaxError || error.name === 'SchemaValidationError' || 'syscall' in error
-}
-
-// As a search takes them, as +docs
-function presetChoicesOf(presets: Readonly<Config['presets']>): string[] | undefined {
-  const names = Object.keys(presets)
-  return names.length
-    ? names.map((name) => {
-        return `${PRESET_MARK}${name}`
-      })
-    : undefined
+function helpOfBfind(): string {
+  return cli.renderHelp()
 }

@@ -1,7 +1,6 @@
 import type { Config } from './config'
-import { Presets } from './actions/search/Presets'
 import { configFile } from './config'
-import { createSearchCommand } from './actions/search/createSearchCommand'
+import { presets } from './presets'
 
 /**
  * The config that bfind runs by. Throws for a preset that cannot be read, so that it fails here and not where it is
@@ -9,6 +8,6 @@ import { createSearchCommand } from './actions/search/createSearchCommand'
  */
 export function loadConfig(): Config {
   const config = configFile.load()
-  new Presets(config.presets, createSearchCommand().options, config.defaultPreset).assertValid()
+  presets.assertValid(config)
   return config
 }

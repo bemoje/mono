@@ -16,38 +16,54 @@ describe(loadConfig.name, () => {
     return fs.emptyDirSync(appData)
   })
 
+  const load = (config: object) => {
+    fs.outputJsonSync(CONFIG_FILEPATH, config)
+    return loadConfig()
+  }
+
   it('should give the config when every preset can be read', () => {
-    const presets = { docs: '-f docs', regex: `-t '/a b/i' -A -c` }
-    fs.outputJsonSync(CONFIG_FILEPATH, { maxResults: 3, presets, defaultPreset: '-n --no-interactive' })
-    expect(loadConfig()).toMatchObject({ maxResults: 3, presets, defaultPreset: '-n --no-interactive' })
+    const presets = { docs: '-f docs', regex: `-t '/a b/i' -a -c`, both: '-p docs regex' }
+    const defaultPreset = '-n --no-interactive'
+    expect(load({ maxResults: 3, presets, defaultPreset })).toMatchObject({
+      maxResults: 3,
+      presets,
+      defaultPreset,
+    })
   })
 
-  it('should refuse a preset that has -R or --relative, naming it, and say to remove it', () => {
-    for (const word of ['-R', '--relative']) {
-      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { docs: `-f docs ${word}` } })
-      expect(() => {
-        return loadConfig()
-      }, word).toThrow(
-        `The preset docs has ${word}, which is no option of a search nor the value of one. Remove it (bfind config edit): paths are relative to the current working directory, which is searched, by default.`
-      )
-    }
-    fs.outputJsonSync(CONFIG_FILEPATH, { presets: { docs: '--no-relative' } })
+  it('should fail for a default preset that cannot be read, naming it and what to write', () => {
     expect(() => {
-      return loadConfig()
-    }).toThrow('Remove it (bfind config edit): -A shows full paths, and -c searches another directory.')
-  })
-
-  it('should fail for a default preset that cannot be read, naming it', () => {
-    fs.outputJsonSync(CONFIG_FILEPATH, { defaultPreset: '-R' })
-    expect(() => {
-      return loadConfig()
-    }).toThrow('The defaultPreset has -R, which is no option of a search nor the value of one.')
+      return load({ defaultPreset: '-A' })
+    }).toThrow('The defaultPreset cannot be read: Unknown option -A\nWrite -a for -A.')
   })
 
   it('should fail for a preset that cannot be read, naming it', () => {
-    fs.outputJsonSync(CONFIG_FILEPATH, { presets: { docs: '-f docs', broken: '--nosuch' } })
     expect(() => {
-      return loadConfig()
-    }).toThrow('The preset broken has --nosuch, which is no option of a search nor the value of one.')
+      return load({ presets: { docs: '-f docs', broken: '--nosuch' } })
+    }).toThrow('The preset broken cannot be read: Unknown option --nosuch')
+  })
+
+  it('should fail for a preset with a word that has no option before it', () => {
+    expect(() => {
+      return load({ presets: { docs: 'docs' } })
+    }).toThrow('The preset docs has docs, which is no option nor the value of one.')
+  })
+
+  it('should fail for a preset that names itself', () => {
+    expect(() => {
+      return load({ presets: { a: '-p b', b: '-p a' } })
+    }).toThrow('names itself: a > b > a')
+  })
+
+  it('should fail for a preset with a control character, as JSON makes of a backslash written once', () => {
+    expect(() => {
+      return load({ presets: { a: '-t \b' } })
+    }).toThrow('A backslash in a JSON string is written twice')
+  })
+
+  it('should give a config of before, which has the default actions that there are no longer', () => {
+    expect(() => {
+      return load({ defaultActions: ['ask', 'copyCommand'] })
+    }).not.toThrow()
   })
 })

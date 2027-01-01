@@ -4,9 +4,12 @@ import { quoteForShell } from './quoteForShell'
 import { termForGitBash } from '../actions/search/content/contentTerms'
 
 // An option with its value in the word itself
-const OWN_VALUE = /^(--[a-z]+)=(.*)$/s
+const OWN_VALUE = /^(--[a-z]+(?:-[a-z]+)*)=(.*)$/s
 
-const REGEX_OPTIONS: ReadonlySet<string> = new Set(['-t', '--text'])
+const REGEX_OPTIONS: ReadonlySet<string> = new Set(['-t', '--text', '--no-text'])
+
+// A command to start, which a backslash would change
+const COMMAND_OPTIONS: ReadonlySet<string> = new Set(['--open'])
 
 // Git Bash leaves it as it is, slashes and all
 const NO_PATH_OF_GIT_BASH = /^[a-z\d.*][\w./*-]*$/i
@@ -41,7 +44,7 @@ function wordsForGitBash(words: readonly string[]): string[] {
 
 // A glob and a directory mean the same with backslashes
 function valueForGitBash(value: string, option: string): string {
-  if (NO_PATH_OF_GIT_BASH.test(value)) {
+  if (COMMAND_OPTIONS.has(option) || NO_PATH_OF_GIT_BASH.test(value)) {
     return value
   }
   return REGEX_OPTIONS.has(option) ? termForGitBash(value) : value.replaceAll('/', '\\')

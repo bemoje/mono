@@ -1,4 +1,3 @@
-import type { Argument } from '@bemoje/cli/Argument'
 import { Help } from '@bemoje/cli/Help'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
@@ -6,55 +5,66 @@ import colors from 'ansi-colors'
 
 type HelpLayout = {
   width: number
-  /** the line of the default preset, listed below the arguments unless empty */
+  /** the line of the default preset, listed before the options unless empty */
   defaultPreset?: string
+  /** the line of each preset by its name, listed after the options */
+  presets?: Readonly<Record<string, string>>
 }
 
+// A narrower column than this is left to the terminal to wrap
+const MIN_WIDTH_TO_WRAP = 20
+
 /**
- * The arguments of `cmd` and `options`, each with its description, wrapped to the width: as its help lists them. An
- * argument with choices, as the presets, has all of them in place of its description, in a magenta that the
- * dim of the prompt's footer does not weaken.
+ * The `options`, each with its description, as the help of `cmd` lists them, and then the presets, each with its name
+ * and its words, all wrapped to the width in one column. The option that names presets has its description, not the
+ * names.
  */
 export function formatOptionsHelp(
   cmd: ICommand,
   options: readonly Option[],
-  { width, defaultPreset }: HelpLayout
+  { width, defaultPreset, presets = {} }: HelpLayout
 ): string {
   const help = new Help(cmd)
   help.helpWidth = width
+  help.minWidthToWrap = MIN_WIDTH_TO_WRAP
   const byDefault = defaultPreset
     ? [['defaultPreset', `In every search: ${defaultPreset} (bfind presets default)`]]
     : []
   const items = [
-    ...cmd.arguments.map((argument) => {
-      return [help.argumentTerm(argument), argumentText(help, argument)]
-    }),
     ...byDefault,
     ...options.map((option) => {
-      return [help.optionTerm(option, options), help.optionDescription(option)]
+      return [help.optionTerm(option, options), help.optionDescription(withoutPresetNames(option))]
     }),
   ]
+  const names = Object.keys(presets)
   const termWidth = Math.max(
+    ...names.map((name) => {
+      return name.length
+    }),
     ...items.map(([term]) => {
       return term.length
     })
   )
-  return items
-    .map(([term, description]) => {
+  return [
+    ...items.map(([term, description]) => {
       return help.formatItem(term, termWidth, description)
-    })
-    .join('\n')
+    }),
+    ...names.map((name) => {
+      return help.formatItem(name, termWidth, presets[name]).replace(name, atFullStrength(name))
+    }),
+  ].join('\n')
+}
+
+// The names are listed below, with what they hold
+function withoutPresetNames(option: Option): Option {
+  return option.name === 'presets' ? { ...option, choices: undefined } : option
 }
 
 // Normal intensity and magenta, as one code: the prompt dims its footer, where
 // this shows, and puts the dim back after a code that only ends it
 const FULL_STRENGTH_MAGENTA = '\u001B[22;35m'
 
-// The names are what is to be remembered. Each is colored by itself: the prompt
-// draws a bar on each line, which ends a color that goes on to the next
-function argumentText(help: Help, argument: Argument): string {
-  const names = argument.choices?.map((choice) => {
-    return colors.enabled ? FULL_STRENGTH_MAGENTA + choice + colors.styles.magenta.close : choice
-  })
-  return names?.join(' ') ?? help.argumentDescription(argument)
+// A name is what is to be remembered
+function atFullStrength(name: string): string {
+  return colors.enabled ? FULL_STRENGTH_MAGENTA + name + colors.styles.magenta.close : name
 }

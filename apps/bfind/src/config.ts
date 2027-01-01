@@ -2,16 +2,13 @@ import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { CONFIG_HISTORY_MAX } from './constants'
 import { BfindConfigFile } from './BfindConfigFile'
-import { SEARCH_ACTIONS } from './actions/search/prompt/SearchAction'
 import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 import { getHomeDirectory } from '@bemoje/os/getHomeDirectory'
 import { isWindows } from '@bemoje/os/isWindows'
 import { pick } from 'es-toolkit/object/pick'
+import { presetSettings } from '@bemoje/cli-config/presetSettings'
 import upath from 'upath'
-
-/** A name of a preset: no whitespace in it, and not `+` or `-` first. */
-export const PRESET_NAME_PATTERN = '^[^\\s+-]\\S*$'
 
 const ConfigSchema = Type.Object(
   {
@@ -90,31 +87,7 @@ const ConfigSchema = Type.Object(
       default: 10,
       minimum: 0,
     }),
-    defaultActions: Type.Array(
-      Type.Union([
-        Type.Literal('ask'),
-        ...SEARCH_ACTIONS.map((action) => {
-          return Type.Literal(action)
-        }),
-      ]),
-      {
-        description: `What enter in the search prompt does with the files, of ${SEARCH_ACTIONS.join(', ')}: one of the clipboard and one that opens at most. With "ask", it asks, as ctrl+o does, with those chosen already.`,
-        default: ['ask', 'copyCommand'],
-        uniqueItems: true,
-        minItems: 1,
-      }
-    ),
-    presets: Type.Record(Type.String({ pattern: PRESET_NAME_PATTERN }), Type.String(), {
-      description:
-        'Presets of a search, by name: options and their values, as they are typed in the prompt ("-f docs -e md"), which bfind +<name> types before what is given, as -l does. In the prompt, +<name> searches with a preset. bfind presets set <name> <words...> saves one, as --save-preset <name> saves a command line.',
-      default: {},
-      additionalProperties: false,
-    }),
-    defaultPreset: Type.String({
-      description:
-        'Options and their values, as a preset has them, that every search starts from: what is typed and the presets named win over them, and values of a list add up. Empty: nothing. bfind presets default <words...> sets it.',
-      default: '',
-    }),
+    ...presetSettings,
     maxResults: Type.Integer({
       description: 'The maximum number of search results to display. Set to zero to disable.',
       default: 0,

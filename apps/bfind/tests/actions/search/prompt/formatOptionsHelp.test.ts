@@ -4,94 +4,89 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { formatOptionsHelp } from '../../../../src/actions/search/prompt/formatOptionsHelp'
 import { it } from 'vitest'
-import { searchCommand } from '../../../helpers/searchCommand'
-import { searchOptions } from '../../../helpers/searchCommand'
 import { styleText } from 'node:util'
 
 describe(formatOptionsHelp.name, () => {
-  it('should list the arguments, then the options, each with its description in one column', () => {
-    expect(formatOptionsHelp(searchCommand, searchOptions, { width: 200 }).split('\n')).toEqual([
-      '  [globs...]                 Globs of the path.',
+  const command = new Command('search')
+    .addOption('-f, --filepath [globs...]', {
+      description: 'Globs that each must match the path, and none with !.',
+    })
+    .addOption('-a, --absolute', { negate: true })
+    .addOption('-p, --presets <names...>', {
+      description: 'Presets of the config.',
+      choices: ['ts', 'docs'],
+      required: false,
+    })
+  const options = command.options.filter((option) => {
+    return !option.builtin
+  })
+  const presets = { ts: '-e ts tsx -n', docs: `-p ts -f 'a  b'` }
+  const formatted = (layout: Parameters<typeof formatOptionsHelp>[2]) => {
+    return colors.stripColor(formatOptionsHelp(command, options, layout)).split('\n')
+  }
+
+  it('should list the options, each with its description in one column, and no names of presets', () => {
+    expect(formatted({ width: 200 })).toEqual([
       '  -f, --filepath [globs...]  Globs that each must match the path, and none with !.',
-      '  -b, --basename [globs...]',
-      '  -t, --text [regexes...]    Regexes of the content.',
-      '  -c, --cwd [dir]',
-      '  -A, --[no-]absolute',
-      '  -n, --[no-]line-numbers',
-      '  -i, --[no-]interactive',
-      '  -e, --ext [kinds...]',
-      '  -a, --action [actions...]  (choices: print, copyPaths)',
+      '  -a, --[no-]absolute',
+      '  -p, --presets <names...>   Presets of the config.',
     ])
   })
 
-  it('should wrap a description to the width, below where it starts', () => {
-    const lines = formatOptionsHelp(searchCommand, searchOptions, { width: 74 }).split('\n')
-    expect(lines.slice(1, 3)).toEqual([
-      '  -f, --filepath [globs...]  Globs that each must match the path, and none',
-      '                             with !.',
-    ])
-    expect(
-      Math.max(
-        ...lines.map((line) => {
-          return line.length
-        })
-      )
-    ).toBeLessThanOrEqual(74)
-  })
-
-  it('should show all choices of an argument, in a magenta that is not dimmed, in place of its description', () => {
-    const names = ['+ts', '+noTests', '+mono', '+docs', '+src', '+json', '+md', '+changelogs']
-    const command = new Command('search').addArgument('[presets...]', { description: 'Saved.', choices: names })
-    expect(formatOptionsHelp(command, [], { width: 200 })).toBe(
-      `  [presets...]  ${names
-        .map((name) => {
-          return `\u001B[22;35m${name}\u001B[39m`
-        })
-        .join(' ')}`
-    )
-    const wrapped = colors.stripColor(formatOptionsHelp(command, [], { width: 60 }))
-    expect(wrapped.split('\n')).toEqual([
-      '  [presets...]  +ts +noTests +mono +docs +src +json +md',
-      '                +changelogs',
+  it('should list each preset below the options, its name in a column, then its words as the config has them', () => {
+    expect(formatted({ width: 200, presets }).slice(3)).toEqual([
+      '  ts                         -e ts tsx -n',
+      `  docs                       -p ts -f 'a  b'`,
     ])
   })
 
-  it('should keep the choices out of the dim that the prompt puts on a line of its footer', () => {
-    const command = new Command('search').addArgument('[presets...]', { choices: ['+ts', '+mono'] })
-    const dimmed = styleText('dim', formatOptionsHelp(command, [], { width: 200 }), { validateStream: false })
-    expect(dimmed).toBe(
-      '\u001B[2m  [presets...]  \u001B[22;35m+ts\u001B[39m \u001B[22;35m+mono\u001B[39m\u001B[22m'
-    )
+  it('should wrap a description and the words of a preset to the width, below where they start', () => {
+    const lines = formatted({
+      width: 60,
+      presets: { long: '-e ts tsx json md txt yaml toml xml html css' },
+    })
+    expect(lines).toEqual([
+      '  -f, --filepath [globs...]  Globs that each must match the',
+      '                             path, and none with !.',
+      '  -a, --[no-]absolute',
+      '  -p, --presets <names...>   Presets of the config.',
+      '  long                       -e ts tsx json md txt yaml toml',
+      '                             xml html css',
+    ])
   })
 
-  it('should leave the choices plain where colors are off', () => {
-    const command = new Command('search').addArgument('[presets...]', { choices: ['+ts'] })
+  it('should make the column as wide as the longest name of a preset', () => {
+    const name = 'a-preset-with-a-name-longer-than-options'
+    const lines = formatted({ width: 200, presets: { [name]: '-n' } })
+    expect(lines.at(-1)).toBe(`  ${name}  -n`)
+    expect(lines[1]).toBe('  -a, --[no-]absolute')
+    expect(lines[2].indexOf('Presets')).toBe(lines.at(-1)?.lastIndexOf('-n'))
+  })
+
+  it('should show a preset without words with its name alone', () => {
+    expect(formatted({ width: 200, presets: { empty: '' } }).at(-1)).toBe('  empty')
+  })
+
+  it('should color each name in a magenta that is not dimmed', () => {
+    const help = formatOptionsHelp(command, [], { width: 200, presets })
+    expect(help.split('\n')[0]).toBe('  \u001B[22;35mts\u001B[39m    -e ts tsx -n')
+    const dimmed = styleText('dim', help.split('\n')[0], { validateStream: false })
+    expect(dimmed).toBe('\u001B[2m  \u001B[22;35mts\u001B[39m    -e ts tsx -n\u001B[22m')
+  })
+
+  it('should leave the names plain where colors are off', () => {
     const { enabled } = colors
     colors.enabled = false
     try {
-      expect(formatOptionsHelp(command, [], { width: 200 })).toBe('  [presets...]  +ts')
+      expect(formatOptionsHelp(command, [], { width: 200, presets: { ts: '-n' } })).toBe('  ts  -n')
     } finally {
       colors.enabled = enabled
     }
   })
 
-  it('should list only the options it is given', () => {
-    const [cwd] = searchOptions.filter((option) => {
-      return option.name === 'cwd'
-    })
-    expect(formatOptionsHelp(searchCommand, [cwd], { width: 200 }).split('\n')).toEqual([
-      '  [globs...]       Globs of the path.',
-      '  -c, --cwd [dir]',
-    ])
-  })
-
-  it('should list the default preset below the arguments, marked as such, and not an empty one', () => {
-    const command = new Command('search').addArgument('[presets...]', { choices: ['+ts'] })
-    const help = formatOptionsHelp(command, [], { width: 200, defaultPreset: '-n -e ts' })
-    expect(colors.stripColor(help).split('\n')).toEqual([
-      '  [presets...]   +ts',
-      '  defaultPreset  In every search: -n -e ts (bfind presets default)',
-    ])
-    expect(formatOptionsHelp(command, [], { width: 200, defaultPreset: '' })).not.toContain('defaultPreset')
+  it('should list the default preset before the options, marked as such, and not an empty one', () => {
+    const [first] = formatted({ width: 200, defaultPreset: '-n -e ts' })
+    expect(first).toBe('  defaultPreset              In every search: -n -e ts (bfind presets default)')
+    expect(formatted({ width: 200, defaultPreset: '' })).toHaveLength(3)
   })
 })

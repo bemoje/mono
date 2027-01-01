@@ -2,7 +2,7 @@ import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { openWithDefaultApp } from '../../../../src/actions/search/prompt/openWithDefaultApp'
+import { openWithDefaultApp } from '../../../src/actions/search/openWithDefaultApp'
 import { vi } from 'vitest'
 
 const os = vi.hoisted(() => {
