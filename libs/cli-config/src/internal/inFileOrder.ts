@@ -1,7 +1,7 @@
 import type { ConfigMistake } from '../types/ConfigMistake'
 
 /** The mistakes in the order of their places in the content, those of one place as they are handed. */
-export function inFileOrder(mistakes: readonly ConfigMistake[], content: unknown): ConfigMistake[] {
+export function inFileOrder<T extends ConfigMistake>(mistakes: readonly T[], content: unknown): T[] {
   return mistakes.toSorted((a, b) => {
     return compare(positionsOf(content, a.place), positionsOf(content, b.place))
   })

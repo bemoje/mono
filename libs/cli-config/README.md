@@ -8,7 +8,7 @@ The config file of a CLI, as plugins: the config command, defaults of the option
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**config**](./src/config.ts): The plugin of the root of a CLI with a config file: the command that tends to the file, and the defaults of the options when the app takes them. The file is loaded before the first word is read. It is used before a command is added. A mistake in the config stops only the commands that it concerns, and never the help, the version or the config commands.
+- [**config**](./src/config.ts): The plugin of the root of a CLI with a config file: the command that tends to the file, and the defaults of the options when the app takes them. The file is read before the first word is read, and what loading changes is written when a command runs, never by the help or the version. It is used before a command is added. A mistake in the config stops only the commands that it concerns, and never the help, the version or the config commands, of which `config check` lists every one.
 - [**defaultsKeyOf**](./src/defaultsKeyOf.ts): What names a command among the defaults of a config: the names from the root, never an alias, as `'app index'`.
 - [**joinWords**](./src/joinWords.ts): The words as one line, which is cut into the same words again: a word is in quotes where it has to be. Throws for a word that neither quote can hold.
 - [**presets**](./src/presets.ts): The plugin of the command whose options the presets hold: `-p, --presets <names...>`, whose presets are read where they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. A preset may name others, and the default of `--presets` names those that a run starts from when none is named. It also adds the command of the presets to the root. It needs the config, and one command of a CLI takes it.
@@ -22,6 +22,7 @@ Types:
 - [**ConfigPlugin**](./src/types/ConfigPlugin.ts): What the plugin of a config puts on the root.
 - [**ConfigSetting**](./src/types/ConfigSetting.ts): A setting that a plugin has the config file keep.
 - [**ConfigSettings**](./src/types/ConfigSettings.ts): What an app says of its config.
+- [**ListedMistake**](./src/types/ListedMistake.ts): A mistake that only `config check` tells of: no command is stopped by it as the config loads.
 - [**PresetsOfLines**](./src/types/PresetsOfLines.ts): The presets of a CLI, by their lines. A preset is read where it is named, as if its words were typed there, and may name others.
 - [**PresetsPlugin**](./src/types/PresetsPlugin.ts): What the plugin of the presets puts on its command: the presets of the config file, read at each call.
 - [**PresetsSettings**](./src/types/PresetsSettings.ts): What an app says of its presets.
@@ -52,10 +53,11 @@ const cli = new Command('app')
 
 `config` is used on the root before a command is added, and `presets` after it: the compiler says so where not, and where the command or one above it has them already. Each puts what it gives on the command, as `cmd.plugins.config` and `cmd.plugins.presets`, also as `ctx.cmd.plugins`.
 
-The config is read before the first word is read, and what loading changes is written when a command runs. Without a file it is an empty one: the file is made when something is saved to it, or by `config edit`. A whole CLI: [config.example.ts](./examples/config.example.ts).
+The config is read before the first word is read, and what loading changes is written when a command runs: never by the help or the version. Without a file it is an empty one: the file is made when something is saved to it, or by `config edit`. A whole CLI: [config.example.ts](./examples/config.example.ts).
 
 The file holds `defaults` and `presets`, nothing else: what a user sets is an option of a command.
 
+- **`isHelpOnly({ cmd, argv, opts })`:** whether the action of a run only prints help, for which nothing is written.
 - **`store(kept)`:** wraps how the file is kept, a `ConfigStore` of [`@bemoje/config`](../config/README.md).
 - **`upgrade(content, { cli })`:** makes a config of an earlier shape into that of now. `cli.plugins.config.withDefaultsOf(content, cmd, values)` moves values to the defaults of the options of a command.
 - **`check(config, { cli })`:** what is wrong with what the schema allows, each a `{ place, problem }`, as `{ place: ['defaults', 'app search', 'dirs'], problem: 'Not that.' }`. It is handed only what has no mistake yet.
@@ -77,10 +79,11 @@ The help, the version and the `config` commands always run. The error of `Invali
 
 `config edit`, `path`, `check`, `history`, `restore <file>` and `reset`, and with `defaults`, `config defaults`. `restore` takes the path of a file, or the name of a copy as `history` lists it.
 
-`check` lists every mistake of the file as it is, in its order, each with the commands it stops, and exits with 1 when there is one. It writes nothing: a config of an earlier shape is checked as it would be after its move.
+`check` lists every mistake of the file as it is, in its order, each with what it stops, and exits with 1 when there is one. It writes nothing: a config of an earlier shape is checked as it would be after its move. It also lists each preset that cannot be read, and a default of `--presets` that names none: a preset stops what names it.
 
 ```
 defaults/app search/ext: Expected array, got 5 (stops app search)
+presets/old: The preset old cannot be read: Unknown option --gone (stops only a command line that names it)
 ```
 
 ## Defaults
@@ -114,10 +117,11 @@ A preset is options of one command with their values, saved by name:
 - **Lines:** a saved line names each option by its long flag. A word with whitespace is in quotes, and a backslash is a character as any other. A preset holds the configurable options of its command and their values: anything else is an error that names the preset.
 - **The `presets` command:** lists them. `set <name> <words...>` saves one, `remove <name>` removes one that nothing else names.
 
-The app says what more holds: `presets({ hintFor, assertSavable })`.
+The app says what more holds: `presets({ hintFor, assertSavable, readsEveryPreset })`.
 
 - **`hintFor(word)`:** what to write in place of a word of a preset that cannot be read, such as an option that is gone.
 - **`assertSavable(given)`:** throws for what the app will not save.
+- **`readsEveryPreset`:** the command reads every preset as it runs, as by `assertValid`: `config check` then says that one that cannot be read stops the command.
 
 `cmd.plugins.presets` gives the presets to the app, once the commands are complete. Each member reads the file at each call; `ofLines(lines)` gives the same by lines that are handed in, for one reading of them, as a prompt needs.
 

@@ -1,33 +1,45 @@
-import type { CliWithConfig } from '../types/CliWithConfig'
 import type { ConfigMistake } from '../types/ConfigMistake'
+import type { ICommand } from '@bemoje/cli/ICommand'
 import type { KeptConfig } from './KeptConfig'
+import type { ListedMistake } from '../types/ListedMistake'
 import { commandsOfTree } from './commandsOfTree'
 import { defaultsKeyOf } from '../defaultsKeyOf'
+import { inFileOrder } from './inFileOrder'
+import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import { isStoppedBy } from './isStoppedBy'
 import { loadAsFarAsValid } from './loadAsFarAsValid'
-import { makeConfigFile } from './makeConfigFile'
 import { textOfMistake } from './textOfMistake'
 
 /**
- * Each mistake of the config as it is on disk, a line each: its place, the problem and the commands that it stops.
- * Nothing is written.
+ * Each mistake of the config as it is on disk, a line each: its place, the problem and what it stops. Nothing is
+ * written.
  */
-export function mistakeLinesOf(cli: CliWithConfig, kept: KeptConfig): string[] {
-  loadAsFarAsValid(kept, makeConfigFile(cli, kept, { isReadOnly: true }))
+export function mistakeLinesOf(cli: ICommand, kept: KeptConfig): string[] {
+  // there once the commands are complete, as when a command runs
+  const content = loadAsFarAsValid(kept, kept.reader!)
   const commands = commandsOfTree(cli)
-  const lineOf = (text: string, mistake?: ConfigMistake): string => {
+  const stoppedBy = (mistake?: ConfigMistake): string => {
     const stopped = commands.filter((cmd) => {
       return isStoppedBy(cmd, mistake, kept)
     })
-    const names = stopped.map(defaultsKeyOf).join(', ') || 'no command'
-    // a text of more lines has them after the commands
-    const [first, ...rest] = text.split('\n')
-    return [`${first} (stops ${names})`, ...rest].join('\n')
+    return stopped.map(defaultsKeyOf).join(', ') || 'no command'
   }
   if (kept.failure) {
-    return [lineOf(kept.failure.message)]
+    return [lineOf(kept.failure.message, stoppedBy())]
   }
-  return kept.mistakes.map((mistake) => {
-    return lineOf(textOfMistake(mistake), mistake)
+  const ofFile = kept.mistakes.map((mistake): ListedMistake => {
+    return { ...mistake, stops: stoppedBy(mistake) }
   })
+  const ofSettings = [...kept.added].flatMap(([name, { check }]) => {
+    return check?.(isPlainObject(content) ? (content as Record<string, unknown>)[name] : undefined) ?? []
+  })
+  return inFileOrder([...ofFile, ...ofSettings], content).map((mistake) => {
+    return lineOf(textOfMistake(mistake), mistake.stops)
+  })
+}
+
+// a text of more lines has them after what is stopped
+function lineOf(text: string, stops: string): string {
+  const [first, ...rest] = text.split('\n')
+  return [`${first} (stops ${stops})`, ...rest].join('\n')
 }

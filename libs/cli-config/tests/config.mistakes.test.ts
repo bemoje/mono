@@ -350,10 +350,11 @@ describe(`${config.name}() with a mistake`, () => {
       expect(fs.readdirSync(upath.dirname(filepath))).toEqual(['config.json'])
     })
 
-    it('should write the move of a config of an earlier shape only once a command runs', async () => {
+    it('should write the move of a config of an earlier shape only once a command runs, not for help', async () => {
       const filepath = upath.join(testDir, String(++n), 'config.json')
       fs.outputFileSync(filepath, '{"old":true}')
       const cli = new Command('app')
+        .setVersion('1.0.0')
         .setLogger({ log: () => {}, info: () => {}, warn: () => {}, error: () => {}, debug: () => {} })
         .use(
           config({
@@ -362,10 +363,18 @@ describe(`${config.name}() with a mistake`, () => {
             upgrade: () => {
               return {}
             },
+            isHelpOnly: ({ cmd, argv }) => {
+              return cmd.name === 'show' && !argv.length
+            },
           })
         )
-      await cli.parseArgv(['--help']).execute()
-      expect(fs.readFileSync(filepath, 'utf8')).toBe('{"old":true}')
+        .addCommand('show', (cmd) => {
+          return cmd.addArgument('[what]').setAction(() => {})
+        })
+      for (const argv of [['--help'], ['--version'], [], ['config'], ['show']]) {
+        await cli.parseArgv(argv).execute()
+        expect(fs.readFileSync(filepath, 'utf8'), argv.join(' ')).toBe('{"old":true}')
+      }
       await cli.parseArgv(['config', 'path']).execute()
       expect(fs.readJsonSync(filepath)).not.toHaveProperty('old')
     })

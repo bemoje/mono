@@ -60,6 +60,21 @@ describe('config', () => {
     expect(fs.readdirSync(upath.dirname(CONFIG_FILEPATH))).toEqual([upath.basename(CONFIG_FILEPATH)])
   })
 
+  it('should leave a config of before as it is for the help, the version and config check', async () => {
+    const before = '{"repoGlobs":["~/repos/*"],"ideLaunchCommand":"vim"}'
+    const dirpath = upath.dirname(CONFIG_FILEPATH)
+    fs.mkdirSync(dirpath, { recursive: true })
+    fs.writeFileSync(CONFIG_FILEPATH, before)
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    for (const argv of [['--help'], ['open', '--help'], ['config'], ['--version'], ['config', 'check']]) {
+      vi.resetModules()
+      const { cli } = await import('../src/cli')
+      await cli.parseArgv(argv).execute()
+      expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8'), argv.join(' ')).toBe(before)
+      expect(fs.readdirSync(dirpath), argv.join(' ')).toEqual([upath.basename(CONFIG_FILEPATH)])
+    }
+  })
+
   it('should write nothing when there is none', async () => {
     const cli = await loaded()
     expect(cli.parseArgv(['open']).opts).toEqual({ ideLaunchCommand: 'code' })

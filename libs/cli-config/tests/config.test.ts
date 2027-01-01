@@ -284,6 +284,7 @@ describe(config.name, () => {
       expect(cli.commands.search.renderHelp(HELP)).not.toContain('--depth')
       expect(cli.parseArgv(['search']).opts).toMatchObject({ depth: 3 })
       expect(cli.parseArgv(['search', '-p', 'deep']).opts).toMatchObject({ depth: 5 })
+      await cli.parseArgv(['config', 'path']).execute()
       const schema = fs.readJsonSync(filepath.replace(/json$/, 'schema.json'))
       expect(schema.properties.defaults.properties['app search'].properties.depth).toMatchObject({ default: 1 })
       await cli.parseArgv(['config', 'defaults']).execute()
@@ -292,16 +293,16 @@ describe(config.name, () => {
   })
 
   describe('the schema', () => {
-    it('should say of the file the presets and the defaults, and nothing else', () => {
-      const { cli, filepath } = create({ kept: {} })
-      cli.renderHelp()
+    it('should say of the file the presets and the defaults, and nothing else', async () => {
+      const { run, filepath } = create({ kept: {} })
+      await run('config', 'path')
       const schema = fs.readJsonSync(filepath.replace(/json$/, 'schema.json'))
       expect(Object.keys(schema.properties)).toEqual(['$schema', 'presets', 'defaults'])
     })
 
-    it('should say the configurable options of each command, with the defaults of the app', () => {
-      const { cli, filepath } = create({ kept: {} })
-      cli.renderHelp()
+    it('should say the configurable options of each command, with the defaults of the app', async () => {
+      const { run, filepath } = create({ kept: {} })
+      await run('config', 'path')
       const schema = fs.readJsonSync(filepath.replace(/json$/, 'schema.json'))
       const { defaults } = schema.properties
       expect(Object.keys(defaults.properties)).toEqual([
@@ -567,8 +568,8 @@ describe(config.name, () => {
       expect(saved().presets).toEqual({ md: '' })
     })
 
-    it('should save what upgrade makes of a config of before, with the app in its hands', () => {
-      const { cli, saved } = create({
+    it('should save what upgrade makes of a config of before, with the app in its hands', async () => {
+      const { run, saved } = create({
         kept: { limit: 4 },
         upgrade: (content, app) => {
           const { limit, ...rest } = content as { limit?: number }
@@ -576,7 +577,7 @@ describe(config.name, () => {
           return limit === undefined ? content : { ...rest, defaults, presets: { [app.cli.name]: '' } }
         },
       })
-      cli.renderHelp()
+      await run('config', 'path')
       expect(saved()).toMatchObject({ defaults: { 'app search': { sizes: [4] } }, presets: { app: '' } })
       expect(saved()).not.toHaveProperty('limit')
     })

@@ -11,6 +11,7 @@ import { assertSearchNumbers } from './assertSearchNumbers'
 import { formatOptionsHelp } from './prompt/formatOptionsHelp'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { interactiveSearch } from './prompt/interactiveSearch'
+import { isHelpOnlySearch } from './isHelpOnlySearch'
 import { joinWords } from '@bemoje/cli-config/joinWords'
 import { promptOptionsOf } from './promptOptionsOf'
 import { readOptions } from '@bemoje/cli/readOptions'
@@ -47,7 +48,7 @@ export async function startSearch(
   /** those of `bfind index` that decide what the index holds */
   indexOptionsOfBfind: () => readonly Option[]
 ): Promise<void> {
-  if (!ctx.argv.length && !ctx.opts.interactive) {
+  if (isHelpOnlySearch(ctx)) {
     ctx.logger.log(helpOfBfind())
     return
   }

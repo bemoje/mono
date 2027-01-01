@@ -1,4 +1,3 @@
-import type { CliWithConfig } from './types/CliWithConfig'
 import type { Command } from '@bemoje/cli/Command'
 import type { ConfigPlugin } from './types/ConfigPlugin'
 import type { ConfigSettings } from './types/ConfigSettings'
@@ -25,7 +24,7 @@ type PluginsBefore = Plugins & { config?: never }
 /**
  * The plugin of the root of a CLI with a config file: the command that tends to the file, and the defaults of the
  * options when the app takes them. The file is read before the first word is read, and what loading changes is written
- * when a command runs. It is used before a command is added.
+ * when a command runs, never by the help or the version. It is used before a command is added.
  *
  * A mistake in the config stops only the commands that it concerns, and never the help, the version or the config
  * commands, of which `config check` lists every one.
@@ -38,9 +37,7 @@ export function config(
   cli: Command<[], O, SubCommands, P>
 ) => Command<[], O, SubCommands, P & { config: ConfigPlugin }> {
   return <O extends Options, P extends PluginsBefore>(cli: Command<[], O, SubCommands, P>) => {
-    const kept = keep(settings, () => {
-      return withConfig
-    })
+    const kept = keep(settings, cli)
     const withConfig: Command<[], O, SubCommands, P & { config: ConfigPlugin }> = cli.addPlugin(
       'config',
       configPluginOf(cli, kept, () => {
@@ -59,7 +56,7 @@ export function config(
         loadKeptConfig(withConfig, kept)
       })
       .addMiddleware((ctx, next) => {
-        writeLoadedChanges(ctx.cmd, kept)
+        writeLoadedChanges(ctx, kept)
         const error = errorFor(ctx.cmd, kept)
         if (error) {
           throw error
@@ -69,16 +66,21 @@ export function config(
   }
 }
 
-// what loading changes is written once a command runs, by all but config check
-function writeLoadedChanges(cmd: ICommand, kept: KeptConfig): void {
-  if (cmd !== kept.command.commands.check) {
+// what loading changes is written once a command runs: not by config check, nor
+// for help, as a command without an action prints
+function writeLoadedChanges(
+  run: { cmd: ICommand & { action?: unknown }; argv: readonly string[]; opts: Readonly<Record<string, unknown>> },
+  kept: KeptConfig
+): void {
+  const { cmd } = run
+  if (cmd.action && cmd !== kept.command.commands.check && !kept.settings.isHelpOnly?.(run)) {
     // there once the commands are complete, as when a command runs
     loadAsFarAsValid(kept, kept.file!)
   }
 }
 
 // what is kept by the command that takes the plugin, made anew each time
-function keep(settings: ConfigSettings, withConfig: () => CliWithConfig): KeptConfig {
+function keep(settings: ConfigSettings, cli: ICommand): KeptConfig {
   const { dirpath, max } = settings.history
   const history = new DirectoryHistory(dirpath, { max, extension: upath.extname(settings.filepath) })
   const command = configCommand({
@@ -90,7 +92,7 @@ function keep(settings: ConfigSettings, withConfig: () => CliWithConfig): KeptCo
     history,
     historyDirpath: dirpath,
     mistakeLines: () => {
-      return mistakeLinesOf(withConfig(), kept)
+      return mistakeLinesOf(cli, kept)
     },
     defaults: settings.defaults
       ? () => {

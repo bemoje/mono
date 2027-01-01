@@ -6,9 +6,9 @@ The config sets the default of any option of any command, as `"defaults": { "bfi
 
 - The settings of what is indexed are options of `bfind index` now, as `--rootdirs` and `--ignore-dirnames-glob`. The ignore options add to their default, and `!pattern` in one says that what it matches is not ignored after all.
 - A search that builds the index anew uses the options that the index was built with.
-- The other settings are options of a search now, and a preset can hold them: `caseInsensitive` is `--case-insensitive`, `contentSearchMaxSizeMB` is `--content-search-max-size-mb`, `reindexAfterMinutes` is `--reindex-after-minutes`, and `maxResults` is `--max-prompt-results`, which limits what the prompt shows. A number below zero is an error, and so is a number of results that is not whole.
+- The other settings are options of a search now, and a preset can hold them: `caseInsensitive` is `--case-insensitive`, `contentSearchMaxSizeMB` is `--content-search-max-size-mb`, `reindexAfterMinutes` is `--reindex-after-minutes`, and `maxResults` is `--max-prompt-results`, which limits what the prompt shows. A number below zero is an error, and so is a number of results that is not whole, also in the config.
 - The ignore patterns of the index match the case as the platform does, whatever `caseInsensitive` said. An index of before is built anew once.
-- A config of before is moved when a command runs, and kept in the history. Its words of `defaultPreset` are defaults of `bfind search`.
+- A config of before is moved when a command runs, never by the help or the version, and kept in the history. Its words of `defaultPreset` are defaults of `bfind search`.
 - A value that is given replaces a default, where the default preset added to it: with `--ext md` moved, a typed `--ext ts` finds only `.ts`.
 - A preset that is named replaces those that the default of `--presets` names.
 - A pattern that starts with `!` in an ignore list of an old config changes meaning: it says what is not ignored after all.
@@ -17,4 +17,4 @@ The config sets the default of any option of any command, as `"defaults": { "bfi
 - A mistake in the config stops only what it concerns: one in the defaults of `bfind index` leaves a search to the index there is, and `bfind shell powershell` and `bfind shell bash` run with any config.
 - A preset with a number that its option does not take is not saved.
 - No config file is written before something is saved to it, or `bfind config edit` opens it.
-- `bfind config check` lists every mistake of the config with the commands that each stops, and exits with 1 when there is one. The error of a stopped command ends with it.
+- `bfind config check` lists every mistake of the config with the commands that each stops, and exits with 1 when there is one. The error of a stopped command ends with it. It also lists each preset that cannot be read.

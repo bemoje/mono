@@ -6,23 +6,25 @@ import { loadWithMistakes } from './loadWithMistakes'
 import { stoppedErrorOf } from './stoppedErrorOf'
 
 type Files = {
-  /** refuses any mistake */
-  file: () => ConfigFile<object>
+  /** refuses any mistake, and writes nothing */
+  reader: () => ConfigFile<object>
   /** refuses those that an update of the setting may not write over */
   fileToUpdate: () => ConfigFile<object>
 }
 
-/** How the setting of the name in the config file of a CLI is read and updated. */
+/** The setting of the name in the config file of a CLI, which has been added to those kept. */
 export function configSettingOf<T extends object>(
   name: string,
   kept: KeptConfig,
-  { file, fileToUpdate }: Files
-): Pick<ConfigSetting<T>, 'read' | 'update'> {
+  { reader, fileToUpdate }: Files
+): ConfigSetting<T> {
+  // there is one: it was just added
+  const added = kept.added.get(name)!
   // the schema of the setting has checked that it is what the plugin takes
   type Content = Record<string, T>
   return {
     read: () => {
-      const { content, mistakes } = loadWithMistakes(file())
+      const { content, mistakes } = loadWithMistakes(reader())
       const refused = mistakes.filter((mistake) => {
         return isOfSettingOrNoCommand(mistake, name, kept)
       })
@@ -35,6 +37,12 @@ export function configSettingOf<T extends object>(
       fileToUpdate().update((config) => {
         return { ...config, [name]: change((config as Content)[name]) }
       })
+    },
+    addReader: (cmd) => {
+      added.readers.push(cmd)
+    },
+    addCheck: (check) => {
+      added.check = check
     },
   }
 }

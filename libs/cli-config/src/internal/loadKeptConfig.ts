@@ -15,9 +15,10 @@ import { soundPartOf } from './soundPartOf'
  */
 export function loadKeptConfig(cli: CliWithConfig, kept: KeptConfig): void {
   kept.commands = kept.settings.defaults ? configurableCommandsOf(cli) : undefined
-  // before the defaults are replaced: its schema says those of the app
+  // before the defaults are replaced: the file's schema says those of the app
   kept.file = makeConfigFile(cli, kept)
-  const content = loadAsFarAsValid(kept, makeConfigFile(cli, kept, { isReadOnly: true }))
+  kept.reader = makeConfigFile(cli, kept, { isReadOnly: true })
+  const content = loadAsFarAsValid(kept, kept.reader)
   if (kept.commands) {
     const { defaults = {} } = soundPartOf(content, kept.mistakes, kept.commands)
     replaceDefaults(kept, kept.commands, defaults)

@@ -13,6 +13,7 @@ import { addNamesOption } from './internal/addNamesOption'
 import { isNamingPresets } from './internal/isNamingPresets'
 import { isOfTheConfig } from './internal/isOfTheConfig'
 import { once } from 'es-toolkit/function/once'
+import { presetMistakesOf } from './internal/presetMistakesOf'
 import { presetSettings } from './internal/presetSettings'
 import { presetsCommand } from './internal/presetsCommand'
 import { presetsOfLines } from './internal/presetsOfLines'
@@ -62,6 +63,9 @@ export function presets(
       const command = presetsCommand(kept)
       config.cli.addCommand('p | presets', command)
       kept.setting.addReader(command)
+      kept.setting.addCheck((written) => {
+        return presetMistakesOf(kept, written)
+      })
     })
     showNames(config.cli, kept)
     return addNamesOption(cmd)
