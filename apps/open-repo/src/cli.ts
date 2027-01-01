@@ -2,14 +2,16 @@ import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { CONFIG_HISTORY_MAX } from './constants'
 import { Command } from '@bemoje/cli/Command'
+import { completion } from '@bemoje/cli/completion'
 import { config } from '@bemoje/cli-config/config'
-import { openRepo } from './actions/open/openRepo'
 import pkg from '../package.json' with { type: 'json' }
 import { upgradeConfig } from './upgradeConfig'
 
-/** The command line of open-repo. */
+/** The command line of open-repo. What opens a repo is loaded as it runs: a Tab of the shell waits for none of it. */
 export const cli = new Command('open-repo')
   .setVersion(pkg.version, { short: 'v' })
+  // its other bin, which Tab completes too
+  .setAliases('orepo')
   .setSummary(pkg.description)
   .setDescription(
     'The repos are the directories that the --repo-globs of open match, set in the config: open-repo config edit.',
@@ -26,6 +28,7 @@ export const cli = new Command('open-repo')
       upgrade: upgradeConfig,
     })
   )
+  .use(completion())
   .addCommand('open', (cmd) => {
     return cmd
       .setSummary('Open a repo in the editor: at once when the name picks one, else in a prompt.')
@@ -40,7 +43,9 @@ export const cli = new Command('open-repo')
           'The command that opens a repo, which gets the directory as its last argument. It may have arguments (code -n), and quotes around a path with spaces.',
         defaultValue: 'code',
       })
-      .setAction((name, opts, ctx) => {
+      .setAction(async (name, opts, ctx) => {
+        const { openRepo } = await import('./actions/open/openRepo')
         return openRepo(name, opts, ctx.logger)
       })
   })
+  .setDefaultCommand('open')

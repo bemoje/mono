@@ -1,7 +1,6 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { defaultOpenInEditorCommand } from '@bemoje/os/defaultOpenInEditorCommand'
-import { runProgram } from '@bemoje/run/runProgram'
 
 /** Opens the config file in a text editor, made when there is none. Also a config that is not valid, to fix it. */
 export async function editConfig(
@@ -15,5 +14,7 @@ export async function editConfig(
     logger.error((error as Error).message)
   }
   const [program, ...args] = defaultOpenInEditorCommand().split(' ')
+  // loaded only to edit: the config of a CLI is there at each start of it
+  const { runProgram } = await import('@bemoje/run/runProgram')
   await runProgram(program, [...args, filepath], { stdio: 'inherit' })
 }

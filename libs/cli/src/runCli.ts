@@ -1,6 +1,7 @@
 import type { Command } from './Command'
 import type { Options } from './types/Options'
 import colors from 'ansi-colors'
+import { isAskedAtTab } from './lib/internal/isAskedAtTab'
 import { isTerminalColorSupported } from '@bemoje/node/isTerminalColorSupported'
 import { toError } from '@bemoje/fn/toError'
 import type * as example from '../examples/runCli.example'
@@ -11,6 +12,8 @@ import type * as example from '../examples/runCli.example'
  * logger of the command that matched, that of `cli` when none did yet, and the exit code of the process is set to 1:
  * nothing is thrown, and the process is not ended, so what is still to be done is done. What `ansi-colors` colors, the
  * help too, has no color in a pipe or a file, nor where `NO_COLOR` is set and not empty; `FORCE_COLOR=1` keeps it.
+ * Where the shell asks for the candidates of Tab completion, an error is no candidate: nothing is logged, and the exit
+ * code stays 0.
  *
  * It is what the entry file of a CLI ends with. A program that calls a command as a function parses the words and
  * executes the result itself, and decides what an error means.
@@ -21,7 +24,8 @@ export async function runCli(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   cli: Command<any, any, any, any>,
   options: {
-    argv?: string[]
+    /** the words to parse in place of those of the process, or what makes them of those: its error is logged too */
+    argv?: string[] | ((words: string[]) => string[])
     /**
      * tells, by the options parsed, whether to log an error whole, with its stack, as for a `--debug` option; only its
      * message is logged otherwise
@@ -35,13 +39,18 @@ export async function runCli(
   // command
   let matched: Pick<Command, 'logger'> = cli
   let opts: Options = {}
+  const { argv, stack } = options
+  const words = Array.isArray(argv) ? argv : process.argv.slice(2)
   try {
-    const parsed = cli.parseArgv(options.argv ?? process.argv.slice(2))
+    const parsed = cli.parseArgv(typeof argv === 'function' ? argv(words) : words)
     matched = parsed.cmd
     opts = parsed.opts
     return await parsed.execute()
   } catch (error) {
-    matched.logger.error(options.stack?.(opts) ? error : colors.red(toError(error).message))
+    if ('completion' in cli.plugins && isAskedAtTab(words)) {
+      return undefined
+    }
+    matched.logger.error(stack?.(opts) ? error : colors.red(toError(error).message))
     process.exitCode = 1
     return undefined
   }

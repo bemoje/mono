@@ -49,16 +49,15 @@ import { filter } from '@bemoje/iter/filter'
 import { findCommand } from './findCommand'
 import { findCommandLineErrors } from './lib/internal/findCommandLineErrors'
 import { findDefaultCommand } from './lib/internal/findDefaultCommand'
-import { findFirstArgumentIndex } from './lib/internal/findFirstArgumentIndex'
 import { findOption } from './findOption'
 import { findOptionAction } from './lib/internal/findOptionAction'
 import { findSubcommandIndex } from './lib/internal/findSubcommandIndex'
-import { findUnknownOptionIndex } from './findUnknownOptionIndex'
 import { getCommandAncestors } from './getCommandAncestors'
 import { getCommandAndAncestors } from './getCommandAndAncestors'
 import { getCommandAndSiblings } from './getCommandAndSiblings'
 import { getCommandOptions } from './getCommandOptions'
 import { getCommandSiblings } from './getCommandSiblings'
+import { markEndOfOptions } from './lib/internal/markEndOfOptions'
 import { namesFromRoot } from './lib/internal/namesFromRoot'
 import { readCommandLine } from './lib/internal/readCommandLine'
 import { runMiddleware } from './lib/internal/runMiddleware'
@@ -162,14 +161,19 @@ export class Command<
     })
   }
 
-  /** renders the help text of the command, from a help object made for this render */
-  renderHelp(config: { noColor?: boolean } = {}): string {
+  /** what renders the help of the command, made anew, as the extensions of it and of those above it leave it */
+  createHelp(): Help {
     this.prepareTree()
     const help = new Help(this)
     for (const extend of this.helpExtensionsFor()) {
       extend(help)
     }
-    const result = help.render()
+    return help
+  }
+
+  /** renders the help text of the command, from a help object made for this render */
+  renderHelp(config: { noColor?: boolean } = {}): string {
+    const result = this.createHelp().render()
     return config.noColor ? colors.stripColor(result) : result
   }
 
@@ -686,7 +690,7 @@ export class Command<
       return byDefault as unknown as Result
     }
 
-    const argv = this.markEndOfOptions(words)
+    const argv = markEndOfOptions(this, words)
     const line = readCommandLine(this, argv, this.expansionsFor())
     const data = {
       path: getCommandAncestors(this)
@@ -712,24 +716,6 @@ export class Command<
     }
 
     return { ...data, optionAction, execute } as unknown as Result
-  }
-
-  /**
-   * the words with `--` where the options end without one, when the command is set to end them there: at the first
-   * option it does not know, or at its first argument
-   */
-  protected markEndOfOptions(words: string[]): string[] {
-    const ends = [
-      this.unknownOptionsAsArguments ? findUnknownOptionIndex(this, words) : -1,
-      this.firstArgumentEndsOptions ? findFirstArgumentIndex(this, words) : -1,
-    ].filter((index) => {
-      return index !== -1
-    })
-    if (!ends.length) {
-      return words
-    }
-    const end = Math.min(...ends)
-    return [...words.slice(0, end), '--', ...words.slice(end)]
   }
 
   /**

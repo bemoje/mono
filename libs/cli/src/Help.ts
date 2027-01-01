@@ -1,4 +1,4 @@
-import { startCase } from 'es-toolkit/string'
+import { startCase } from 'es-toolkit/string/startCase'
 import { ensureEndsWith } from '@bemoje/string/ensureEndsWith'
 import type { Argument } from './types/Argument'
 import C from 'ansi-colors'
@@ -9,10 +9,10 @@ import type { IHelp } from './types/IHelp'
 import type { Option } from './types/Option'
 import type { ValueSource } from './types/ValueSource'
 import { defaultOf } from './defaultOf'
-import { canBeTurnedOff } from './lib/internal/canBeTurnedOff'
 import { findDefaultCommand } from './lib/internal/findDefaultCommand'
 import { getCommandOptions } from './getCommandOptions'
 import { namesFromRoot } from './lib/internal/namesFromRoot'
+import { negationOf } from './lib/internal/negationOf'
 import { setPropertyAttributes } from '@bemoje/object/setPropertyAttributes'
 
 // the width of the help when the output is no terminal, which has its own
@@ -264,12 +264,21 @@ export class Help implements IHelp {
     return sub.summary || sub.description.trim().split('\n')[0].split('. ')[0]
   }
 
+  /**
+   * the option as the help says it, also what is known only as the help is made, as the choices that are names of a
+   * file: an extension replaces this to add that
+   */
+  optionAsShown(option: Option): Option {
+    return option
+  }
+
   optionDescription(option: Option): string {
     const cmd = this.takingCommand()
     const { value, sources } = defaultOf(option, cmd)
     // the description of a default is that of the developer's alone
     const ofSources = sources.length ? { defaultValue: value, defaultValueDescription: undefined, sources } : {}
-    return describe({ ...option, ...ofSources, negation: negationOf(option, getCommandOptions(cmd)) })
+    const negation = negationOf(option, getCommandOptions(cmd))
+    return describe({ ...this.optionAsShown(option), ...ofSources, negation })
   }
 
   argumentDescription(argument: Argument): string {
@@ -498,16 +507,6 @@ function splitFlags({ flags }: Option): { shorts: string; long: string } {
 function usageOf({ name, required, variadic }: Argument): string {
   const dots = variadic ? '...' : ''
   return required ? `<${name}${dots}>` : `[${name}${dots}]`
-}
-
-// what turns the option off, which says nothing of one that only does
-// something. Another option can have that name, and is then what is read
-function negationOf(option: Option, options: readonly Option[]): string | undefined {
-  const { long, builtin, action } = option
-  const isTaken = options.some((other) => {
-    return other.long === `no-${long}`
-  })
-  return canBeTurnedOff(option) && !builtin && !action && !isTaken ? `--no-${long}` : undefined
 }
 
 function describe(

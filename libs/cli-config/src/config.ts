@@ -46,9 +46,9 @@ export function config(
     )
     return withConfig
       .extendHelp((help) => {
-        const describe = help.optionDescription.bind(help)
-        help.optionDescription = (option) => {
-          return describe(optionAsShown(option, kept.replacedDefaults))
+        const asShown = help.optionAsShown.bind(help)
+        help.optionAsShown = (option) => {
+          return optionAsShown(asShown(option), option, kept.replacedDefaults)
         }
       })
       .beforeRead(() => {

@@ -5,27 +5,26 @@ import { SHELL_SETUPS } from './shell/shellSetups'
 import type { Shell } from './shell/Shell'
 import { addIndexOptions } from './actions/buildIndex/addIndexOptions'
 import { addSearchOptions } from './actions/search/addSearchOptions'
-import { buildIndex } from './actions/buildIndex/buildIndex'
 import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { CONFIG_HISTORY_MAX } from './constants'
 import { BfindConfigStore } from './BfindConfigStore'
 import { assertGivenSearchNumbers } from './actions/search/assertGivenSearchNumbers'
 import { assertSavableSearch } from './actions/search/assertSavableSearch'
+import { completion } from '@bemoje/cli/completion'
 import { config } from '@bemoje/cli-config/config'
 import { hintForRemoved } from './actions/search/removedOptions'
 import { presets } from '@bemoje/cli-config/presets'
 import { relativeRootdirsIn } from './relativeRootdirsIn'
 import { refusedSearchNumbersIn } from './refusedSearchNumbersIn'
 import { upgradeConfig } from './upgradeConfig'
-import { indexRecipeOf } from './actions/buildIndex/indexRecipeOf'
-import { installShellWrapper } from './actions/shell/installShellWrapper'
 import { isHelpOnlySearch } from './actions/search/isHelpOnlySearch'
 import pkg from '../package.json' with { type: 'json' }
-import { printConfigPaths } from './actions/config/printConfigPaths'
-import { startSearch } from './actions/search/startSearch'
 
-/** The command line of bfind. */
+/**
+ * The command line of bfind. What a command runs is loaded as it runs: the help, and a Tab of the shell, wait for none
+ * of it.
+ */
 export const cli = new Command('bfind')
   .setVersion(pkg.version, { short: 'v' })
 
@@ -73,7 +72,10 @@ export const cli = new Command('bfind')
         .setSummary(
           'Print what is in the directory of the config file: what each is, its size and when it changed.'
         )
-        .setAction(printConfigPaths)
+        .setAction(async () => {
+          const { printConfigPaths } = await import('./actions/config/printConfigPaths')
+          printConfigPaths()
+        })
     })
     return cmd
   })
@@ -114,7 +116,8 @@ export const cli = new Command('bfind')
           'Presets of the config are named by -p, which takes every word after it: write',
           'it last.',
           '',
-          'bfind shell: have what you type in the prompt in the history of your shell.'
+          'bfind shell: have Tab complete bfind in your shell, and what you type in the prompt',
+          'in its history.'
         )
 
         .addOption('-l, --last', {
@@ -136,7 +139,8 @@ export const cli = new Command('bfind')
           })
         )
         .setAction(
-          (ctx) => {
+          async (ctx) => {
+            const { startSearch } = await import('./actions/search/startSearch')
             return startSearch(ctx, helpOfBfind, indexCommandOfBfind)
           },
           { onlyCtx: true }
@@ -152,6 +156,9 @@ export const cli = new Command('bfind')
         .addExample("'**/*.test.ts' --save-preset tests", 'Save it as preset tests.')
     )
   })
+
+  // the command completion, and what bfind shell prints of it
+  .use(completion())
 
   .addCommand('i | index', (cmd) => {
     return addIndexOptions(cmd)
@@ -172,15 +179,21 @@ export const cli = new Command('bfind')
       .addOption('-J, --json', {
         description: 'Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.',
       })
-      .setAction((opts, ctx) => {
+      .setAction(async (opts, ctx) => {
+        const [{ buildIndex }, { indexRecipeOf }] = await Promise.all([
+          import('./actions/buildIndex/buildIndex'),
+          import('./actions/buildIndex/indexRecipeOf'),
+        ])
         return buildIndex(indexRecipeOf(ctx), opts)
       })
   })
 
   .addCommand('shell', (cmd) => {
     return cmd
-      .setSummary('Have a search typed in the prompt in the history of PowerShell or bash.')
+      .setSummary('Have PowerShell or bash complete bfind, and keep a search of the prompt in its history.')
       .setDescription(
+        'Tab completes the commands, the flags and their values, as the names of presets.',
+        '',
         'A search typed in the prompt is a command of the history of your shell: up-arrow',
         'gives bfind --interactive --ext .txt, not bfind -i. The profile of the shell',
         'has a line for it.',
@@ -194,14 +207,20 @@ export const cli = new Command('bfind')
         'bfind shell install <powershell|bash> adds it.'
       )
       .addCommand('powershell', (sub) => {
-        return sub.setSummary('Print what the line in the profile of PowerShell loads.').setAction(() => {
-          console.log(SHELL_SETUPS.powershell.wrapper)
-        })
+        return sub.setSummary('Print what the line in the profile of PowerShell loads.').setAction(
+          (ctx) => {
+            console.log(`${SHELL_SETUPS.powershell.wrapper}\n${ctx.cmd.plugins.completion.script('powershell')}`)
+          },
+          { onlyCtx: true }
+        )
       })
       .addCommand('bash', (sub) => {
-        return sub.setSummary('Print what the line in the profile of bash loads.').setAction(() => {
-          console.log(SHELL_SETUPS.bash.wrapper)
-        })
+        return sub.setSummary('Print what the line in the profile of bash loads.').setAction(
+          (ctx) => {
+            console.log(`${SHELL_SETUPS.bash.wrapper}\n${ctx.cmd.plugins.completion.script('bash')}`)
+          },
+          { onlyCtx: true }
+        )
       })
       .addCommand('install', (sub) => {
         return sub
@@ -213,6 +232,7 @@ export const cli = new Command('bfind')
           })
           .addOption('-y, --yes', { description: 'Add it without asking.' })
           .setAction(async (shell, opts) => {
+            const { installShellWrapper } = await import('./actions/shell/installShellWrapper')
             await installShellWrapper(shell as Shell, opts)
           })
       })

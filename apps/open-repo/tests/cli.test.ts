@@ -24,6 +24,31 @@ describe(cli.name, () => {
     expect(openRepo).toHaveBeenLastCalledWith(undefined, DEFAULTS, cli.logger)
   })
 
+  it('should have Tab complete it by both its names', () => {
+    const { candidates, script } = cli.plugins.completion
+    expect(
+      candidates(['']).map(({ text }) => {
+        return text
+      })
+    ).toEqual(['completion', 'config', 'open'])
+    for (const words of [['--repo'], ['mono', '--repo'], ['open', '--repo']]) {
+      expect(candidates(words), words.join(' ')).toMatchObject([{ text: '--repo-globs' }])
+    }
+    expect(script('bash')).toMatch(/ -- 'open-repo' 'orepo'$/)
+    expect(script('powershell')).toContain("-CommandName 'open-repo', 'orepo' ")
+  })
+
+  it('should search where no command is named, also by what an option takes', async () => {
+    await cli.parseArgv(['mono']).execute()
+    expect(openRepo).toHaveBeenLastCalledWith('mono', DEFAULTS, cli.logger)
+    await cli.parseArgv([]).execute()
+    expect(openRepo).toHaveBeenLastCalledWith(undefined, DEFAULTS, cli.logger)
+    await cli.parseArgv(['--', 'config']).execute()
+    expect(openRepo).toHaveBeenLastCalledWith('config', DEFAULTS, cli.logger)
+    await cli.parseArgv(['--ide-launch-command', 'config', 'mono']).execute()
+    expect(openRepo).toHaveBeenLastCalledWith('mono', { ideLaunchCommand: 'config' }, cli.logger)
+  })
+
   it('should open by the options given', async () => {
     await cli.parseArgv(['open', '--repo-globs', 'a/*', 'b/*', '--ide-launch-command', 'vim -n']).execute()
     const given = { repoGlobs: ['a/*', 'b/*'], ideLaunchCommand: 'vim -n' }

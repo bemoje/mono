@@ -4,18 +4,15 @@ import type { Command } from '@bemoje/cli/Command'
 type AnyCommand = Command<any, any, any, any>
 
 /**
- * The command line with `'open'` in front, when it is for that command: it names no command of the CLI. With only
- * options, one that does something of its own, as --help, stays with the CLI.
+ * The command line with the search named in front, when it asks for the help or the version of one: the help is then
+ * that of the search. With only options, as --help alone, it stays with the CLI.
  */
 export function putOpenInFront(cli: AnyCommand, argv: readonly string[]): string[] {
-  return isForOpen(cli, argv) ? ['open', ...argv] : [...argv]
-}
-
-function isForOpen(cli: AnyCommand, argv: readonly string[]): boolean {
-  // Nothing runs: the command and the option action are only read
-  const { cmd, optionAction } = cli.parseArgv([...argv])
+  // Nothing runs: the command is only read. Any other search is that of the
+  // default command already
+  const { cmd } = cli.parseArgv([...argv])
   const hasOnlyOptions = argv.every((word) => {
     return word.startsWith('-')
   })
-  return cmd === cli && !(optionAction && hasOnlyOptions)
+  return cmd === cli && !hasOnlyOptions ? ['open', ...argv] : [...argv]
 }
