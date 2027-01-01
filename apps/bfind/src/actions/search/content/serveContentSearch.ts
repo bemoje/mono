@@ -28,15 +28,21 @@ type AskingThread = {
  */
 export function serveContentSearch(asking: AskingThread): void {
   let contentSearch: ContentSearch | undefined
+  // what it was made with: the texts it keeps are of the files up to that size
+  let maxMB: number | undefined
   let tell = () => {}
   asking.on('message', (request) => {
     if (request.type === 'stop') {
       contentSearch?.stop()
       return
     }
-    contentSearch ??= new ContentSearch(request.maxMB, () => {
-      return tell()
-    })
+    if (!contentSearch || request.maxMB !== maxMB) {
+      contentSearch?.stop()
+      maxMB = request.maxMB
+      contentSearch = new ContentSearch(maxMB, () => {
+        return tell()
+      })
+    }
     const progress = contentSearch.start(request.paths, request.terms)
     let told = 0
     tell = () => {

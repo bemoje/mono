@@ -4,7 +4,6 @@ import { it } from 'vitest'
 import { promptOptionsOf } from '../../../../src/actions/search/promptOptionsOf'
 import { searchCommand } from '../../../helpers/searchCommand'
 import { readSearchLine } from '../../../../src/actions/search/prompt/readSearchLine'
-import { testConfig } from '../../../helpers/testConfig'
 import { thisSearchLine } from '../../../../src/actions/search/prompt/thisSearchLine'
 import { vi } from 'vitest'
 
@@ -13,9 +12,7 @@ await vi.hoisted(async () => {
 })
 
 describe(thisSearchLine.name, () => {
-  const config = testConfig({
-    presets: { docs: '-f docs --open code -n', md: '-e md', off: '--no-line-numbers -t z' },
-  })
+  const PRESETS = { docs: '-f docs --open code -n', md: '-e md', off: '--no-line-numbers -t z' }
 
   /** The line of what is typed, with the defaults of the options as a config sets them. */
   const lineOf = (typed: string, defaults: Record<string, string | boolean | string[]> = {}) => {
@@ -23,12 +20,17 @@ describe(thisSearchLine.name, () => {
     const options = promptOptionsOf(cmd).map((option) => {
       return option.name in defaults ? { ...option, defaultValue: defaults[option.name] } : option
     })
-    return thisSearchLine(readSearchLine(typed, options), { cmd, presets: config.presets }, options)
+    return thisSearchLine(readSearchLine(typed, options), { cmd, presets: PRESETS }, options)
   }
 
   it('should read the presets in, and say what is off only where it would else be on', () => {
     expect(lineOf('a -p docs --no-open --no-pipe')).toBe('--filepath a docs --line-numbers')
     expect(lineOf('a --no-open', { open: 'code' })).toBe('--filepath a --no-open')
+  })
+
+  it('should say that the case counts only where it would else not', () => {
+    expect(lineOf('a --no-case-insensitive', { caseInsensitive: true })).toBe('--filepath a --no-case-insensitive')
+    expect(lineOf('a --no-case-insensitive', { caseInsensitive: false })).toBe('--filepath a')
   })
 
   describe('with a default of --presets', () => {

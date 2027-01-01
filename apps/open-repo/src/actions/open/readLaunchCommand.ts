@@ -4,7 +4,9 @@ import stringArgv from 'string-argv'
 export function readLaunchCommand(command: string): { program: string; args: string[] } {
   const [program, ...args] = stringArgv(command)
   if (!program) {
-    throw new Error('ideLaunchCommand of the config names no program. Set it with "orepo config edit".')
+    throw new Error(
+      'The --ide-launch-command names no program. Set its default with "orepo config edit": "defaults": { "open-repo open": { "ideLaunchCommand": "code" } }'
+    )
   }
   return { program, args }
 }

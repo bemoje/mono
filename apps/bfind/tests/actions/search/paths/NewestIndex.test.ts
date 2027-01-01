@@ -9,7 +9,6 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import { saveIndex } from '../../../../src/actions/buildIndex/saveIndex'
-import { testConfig } from '../../../helpers/testConfig'
 import { testIndexOptions } from '../../../helpers/testIndexOptions'
 import { testRecipe } from '../../../helpers/testRecipe'
 import upath from 'upath'
@@ -45,12 +44,11 @@ const [APP, INDEX, OLD, NEW] = ['/a/app.ts', '/a/index.ts', '/old/index.ts', '/n
 })
 
 describe(NewestIndex.name, () => {
-  const config = testConfig({ reindexAfterMinutes: 10 })
   const onChange = vi.fn()
   /** The indexes opened in a test: each is closed after it. */
   const opened: { close(): void }[] = []
-  const open = (settings = config) => {
-    const index = new NewestIndex(settings, testIndexOptions(), onChange)
+  const open = (reindexAfterMinutes = 10) => {
+    const index = new NewestIndex({ reindexAfterMinutes, indexOptions: testIndexOptions() }, onChange)
     opened.push(index)
     return index
   }
@@ -101,9 +99,8 @@ describe(NewestIndex.name, () => {
   })
 
   it('should search an outdated index while it builds a new one, then the new one', async () => {
-    const outdated = testConfig({ reindexAfterMinutes: 0 })
     await saveIndex(testRecipe(), 1, [OLD])
-    const index = open(outdated)
+    const index = open(0)
     expect(builds.started).toHaveLength(1)
     expect(index.search({ cwd: '/', filepath: ['index'] })).toEqual([OLD])
     expect(index.status()).toBe(UPDATING)
@@ -118,7 +115,7 @@ describe(NewestIndex.name, () => {
   it('should build anew with the options that the index was given, and name its root directories', async () => {
     const given = ['--rootdirs', '/a', '--ignore-dirnames-glob', 'tmp']
     await saveIndex(testRecipe({ rootdirs: ['/a'] }, given), 1, [OLD])
-    const index = open(testConfig({ reindexAfterMinutes: 0 }))
+    const index = open(0)
     expect(builds.words).toEqual([given])
     expect(index.rootdirs()).toEqual(['/a'])
   })

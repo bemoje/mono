@@ -1,14 +1,14 @@
-import type { Config } from '../../config'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { Option } from '@bemoje/cli/Option'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import type { SearchOptions } from './SearchOptions'
 import { assertNoRegexMadePath } from './assertNoRegexMadePath'
+import { assertNotBelowZero } from '../../util/assertNotBelowZero'
 import { formatOptionsHelp } from './prompt/formatOptionsHelp'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { interactiveSearch } from './prompt/interactiveSearch'
 import { joinWords } from '@bemoje/cli-config/joinWords'
-import { loadConfig } from '../../loadConfig'
+import { presetsOf } from '@bemoje/cli-config/presetsOf'
 import { promptOptionsOf } from './promptOptionsOf'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { readSearchHistory } from './prompt/searchHistory'
@@ -21,7 +21,7 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 const DEFAULTS_NOTE = 'Set defaults of the options in the config: bfind config edit'
 
 type SearchRunContext = Pick<RunContext, 'cmd' | 'argv' | 'logger'> & {
-  opts: { interactive?: boolean; last?: boolean; debug?: boolean }
+  opts: { interactive?: boolean; last?: boolean; debug?: boolean; reindexAfterMinutes: number }
 }
 
 // A search of what is typed, with its options as given and what they say
@@ -45,23 +45,29 @@ export async function startSearch(
     ctx.logger.log(helpOfBfind())
     return
   }
-  const config = loadConfig(ctx.cmd)
+  const { reindexAfterMinutes } = ctx.opts
+  assertNotBelowZero('--reindex-after-minutes', reindexAfterMinutes)
+  const { lines: presets, assertValid } = presetsOf(ctx.cmd)
+  // one that cannot be read fails here, named or not
+  assertValid()
   const options = promptOptionsOf(ctx.cmd)
   const typed = typedOptionsOf(ctx, options)
   assertNoRegexMadePath(typed)
-  const lastLine = ctx.opts.last ? lastSearched(config) : ''
-  const from = { cmd: ctx.cmd, presets: config.presets }
+  const lastLine = ctx.opts.last ? lastSearched(presets) : ''
+  const from = { cmd: ctx.cmd, presets }
   const search = searchWithoutPrompt(lastLine, typed, options, from)
   if (search) {
     const commandLine = writeOptionWords(search.given, { longNames: true })
-    return await searchOnce(config, search.options, commandLine, indexOptionsOfBfind())
+    const index = { reindexAfterMinutes, indexOptions: indexOptionsOfBfind() }
+    return await searchOnce(search.options, commandLine, index)
   }
-  return await interactiveSearch(config, promptTextOf(lastLine, typed), {
+  return await interactiveSearch(promptTextOf(lastLine, typed), {
     cmd: ctx.cmd,
+    presets,
     options,
     indexOptions: indexOptionsOfBfind(),
+    reindexAfterMinutes,
     help: (width, thisSearch) => {
-      const { presets } = config
       const layout = { width, thisSearch, presets, note: DEFAULTS_NOTE }
       return formatOptionsHelp(ctx.cmd, options, layout)
     },
@@ -76,7 +82,7 @@ function typedOptionsOf({ cmd, argv }: SearchRunContext, options: readonly Optio
   })
 }
 
-function lastSearched({ presets }: Config): string {
+function lastSearched(presets: Readonly<Record<string, string>>): string {
   return readSearchHistory(Object.keys(presets)).at(-1) ?? ''
 }
 

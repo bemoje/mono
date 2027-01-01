@@ -1,4 +1,3 @@
-import type { Config } from '../../../../src/config'
 import { FILE_LIST_FILENAME } from '../../../../src/constants'
 import type { SearchOptions } from '../../../../src/actions/search/SearchOptions'
 import { afterAll } from 'vitest'
@@ -10,7 +9,6 @@ import fs from 'node:fs'
 import { isWindows } from '@bemoje/os/isWindows'
 import { it } from 'vitest'
 import { makeTempDir } from '../../../helpers/makeTempDir'
-import { testConfig } from '../../../helpers/testConfig'
 import upath from 'upath'
 import { vi } from 'vitest'
 
@@ -47,9 +45,12 @@ describe(createPathSearch.name, () => {
     fs.rmSync(indexDirpath, { recursive: true, force: true })
   })
 
-  /** The paths found: relative to the current working directory, which is the root, for those below it. */
-  function search(options: SearchOptions, settings: Partial<Config> = {}): string[] {
-    return createPathSearch(testConfig(settings), indexDirpath)(options)
+  /**
+   * The paths found, in any case unless the options say otherwise: relative to the current working directory, which is
+   * the root, for those below it.
+   */
+  function search(options: SearchOptions): string[] {
+    return createPathSearch(indexDirpath)({ caseInsensitive: true, ...options })
   }
 
   it('should find every path without options, in the order of the index', () => {
@@ -72,11 +73,11 @@ describe(createPathSearch.name, () => {
       ])
     })
 
-    it('should ignore case only when the config says so', () => {
+    it('should ignore case only when the options say so', () => {
       expect(search({ filepath: ['APP'] })).toEqual(['src/App.test.ts', 'src/app.ts'])
-      expect(search({ filepath: ['App'] }, { caseInsensitive: false })).toEqual(['src/App.test.ts'])
+      expect(search({ filepath: ['App'], caseInsensitive: false })).toEqual(['src/App.test.ts'])
       expect(search({ filepath: ['*.jpg'] })).toEqual(['data/photo.JPG'])
-      expect(search({ filepath: ['*.jpg'] }, { caseInsensitive: false })).toEqual([])
+      expect(search({ filepath: ['*.jpg'], caseInsensitive: false })).toEqual([])
     })
 
     it('should match a glob with wildcards to the end of the path, at any depth', () => {
@@ -139,9 +140,9 @@ describe(createPathSearch.name, () => {
       expect(search({ filepath: ['!!docs'] })).toEqual(['docs/README.md', 'docs/guide.md'])
     })
 
-    it('should ignore case only when the config says so', () => {
+    it('should ignore case only when the options say so', () => {
       expect(search({ filepath: ['src/', '!APP', '!COMPONENTS'] })).toEqual(['src/index.ts'])
-      expect(search({ filepath: ['src/a', '!App'] }, { caseInsensitive: false })).toEqual(['src/app.ts'])
+      expect(search({ filepath: ['src/a', '!App'], caseInsensitive: false })).toEqual(['src/app.ts'])
     })
   })
 
@@ -168,9 +169,9 @@ describe(createPathSearch.name, () => {
       expect(search({ filepath: ['docs'], basename: ['!readme'] })).toEqual(['docs/guide.md'])
     })
 
-    it('should ignore case only when the config says so, and not mind the directory searched', () => {
+    it('should ignore case only when the options say so, and not mind the directory searched', () => {
       expect(search({ basename: ['BUTTON'] })).toEqual(['src/components/Button.tsx', 'src/components/button.css'])
-      expect(search({ basename: ['Button'] }, { caseInsensitive: false })).toEqual(['src/components/Button.tsx'])
+      expect(search({ basename: ['Button'], caseInsensitive: false })).toEqual(['src/components/Button.tsx'])
       expect(search({ cwd: `${ROOT}/src`, basename: ['*.ts'] })).toEqual([
         'src/App.test.ts',
         'src/app.ts',
@@ -183,7 +184,7 @@ describe(createPathSearch.name, () => {
     it('should find the files of an extension, written with or without the dot, in any case', () => {
       expect(search({ ext: ['md'] })).toEqual(['docs/README.md', 'docs/guide.md'])
       expect(search({ ext: ['.MD'] })).toEqual(['docs/README.md', 'docs/guide.md'])
-      expect(search({ ext: ['jpg'] }, { caseInsensitive: false })).toEqual(['data/photo.JPG'])
+      expect(search({ ext: ['jpg'], caseInsensitive: false })).toEqual(['data/photo.JPG'])
     })
 
     it('should find the files of any of the extensions', () => {
@@ -268,7 +269,7 @@ describe(createPathSearch.name, () => {
     function searchIn(cwd: string, options: SearchOptions, index = indexDirpath): string[] {
       vi.mocked(process.cwd).mockReturnValue(cwd)
       try {
-        return createPathSearch(testConfig(), index)(options)
+        return createPathSearch(index)({ caseInsensitive: true, ...options })
       } finally {
         vi.mocked(process.cwd).mockReturnValue(ROOT)
       }
@@ -354,6 +355,18 @@ describe(createPathSearch.name, () => {
       ext: ['ts', '!css'],
       cwd: `${ROOT}/src`,
     }
-    expect(createPathSearch(testConfig(), indexDirpath)(options)).toEqual(['src/App.test.ts', 'src/app.ts'])
+    expect(search(options)).toEqual(['src/App.test.ts', 'src/app.ts'])
+  })
+
+  it('should take the case of each search of one index', () => {
+    const find = createPathSearch(indexDirpath)
+    const foundBy = (caseInsensitive?: boolean) => {
+      return find({ filepath: ['App'], caseInsensitive })
+    }
+    expect([foundBy(), foundBy(true), foundBy(false)]).toEqual([
+      ['src/App.test.ts'],
+      ['src/App.test.ts', 'src/app.ts'],
+      ['src/App.test.ts'],
+    ])
   })
 })

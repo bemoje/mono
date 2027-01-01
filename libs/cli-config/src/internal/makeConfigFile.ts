@@ -44,12 +44,11 @@ export function makeConfigFile(cli: ICommand, kept: KeptConfig, commands: Comman
 
 // without `showsDefaults` no option has one, so none is ever written
 function schemaOf(
-  { settings, presetsCommand }: KeptConfig,
+  { presetsCommand }: KeptConfig,
   commands: Commands,
   { showsDefaults }: { showsDefaults?: boolean } = {}
 ): TObject {
   const properties: TProperties = {
-    ...settings.settings,
     ...(presetsCommand && presetSettings),
     ...(commands && { defaults: defaultsSchemaOf(commands, { showsDefaults }) }),
   }

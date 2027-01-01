@@ -59,13 +59,11 @@ export class Search {
 
   constructor(
     index: LiveIndex,
-    /** a file larger than this many megabytes is not read */
-    maxContentMB: number,
     /** is called as matches of the contents are found */
     onProgress: () => void
   ) {
     this.index = index
-    this.contentSearch = new ThreadedContentSearch(maxContentMB, onProgress)
+    this.contentSearch = new ThreadedContentSearch(onProgress)
   }
 
   /** What the options find, as far as it is known at once: the contents are searched after it returns. */
@@ -81,7 +79,9 @@ export class Search {
       return { pathLiterals }
     }
     const contentTerms = contentTermsOf(options)
-    const content = contentTerms.length ? this.contentSearch.start(paths, contentTerms) : undefined
+    const content = contentTerms.length
+      ? this.contentSearch.start(paths, contentTerms, options.contentSearchMaxSizeMb)
+      : undefined
     const placed = placedTermOf(contentTerms)
     return { pathLiterals, paths, content, placedRegex: placed && String(placed.regex) }
   }

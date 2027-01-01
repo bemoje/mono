@@ -105,27 +105,27 @@ describe(Search.name, () => {
 
   it('should not ask the index when the search would find too much', () => {
     const { index, asked } = indexOf([guide, readme])
-    expect(new Search(index, 1, () => {}).find({ filepath: ['a'] })).toEqual({ pathLiterals: ['a'] })
+    expect(new Search(index, () => {}).find({ filepath: ['a'] })).toEqual({ pathLiterals: ['a'] })
     expect(asked).toEqual([])
   })
 
   it('should give the paths of the index, and what the globs wanted are written with, with forward slashes', () => {
     const { index, asked } = indexOf([guide, readme])
     const options = { filepath: ['docs\\guide', '*.md', '!x'], ext: ['.md'] }
-    const found = new Search(index, 1, () => {}).find(options)
+    const found = new Search(index, () => {}).find(options)
     expect(found).toEqual({ pathLiterals: ['docs/guide', '.md'], paths: [guide, readme], content: undefined })
     expect(asked).toEqual([options])
   })
 
   it('should give no paths while there is no index', () => {
     const { index } = indexOf(undefined)
-    expect(new Search(index, 1, () => {}).find({ filepath: ['docs'] })).toEqual({ pathLiterals: ['docs'] })
+    expect(new Search(index, () => {}).find({ filepath: ['docs'] })).toEqual({ pathLiterals: ['docs'] })
   })
 
   it('should search the contents of the paths found for the regexes of the content, and tell as it finds', async () => {
     const { index } = indexOf([guide, readme])
     const onProgress = vi.fn()
-    const { content } = new Search(index, 1, onProgress).find({ filepath: ['md'], text: ['guide'] })
+    const { content } = new Search(index, onProgress).find({ filepath: ['md'], text: ['guide'] })
     await vi.waitFor(() => {
       return expect(content?.done).toBe(true)
     })
@@ -135,7 +135,7 @@ describe(Search.name, () => {
 
   it('should find the files that every regex matches, in the case written unless with /i', async () => {
     const { index } = indexOf([guide, readme])
-    const search = new Search(index, 1, () => {})
+    const search = new Search(index, () => {})
     const anyCase = search.find({ text: ['a', '^(a|no)\\w*\\s', '/THINGS$/i'] }).content
     await vi.waitFor(() => {
       return expect(anyCase?.done).toBe(true)
@@ -149,15 +149,24 @@ describe(Search.name, () => {
     expect(cased?.matches).toEqual([])
   })
 
+  it('should not search the content of a file larger than the options say', async () => {
+    const { index } = indexOf([guide, readme])
+    const { content } = new Search(index, () => {}).find({ text: ['guide'], contentSearchMaxSizeMb: 0 })
+    await vi.waitFor(() => {
+      return expect(content?.done).toBe(true)
+    })
+    expect(content).toMatchObject({ matches: [], searched: 2 })
+  })
+
   it('should not search the contents when no term of the content is left', () => {
     const { index } = indexOf([guide, readme])
-    const found = new Search(index, 1, () => {}).find({ filepath: ['md'], text: ['|'] })
+    const found = new Search(index, () => {}).find({ filepath: ['md'], text: ['|'] })
     expect(found).toEqual({ pathLiterals: ['md'], paths: [guide, readme] })
   })
 
   it('should say what is wrong with a regex that is none, and not ask the index', () => {
     const { index, asked } = indexOf([guide, readme])
-    expect(new Search(index, 1, () => {}).find({ filepath: ['md'], text: ['a('] })).toEqual({
+    expect(new Search(index, () => {}).find({ filepath: ['md'], text: ['a('] })).toEqual({
       pathLiterals: ['md'],
       problem: 'SyntaxError: Invalid regular expression: /a(/m: Unterminated group',
     })
@@ -166,7 +175,7 @@ describe(Search.name, () => {
 
   it('should stop the search of the contents when the next one starts', async () => {
     const { index } = indexOf([guide, readme])
-    const search = new Search(index, 1, () => {})
+    const search = new Search(index, () => {})
     const first = search.find({ text: ['guide'] }).content
     const second = search.find({ text: ['nothing'] }).content
     await vi.waitFor(() => {
@@ -178,7 +187,7 @@ describe(Search.name, () => {
 
   it('should stop the search of the contents when it is closed', async () => {
     const { index } = indexOf([guide, readme])
-    const search = new Search(index, 1, () => {})
+    const search = new Search(index, () => {})
     const { content } = search.find({ text: ['guide'] })
     search.close()
     await new Promise((resolve) => {

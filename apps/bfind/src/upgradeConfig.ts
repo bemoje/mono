@@ -15,30 +15,45 @@ const REMOVED_SETTINGS = ['relativeAtGitRoot', 'defaultActions'] as const
 // The settings that are options of `bfind index` now, by the names of those
 const INDEX_SETTINGS = [...INDEXED_OPTION_NAMES, 'printScanErrors', 'printScanIgnored'] as const
 
-// The one setting of the index that is not named as its option
-const SETTINGS_NAMED_APART: Readonly<Record<string, string>> = { rootdirsIncludePath: 'rootdirsIncludePATH' }
+// The settings that are options of `bfind search` now, by the names of those
+const SEARCH_SETTINGS = [
+  'caseInsensitive',
+  'maxPromptResults',
+  'contentSearchMaxSizeMb',
+  'reindexAfterMinutes',
+] as const
+
+// The settings that are not named as their options
+const SETTINGS_NAMED_APART: Readonly<Record<string, string>> = {
+  rootdirsIncludePath: 'rootdirsIncludePATH',
+  maxPromptResults: 'maxResults',
+  contentSearchMaxSizeMb: 'contentSearchMaxSizeMB',
+}
 
 type Content = Record<string, unknown>
 
 /**
  * Makes a config of the shape before into that of now: each setting of the index becomes a default of `bfind index`,
- * and the words of the default preset those of `bfind search`. What is the default of bfind already is not kept, and a
- * default that the config has wins. Throws for a default preset that cannot be read.
+ * each of the search and the words of the default preset those of `bfind search`. What is the default of bfind already
+ * is not kept, and a default that the config has wins. Throws for a default preset that cannot be read.
  */
 export function upgradeConfig(content: unknown, { cli }: { cli: ICommand }): unknown {
   if (!isPlainObject(content)) {
     return content
   }
   const kept: Content = omit(content as Content, REMOVED_SETTINGS)
-  const oldSettings = [...INDEX_SETTINGS.map(settingOf), 'defaultPreset'].filter((setting) => {
-    return Object.hasOwn(kept, setting)
-  })
+  const oldSettings = [...[...INDEX_SETTINGS, ...SEARCH_SETTINGS].map(settingOf), 'defaultPreset'].filter(
+    (setting) => {
+      return Object.hasOwn(kept, setting)
+    }
+  )
   if (!oldSettings.length) {
     return kept
   }
   const { index, search } = cli.commands
-  const ofIndex = withDefaultsOf(omit(kept, oldSettings), index, indexValuesIn(kept))
-  return withDefaultsOf(ofIndex, search, searchValuesIn(kept, search))
+  const ofIndex = withDefaultsOf(omit(kept, oldSettings), index, valuesIn(kept, INDEX_SETTINGS))
+  const ofSearch = { ...valuesIn(kept, SEARCH_SETTINGS), ...defaultPresetValuesIn(kept, search) }
+  return withDefaultsOf(ofIndex, search, ofSearch)
 }
 
 function settingOf(name: string): string {
@@ -46,15 +61,15 @@ function settingOf(name: string): string {
 }
 
 // each as it is: what is wrong with one is told where the config is checked
-function indexValuesIn(content: Content): Content {
+function valuesIn(content: Content, names: readonly string[]): Content {
   return Object.fromEntries(
-    INDEX_SETTINGS.map((name) => {
+    names.map((name) => {
       return [name, content[settingOf(name)]]
     })
   )
 }
 
-function searchValuesIn(content: Content, search: ICommand): Content {
+function defaultPresetValuesIn(content: Content, search: ICommand): Content {
   const { defaultPreset: line } = content
   return line === undefined || line === '' ? {} : optionValuesOf(readDefaultPreset(line, content, search))
 }

@@ -11,7 +11,6 @@ import { searchOnce } from '../../../src/actions/search/searchOnce'
 import type { SearchOptions } from '../../../src/actions/search/SearchOptions'
 import { saveIndex } from '../../../src/actions/buildIndex/saveIndex'
 import { stripVTControlCharacters } from 'node:util'
-import { testConfig } from '../../helpers/testConfig'
 import { testIndexOptions } from '../../helpers/testIndexOptions'
 import { testRecipe } from '../../helpers/testRecipe'
 import { vi } from 'vitest'
@@ -66,7 +65,6 @@ describe(searchOnce.name, () => {
   })
   const FSPATHS = [`${root}/docs/guide.md`, `${root}/docs/README.md`, `${root}/a.ts`]
   const cwdBefore = process.cwd()
-  const config = testConfig()
   const printed = { out: [] as unknown[], err: [] as unknown[] }
   const exitCodeBefore = process.exitCode
 
@@ -97,9 +95,10 @@ describe(searchOnce.name, () => {
     return fs.removeSync(root)
   })
 
-  /** Searches with the options, with a command line that the search does not read. */
-  const search = (options: SearchOptions, from = config) => {
-    return searchOnce(from, options, ['--filepath', 'docs'], testIndexOptions())
+  /** Searches with the options, in any case, with a command line that the search does not read. */
+  const search = (options: SearchOptions) => {
+    const upkeep = { reindexAfterMinutes: 10, indexOptions: testIndexOptions() }
+    return searchOnce({ caseInsensitive: true, ...options }, ['--filepath', 'docs'], upkeep)
   }
 
   it('should print the paths found, a line each, and leave the exit code', async () => {

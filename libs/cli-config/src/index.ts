@@ -1,5 +1,4 @@
 export { config } from './config'
-export { configFileOf } from './configFileOf'
 export { defaultsKeyOf } from './defaultsKeyOf'
 export { joinWords } from './joinWords'
 export { presets } from './presets'

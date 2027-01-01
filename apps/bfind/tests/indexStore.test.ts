@@ -13,7 +13,6 @@ import { isIndexBeingBuilt } from '../src/indexStore/isIndexBeingBuilt'
 import { isIndexOutdated } from '../src/indexStore/isIndexOutdated'
 import { it } from 'vitest'
 import { pruneIndexes } from '../src/indexStore/pruneIndexes'
-import { testConfig } from './helpers/testConfig'
 import { testRecipe } from './helpers/testRecipe'
 import { testIndexOptions } from './helpers/testIndexOptions'
 import { wordsToBuildAnew } from '../src/indexStore/wordsToBuildAnew'
@@ -94,42 +93,47 @@ describe(isIndexOutdated.name, () => {
   const { defaults } = testRecipe()
 
   it('should be up to date when it is new and built by the defaults as they are', () => {
-    expect(isIndexOutdated(testConfig(), defaults, makeIndex('1'))).toBe(false)
+    expect(isIndexOutdated(10, defaults, makeIndex('1'))).toBe(false)
   })
 
-  it('should be outdated from the age that the config says, to the minute', () => {
+  it('should be outdated from the age that is allowed, to the minute', () => {
     const dirpath = makeIndex('1')
     const built = new Date(Date.now() - 10 * 60_000)
     fs.utimesSync(upath.join(dirpath, INDEX_CONFIG_FILENAME), built, built)
-    expect(isIndexOutdated(testConfig({ reindexAfterMinutes: 10 }), defaults, dirpath)).toBe(true)
-    expect(isIndexOutdated(testConfig({ reindexAfterMinutes: 11 }), defaults, dirpath)).toBe(false)
+    expect(isIndexOutdated(10, defaults, dirpath)).toBe(true)
+    expect(isIndexOutdated(11, defaults, dirpath)).toBe(false)
   })
 
-  it('should always be outdated when the config says after zero minutes, also in the instant it is written', () => {
+  it('should always be outdated when zero minutes are allowed, also in the instant it is written', () => {
     const dirpath = makeIndex('1')
     // The time of a file is finer than that of the clock, so it can be ahead of it
     const ahead = new Date(Date.now() + 1000)
     fs.utimesSync(upath.join(dirpath, INDEX_CONFIG_FILENAME), ahead, ahead)
-    expect(isIndexOutdated(testConfig({ reindexAfterMinutes: 0 }), defaults, dirpath)).toBe(true)
-    expect(isIndexOutdated(testConfig({ reindexAfterMinutes: 1 }), defaults, dirpath)).toBe(false)
+    expect(isIndexOutdated(0, defaults, dirpath)).toBe(true)
+    expect(isIndexOutdated(1, defaults, dirpath)).toBe(false)
   })
 
   it.each([
     ['a list', { ignoreFilenamesGlob: ['*.ts'] }],
     ['the roots', { rootdirs: ['/elsewhere'] }],
-    ['the case', { caseInsensitive: false }],
   ])('should be outdated when the default of %s is no longer that of the build', (_what, changed) => {
-    expect(isIndexOutdated(testConfig(), { ...defaults, ...changed }, makeIndex('1'))).toBe(true)
+    expect(isIndexOutdated(10, { ...defaults, ...changed }, makeIndex('1'))).toBe(true)
+  })
+
+  it('should be outdated for an index that was built with the case of the config, which it has no more', () => {
+    const recipe = testRecipe()
+    const before = { ...recipe, defaults: { ...recipe.defaults, caseInsensitive: true } }
+    expect(isIndexOutdated(10, defaults, makeIndex('1', true, before))).toBe(true)
   })
 
   it('should not be outdated by what was given to the build, beside the defaults', () => {
     const recipe = testRecipe({ ignoreFilenamesGlob: ['*.ts'] }, ['--ignore-filenames-glob', '*.ts'])
-    expect(isIndexOutdated(testConfig(), defaults, makeIndex('1', true, recipe))).toBe(false)
+    expect(isIndexOutdated(10, defaults, makeIndex('1', true, recipe))).toBe(false)
   })
 
   it('should be outdated for an index of the shape before, which has no defaults', () => {
     const dirpath = makeIndex('1', true, { rootdirs: ['/a'], caseInsensitive: true })
-    expect(isIndexOutdated(testConfig(), defaults, dirpath)).toBe(true)
+    expect(isIndexOutdated(10, defaults, dirpath)).toBe(true)
     expect(readIndexRecipe(dirpath).given).toBeUndefined()
   })
 })

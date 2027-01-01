@@ -1,7 +1,6 @@
 import { Command } from '@bemoje/cli/Command'
 import type { Option } from '@bemoje/cli/Option'
 import type { PresetsSettings } from '../../src/types/PresetsSettings'
-import { Type } from '@sinclair/typebox'
 import { config } from '../../src/config'
 import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
@@ -23,7 +22,7 @@ type App = {
   options: Option[]
   filepath: string
   /** the config file as it is now */
-  saved: () => { presets: Record<string, string>; other: string }
+  saved: () => { presets: Record<string, string> }
   parse: (...argv: string[]) => ReturnType<Command['parseArgv']>
   /** what it logged */
   run: (...argv: string[]) => Promise<string>
@@ -54,7 +53,6 @@ export function createApp(content?: object | string, settings: PresetsSettings =
     .use(
       config({
         filepath,
-        settings: { other: Type.String({ default: 'kept' }) },
         history: { dirpath: upath.join(dirpath, 'history') },
         defaults: true,
       })

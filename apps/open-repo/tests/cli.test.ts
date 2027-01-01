@@ -14,7 +14,7 @@ await vi.hoisted(async () => {
 
 vi.mock('../src/actions/open/openRepo')
 
-const DEFAULTS = { repoGlobs: [], ideLaunchCommand: 'code' } as const
+const DEFAULTS = { ideLaunchCommand: 'code' } as const
 
 describe(cli.name, () => {
   it('should search for the name given to open, and for none when it is left out', async () => {
@@ -24,11 +24,27 @@ describe(cli.name, () => {
     expect(openRepo).toHaveBeenLastCalledWith(undefined, DEFAULTS, cli.logger)
   })
 
-  it('should open by what the config says', async () => {
-    const settings = { repoGlobs: ['~/repos/*'], ideLaunchCommand: 'vim' }
+  it('should open by the options given', async () => {
+    await cli.parseArgv(['open', '--repo-globs', 'a/*', 'b/*', '--ide-launch-command', 'vim -n']).execute()
+    const given = { repoGlobs: ['a/*', 'b/*'], ideLaunchCommand: 'vim -n' }
+    expect(openRepo).toHaveBeenLastCalledWith(undefined, given, cli.logger)
+  })
+
+  it.each([
+    [
+      'the defaults of the config',
+      { defaults: { 'open-repo open': { repoGlobs: ['~/x'], ideLaunchCommand: 'vim' } } },
+    ],
+    ['a config of before', { repoGlobs: ['~/x'], ideLaunchCommand: 'vim' }],
+  ])('should open by what %s says', async (_what, content) => {
     fs.mkdirSync(upath.dirname(CONFIG_FILEPATH), { recursive: true })
-    fs.writeFileSync(CONFIG_FILEPATH, JSON.stringify(settings))
-    await cli.parseArgv(['open']).execute()
-    expect(openRepo).toHaveBeenLastCalledWith(undefined, settings, cli.logger)
+    fs.writeFileSync(CONFIG_FILEPATH, JSON.stringify(content))
+    // the config is read once, as it is first read
+    vi.resetModules()
+    const { cli: fresh } = await import('../src/cli')
+    const { openRepo: opened } = await import('../src/actions/open/openRepo')
+    await fresh.parseArgv(['open']).execute()
+    const said = { repoGlobs: ['~/x'], ideLaunchCommand: 'vim' }
+    expect(opened).toHaveBeenLastCalledWith(undefined, said, fresh.logger)
   })
 })

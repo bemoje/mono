@@ -1,6 +1,6 @@
 import type { IndexBuild } from '../../src/actions/buildIndex/IndexBuild'
 
-/** What a build of a test goes by: nothing ignored, case ignored and the PATH not indexed, with what the test sets. */
+/** What a build of a test goes by: nothing ignored and the PATH not indexed, with what the test sets. */
 export function testSettings(settings: Partial<IndexBuild['settings']> = {}): IndexBuild['settings'] {
   return {
     rootdirs: [],
@@ -15,7 +15,6 @@ export function testSettings(settings: Partial<IndexBuild['settings']> = {}): In
     ignoreFilenamesGlob: [],
     ignoreFileExtensionsRegex: [],
     ignoreFileExtensionsGlob: [],
-    caseInsensitive: true,
     ...settings,
   }
 }

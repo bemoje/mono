@@ -1,4 +1,4 @@
-/** What decides which files an index holds: the options of `bfind index`, and the case of the config. */
+/** What decides which files an index holds: the options of `bfind index`. */
 export type IndexSettings = {
   rootdirs: string[]
   rootdirsIncludePath?: boolean
@@ -12,5 +12,4 @@ export type IndexSettings = {
   ignoreFilenamesGlob: string[]
   ignoreFileExtensionsRegex: string[]
   ignoreFileExtensionsGlob: string[]
-  caseInsensitive?: boolean
 }

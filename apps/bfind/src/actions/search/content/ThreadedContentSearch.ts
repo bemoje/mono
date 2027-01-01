@@ -19,7 +19,6 @@ export type ContentSearchThread = {
  * lives until the search is closed, and the process with it.
  */
 export class ThreadedContentSearch {
-  private readonly maxMB: number
   private readonly onProgress: () => void
   private readonly startThread: () => ContentSearchThread
   private thread: ContentSearchThread | undefined
@@ -28,24 +27,26 @@ export class ThreadedContentSearch {
   private progress: ContentSearchProgress | undefined
 
   constructor(
-    /** a file larger than this many megabytes is not searched */
-    maxMB: number,
     /** is called as the progress grows */
     onProgress: () => void,
     startThread: typeof startContentSearchThread = startContentSearchThread
   ) {
-    this.maxMB = maxMB
     this.onProgress = onProgress
     this.startThread = startThread
   }
 
   /** Searches the files of the paths for the terms, and stops the search before it. */
-  start(paths: readonly string[], terms: readonly ContentTerm[]): ContentSearchProgress {
+  start(
+    paths: readonly string[],
+    terms: readonly ContentTerm[],
+    /** a file larger than this many megabytes is not searched */
+    maxMB: number = Infinity
+  ): ContentSearchProgress {
     const search = ++this.current
     const places = placedTermOf(terms) ? new Map<string, string>() : undefined
     const progress = { matches: [], places, searched: 0, tooSlow: 0, total: paths.length, done: false }
     this.progress = progress
-    this.openThread().postMessage({ type: 'start', search, maxMB: this.maxMB, paths, terms })
+    this.openThread().postMessage({ type: 'start', search, maxMB, paths, terms })
     return progress
   }
 

@@ -1,0 +1,5 @@
+---
+'@bemoje/open-repo': minor
+---
+
+The settings `repoGlobs` and `ideLaunchCommand` are options of `open` now, `--repo-globs` and `--ide-launch-command`, whose defaults the config sets: `"defaults": { "open-repo open": { "repoGlobs": ["~/repos/*"] } }`. `config defaults` prints those that hold. A config of before is moved as it loads, and kept in the history.

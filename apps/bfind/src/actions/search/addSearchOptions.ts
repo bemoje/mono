@@ -1,5 +1,6 @@
 import type { Command } from '@bemoje/cli/Command'
 import { dottedExtension } from '../../util/dottedExtension'
+import { isWindows } from '@bemoje/os/isWindows'
 
 /**
  * Adds the options of a search that say what is searched and what is done with what is found: those that the
@@ -28,6 +29,11 @@ export function addSearchOptions<T extends Command<any, any, any>>(cmd: T): T {
       description: 'Search from a different root directory.',
       implicitValue: '.',
     })
+    .addOption('--case-insensitive', {
+      group: 'Filepath',
+      description: 'Ignore the case in the globs of -f and -b.',
+      defaultValue: !!isWindows(),
+    })
 
     // content
     .addOption('-t, --text [regexes...]', {
@@ -37,6 +43,12 @@ export function addSearchOptions<T extends Command<any, any, any>>(cmd: T): T {
     .addOption('-n, --line-numbers', {
       group: 'Content',
       description: 'Add :line:column of the first -t match.',
+    })
+    .addOption('--content-search-max-size-mb <n>', {
+      group: 'Content',
+      description: 'Do not search the content of a larger file.',
+      type: 'number',
+      defaultValue: 1,
     })
 
     // output
@@ -48,6 +60,12 @@ export function addSearchOptions<T extends Command<any, any, any>>(cmd: T): T {
     .addOption('-i, --interactive', {
       group: 'Output',
       description: 'Search in the prompt.',
+    })
+    .addOption('--max-prompt-results <n>', {
+      group: 'Output',
+      description: 'Limit the results that the prompt shows. Zero: all.',
+      type: 'number',
+      defaultValue: 0,
     })
     .addOption('--open [launch]', {
       group: 'Output',

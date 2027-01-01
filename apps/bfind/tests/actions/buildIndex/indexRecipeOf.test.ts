@@ -16,7 +16,7 @@ await vi.hoisted(async () => {
 describe(indexRecipeOf.name, () => {
   const cmd = addIndexOptions(new Command('index'))
   const recipeOf = (...argv: string[]) => {
-    return indexRecipeOf({ cmd, argv }, { caseInsensitive: true })
+    return indexRecipeOf({ cmd, argv })
   }
 
   afterEach(() => {

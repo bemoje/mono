@@ -1,7 +1,7 @@
 import { Command } from '@bemoje/cli/Command'
 import { afterAll } from 'vitest'
 import { config } from '../src/config'
-import { configFileOf } from '../src/configFileOf'
+import { configFileOf } from '../src/internal/configFileOf'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'

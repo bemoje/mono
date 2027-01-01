@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0",
-    "@sinclair/typebox": "^0.34.52",
+    "es-toolkit": "^1.53.2",
     "glob": "^15.0.0",
     "upath": "^3.0.8"
   },

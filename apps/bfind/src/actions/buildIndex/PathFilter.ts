@@ -1,5 +1,6 @@
 import type { IndexBuild } from './IndexBuild'
 import { createMatcher } from '../../util/createMatcher'
+import { isWindows } from '@bemoje/os/isWindows'
 import upath from 'upath'
 
 type IgnoredBy = 'directory path' | 'directory name' | 'file path' | 'file name' | 'file extension'
@@ -49,7 +50,8 @@ export class PathFilter {
 }
 
 function ignoresOf(settings: IndexBuild['settings']): Record<IgnoredBy, (text: string) => boolean> {
-  const nocase = !!settings.caseInsensitive
+  // as the platform names its files
+  const nocase = !!isWindows()
   return {
     'directory path': createMatcher(settings.ignoreDirpathsRegex, settings.ignoreDirpathsGlob, { nocase }),
     'directory name': createMatcher(settings.ignoreDirnamesRegex, settings.ignoreDirnamesGlob, { nocase }),

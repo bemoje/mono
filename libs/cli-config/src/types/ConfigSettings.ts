@@ -1,7 +1,6 @@
 import type { ConfigStore } from '@bemoje/config/ConfigStore'
 import type { DefaultValues } from '../internal/DefaultValues'
 import type { ICommand } from '@bemoje/cli/ICommand'
-import type { TProperties } from '@sinclair/typebox'
 
 /** What an app says of its config. */
 export type ConfigSettings = {
@@ -17,6 +16,4 @@ export type ConfigSettings = {
   upgrade?: (content: unknown, app: { cli: ICommand }) => unknown
   /** what is wrong with a config that the schema allows, each with where it is: `'defaults/app search/dirs: ...'` */
   check?: (config: { defaults?: DefaultValues }, app: { cli: ICommand }) => string[]
-  /** the app's own, each with its default: for what the config holds that is no option of a command */
-  settings?: TProperties
 }

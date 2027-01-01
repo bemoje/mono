@@ -1,6 +1,7 @@
 import { cli } from '../src/cli'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { isWindows } from '@bemoje/os/isWindows'
 import { it } from 'vitest'
 import { testIndexOptions } from './helpers/testIndexOptions'
 import { upgradeConfig } from '../src/upgradeConfig'
@@ -24,7 +25,7 @@ const searchDefaultsOf = (defaultPreset: string, presets: Record<string, string>
 }
 
 describe(upgradeConfig.name, () => {
-  it.each([[{}], [{ maxResults: 3, defaults: { 'bfind search': { pipe: true } } }], [[1]], [null]])(
+  it.each([[{}], [{ presets: { a: '-n' }, defaults: { 'bfind search': { pipe: true } } }], [[1]], [null]])(
     'should give %j, which is of the shape of now, as it is',
     (content) => {
       expect(upgrade(content)).toEqual(content)
@@ -32,9 +33,7 @@ describe(upgradeConfig.name, () => {
   )
 
   it('should leave out the settings that there are no longer', () => {
-    expect(upgrade({ relativeAtGitRoot: true, defaultActions: ['delete'], maxResults: 3 })).toEqual({
-      maxResults: 3,
-    })
+    expect(upgrade({ relativeAtGitRoot: true, defaultActions: ['delete'], presets: {} })).toEqual({ presets: {} })
   })
 
   it('should move every setting of the index to the default of its option', () => {
@@ -55,8 +54,8 @@ describe(upgradeConfig.name, () => {
       printScanIgnored: true,
     }
     const { rootdirsIncludePATH, ...rest } = settings
-    expect(upgrade({ ...settings, caseInsensitive: false })).toEqual({
-      caseInsensitive: false,
+    expect(upgrade({ ...settings, ignoreTypes: ['ts'] })).toEqual({
+      ignoreTypes: ['ts'],
       defaults: { 'bfind index': { ...rest, rootdirsIncludePath: rootdirsIncludePATH } },
     })
   })
@@ -87,6 +86,50 @@ describe(upgradeConfig.name, () => {
 
   it('should leave defaults that are no object, for the check of the config to tell of', () => {
     expect(upgrade({ rootdirs: ['/a'], defaults: 1 })).toEqual({ defaults: 1 })
+  })
+
+  describe('the settings of the search', () => {
+    it('should move each to the default of its option of bfind search', () => {
+      const settings = {
+        caseInsensitive: !isWindows(),
+        maxResults: 5,
+        contentSearchMaxSizeMB: 3,
+        reindexAfterMinutes: 0,
+      }
+      expect(upgrade(settings)).toEqual({
+        defaults: {
+          'bfind search': {
+            caseInsensitive: !isWindows(),
+            maxPromptResults: 5,
+            contentSearchMaxSizeMb: 3,
+            reindexAfterMinutes: 0,
+          },
+        },
+      })
+    })
+
+    it('should not keep one that is the default of bfind, and take it from the top all the same', () => {
+      const settings = {
+        caseInsensitive: !!isWindows(),
+        maxResults: 0,
+        contentSearchMaxSizeMB: 1,
+        reindexAfterMinutes: 10,
+      }
+      expect(upgrade({ ...settings, presets: {} })).toEqual({ presets: {}, defaults: {} })
+    })
+
+    it('should keep what is wrong as it is, for the check of the config to tell of', () => {
+      expect(upgrade({ reindexAfterMinutes: 'x', maxResults: -1 })).toEqual({
+        defaults: { 'bfind search': { reindexAfterMinutes: 'x', maxPromptResults: -1 } },
+      })
+    })
+
+    it('should let a default that the config has win, and stand beside what defaultPreset says', () => {
+      const defaults = { 'bfind search': { maxPromptResults: 9 } }
+      expect(upgrade({ maxResults: 5, reindexAfterMinutes: 3, defaultPreset: '-n', defaults })).toEqual({
+        defaults: { 'bfind search': { maxPromptResults: 9, reindexAfterMinutes: 3, lineNumbers: true } },
+      })
+    })
   })
 
   describe('defaultPreset', () => {

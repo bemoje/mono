@@ -7,10 +7,14 @@ export type SearchOptions = {
   filepath?: string[]
   /** globs that each must match the name of a file, by the same rules as the globs of the path */
   basename?: string[]
+  /** ignore the case in the globs of the path and of the name */
+  caseInsensitive?: boolean
   /** regexes that each must match the content of a file, plain or `/regex/flags` */
   text?: string[]
   /** show after each path the line and column of the first match of the first regex of the content, if there is one */
   lineNumbers?: boolean
+  /** the content of a file larger than this many megabytes is not searched: of any size when left out */
+  contentSearchMaxSizeMb?: number
   /** the directory to search, as written: the current working directory when none is, as `.` */
   cwd?: string
   /** show every path absolute, also one below the current working directory */
@@ -19,6 +23,8 @@ export type SearchOptions = {
   ext?: string[]
   /** search in the prompt; else search once */
   interactive?: boolean
+  /** how many of the paths found the prompt shows at most: all when zero or left out */
+  maxPromptResults?: number
   /** open each file found: with this command, or with the app of the OS when it is empty */
   open?: string
   /** print the paths found */

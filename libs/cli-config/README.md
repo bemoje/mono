@@ -9,7 +9,6 @@ The config file of a CLI, as add-ons: the config command, defaults of the option
 <!-- EXPORTS_START generated, overwritten -->
 
 - [**config**](./src/config.ts): The add-on of the root of a CLI with a config file: the command that tends to the file, the defaults of the options when the app takes them, and the command of the presets when a command below takes those. The file is loaded before the first word is read. With one that is not valid, the help, the version, the config commands and those that work without it do, on the defaults of the app, and every other command fails with what is wrong with it.
-- [**configFileOf**](./src/configFileOf.ts): The config file of the CLI of the command. It is made of the commands, so it is there once they are complete.
 - [**defaultsKeyOf**](./src/defaultsKeyOf.ts): What names a command among the defaults of a config: the names from the root, never an alias, as `'app index'`.
 - [**joinWords**](./src/joinWords.ts): The words as one line, which is cut into the same words again: a word is in quotes where it has to be. Throws for a word that neither quote can hold.
 - [**presets**](./src/presets.ts): The add-on of the command whose options the presets hold: `-p, --presets <names...>`, whose presets are read where they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. A preset may name others, and the default of `--presets` names those that a run starts from when none is named. One command of a CLI takes it, and the root takes the config.
@@ -46,6 +45,8 @@ const cli = new Command('app')
 ```
 
 The config is loaded before the first word is read. A whole CLI: [config.example.ts](./examples/config.example.ts).
+
+The file holds `defaults` and `presets`, nothing else: what a user sets is an option of a command.
 
 - **`store(kept)`:** wraps how the file is kept, a `ConfigStore` of [`@bemoje/config`](../config/README.md).
 - **`upgrade(content, { cli })`:** makes a config of an earlier shape into that of now. `withDefaultsOf(content, cmd, values)` moves values to the defaults of the options of a command.

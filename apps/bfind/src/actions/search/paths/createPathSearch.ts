@@ -1,4 +1,3 @@
-import type { Config } from '../../../config'
 import { FILE_LIST_FILENAME } from '../../../constants'
 import type { PathGlob } from './pathGlobs'
 import type { PathGlobs } from './pathGlobs'
@@ -29,24 +28,26 @@ type GlobMatcher = (casedPath: string, casedBelow: string) => boolean
  * here. A path below the current working directory is given relative to it, any other one absolute, as all are when
  * that is asked for.
  */
-export function createPathSearch(config: Config, indexDirpath: string): (options: SearchOptions) => string[] {
-  const { caseInsensitive } = config
-  const cased = (text: string) => {
-    return caseInsensitive ? text.toLowerCase() : text
-  }
+export function createPathSearch(indexDirpath: string): (options: SearchOptions) => string[] {
   const fspaths = fs.readJsonSync(upath.join(indexDirpath, FILE_LIST_FILENAME)) as string[]
-  const casedPaths = caseInsensitive ? fspaths.map(cased) : fspaths
+  // made once, for the first search that needs them
+  let lowerCasedPaths: string[] | undefined
 
   return (options) => {
+    const { caseInsensitive = false } = options
+    const cased = (text: string) => {
+      return caseInsensitive ? text.toLowerCase() : text
+    }
     const { hasEveryWanted, hasAnIgnored } = globMatchersOf(pathGlobsOf(options), { caseInsensitive })
     const name = globMatchersOf(basenameGlobsOf(options), { caseInsensitive })
-    // A path that has a glob below the directory searched has it in all of it,
-    // which is cased already
-    const withWanted = hasEveryWanted
-      ? fspaths.filter((_, i) => {
-          return hasEveryWanted(casedPaths[i], casedPaths[i])
-        })
-      : fspaths
+    // A path that has a glob below the directory searched has it in all of it
+    let withWanted = fspaths
+    if (hasEveryWanted) {
+      const casedPaths = caseInsensitive ? (lowerCasedPaths ??= fspaths.map(cased)) : fspaths
+      withWanted = fspaths.filter((_, i) => {
+        return hasEveryWanted(casedPaths[i], casedPaths[i])
+      })
+    }
 
     const belowSearched = belowDirectory(writtenAsIndexed(upath.resolve(options.cwd ?? '.')))
     const isSearched: PathMatcher = (fspath) => {

@@ -13,14 +13,14 @@ describe(openInEditor.name, () => {
     expect(runProgram).toHaveBeenCalledExactlyOnceWith('code', ['-n', '/r/my repo'], { background: true })
   })
 
-  it('should throw an error that names ideLaunchCommand for a program that is not found', async () => {
+  it('should throw an error that names --ide-launch-command for a program that is not found', async () => {
     const notFound = new Error('The program nope is not found on the PATH.')
     vi.mocked(runProgram).mockImplementation(() => {
       throw notFound
     })
     await expect(openInEditor('/r/mono', 'nope -n')).rejects.toMatchObject({
       message:
-        'Could not start ideLaunchCommand of the config, "nope -n": The program nope is not found on the PATH. Set it with "orepo config edit".',
+        'Could not start the --ide-launch-command "nope -n": The program nope is not found on the PATH. Set its default with "orepo config edit": "defaults": { "open-repo open": { "ideLaunchCommand": "code" } }',
       cause: notFound,
     })
   })

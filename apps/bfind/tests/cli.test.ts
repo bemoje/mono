@@ -3,6 +3,7 @@ import colors from 'ansi-colors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
+import { isWindows } from '@bemoje/os/isWindows'
 import { it } from 'vitest'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -56,7 +57,7 @@ describe('bfind without a command', () => {
     for (const command of [[], ['search'], ['s'], ['f'], ['files']]) {
       started.searchOnce.mockClear()
       await cli.parseArgv([...command, 'src', '-p', 'ts']).execute()
-      expect(started.searchOnce.mock.calls[0][2], command.join(' ')).toEqual([
+      expect(started.searchOnce.mock.calls[0][1], command.join(' ')).toEqual([
         '--filepath',
         'src',
         '--presets',
@@ -203,7 +204,7 @@ describe('bfind search', () => {
   const promptHelp = async (from: typeof cli, ...words: string[]) => {
     started.interactiveSearch.mockClear()
     await from.parseArgv(words).execute()
-    return started.interactiveSearch.mock.calls[0][2].help as (width: number) => string
+    return started.interactiveSearch.mock.calls[0][1].help as (width: number) => string
   }
 
   it('should show a help in the prompt whose every line fits in 80 columns, with each preset', async () => {
@@ -277,7 +278,6 @@ describe('bfind with a config', () => {
 
   it('should add what is given to a list of the config, which replaces that of bfind', async () => {
     const from = await withConfig({
-      caseInsensitive: false,
       defaults: { 'bfind index': { ignoreDirnamesGlob: ['dist'], printScanErrors: true } },
     })
     const [recipe, opts] = await builtBy(
@@ -293,8 +293,8 @@ describe('bfind with a config', () => {
     expect(recipe.settings).toMatchObject({
       ignoreDirnamesGlob: ['dist', 'tmp', '!dist'],
       rootdirsIncludePath: false,
-      caseInsensitive: false,
     })
+    expect(recipe.settings).not.toHaveProperty('caseInsensitive')
     expect(recipe.given).toEqual(['--ignore-dirnames-glob', 'tmp', '!dist', '--no-rootdirs-include-path'])
     expect(opts).toMatchObject({ printScanErrors: true, printScanIgnored: true, counts: true })
   })
@@ -318,6 +318,10 @@ describe('bfind with a config', () => {
       rootdirsIncludePATH: false,
       ignoreFilenamesGlob: ['*.log'],
       defaultPreset: '--interactive',
+      caseInsensitive: false,
+      maxResults: 3,
+      contentSearchMaxSizeMB: 2,
+      reindexAfterMinutes: 5,
     })
     const [recipe] = await builtBy(from)
     expect(recipe.defaults).toMatchObject({
@@ -325,7 +329,24 @@ describe('bfind with a config', () => {
       rootdirsIncludePath: false,
       ignoreFilenamesGlob: ['*.log'],
     })
-    expect(from.parseArgv(['src']).opts).toMatchObject({ interactive: true })
+    expect(from.parseArgv(['src']).opts).toMatchObject({
+      interactive: true,
+      caseInsensitive: false,
+      maxPromptResults: 3,
+      contentSearchMaxSizeMb: 2,
+      reindexAfterMinutes: 5,
+    })
+    const written = fs.readJsonSync(CONFIG_FILEPATH)
+    for (const name of ['caseInsensitive', 'maxResults', 'contentSearchMaxSizeMB', 'reindexAfterMinutes']) {
+      expect(written, name).not.toHaveProperty(name)
+    }
+  })
+
+  it('should not build while a preset cannot be read', async () => {
+    const from = await withConfig({ presets: { bad: '--nosuch' } })
+    started.buildIndex.mockClear()
+    await expect(from.parseArgv(['index']).execute()).rejects.toThrow('The preset bad cannot be read')
+    expect(started.buildIndex).not.toHaveBeenCalled()
   })
 
   it('should fail for a defaultPreset that cannot be read, naming it, and leave the file', async () => {
@@ -360,5 +381,11 @@ describe('bfind with a config', () => {
     expect(defaults['bfind shell install']).toEqual({ yes: false })
     expect(Object.keys(defaults['bfind index'])).toContain('ignoreDirnamesGlob')
     expect(defaults['bfind search']).not.toHaveProperty('last')
+    expect(defaults['bfind search']).toMatchObject({
+      caseInsensitive: !!isWindows(),
+      maxPromptResults: 0,
+      contentSearchMaxSizeMb: 1,
+      reindexAfterMinutes: 10,
+    })
   })
 })

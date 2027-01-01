@@ -2,6 +2,7 @@ import { Command } from '@bemoje/cli/Command'
 import { addSearchOptions } from '../../../src/actions/search/addSearchOptions'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { isWindows } from '@bemoje/os/isWindows'
 import { it } from 'vitest'
 
 describe(addSearchOptions.name, () => {
@@ -24,10 +25,13 @@ describe(addSearchOptions.name, () => {
       '-b, --basename [globs...]',
       '-e, --ext [exts...]',
       '-c, --cwd [dir]',
+      '--case-insensitive',
       '-t, --text [regexes...]',
       '-n, --line-numbers',
+      '--content-search-max-size-mb <n>',
       '-a, --absolute',
       '-i, --interactive',
+      '--max-prompt-results <n>',
       '--open [launch]',
       '--pipe',
       '--clip [paths|command]',
@@ -39,6 +43,16 @@ describe(addSearchOptions.name, () => {
         })
       ),
     ]).toEqual(['Filepath', 'Content', 'Output'])
+  })
+
+  it('should ignore the case on Windows alone, limit nothing in the prompt, and search files up to 1 MB', () => {
+    expect(searchCommand().parseArgv([]).opts).toMatchObject({
+      caseInsensitive: !!isWindows(),
+      maxPromptResults: 0,
+      contentSearchMaxSizeMb: 1,
+    })
+    expect(searchCommand().parseArgv(['--no-case-insensitive']).opts).toMatchObject({ caseInsensitive: false })
+    expect(searchCommand().parseArgv(['--case-insensitive']).opts).toMatchObject({ caseInsensitive: true })
   })
 
   it('should read a word without an option before it as a glob of the path', () => {

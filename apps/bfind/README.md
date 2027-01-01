@@ -35,7 +35,7 @@ bfind -t foo -p docs               # with the options of the preset docs of the 
 bfind -e ts -s ts                  # save '--ext .ts' as the preset ts, without searching
 bfind presets set docs -f docs -e md   # save those words as the preset docs
 bfind presets                      # list the presets; bfind presets remove docs removes one
-bfind config edit                  # edit the config file: defaults of the options, presets and settings
+bfind config edit                  # edit the config file: defaults of the options, and presets
 bfind config defaults              # print the default of every option, to paste into it
 bfind config history               # where the copies of earlier configs are: bfind config restore <file> goes back to one
 bfind shell install bash           # have what you type in the prompt in the history of bash (or powershell)
@@ -53,6 +53,8 @@ The later option wins, also over a preset, but the lists (`-f`, `-b`, `-e`, `-t`
 - **Regexes of the content** (`-t`): each must match. `/export\s+class/i` has flags; in Git Bash, which makes a word that starts with `/` a path, `'\/export\s+class/i'`. `^` and `$` are the ends of a line, and `\s` is a space. With `!` before it, the files it matches are left out (`-t foo '!bar'`), and `\!==` searches for `!==`. A file in which a regex takes longer than 200 ms is skipped, and counted.
 - **Other:** `-e` takes extensions, with or without the dot, and keeps each with it: `ts` is `.ts`, and `!json`, which leaves them out, is `!.json`. A value that starts with a dash is written as `--text=--foo`.
 - **Paths** below the current working directory are relative to it, any other one is absolute, and none has `..`. `-a` shows every one absolute. Where nothing is indexed in the directory searched, as outside the `rootdirs` of the index, bfind says so.
+- **Case:** `--case-insensitive`, on by default on Windows, ignores it in `-f` and `-b`. `-e` ignores it either way.
+- **Limits:** `--content-search-max-size-mb <n>` (1) leaves the content of larger files unsearched. `--max-prompt-results <n>` limits the results the prompt shows, zero (the default) for all.
 - **`-n`** puts the place of the first match of the first `-t` term that is not negated after each path, as `path:line:column`: both count from 1, the column as VS Code takes it (a tab is one, an emoji two). Without `-t` it does nothing.
 
 ## Actions
@@ -103,8 +105,8 @@ The command line comes first, then the config, then bfind. A list in the config 
 - A root directory in the config is absolute, on Windows with its drive, as a search in any directory builds the index by it: one that is not is an error. One after `--rootdirs` may be relative to the current directory, and is kept absolute.
 - What is given to an ignore option adds to its default. `!pattern` says that what it matches is not ignored after all: `--ignore-dirnames-glob '!AppData'`. What is below an ignored directory stays out.
 - The index keeps the options given: a search that builds it anew uses them. `bfind index` without them builds with the defaults again.
-- It is out of date when it is older than `reindexAfterMinutes`, or when a default of `bfind index` or `caseInsensitive` is no longer what it was when it was built.
-- The settings of the config are `caseInsensitive`, `contentSearchMaxSizeMB`, `reindexAfterMinutes`, `maxResults` and `presets`.
+- It is out of date when it is older than the `--reindex-after-minutes <n>` of the search (10; zero: at every search), or when a default of `bfind index` is no longer what it was when it was built.
+- The ignore patterns match the case as the platform does: in any case on Windows alone. File extensions are ignored in any case.
 - A config of an earlier version is moved to this shape as it loads, and kept in the history. A pattern that starts with `!` in one of its ignore lists now says what is not ignored.
 
 ## Presets

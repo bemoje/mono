@@ -1,7 +1,7 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { KeptPresets } from './KeptPresets'
-import { configFileOf } from '../configFileOf'
+import { configFileOf } from './configFileOf'
 import { configOf } from './configOf'
 import { defaultsKeyOf } from '../defaultsKeyOf'
 import { presetSettingsByCommand } from './presetSettingsByCommand'

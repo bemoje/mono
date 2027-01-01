@@ -1,5 +1,4 @@
 import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
-import type { Config } from '../../../config'
 import type { Found } from '../Search'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
@@ -41,10 +40,14 @@ const ROWS_WITHOUT_PATHS = 8
 type PromptSettings = {
   /** the search command */
   cmd: ICommand
+  /** the line of each preset by its name */
+  presets: Readonly<Record<string, string>>
   /** those that what is typed is read by */
   options: readonly Option[]
   /** those of `bfind index` that decide what the index holds */
   indexOptions: readonly Option[]
+  /** an index older than this is built anew */
+  reindexAfterMinutes: number
   /** lists them with their descriptions, below the line of this search if any, in lines of at most `width` */
   help: (width: number, thisSearch?: string) => string
   /** tells of a failure that the search goes on after */
@@ -54,25 +57,21 @@ type PromptSettings = {
 // What a line typed gives, and what its options say
 type Typed = { given: GivenOption[]; search: SearchOptions }
 
-type FoundFor = Found & { input: string; unindexed?: string }
+type FoundFor = Found & { input: string; unindexed?: string; maxShown: number }
 
 /**
  * Searches as the user types, in a prompt where any number of the paths found can be selected. Enter does with those
  * selected the actions that the options typed say; without any, or when they cannot be done with so many files, it
  * asks what to do, with them chosen already, as ctrl+o always does. What is typed is read as the
- * options of a search. It starts with `initialInput` typed, and shows at most as many paths as the config says
- * (all when that is zero). The contents of the files (`-t`) are searched in the background: the matches show as they
+ * options of a search. It starts with `initialInput` typed, and shows at most as many paths as
+ * `--max-prompt-results` says (all when that is zero). The contents of the files (`-t`) are searched in the background: the matches show as they
  * are found, and until the first are, what was found before stays. With line numbers, each path is shown with the
  * place of its match, and one selected keeps it while the same regex is placed. The index is built in
  * the background when there is none or it is outdated, and what is typed is then searched anew.
  * Page up/down type what was searched before. A `?` typed last, as a word of its own, shows the help of the options.
  */
-export async function interactiveSearch(
-  config: Config,
-  initialInput: string,
-  settings: PromptSettings
-): Promise<void> {
-  const from = { cmd: settings.cmd, presets: config.presets }
+export async function interactiveSearch(initialInput: string, settings: PromptSettings): Promise<void> {
+  const from = { cmd: settings.cmd, presets: settings.presets }
   const read = (input: string): Typed => {
     const given = readSearchLine(withoutHelp(input), settings.options)
     return { given, search: searchOptionsOf(given, from) }
@@ -93,12 +92,11 @@ export async function interactiveSearch(
   const thisSearchOf = (input: string): string | undefined => {
     return problemOf(input) ? undefined : thisSearchLine(read(input).given, from, settings.options)
   }
-  const maxShown = config.maxResults || Infinity
-  const index = new NewestIndex(config, settings.indexOptions, () => {
+  const index = new NewestIndex(settings, () => {
     found = undefined
     prompt.refresh()
   })
-  const search = new Search(index, config.contentSearchMaxSizeMB, () => {
+  const search = new Search(index, () => {
     return prompt.refresh()
   })
   // The prompt asks again for the same input when the contents search goes on
@@ -125,19 +123,19 @@ export async function interactiveSearch(
   const find = (input: string): FoundFor => {
     const problem = problemOf(input)
     if (problem) {
-      return { input, pathLiterals: [], problem }
+      return { input, pathLiterals: [], problem, maxShown: 0 }
     }
     const options = read(input).search
     const result = search.find(options)
     const unindexed = result.paths?.length === 0 ? unindexedNotice(index, options) : undefined
-    return { input, ...result, unindexed }
+    return { input, ...result, unindexed, maxShown: options.maxPromptResults || Infinity }
   }
 
   const prompt: AutocompleteMultiselectPrompt<string> = new AutocompleteMultiselectPrompt<string>({
     message: 'Search files',
     placeholder: 'Type to search... (the options of bfind work too: end with ? to see them)',
     initialUserInput: initialInput,
-    history: readSearchHistory(Object.keys(config.presets)),
+    history: readSearchHistory(Object.keys(settings.presets)),
     maxItems: pathRows(),
     required: true,
     validate: () => {
@@ -162,7 +160,7 @@ export async function interactiveSearch(
         shown = found
       }
       keepPlacesOf(shown)
-      return pathOptions(shown, this.selectedValues, maxShown, placesShown(shown, placeByPath))
+      return pathOptions(shown, this.selectedValues, placesShown(shown, placeByPath))
     },
     // The options are what is found for what is typed
     filter: () => {
@@ -176,7 +174,7 @@ export async function interactiveSearch(
       if (asksForHelp(prompt.userInput)) {
         return footerLines(settings.help(lineWidth(), thisSearchOf(prompt.userInput)), status)
       }
-      return shown?.paths ? footerLines(matchCounts(shown, maxShown), extensionCounts(shown), status) : status
+      return shown?.paths ? footerLines(matchCounts(shown), extensionCounts(shown), status) : status
     },
   })
 
@@ -229,9 +227,8 @@ function placesShown(
 // What is selected stays at the top, in green. The other matches follow, with
 // the text of the path globs in red
 function pathOptions(
-  found: Found,
+  found: FoundFor,
   selectedValues: readonly string[],
-  maxShown: number,
   places: ReadonlyMap<string, string>
 ): { value: string; label: string }[] {
   const selected = new Set(selectedValues)
@@ -239,7 +236,7 @@ function pathOptions(
     .filter((fspath) => {
       return !selected.has(fspath)
     })
-    .slice(0, maxShown)
+    .slice(0, found.maxShown)
   return [
     ...[...selected].map((fspath) => {
       return { value: fspath, label: colors.green(pathWithPlace(fspath, places.get(fspath))) }
@@ -256,8 +253,8 @@ function matchesOf(found: Found): string[] {
   return found.content?.matches ?? found.paths ?? []
 }
 
-function matchCounts(found: Found, maxShown: number): string {
-  const { content } = found
+function matchCounts(found: FoundFor): string {
+  const { content, maxShown } = found
   const matches = matchesOf(found).length
   const shown = matches > maxShown ? `, the first ${maxShown} shown` : ''
   const searching = content && !content.done ? `, ${content.searched} of ${content.total} files searched...` : ''

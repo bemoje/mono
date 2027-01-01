@@ -1,4 +1,3 @@
-import type { Config } from '../../config'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { IndexRecipe } from '../../indexStore/IndexRecipe'
 import type { IndexSettings } from '../../indexStore/IndexSettings'
@@ -16,22 +15,18 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
  * What the command line of a build says the index is built with. A relative root directory is made absolute: the
  * search that builds the index anew runs in another directory.
  */
-export function indexRecipeOf(
-  { cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>,
-  config: Pick<Config, 'caseInsensitive'>
-): IndexRecipe {
+export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): IndexRecipe {
   const options = indexOptionsOf(cmd)
   const given = readOptions(argv, getCommandOptions(cmd))
     .given.filter(({ option }) => {
       return options.includes(option)
     })
     .map(withAbsoluteRootdirs)
-  const { caseInsensitive } = config
   // the cast holds: the options are those the type is made of
-  const settings = { ...optionValuesOf(given, { defaultsOf: options }), caseInsensitive } as IndexSettings
+  const settings = optionValuesOf(given, { defaultsOf: options }) as IndexSettings
   return {
     settings,
-    defaults: indexDefaultsOf(options, config),
+    defaults: indexDefaultsOf(options),
     given: writeOptionWords(given, { longNames: true }),
   }
 }

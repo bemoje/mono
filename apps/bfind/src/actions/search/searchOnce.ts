@@ -1,7 +1,5 @@
-import type { Config } from '../../config'
 import type { Found } from './Search'
 import { NewestIndex } from './paths/NewestIndex'
-import type { Option } from '@bemoje/cli/Option'
 import { Search } from './Search'
 import type { SearchOptions } from './SearchOptions'
 import { givenUpNotice } from './givenUpNotice'
@@ -20,11 +18,10 @@ import { unindexedNotice } from './unindexedNotice'
  * searched, that is told on stderr. Throws, before anything is done, for more files than are opened at most.
  */
 export async function searchOnce(
-  config: Config,
   options: SearchOptions,
   commandLine: string[],
-  /** those of `bfind index` that decide what the index holds */
-  indexOptions: readonly Option[]
+  /** what the index is kept the newest by */
+  upkeep: ConstructorParameters<typeof NewestIndex>[0]
 ): Promise<void> {
   if (searchesTooMuch(options)) {
     throw new Error('Give two characters or more of the path, or another option to search by.')
@@ -33,7 +30,7 @@ export async function searchOnce(
   if (problem) {
     throw new Error(problem)
   }
-  const { fspaths, places = new Map(), tooSlow, unindexed } = await findAll(config, options, indexOptions)
+  const { fspaths, places = new Map(), tooSlow, unindexed } = await findAll(options, upkeep)
   if (fspaths.length) {
     const tooMany = openProblem(options, fspaths.length)
     if (tooMany) {
@@ -57,9 +54,8 @@ type AllFound = { fspaths: string[]; places?: ReadonlyMap<string, string>; tooSl
 // Waits for an index and for the search of the contents. Rejects when there is
 // no index and it cannot be built
 async function findAll(
-  config: Config,
   options: SearchOptions,
-  indexOptions: readonly Option[]
+  upkeep: ConstructorParameters<typeof NewestIndex>[0]
 ): Promise<AllFound> {
   const all = Promise.withResolvers<AllFound>()
   let found: Found | undefined
@@ -78,8 +74,8 @@ async function findAll(
       all.reject(new Error(index.status()))
     }
   }
-  const index = new NewestIndex(config, indexOptions, check)
-  const search = new Search(index, config.contentSearchMaxSizeMB, check)
+  const index = new NewestIndex(upkeep, check)
+  const search = new Search(index, check)
   check()
   if (!found?.paths) {
     console.error(index.status())

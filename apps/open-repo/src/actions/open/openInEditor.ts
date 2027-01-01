@@ -9,7 +9,7 @@ export async function openInEditor(dirpath: string, ideLaunchCommand: string): P
     await runProgram(program, [...args, dirpath], { background: true })
   } catch (error) {
     throw new Error(
-      `Could not start ideLaunchCommand of the config, "${ideLaunchCommand}": ${toError(error).message} Set it with "orepo config edit".`,
+      `Could not start the --ide-launch-command "${ideLaunchCommand}": ${toError(error).message} Set its default with "orepo config edit": "defaults": { "open-repo open": { "ideLaunchCommand": "code" } }`,
       { cause: error }
     )
   }

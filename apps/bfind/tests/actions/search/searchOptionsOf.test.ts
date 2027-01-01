@@ -1,6 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { givenOptions } from '../../helpers/givenOptions'
+import { isWindows } from '@bemoje/os/isWindows'
 import { it } from 'vitest'
 import { promptOptionsOf } from '../../../src/actions/search/promptOptionsOf'
 import { searchCommand } from '../../helpers/searchCommand'
@@ -25,6 +26,9 @@ describe(searchOptionsOf.name, () => {
     lineNumbers: false,
     basename: [],
     text: [],
+    caseInsensitive: !!isWindows(),
+    contentSearchMaxSizeMb: 1,
+    maxPromptResults: 0,
   }
 
   it('should read each preset where it is named, and let --no- turn a flag off', () => {
@@ -35,6 +39,23 @@ describe(searchOptionsOf.name, () => {
   it('should say the same for the words of the command line as for those typed in the prompt', () => {
     const typed = readSearchLine('-a -e md', promptOptions())
     expect(searchOptionsOf(givenOptions('-a', '-e', 'md'), from)).toEqual(searchOptionsOf(typed, from))
+  })
+
+  it.each(['--max-prompt-results', '--content-search-max-size-mb'])(
+    'should throw for a number below zero of %s, typed or of a preset, naming it',
+    (flag) => {
+      for (const line of [`${flag} -3`, `${flag}=-3`, '-p low']) {
+        expect(() => {
+          const presets = { low: `${flag}=-3` }
+          return searchOptionsOf(readSearchLine(line, promptOptions()), { cmd, presets })
+        }, line).toThrow(`${flag} takes no number below zero: Got \`-3\`.`)
+      }
+    }
+  )
+
+  it('should take a number that is not whole as it is, and zero', () => {
+    const given = readSearchLine('--max-prompt-results 0 --content-search-max-size-mb 0.5', promptOptions())
+    expect(searchOptionsOf(given, from)).toMatchObject({ maxPromptResults: 0, contentSearchMaxSizeMb: 0.5 })
   })
 
   it('should throw for a name that is no preset', () => {

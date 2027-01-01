@@ -17,11 +17,11 @@ describe(readLaunchCommand.name, () => {
     expect(readLaunchCommand('C:\\tools\\x.exe')).toEqual({ program: 'C:\\tools\\x.exe', args: [] })
   })
 
-  it('should throw, naming ideLaunchCommand, for a command with no program', () => {
+  it('should throw, naming --ide-launch-command, for a command with no program', () => {
     for (const command of ['', '   ', '""']) {
       expect(() => {
         return readLaunchCommand(command)
-      }, `"${command}"`).toThrow('ideLaunchCommand of the config names no program.')
+      }, `"${command}"`).toThrow('The --ide-launch-command names no program.')
     }
   })
 })

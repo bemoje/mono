@@ -6,6 +6,7 @@ import colors from 'ansi-colors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
+import { isWindows } from '@bemoje/os/isWindows'
 import { it } from 'vitest'
 import { omitBy } from 'es-toolkit/object/omitBy'
 import { readSearchLine } from '../../../src/actions/search/prompt/readSearchLine'
@@ -37,24 +38,31 @@ const search = (...words: string[]) => {
 
 /** What the prompt was started with typed. */
 const typed = (nth = 0) => {
-  return started.interactiveSearch.mock.calls[nth][1]
+  return started.interactiveSearch.mock.calls[nth][0]
 }
 
 /** What the prompt was given. */
 const settings = () => {
-  return started.interactiveSearch.mock.calls[0][2]
+  return started.interactiveSearch.mock.calls[0][1]
+}
+
+// what the options of a search say when nothing else does
+const DEFAULTS: Readonly<Record<string, unknown>> = {
+  caseInsensitive: !!isWindows(),
+  contentSearchMaxSizeMb: 1,
+  maxPromptResults: 0,
 }
 
 // A list that is not given is empty
 const said = (options: object) => {
-  return omitBy(options as Record<string, unknown>, (value) => {
-    return Array.isArray(value) && !value.length
+  return omitBy(options as Record<string, unknown>, (value, name) => {
+    return (Array.isArray(value) && !value.length) || value === DEFAULTS[name]
   })
 }
 
 /** What was searched without the prompt: the options, and the words of the command line. */
 const searched = (nth = 0) => {
-  const [, options, commandLine] = started.searchOnce.mock.calls[nth]
+  const [options, commandLine] = started.searchOnce.mock.calls[nth]
   return { options: said(options), commandLine }
 }
 
@@ -73,7 +81,7 @@ const DATA = {
 describe(startSearch.name, () => {
   beforeEach(() => {
     fs.emptyDirSync(appData)
-    withConfig({ maxResults: 7 })
+    withConfig({})
     started.interactiveSearch.mockReset()
     started.searchOnce.mockReset()
     vi.stubEnv('MSYSTEM', undefined)
@@ -97,7 +105,7 @@ describe(startSearch.name, () => {
     it('should search once, with the options and the command line that searches for them', async () => {
       await search('src', 'index', '-t', 'a', 'b')
       expect(started.interactiveSearch).not.toHaveBeenCalled()
-      expect(started.searchOnce.mock.calls[0][0]).toMatchObject({ maxResults: 7 })
+      expect(started.searchOnce.mock.calls[0][2]).toMatchObject({ reindexAfterMinutes: 10 })
       expect(searched()).toEqual({
         options: { filepath: ['src', 'index'], text: ['a', 'b'] },
         commandLine: ['--filepath', 'src', 'index', '--text', 'a', 'b'],
@@ -141,7 +149,7 @@ describe(startSearch.name, () => {
     it('should start it with what is given typed, with a space after it', async () => {
       await search('-i', '-f', 'src', 'index.ts', '-t', 'useMemo')
       expect(typed()).toBe('-i -f src index.ts -t useMemo ')
-      expect(started.interactiveSearch.mock.calls[0][0]).toMatchObject({ maxResults: 7 })
+      expect(settings()).toMatchObject({ reindexAfterMinutes: 10, presets: {} })
     })
 
     it('should type words without an option after --filepath, and what a preset holds as its name', async () => {
@@ -187,7 +195,7 @@ describe(startSearch.name, () => {
       expect(typed()).toBe(`-i -f 'data/a b' -t 'it's here' `)
     })
 
-    it('should give it the options that it reads, with those of presets, and not -l nor -s', async () => {
+    it('should give it the options that it reads, with those of presets, and not those of the start', async () => {
       await search('-i')
       expect(
         settings().options.map((option: { name: string }) => {
@@ -198,7 +206,7 @@ describe(startSearch.name, () => {
         settings().options.map((option: { name: string }) => {
           return option.name
         })
-      ).toHaveLength(12)
+      ).toHaveLength(15)
     })
 
     it('should give it the help of the options, each preset, and where defaults are set', async () => {
@@ -223,7 +231,7 @@ describe(startSearch.name, () => {
       await search('-D', '-i')
       expect(settings()).toMatchObject({ isDebugging: true })
       await search('-i')
-      expect(started.interactiveSearch.mock.calls[1][2].isDebugging).toBeFalsy()
+      expect(started.interactiveSearch.mock.calls[1][1].isDebugging).toBeFalsy()
     })
   })
 
@@ -287,10 +295,90 @@ describe(startSearch.name, () => {
       expect(searched(0).commandLine).toEqual(['--filepath', 'a'])
     })
 
+    it('should say how the search goes, where each number may be one that is not whole', async () => {
+      const search = await withDefaults({
+        caseInsensitive: !isWindows(),
+        contentSearchMaxSizeMb: 2.5,
+        maxPromptResults: 7,
+        reindexAfterMinutes: 0.5,
+      })
+      await search('src')
+      expect(searched().options).toMatchObject({
+        caseInsensitive: !isWindows(),
+        contentSearchMaxSizeMb: 2.5,
+        maxPromptResults: 7,
+      })
+      expect(started.searchOnce.mock.calls[0][2]).toMatchObject({ reindexAfterMinutes: 0.5 })
+    })
+
+    it.each([
+      ['reindexAfterMinutes', '--reindex-after-minutes'],
+      ['maxPromptResults', '--max-prompt-results'],
+      ['contentSearchMaxSizeMb', '--content-search-max-size-mb'],
+    ])(
+      'should fail for %s below zero, naming the flag, but not where the help alone is printed',
+      async (name, flag) => {
+        const print = vi.spyOn(console, 'log').mockImplementation(() => {})
+        const search = await withDefaults({ [name]: -3 })
+        await search()
+        expect(print).toHaveBeenCalledOnce()
+        await expect(search('src')).rejects.toThrow(`${flag} takes no number below zero: Got \`-3\`.`)
+      }
+    )
+
     it('should fail for one that is none of the choices', async () => {
       const search = await withDefaults({ clip: 'x' })
       await expect(search('src')).rejects.toThrow('defaults/bfind search/clip')
     })
+  })
+
+  describe('the options that a config of before had as settings', () => {
+    /** What was searched by, without the prompt, and how the index is kept. */
+    const startedBy = async (...words: string[]) => {
+      started.searchOnce.mockReset()
+      await search('src', ...words)
+      const [options, commandLine, upkeep] = started.searchOnce.mock.calls[0]
+      return { options, commandLine, reindexAfterMinutes: upkeep.reindexAfterMinutes }
+    }
+
+    it('should be searched by as typed, but how old the index may be is no part of the command line', async () => {
+      const words = ['--max-prompt-results', '3', '--content-search-max-size-mb', '0.5', '--no-case-insensitive']
+      expect(await startedBy(...words, '--reindex-after-minutes', '0')).toMatchObject({
+        options: { maxPromptResults: 3, contentSearchMaxSizeMb: 0.5, caseInsensitive: false },
+        commandLine: expect.not.arrayContaining(['--reindex-after-minutes']),
+        reindexAfterMinutes: 0,
+      })
+    })
+
+    it('should be read from a preset that holds them', async () => {
+      withConfig({ presets: { fast: '--reindex-after-minutes 60 --max-prompt-results 3 --case-insensitive' } })
+      expect(await startedBy('-p', 'fast')).toMatchObject({
+        options: { maxPromptResults: 3, caseInsensitive: true },
+        reindexAfterMinutes: 60,
+      })
+    })
+
+    it('should keep how old the index may be from what is typed in the prompt', async () => {
+      await search('-i', '--reindex-after-minutes', '2')
+      expect(settings()).toMatchObject({ reindexAfterMinutes: 2 })
+      expect(typed()).toBe('-i ')
+    })
+
+    it.each(['--reindex-after-minutes', '--max-prompt-results', '--content-search-max-size-mb'])(
+      'should fail for a number below zero of %s, typed or of a preset, naming it',
+      async (flag) => {
+        withConfig({ presets: { low: `${flag}=-3` } })
+        for (const words of [
+          [flag, '-3'],
+          ['-p', 'low'],
+        ]) {
+          await expect(search('src', ...words), words.join(' ')).rejects.toThrow(
+            `${flag} takes no number below zero: Got \`-3\`.`
+          )
+        }
+        expect(started.searchOnce).not.toHaveBeenCalled()
+      }
+    )
   })
 
   describe('--last', () => {
@@ -371,6 +459,22 @@ describe(startSearch.name, () => {
       withConfig(DATA)
       await expect(search('-p', 'nosuch')).rejects.toThrow('nosuch')
       await expect(search('-p', 'docs', 'foo')).rejects.toThrow('foo')
+    })
+
+    it('should search by presets that can all be read, also one that names another', async () => {
+      withConfig({ presets: { docs: '-f docs', regex: `-t '/a b/i' -a -c`, both: '-p docs regex' } })
+      await search('src')
+      expect(started.searchOnce).toHaveBeenCalledOnce()
+    })
+
+    it.each([
+      [{ docs: '-f docs', broken: '--nosuch' }, 'The preset broken cannot be read: Unknown option --nosuch'],
+      [{ docs: 'docs' }, 'The preset docs has docs, which is no option nor the value of one.'],
+      [{ a: '-p b', b: '-p a' }, 'names itself: a > b > a'],
+      [{ a: '-t \b' }, 'A backslash in a JSON string is written twice'],
+    ])('should fail for %j, naming what is wrong', async (presets, message) => {
+      withConfig({ presets })
+      await expect(search('src')).rejects.toThrow(message)
     })
 
     it('should fail for any preset that cannot be read, also one not named', async () => {

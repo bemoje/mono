@@ -117,7 +117,6 @@ describe(presets.name, () => {
       )
       expect(app.saved()).toMatchObject({
         presets: { ts: '-e ts', mine: '--filepath foo --presets ts --no-line-numbers --line-numbers' },
-        other: 'kept',
       })
     })
 

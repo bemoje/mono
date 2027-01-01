@@ -1,8 +1,9 @@
-import type { Config } from '../../../../src/config'
+import { CONFIG_FILEPATH } from '../../../../src/constants'
 import type { SearchOptions } from '../../../../src/actions/search/SearchOptions'
 import { EventEmitter } from 'node:events'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
+import { beforeAll } from 'vitest'
 import { beforeEach } from 'vitest'
 import colors from 'ansi-colors'
 import { describe } from 'vitest'
@@ -17,7 +18,6 @@ import { readSearchHistory } from '../../../../src/actions/search/prompt/searchH
 import { saveIndex } from '../../../../src/actions/buildIndex/saveIndex'
 import { saveToSearchHistory } from '../../../../src/actions/search/prompt/searchHistory'
 import { stripVTControlCharacters } from 'node:util'
-import { testConfig } from '../../../helpers/testConfig'
 import { testIndexOptions } from '../../../helpers/testIndexOptions'
 import { testRecipe } from '../../../helpers/testRecipe'
 import { vi } from 'vitest'
@@ -141,14 +141,26 @@ describe(interactiveSearch.name, () => {
   const columnsBefore = process.stdout.columns
   const colorsBefore = colors.enabled
 
+  // The case is ignored on every OS: the test is not of it
+  beforeAll(() => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { defaults: { 'bfind search': { caseInsensitive: true } } })
+    searchCommand()
+  })
+
   /** Opens the prompt of a search, with what is typed, and gives it with the search that goes on until it is answered. */
-  function open(typed: string, settings: Partial<Config> = {}, options = promptOptionsOf(searchCommand())) {
-    const config = testConfig(settings)
+  function open(typed: string, { presets = {} }: { presets?: Record<string, string> } = {}) {
     const help = vi.fn((width: number, thisSearch?: string) => {
       return `the help, ${width} wide`
     })
     const cmd = searchCommand()
-    const done = interactiveSearch(config, typed, { cmd, options, indexOptions: testIndexOptions(), help })
+    const done = interactiveSearch(typed, {
+      cmd,
+      presets,
+      options: promptOptionsOf(cmd),
+      indexOptions: testIndexOptions(),
+      reindexAfterMinutes: 10,
+      help,
+    })
     const prompt = ui.prompts.at(-1) as FakePrompt
     return {
       prompt,
@@ -307,8 +319,8 @@ describe(interactiveSearch.name, () => {
       expect(options()[0].label).toBe(colors.green(NOTES))
     })
 
-    it('should be at most as many as the config says, beside what is selected', () => {
-      const { prompt, options } = open('docs', { maxResults: 1 })
+    it('should be at most as many as the line typed says, beside what is selected', () => {
+      const { prompt, options } = open('docs --max-prompt-results 1')
       expect(
         options().map((option) => {
           return option.value
@@ -320,6 +332,30 @@ describe(interactiveSearch.name, () => {
           return option.value
         })
       ).toEqual([NOTES, GUIDE])
+      prompt.userInput = 'docs'
+      expect(options()).toHaveLength(3)
+    })
+
+    it('should search the content of files up to the size typed', async () => {
+      const { prompt, options } = open('docs -t guide --content-search-max-size-mb 0')
+      await vi.waitFor(() => {
+        options()
+        expect(prompt.opts.footer()).toBe('0 matches')
+      })
+      prompt.userInput = 'docs -t guide'
+      await vi.waitFor(() => {
+        expect(
+          options().map((option) => {
+            return option.value
+          })
+        ).toEqual([GUIDE])
+      })
+    })
+
+    it('should say in place of the paths that a number is below zero', () => {
+      const { prompt, options } = open('docs --max-prompt-results -3')
+      expect(options()).toEqual([])
+      expect(prompt.opts.noMatches()).toBe('--max-prompt-results takes no number below zero: Got `-3`.')
     })
 
     it('should be the files whose content has the terms of the content, as they are found', async () => {
@@ -448,8 +484,8 @@ describe(interactiveSearch.name, () => {
   })
 
   describe('the footer', () => {
-    const footerOf = (typed: string, settings: Partial<Config> = {}) => {
-      const { prompt, options } = open(typed, settings)
+    const footerOf = (typed: string) => {
+      const { prompt, options } = open(typed)
       options()
       return prompt.opts.footer()
     }
@@ -460,9 +496,9 @@ describe(interactiveSearch.name, () => {
       expect(footerOf('docs zzz')).toBe('0 matches')
     })
 
-    it('should say how many are shown when the config shows fewer', () => {
-      expect(footerOf('docs', { maxResults: 2 })).toBe('3 matches, the first 2 shown\n.md 2  .txt 1')
-      expect(footerOf('docs', { maxResults: 3 })).toBe('3 matches\n.md 2  .txt 1')
+    it('should say how many are shown when fewer are shown than match', () => {
+      expect(footerOf('docs --max-prompt-results 2')).toBe('3 matches, the first 2 shown\n.md 2  .txt 1')
+      expect(footerOf('docs --max-prompt-results 3')).toBe('3 matches\n.md 2  .txt 1')
     })
 
     it('should say how many files the search of the contents gave up, as a regex took too long', async () => {

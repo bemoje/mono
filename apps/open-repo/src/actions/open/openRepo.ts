@@ -4,13 +4,13 @@ import { openInEditor } from './openInEditor'
 import { promptRepo } from './promptRepo'
 
 const NO_REPO_GLOBS =
-  'The config has no repoGlobs. Run "orepo config edit" and add the globs of your repos, such as: "repoGlobs": ["~/repos/*"]'
-const NO_REPOS = 'No directory matches the repoGlobs of the config. Run "orepo config edit" to change them.'
+  'There are no --repo-globs. Run "orepo config edit" and add the globs of your repos, such as: "defaults": { "open-repo open": { "repoGlobs": ["~/repos/*"] } }'
+const NO_REPOS = 'No directory matches the --repo-globs. Run "orepo config edit" to change their default.'
 
 /** Opens the repo that the search picks, or else the one chosen in the prompt. */
 export async function openRepo(
   search: string | undefined,
-  { repoGlobs, ideLaunchCommand }: { repoGlobs: string[]; ideLaunchCommand: string },
+  { repoGlobs = [], ideLaunchCommand }: { repoGlobs?: string[]; ideLaunchCommand: string },
   logger: Pick<Console, 'log'>
 ): Promise<void> {
   const dirpaths = findRepos(repoGlobs)

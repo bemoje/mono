@@ -1,4 +1,3 @@
-import type { Config } from '../../../config'
 import { INDEX_LOG_FILEPATH } from '../../../constants'
 import type { LiveIndex } from './LiveIndex'
 import type { IndexSettings } from '../../../indexStore/IndexSettings'
@@ -22,7 +21,6 @@ const POLL_MS = 500
  * given.
  */
 export class NewestIndex implements LiveIndex {
-  private readonly config: Config
   private open: { dirpath: string; search: (options: SearchOptions) => string[] } | undefined
   private readonly indexOptions: readonly Option[]
   private isBuilding: boolean
@@ -31,17 +29,23 @@ export class NewestIndex implements LiveIndex {
   private readonly timer: ReturnType<typeof setInterval>
 
   constructor(
-    config: Config,
-    /** those of `bfind index` that decide what the index holds */
-    indexOptions: readonly Option[],
+    {
+      reindexAfterMinutes,
+      indexOptions,
+    }: {
+      /** an index older than this is outdated */
+      reindexAfterMinutes: number
+      /** those of `bfind index` that decide what the index holds */
+      indexOptions: readonly Option[]
+    },
     /** Called when the index or what is told of it changed. */
     onChange: () => void
   ) {
-    this.config = config
     this.indexOptions = indexOptions
     this.openNewest()
-    const defaults: IndexSettings = indexDefaultsOf(indexOptions, config)
-    if ((!this.open || isIndexOutdated(config, defaults, this.open.dirpath)) && !isIndexBeingBuilt()) {
+    const defaults: IndexSettings = indexDefaultsOf(indexOptions)
+    const isOutdated = !this.open || isIndexOutdated(reindexAfterMinutes, defaults, this.open.dirpath)
+    if (isOutdated && !isIndexBeingBuilt()) {
       this.buildInBackground()
     }
     this.isBuilding = this.isBuildRunning()
@@ -92,7 +96,7 @@ export class NewestIndex implements LiveIndex {
     if (!dirpath || dirpath === this.open?.dirpath) {
       return false
     }
-    this.open = { dirpath, search: createPathSearch(this.config, dirpath) }
+    this.open = { dirpath, search: createPathSearch(dirpath) }
     this.hasFailed = false
     return true
   }

@@ -13,15 +13,14 @@ import { BfindConfigStore } from './BfindConfigStore'
 import { assertNoRegexMadePath } from './actions/search/assertNoRegexMadePath'
 import { config } from '@bemoje/cli-config/config'
 import { hintForRemoved } from './actions/search/removedOptions'
-import { ownSettings } from './config'
 import { presets } from '@bemoje/cli-config/presets'
+import { presetsOf } from '@bemoje/cli-config/presetsOf'
 import { relativeRootdirsIn } from './relativeRootdirsIn'
 import { upgradeConfig } from './upgradeConfig'
 import { worksWithoutConfig } from '@bemoje/cli-config/worksWithoutConfig'
 import { indexOptionsOf } from './indexStore/indexOptionsOf'
 import { indexRecipeOf } from './actions/buildIndex/indexRecipeOf'
 import { installShellWrapper } from './actions/shell/installShellWrapper'
-import { loadConfig } from './loadConfig'
 import pkg from '../package.json' with { type: 'json' }
 import { printConfigPaths } from './actions/config/printConfigPaths'
 import { startSearch } from './actions/search/startSearch'
@@ -91,6 +90,11 @@ export const cli = new Command('bfind')
         description: 'Start with the last search.',
         hideFromConfig: true,
       })
+      .addOption('--reindex-after-minutes <n>', {
+        description: 'Build an index older than this anew, in the background. Zero: at every search.',
+        type: 'number',
+        defaultValue: 10,
+      })
       .setAction(
         (ctx) => {
           return startSearch(ctx, helpOfBfind, indexOptionsOfBfind)
@@ -129,7 +133,8 @@ export const cli = new Command('bfind')
         description: 'Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.',
       })
       .setAction((opts, ctx) => {
-        return buildIndex(indexRecipeOf(ctx, loadConfig(ctx.cmd)), opts)
+        presetsOf(ctx.cmd).assertValid()
+        return buildIndex(indexRecipeOf(ctx), opts)
       })
   })
 
@@ -182,7 +187,6 @@ export const cli = new Command('bfind')
   .use(
     config({
       filepath: CONFIG_FILEPATH,
-      settings: ownSettings,
       history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
       defaults: true,
       store: (kept) => {

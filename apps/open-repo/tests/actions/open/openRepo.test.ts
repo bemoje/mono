@@ -75,18 +75,25 @@ describe(openRepo.name, () => {
     expect(promptOptions()).toEqual({ dirpaths: [bfind, mono, monorepo], typed: '' })
   })
 
-  it('should say to run orepo config edit, with an example, for no repoGlobs', async () => {
+  it('should say to run orepo config edit, with an example, for an empty list of globs', async () => {
     await openRepo('mono', settings([]), logger)
     expect(logger.log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Run "orepo config edit"'))
-    expect(logger.log).toHaveBeenCalledWith(expect.stringContaining('"repoGlobs": ["~/repos/*"]'))
+    expect(logger.log).toHaveBeenCalledWith(
+      expect.stringContaining('"defaults": { "open-repo open": { "repoGlobs": ["~/repos/*"] } }')
+    )
     expect(autocomplete).not.toHaveBeenCalled()
     expect(runProgram).not.toHaveBeenCalled()
+  })
+
+  it('should say the same when none are given', async () => {
+    await openRepo('mono', { ideLaunchCommand: 'code' }, logger)
+    expect(logger.log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('There are no --repo-globs.'))
   })
 
   it('should say so when no directory matches the globs', async () => {
     await openRepo(undefined, settings([`${root}/none/*`]), logger)
     expect(logger.log).toHaveBeenCalledExactlyOnceWith(
-      expect.stringContaining('No directory matches the repoGlobs')
+      expect.stringContaining('No directory matches the --repo-globs')
     )
     expect(autocomplete).not.toHaveBeenCalled()
     expect(runProgram).not.toHaveBeenCalled()

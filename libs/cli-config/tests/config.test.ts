@@ -1,10 +1,9 @@
 import { Command } from '@bemoje/cli/Command'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConfigStore } from '@bemoje/config/ConfigStore'
-import { Type } from '@sinclair/typebox'
 import { afterAll } from 'vitest'
 import { config } from '../src/config'
-import { configFileOf } from '../src/configFileOf'
+import { configFileOf } from '../src/internal/configFileOf'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -70,8 +69,8 @@ function create({ kept, store, upgrade, check }: Settings = {}) {
         })
     })
     .addCommand('stats', (cmd) => {
-      return cmd.setAction((_opts, ctx) => {
-        return (configFileOf(ctx.cmd).load() as { maxResults: number }).maxResults
+      return cmd.setAction(() => {
+        return 'counted'
       })
     })
     .addCommand('shell', (cmd) => {
@@ -84,7 +83,6 @@ function create({ kept, store, upgrade, check }: Settings = {}) {
     .use(
       config({
         filepath,
-        settings: { maxResults: Type.Integer({ default: 0 }) },
         history: { dirpath: upath.join(dirpath, 'history') },
         defaults: true,
         store,
@@ -213,6 +211,13 @@ describe(config.name, () => {
   })
 
   describe('the schema', () => {
+    it('should say of the file the presets and the defaults, and nothing else', () => {
+      const { cli, filepath } = create()
+      cli.renderHelp()
+      const schema = fs.readJsonSync(filepath.replace(/json$/, 'schema.json'))
+      expect(Object.keys(schema.properties)).toEqual(['$schema', 'presets', 'defaults'])
+    })
+
     it('should say the configurable options of each command, with the defaults of the app', () => {
       const { cli, filepath } = create()
       cli.renderHelp()
@@ -251,7 +256,7 @@ describe(config.name, () => {
       cli.renderHelp()
       expect(saved().defaults).toEqual({ 'app search': {} })
       file().update((current) => {
-        return { ...current, maxResults: 3 }
+        return { ...current, presets: { md: '' } }
       })
       expect(saved().defaults).toEqual({ 'app search': {} })
       file().reset()
@@ -362,9 +367,10 @@ describe(config.name, () => {
     })
 
     it('should answer a confirmation in advance, also of the config commands', async () => {
-      const { run, saved } = create({ kept: { maxResults: 4, defaults: { 'app config reset': { yes: true } } } })
+      const kept = { presets: { md: '' }, defaults: { 'app config reset': { yes: true } } }
+      const { run, saved } = create({ kept })
       await run('config', 'reset')
-      expect(saved()).toMatchObject({ maxResults: 0, defaults: {} })
+      expect(saved()).toMatchObject({ presets: {}, defaults: {} })
     })
 
     it('should not take an option whose name every object has', async () => {
@@ -409,7 +415,7 @@ describe(config.name, () => {
       const { output } = await run('config', 'defaults')
       write({ defaults: JSON.parse(output) })
       expect(cli.parseArgv(['search']).errors).toBeUndefined()
-      expect((await run('stats')).result).toBe(0)
+      expect((await run('stats')).result).toBe('counted')
     })
   })
 
@@ -447,7 +453,7 @@ describe(config.name, () => {
     it('should keep the file by what wraps it', () => {
       const parse = vi.fn()
       const { cli, saved } = create({
-        kept: { maxResults: 1 },
+        kept: { presets: { md: '' } },
         store: (kept) => {
           return {
             read: () => {
@@ -465,7 +471,7 @@ describe(config.name, () => {
       })
       cli.renderHelp()
       expect(parse).toHaveBeenCalled()
-      expect(saved().maxResults).toBe(1)
+      expect(saved().presets).toEqual({ md: '' })
     })
 
     it('should save what upgrade makes of a config of before, with the app in its hands', () => {
@@ -473,11 +479,12 @@ describe(config.name, () => {
         kept: { limit: 4 },
         upgrade: (content, app) => {
           const { limit, ...rest } = content as { limit?: number }
-          return limit === undefined ? content : { ...rest, maxResults: limit, presets: { [app.cli.name]: '' } }
+          const defaults = { 'app search': { sizes: [limit] } }
+          return limit === undefined ? content : { ...rest, defaults, presets: { [app.cli.name]: '' } }
         },
       })
       cli.renderHelp()
-      expect(saved()).toMatchObject({ maxResults: 4, presets: { app: '' } })
+      expect(saved()).toMatchObject({ defaults: { 'app search': { sizes: [4] } }, presets: { app: '' } })
       expect(saved()).not.toHaveProperty('limit')
     })
 
@@ -494,19 +501,20 @@ describe(config.name, () => {
 
     it('should refuse a config that check finds something wrong with, also to write it', async () => {
       const check = vi.fn((config: object, { cli }: { cli: { name: string } }) => {
-        return 'maxResults' in config && config.maxResults === 7 ? [`maxResults: not 7 in ${cli.name}`] : []
+        const { presets = {} } = config as { presets?: object }
+        return 'seven' in presets ? [`presets/seven: not in ${cli.name}`] : []
       })
-      const { run, file, saved } = create({ kept: { maxResults: 7 }, check })
-      await expect(run('stats')).rejects.toThrow('Invalid config.\n  maxResults: not 7 in app')
+      const { run, file, saved } = create({ kept: { presets: { seven: '' } }, check })
+      await expect(run('stats')).rejects.toThrow('Invalid config.\n  presets/seven: not in app')
       expect((await run('config', 'path')).output).toContain('config.json')
-      expect(saved()).toEqual({ maxResults: 7 })
+      expect(saved()).toEqual({ presets: { seven: '' } })
       file().reset()
       expect(() => {
         return file().update((current) => {
-          return { ...current, maxResults: 7 }
+          return { ...current, presets: { seven: '' } }
         })
-      }).toThrow('not 7')
-      expect(saved().maxResults).toBe(0)
+      }).toThrow('presets/seven')
+      expect(saved().presets).toEqual({})
     })
 
     it('should let a bug through', () => {

@@ -42,15 +42,27 @@ describe('the presets of bfind', () => {
       'basename',
       'ext',
       'cwd',
+      'caseInsensitive',
       'text',
       'lineNumbers',
+      'contentSearchMaxSizeMb',
       'absolute',
       'interactive',
+      'maxPromptResults',
       'open',
       'pipe',
       'clip',
       'presets',
     ])
+  })
+
+  it('should hold each option that a config of before had as a setting', () => {
+    const line =
+      '--no-case-insensitive --max-prompt-results 3 --content-search-max-size-mb 0.5 --reindex-after-minutes 0'
+    withConfig({ presets: { all: line } })
+    expect(() => {
+      return presetsOf(cli).assertValid()
+    }).not.toThrow()
   })
 
   it.each([

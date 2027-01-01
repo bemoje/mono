@@ -1,10 +1,28 @@
 import { PathFilter } from '../../../src/actions/buildIndex/PathFilter'
+import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { testSettings } from '../../helpers/testSettings'
+import { vi } from 'vitest'
+
+const platform = vi.hoisted(() => {
+  return { isWindows: false }
+})
+
+vi.mock('@bemoje/os/isWindows', () => {
+  return {
+    isWindows: () => {
+      return platform.isWindows
+    },
+  }
+})
 
 describe(PathFilter.name, () => {
+  afterEach(() => {
+    platform.isWindows = false
+  })
+
   it('should let every directory and file through when nothing is ignored', () => {
     const filter = new PathFilter(testSettings(), () => {})
     expect(filter.dir('/a/node_modules')).toBe(true)
@@ -60,19 +78,17 @@ describe(PathFilter.name, () => {
   })
 
   it('should ignore an extension written with or without its dot, in any case, and only the last one', () => {
-    const filter = new PathFilter(
-      testSettings({ ignoreFileExtensionsGlob: ['.css', 'map'], caseInsensitive: false }),
-      () => {}
-    )
+    const filter = new PathFilter(testSettings({ ignoreFileExtensionsGlob: ['.css', 'map'] }), () => {})
     expect(['/a/x.CSS', '/a/x.js.map'].map(filter.file)).toEqual([false, false])
     // A name that is only a dot and the extension has none
     expect(['/a/.css', '/a/x.css.ts', '/a/map'].map(filter.file)).toEqual([true, true, true])
   })
 
-  it('should ignore by case as the config says', () => {
+  it('should ignore by case as the platform names its files: in any case on Windows alone', () => {
     const settings = { ignoreDirpathsGlob: ['**/tmp'], ignoreFilenamesGlob: ['*.log'] }
-    const ignoring = new PathFilter(testSettings({ ...settings, caseInsensitive: true }), () => {})
-    const exact = new PathFilter(testSettings({ ...settings, caseInsensitive: false }), () => {})
+    const exact = new PathFilter(testSettings(settings), () => {})
+    platform.isWindows = true
+    const ignoring = new PathFilter(testSettings(settings), () => {})
     expect([ignoring.dir('/A/TMP'), ignoring.file('/a/X.LOG')]).toEqual([false, false])
     expect([exact.dir('/A/TMP'), exact.file('/a/X.LOG')]).toEqual([true, true])
   })
