@@ -1,4 +1,4 @@
-import type { ExtendArgumentOptionsBase } from '../internal/commands/ExtendArgumentOptionsBase'
+import type { ExtendArgumentOptionsBase } from './ExtendArgumentOptionsBase'
 
 /** Optional positional argument with string default. Usage: `[name]` */
 export type OptionalArgumentOptions = ExtendArgumentOptionsBase<{

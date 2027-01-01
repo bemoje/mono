@@ -1,5 +1,5 @@
 import type { Option } from '../../types/Option'
-import type { OptionOptions } from '../../types/OptionOptions'
+import type { OptionOptions } from './OptionOptions'
 import type { OptionUsage } from '../../types/OptionUsage'
 import type { Plugins } from '../../types/Plugins'
 import { filter } from '@bemoje/iter/filter'

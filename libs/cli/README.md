@@ -36,13 +36,8 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 Types:
 
 - [**ActionHandler**](./src/types/ActionHandler.ts): Action handler function type, which receives parsed arguments and options as well as the context of the run. What it returns, or what that resolves to, is what running the parse result gives back.
-- [**AllowedArgumentUsage**](./src/types/AllowedArgumentUsage.ts): Helper type to infer allowed argument usage patterns based on the command's existing argument types. None on a command with subcommands: a word after its name could then be either.
-- [**AllowedSubcommandName**](./src/types/AllowedSubcommandName.ts): The name of a subcommand to add. None is allowed on a command with arguments: a word after its name could then be a subcommand or an argument, and nothing tells which.
 - [**Argument**](./src/types/Argument.ts): Base descriptor for command-line arguments with shared properties
-- [**ArgumentOptions**](./src/types/ArgumentOptions.ts): The options of an argument of any kind: the fields of all kinds in one
-- [**ArgumentUsage**](./src/types/ArgumentUsage.ts): Union of all argument usage pattern types
 - [**Arguments**](./src/types/Arguments.ts): Parsed command-line arguments
-- [**BooleanOptionOptions**](./src/types/BooleanOptionOptions.ts): Boolean flag option. Usage: `-v, --verbose`
 - [**CompletionCandidate**](./src/types/CompletionCandidate.ts): A word that may be typed at the cursor, and what the help says of it
 - [**CompletionPlugin**](./src/types/CompletionPlugin.ts): What the plugin of Tab completion puts on a command
 - [**CompletionShell**](./src/types/CompletionShell.ts): A shell that can complete a CLI: PowerShell is 7 and Windows PowerShell 5.1
@@ -55,38 +50,21 @@ Types:
 - [**IHelp**](./src/types/IHelp.ts): The settings and methods that render the help text of a command.
 - [**InferActionArgs**](./src/types/InferActionArgs.ts): Infer the argument type of the action of a command.
 - [**InferActionOptions**](./src/types/InferActionOptions.ts): Infer the options type of the action of a command.
-- [**InferAddOptionResult**](./src/types/InferAddOptionResult.ts): Helper type to infer the resulting Command type after adding an option with specific options
-- [**InferAddedArgumentType**](./src/types/InferAddedArgumentType.ts): The type of the value of an argument that is added with these options: one of their choices, or any string
 - [**Middleware**](./src/types/Middleware.ts): A function around the action of a command and of every command below it; not around the action of an option, as that of `--help`. `next()` runs what is inside and resolves to what the action returned; a middleware that does not call it ends the run. What the middleware returns is awaited and otherwise ignored.
 - [**Option**](./src/types/Option.ts): Base descriptor for command-line options with shared properties
 - [**OptionActionHandler**](./src/types/OptionActionHandler.ts): The action of an option, which runs in place of the action of the command when the option is given, as `--help` does. What it returns (or resolves to) is what running the parse result gives back.
 - [**OptionChanges**](./src/types/OptionChanges.ts): What a command may change of an option it has: how it is shown and what it has by default, nothing of how it is read. What is left out stays as it is.
 - [**OptionDefault**](./src/types/OptionDefault.ts): What an option has on a command when it is not typed.
-- [**OptionOptions**](./src/types/OptionOptions.ts): The options of an option of any kind: the fields of all kinds in one
 - [**OptionOverride**](./src/types/OptionOverride.ts): What a command changes of an option it has, for itself and for the commands below it.
 - [**OptionUsage**](./src/types/OptionUsage.ts): Union of all option usage pattern types. The short flag may be left out: `--long`
 - [**OptionValueOf**](./src/types/OptionValueOf.ts): One value of an option of that type
 - [**OptionValueType**](./src/types/OptionValueType.ts): What the words of an option that takes a value are read as
-- [**OptionalArgumentOptions**](./src/types/OptionalArgumentOptions.ts): Optional positional argument with string default. Usage: `[name]`
-- [**OptionalArgumentOptionsWithDefaultValue**](./src/types/OptionalArgumentOptionsWithDefaultValue.ts): Optional positional argument with required string default. Usage: `[name]`
-- [**OptionalArgumentUsage**](./src/types/OptionalArgumentUsage.ts): The usage of an argument that may be left out, in square brackets
-- [**OptionalOptionOptions**](./src/types/OptionalOptionOptions.ts): Option with an optional value. Usage: `-o, --output [path]`. With a default value of `'dist'` and an implicit value of `'.'`, it is `'dist'` when not given, `'.'` for `--output` alone, `'lib'` for `--output lib`, and nothing for `--no-output`.
-- [**OptionalVariadicArgumentOptions**](./src/types/OptionalVariadicArgumentOptions.ts): Optional variadic argument with array default. Usage: `[name...]`
-- [**OptionalVariadicArgumentUsage**](./src/types/OptionalVariadicArgumentUsage.ts): The usage of an argument that takes any number of words, none too, in square brackets with dots
-- [**OptionalVariadicOptionOptions**](./src/types/OptionalVariadicOptionOptions.ts): Optional option accepting variadic values with defaults. Usage: `-e, --exclude [patterns...]`
 - [**Options**](./src/types/Options.ts): Parsed command-line options
 - [**ParseArgvResult**](./src/types/ParseArgvResult.ts): What parsing a command line gives: the command that matched, its parsed arguments and options, and a function that runs its action.
 - [**Plugins**](./src/types/Plugins.ts): The plugins of a command by their names: what each put on it
-- [**RequiredArgumentOptions**](./src/types/RequiredArgumentOptions.ts): Required positional argument descriptor. Usage: `<name>`
-- [**RequiredArgumentUsage**](./src/types/RequiredArgumentUsage.ts): The usage of an argument that has to be given, in angle brackets
-- [**RequiredOptionOptions**](./src/types/RequiredOptionOptions.ts): Required option with a value. Usage: `-f, --file <path>`
-- [**RequiredVariadicArgumentOptions**](./src/types/RequiredVariadicArgumentOptions.ts): Required variadic argument accepting variadic values. Usage: `<name...>`
-- [**RequiredVariadicArgumentUsage**](./src/types/RequiredVariadicArgumentUsage.ts): The usage of an argument that takes one word or more, in angle brackets with dots
-- [**RequiredVariadicOptionOptions**](./src/types/RequiredVariadicOptionOptions.ts): Required option accepting variadic values. Usage: `-i, --include <patterns...>`
 - [**RunContext**](./src/types/RunContext.ts): What an action, the action of an option and a middleware are given of the run they are part of: the command that matched, what was parsed for it, and a logger. The context of any command is one of this type, so a function that takes one takes the context of every command.
 - [**RunContextOf**](./src/types/RunContextOf.ts): The context of a run of a command: its arguments, its options with those it inherits, its subcommands and plugins.
 - [**SubCommands**](./src/types/SubCommands.ts): The subcommands of a command, by their names: any command is one, whatever its typed arguments and options
-- [**SubcommandNameOf**](./src/types/SubcommandNameOf.ts): The name of a subcommand as it is added: alone, or after its aliases, each before a `|`. `'s | search'` is `'search'`.
 - [**ValueSource**](./src/types/ValueSource.ts): Where the value of an option comes from when it is not typed, as the environment or a config.
 
 <!-- EXPORTS_END -->

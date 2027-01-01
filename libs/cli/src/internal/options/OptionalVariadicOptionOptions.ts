@@ -1,8 +1,8 @@
-import type { ExtendAddOptionOptionsBase } from '../internal/options/ExtendAddOptionOptionsBase'
-import type { Option } from './Option'
-import type { OptionValueOf } from './OptionValueOf'
-import type { OptionValueType } from './OptionValueType'
-import type { Plugins } from './Plugins'
+import type { ExtendAddOptionOptionsBase } from './ExtendAddOptionOptionsBase'
+import type { Option } from '../../types/Option'
+import type { OptionValueOf } from '../../types/OptionValueOf'
+import type { OptionValueType } from '../../types/OptionValueType'
+import type { Plugins } from '../../types/Plugins'
 
 /** Optional option accepting variadic values with defaults. Usage: `-e, --exclude [patterns...]` */
 export type OptionalVariadicOptionOptions<

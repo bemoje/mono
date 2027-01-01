@@ -1,9 +1,9 @@
 import type { AllUnionFields } from 'type-fest'
 import type { BooleanOptionOptions } from './BooleanOptionOptions'
-import type { OptionValueType } from './OptionValueType'
+import type { OptionValueType } from '../../types/OptionValueType'
 import type { OptionalOptionOptions } from './OptionalOptionOptions'
 import type { OptionalVariadicOptionOptions } from './OptionalVariadicOptionOptions'
-import type { Plugins } from './Plugins'
+import type { Plugins } from '../../types/Plugins'
 import type { RequiredOptionOptions } from './RequiredOptionOptions'
 import type { RequiredVariadicOptionOptions } from './RequiredVariadicOptionOptions'
 

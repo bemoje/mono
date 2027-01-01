@@ -1,6 +1,6 @@
 import type { Argument } from '../../types/Argument'
-import type { ArgumentOptions } from '../../types/ArgumentOptions'
-import type { ArgumentUsage } from '../../types/ArgumentUsage'
+import type { ArgumentOptions } from './ArgumentOptions'
+import type { ArgumentUsage } from './ArgumentUsage'
 
 /** Create an argument descriptor from its usage (`<name>`, `[name]`, `<name...>` or `[name...]`) and options */
 export function createArgument(usage: ArgumentUsage, options: ArgumentOptions = {}): Argument {

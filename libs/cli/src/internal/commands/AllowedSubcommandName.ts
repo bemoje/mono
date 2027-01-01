@@ -1,4 +1,4 @@
-import type { Arguments } from './Arguments'
+import type { Arguments } from '../../types/Arguments'
 
 /**
  * The name of a subcommand to add. None is allowed on a command with arguments: a word after its name could then be

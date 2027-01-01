@@ -1,12 +1,12 @@
 import type { ActionHandler } from './types/ActionHandler'
-import type { AllowedArgumentUsage } from './types/AllowedArgumentUsage'
-import type { AllowedSubcommandName } from './types/AllowedSubcommandName'
+import type { AllowedArgumentUsage } from './internal/commands/AllowedArgumentUsage'
+import type { AllowedSubcommandName } from './internal/commands/AllowedSubcommandName'
 import type { AnyCommand } from './internal/commands/AnyCommand'
 import type { Argument } from './types/Argument'
-import type { ArgumentOptions } from './types/ArgumentOptions'
-import type { ArgumentUsage } from './types/ArgumentUsage'
+import type { ArgumentOptions } from './internal/commands/ArgumentOptions'
+import type { ArgumentUsage } from './internal/commands/ArgumentUsage'
 import type { Arguments } from './types/Arguments'
-import type { BooleanOptionOptions } from './types/BooleanOptionOptions'
+import type { BooleanOptionOptions } from './internal/options/BooleanOptionOptions'
 import type { CamelCase } from 'type-fest'
 import type { CommandLine } from './internal/words/CommandLine'
 import { CommandLineError } from './CommandLineError'
@@ -17,36 +17,36 @@ import type { GivenOption } from './types/GivenOption'
 import { Help } from './Help'
 import type { HelpSettings } from './types/HelpSettings'
 import type { ICommand } from './types/ICommand'
-import type { InferAddOptionResult } from './types/InferAddOptionResult'
-import type { InferAddedArgumentType } from './types/InferAddedArgumentType'
+import type { InferAddOptionResult } from './internal/commands/InferAddOptionResult'
+import type { InferAddedArgumentType } from './internal/commands/InferAddedArgumentType'
 import type { Middleware } from './types/Middleware'
 import type { Option } from './types/Option'
 import type { OptionActionHandler } from './types/OptionActionHandler'
 import type { OptionChanges } from './types/OptionChanges'
-import type { OptionOptions } from './types/OptionOptions'
+import type { OptionOptions } from './internal/options/OptionOptions'
 import type { OptionOverride } from './types/OptionOverride'
 import type { OptionUsage } from './types/OptionUsage'
 import type { OptionValueOf } from './types/OptionValueOf'
 import type { OptionValueType } from './types/OptionValueType'
-import type { OptionalArgumentOptions } from './types/OptionalArgumentOptions'
-import type { OptionalArgumentOptionsWithDefaultValue } from './types/OptionalArgumentOptionsWithDefaultValue'
-import type { OptionalOptionOptions } from './types/OptionalOptionOptions'
-import type { OptionalVariadicArgumentOptions } from './types/OptionalVariadicArgumentOptions'
-import type { OptionalVariadicOptionOptions } from './types/OptionalVariadicOptionOptions'
+import type { OptionalArgumentOptions } from './internal/commands/OptionalArgumentOptions'
+import type { OptionalArgumentOptionsWithDefaultValue } from './internal/commands/OptionalArgumentOptionsWithDefaultValue'
+import type { OptionalOptionOptions } from './internal/options/OptionalOptionOptions'
+import type { OptionalVariadicArgumentOptions } from './internal/commands/OptionalVariadicArgumentOptions'
+import type { OptionalVariadicOptionOptions } from './internal/options/OptionalVariadicOptionOptions'
 import type { Options } from './types/Options'
 import type { OverridableName } from './internal/options/OverridableName'
 import type { ParseArgvResult } from './types/ParseArgvResult'
 import type { Plugins } from './types/Plugins'
-import type { RequiredArgumentOptions } from './types/RequiredArgumentOptions'
-import type { RequiredOptionOptions } from './types/RequiredOptionOptions'
-import type { RequiredVariadicArgumentOptions } from './types/RequiredVariadicArgumentOptions'
-import type { RequiredVariadicOptionOptions } from './types/RequiredVariadicOptionOptions'
+import type { RequiredArgumentOptions } from './internal/commands/RequiredArgumentOptions'
+import type { RequiredOptionOptions } from './internal/options/RequiredOptionOptions'
+import type { RequiredVariadicArgumentOptions } from './internal/commands/RequiredVariadicArgumentOptions'
+import type { RequiredVariadicOptionOptions } from './internal/options/RequiredVariadicOptionOptions'
 import type { RunContext } from './types/RunContext'
 import type { SetFieldType } from 'type-fest'
 import type { SetRequired } from 'type-fest'
 import type { Simplify } from 'type-fest'
 import type { SubCommands } from './types/SubCommands'
-import type { SubcommandNameOf } from './types/SubcommandNameOf'
+import type { SubcommandNameOf } from './internal/commands/SubcommandNameOf'
 import type { ValueSource } from './types/ValueSource'
 import { assertArgumentCanFollow } from './internal/commands/assertArgumentCanFollow'
 import { assertArgumentsAreFree } from './internal/options/assertArgumentsAreFree'
@@ -131,10 +131,10 @@ export class Command<
     })
   })
   #expansions: ((given: readonly GivenOption[], taking: ICommand) => GivenOption[])[] = []
-  /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
-  protected middleware: Middleware<O, P>[]
-  /** the callbacks that extend the help of this command, in the order added */
-  protected helpExtensions: ((help: Help) => void)[]
+  // a subcommand runs those of its ancestors around its own
+  private middleware: Middleware<O, P>[]
+  // in the order added
+  private helpExtensions: ((help: Help) => void)[]
   /**
    * what the plugins of this command gave it, by their names, and through the prototype those of the commands above
    * it, also those added later
@@ -205,8 +205,8 @@ export class Command<
     return config.noColor ? colors.stripColor(result) : result
   }
 
-  /** the help extensions that apply to this command: those of its ancestors, the root's first, then its own */
-  protected helpExtensionsFor(): ((help: Help) => void)[] {
+  // those of its ancestors, the root's first, then its own
+  private helpExtensionsFor(): ((help: Help) => void)[] {
     return commandsFromRoot<AnyCommand>(this).flatMap((command) => {
       return command.helpExtensions
     })
@@ -410,11 +410,11 @@ export class Command<
 
   // the whole tree from its root down, as the help of a command shows what is
   // below it
-  protected prepareTree(): void {
+  private prepareTree(): void {
     commandsFromRoot<AnyCommand>(this)[0].#preparation.run()
   }
 
-  protected expansionsFor(): ((given: readonly GivenOption[], taking: ICommand) => GivenOption[])[] {
+  private expansionsFor(): ((given: readonly GivenOption[], taking: ICommand) => GivenOption[])[] {
     return commandsFromRoot<AnyCommand>(this).flatMap((command) => {
       return command.#expansions
     })
@@ -477,11 +477,9 @@ export class Command<
     return this as never
   }
 
-  /**
-   * makes a command that was made elsewhere a subcommand of this one, as one made here: under the name given, and
-   * without the --help of a root, which it inherits from here on.
-   */
-  protected adoptAsSubcommand(name: string, made: AnyCommand): void {
+  // as one made here: under the name given, and without the --help of a root,
+  // which it inherits from here on
+  private adoptAsSubcommand(name: string, made: AnyCommand): void {
     assertCanAdopt(this, name, made)
     const isHelpOfRoot = (option: Option) => {
       return option.builtin && option.name === 'help'
@@ -614,8 +612,8 @@ export class Command<
     return this as never
   }
 
-  /** adds a built-in option, with its action if any; it goes without its short flag when an option already has that */
-  protected addBuiltinOption<Long extends string>(
+  // it goes without its short flag when an option already has that
+  private addBuiltinOption<Long extends string>(
     flags: `${'' | `-${string}, `}--${Long}`,
     description: string,
     action?: OptionActionHandler
@@ -701,12 +699,9 @@ export class Command<
     return { ...data, optionAction, execute } as ParseArgvResult<Arguments, Options & O, SubCommands, P>
   }
 
-  /**
-   * runs what a command line that was parsed asks for, and gives what it returned: the action of the option given, or
-   * the action of the command inside its middleware. A middleware that ends the run before the action gives
-   * undefined, and a command line that is not valid rejects.
-   */
-  protected async runParsed(ctx: RunContext<A, O, Subs, P>, optionAction?: OptionActionHandler): Promise<unknown> {
+  // gives what the action returned: undefined when a middleware ends the run
+  // before it
+  private async runParsed(ctx: RunContext<A, O, Subs, P>, optionAction?: OptionActionHandler): Promise<unknown> {
     // an option with an action (--help) runs in place of the command, also for
     // an invalid command line
     if (optionAction) {
@@ -749,8 +744,8 @@ export class Command<
     return this
   }
 
-  /** the middleware that runs for this command: that of its ancestors, the root's first, then its own */
-  protected middlewareFor(): Middleware<O, P>[] {
+  // that of its ancestors, the root's first, then its own
+  private middlewareFor(): Middleware<O, P>[] {
     return commandsFromRoot<AnyCommand>(this).flatMap((command) => {
       return command.middleware
     })
