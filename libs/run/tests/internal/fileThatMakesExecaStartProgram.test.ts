@@ -10,6 +10,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { platform } from '../../src/internal/platform'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const cwd = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'file-for-execa-')))
 fs.writeFileSync(path.join(cwd, process.platform === 'win32' ? 'own.cmd' : 'own'), '', { mode: 0o755 })
@@ -20,7 +21,7 @@ describe(fileThatMakesExecaStartProgram.name, () => {
     return vi.restoreAllMocks()
   })
   afterAll(() => {
-    return fs.rmSync(cwd, { recursive: true, force: true })
+    return removeWhenFree(cwd)
   })
 
   it('should give execa the name, or the full path where a program of that name is in cwd, on every system', () => {

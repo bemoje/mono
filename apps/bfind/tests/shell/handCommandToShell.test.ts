@@ -8,6 +8,7 @@ import { handCommandToShell } from '../../src/shell/handCommandToShell'
 import { it } from 'vitest'
 import { makeTempDir } from '../helpers/makeTempDir'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 describe(handCommandToShell.name, () => {
   const root = makeTempDir('handCommandToShell')
@@ -28,7 +29,7 @@ describe(handCommandToShell.name, () => {
   })
   afterAll(() => {
     tellError.mockRestore()
-    fs.removeSync(root)
+    return removeWhenFree(root)
   })
 
   it('should write the command line to the file, as the shell of the wrapper reads it', () => {

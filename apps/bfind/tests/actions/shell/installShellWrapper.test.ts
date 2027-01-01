@@ -10,6 +10,7 @@ import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
 import path from 'node:path'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 /** The user, who is asked, and the profile that the shell has by default. */
 const asked = vi.hoisted(() => {
@@ -51,7 +52,7 @@ describe(installShellWrapper.name, () => {
   })
   afterAll(() => {
     print.mockRestore()
-    fs.removeSync(root)
+    return removeWhenFree(root)
   })
 
   it('should make the file and its directory, and say how an open terminal loads it', async () => {

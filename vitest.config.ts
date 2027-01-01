@@ -63,6 +63,9 @@ export default defineConfig({
     silent: 'passed-only',
     fileParallelism: true,
     maxConcurrency: 10,
+    // Above the minute that the removal of a temp directory waits for what is
+    // held, so that it is the removal that names it, not the hook
+    hookTimeout: 90_000,
     root: getRepoRoot(),
     include: tests.include,
     exclude: tests.exclude,

@@ -11,6 +11,7 @@ import { presets } from '../src/presets'
 import { testDir } from './helpers/createApp'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const NAMED = 'only a command line that names it'
 const BY_DEFAULT = 'app search when no preset is named, and a command line that names it'
@@ -18,7 +19,7 @@ const UNKNOWN = 'cannot be read: Unknown option --nonsense'
 
 describe(`${presets.name}() in config check`, () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
   afterEach(() => {
     process.exitCode = undefined

@@ -1,3 +1,4 @@
+import { onTestFinished } from 'vitest'
 import { ChildProcess } from 'node:child_process'
 import type { Options } from 'execa'
 import type { ResultPromise } from 'execa'
@@ -15,6 +16,7 @@ import path from 'node:path'
 import { platform } from '../../src/internal/platform'
 import { startChildAskingItToEndByCtrlCOnWindows } from '../../src/internal/startChildAskingItToEndByCtrlCOnWindows'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const { helper } = vi.hoisted(() => {
   return {
@@ -68,6 +70,9 @@ describe(startChildAskingItToEndByCtrlCOnWindows.name, () => {
       return {} as ResultPromise
     })
     const msysDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'msys-'))
+    onTestFinished(() => {
+      return removeWhenFree(msysDirectory)
+    })
     fs.writeFileSync(path.join(msysDirectory, 'msys-2.0.dll'), '')
     const notAsked: [string, Options, boolean][] = [
       [node, { stdout: 'inherit' }, false],
@@ -80,12 +85,8 @@ describe(startChildAskingItToEndByCtrlCOnWindows.name, () => {
       ['C:\\Git\\bin\\bash.exe', {}, true],
       [path.join(msysDirectory, 'sleep.exe'), {}, false],
     ]
-    try {
-      for (const [program, given, isMsys] of notAsked) {
-        startChildAskingItToEndByCtrlCOnWindows(program, given, startChild, { isMsys })
-      }
-    } finally {
-      fs.rmSync(msysDirectory, { recursive: true, force: true })
+    for (const [program, given, isMsys] of notAsked) {
+      startChildAskingItToEndByCtrlCOnWindows(program, given, startChild, { isMsys })
     }
     vi.mocked(platform.isWindows).mockReturnValue(false)
     startChildAskingItToEndByCtrlCOnWindows(node, {}, startChild, { isMsys: false })

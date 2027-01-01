@@ -23,6 +23,7 @@ import { runProgram } from '../src/runProgram'
 import { runPwshCommand } from '../src/runPwshCommand'
 import { runShCommand } from '../src/runShCommand'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const isWindows = process.platform === 'win32'
 const hasPwsh = findProgramOnPathOfChild('pwsh', {}) !== undefined
@@ -188,7 +189,7 @@ describe('the functions of run, as they start a child', { timeout: 4 * EVENT_LIM
     vi.unstubAllEnvs()
   })
   afterAll(() => {
-    return fs.rmSync(base, { recursive: true, force: true })
+    return removeWhenFree(base)
   })
 
   describe('targets', () => {

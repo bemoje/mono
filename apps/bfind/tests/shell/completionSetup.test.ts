@@ -13,6 +13,7 @@ import { runProgram } from '@bemoje/run/runProgram'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import { toError } from '@bemoje/fn/toError'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 await vi.hoisted(async () => {
   await (await import('../helpers/useTempAppData')).useTempAppData()
@@ -56,7 +57,7 @@ describe('what bfind shell prints', { timeout: 120_000 }, () => {
   })
   fs.chmodSync(`${root}/bin/bfind`, 0o755)
   afterAll(() => {
-    return fs.removeSync(root)
+    return removeWhenFree(root)
   })
 
   it('should complete bfind in bash, where the wrapper stands in front of the program, also loaded twice', async () => {

@@ -8,12 +8,13 @@ import { it } from 'vitest'
 import { outputFileSync } from '../../src/internal/outputFileSync'
 import { randomUUID } from 'node:crypto'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const testDir = getTempDataPath('config-tests', randomUUID())
 
 describe(outputFileSync.name, () => {
   afterAll(() => {
-    fs.rmSync(testDir, { recursive: true, force: true })
+    return removeWhenFree(testDir)
   })
 
   it('examples', () => {

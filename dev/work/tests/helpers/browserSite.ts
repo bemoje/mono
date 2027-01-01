@@ -20,7 +20,7 @@ import net from 'node:net'
 import { newEvent } from './fixtures'
 import os from 'node:os'
 import path from 'node:path'
-import { removeDirectory } from './tempRepo'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { runGit } from '../../src/git/runGit'
 import { saveAgentStep } from '../../src/database/liveTable'
 import { secondsToMs } from '@bemoje/date/secondsToMs'
@@ -165,7 +165,7 @@ async function serveSeededSite(closers: Closer[]): Promise<Served> {
   closers.push({
     what: 'the removal of the temp checkout',
     close: () => {
-      return removeDirectory(directory)
+      return removeWhenFree(directory)
     },
   })
   const checkout = makeSeededCheckout(path.join(directory, 'checkout'))

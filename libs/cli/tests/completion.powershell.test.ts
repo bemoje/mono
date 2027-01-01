@@ -11,6 +11,7 @@ import { runProgram } from '@bemoje/run/runProgram'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const LINES = [
   'app ',
@@ -80,7 +81,7 @@ for (const shell of ['pwsh', 'powershell']) {
       }, 120_000)
 
       afterAll(() => {
-        return fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 })
+        return removeWhenFree(root)
       })
 
       const textsOf = (line: (typeof LINES)[number]) => {

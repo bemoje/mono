@@ -1,3 +1,4 @@
+import { onTestFinished } from 'vitest'
 import { ProgramNotFoundError } from '@bemoje/run/ProgramNotFoundError'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
@@ -5,9 +6,9 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
-import fs from 'fs-extra'
 import { profileOfShell } from '../../../src/actions/shell/profileOfShell'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 /** No process in a test. */
 const runProgram = vi.hoisted(() => {
@@ -31,9 +32,11 @@ describe(profileOfShell.name, () => {
 
   it('should be .bashrc of the home directory for bash', async () => {
     const home = makeTempDir('profileOfShell')
+    onTestFinished(() => {
+      return removeWhenFree(home)
+    })
     vi.stubEnv('HOME', home)
     expect(await profileOfShell('bash')).toBe(`${home}/.bashrc`)
-    fs.removeSync(home)
   })
 
   it('should be what PowerShell 7 says it is, which runs no profile for it', async () => {

@@ -8,6 +8,7 @@ import os from 'node:os'
 import { resolveDirpathGlobs } from '../src/resolveDirpathGlobs'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { removeWhenFree } from '../src/removeWhenFree'
 
 const base = upath.toUnix(fs.realpathSync.native(fs.mkdtempSync(upath.join(os.tmpdir(), 'resolveDirpathGlobs-'))))
 for (const dirpath of ['apps/a', 'apps/b/inner', 'libs/c', 'data[1]']) {
@@ -45,7 +46,7 @@ function failRealpathOnce(code: string) {
 
 describe(resolveDirpathGlobs.name, () => {
   afterAll(() => {
-    return fs.removeSync(base)
+    return removeWhenFree(base)
   })
 
   it('should give the directories that the globs match, sorted, and no file', () => {

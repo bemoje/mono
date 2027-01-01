@@ -45,6 +45,7 @@ import { runShCommandSync } from '../src/runShCommandSync'
 import { runYarn } from '../src/runYarn'
 import { runYarnSync } from '../src/runYarnSync'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 // Each function gives the call it builds, not a child: the start that every function shares is what run.test.ts tests
 vi.mock('../src/internal/startChildAsRunDoes', () => {
@@ -97,7 +98,7 @@ describe('the call that each function of run builds', () => {
     vi.restoreAllMocks()
   })
   afterAll(() => {
-    return fs.rmSync(base, { recursive: true, force: true })
+    return removeWhenFree(base)
   })
 
   it('should give a program as execa takes it, with the options as they are', () => {

@@ -8,6 +8,7 @@ import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const GUI = 2
 const CONSOLE = 3
@@ -33,7 +34,7 @@ describe(isGuiProgram.name, () => {
     vi.restoreAllMocks()
   })
   afterAll(() => {
-    fs.rmSync(base, { recursive: true, force: true })
+    return removeWhenFree(base)
   })
 
   it('should tell a GUI program from a console one, wherever the header starts', () => {

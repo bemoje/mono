@@ -24,6 +24,7 @@
     "typescript"
   ],
   "devDependencies": {
+    "@bemoje/fs": "workspace:^",
     "@bemoje/os": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "fs-extra": "^11.4.1",

@@ -10,6 +10,7 @@ import { it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 // no editor is opened
 vi.mock('@bemoje/run/runProgram', () => {
@@ -71,7 +72,7 @@ function create(kept?: object) {
 
 describe('the lists that add to their default', () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
 
   it.each([

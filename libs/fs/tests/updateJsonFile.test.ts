@@ -9,6 +9,7 @@ import os from 'os'
 import path from 'path'
 import { updateJsonFile } from '../src/updateJsonFile'
 import { vi } from 'vitest'
+import { removeWhenFree } from '../src/removeWhenFree'
 
 describe(updateJsonFile.name, () => {
   let dir: string
@@ -20,7 +21,7 @@ describe(updateJsonFile.name, () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'updateJsonFile-'))
   })
   afterAll(() => {
-    return fs.removeSync(dir)
+    return removeWhenFree(dir)
   })
 
   it('examples', async () => {

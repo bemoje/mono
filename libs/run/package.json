@@ -31,6 +31,7 @@
     "which-command": "^0.1.0"
   },
   "devDependencies": {
+    "@bemoje/fs": "workspace:^",
     "tsup": "^9.0.0"
   },
   "exports": {

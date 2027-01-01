@@ -10,6 +10,7 @@ import { makeProgramDir } from './helpers/makeProgramDir'
 import { makeTempDir } from './helpers/makeTempDir'
 import { runBashCommand } from '@bemoje/run/runBashCommand'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 // Tab on a line: its words as bash cuts them, which is also at = and :, the
 // last the one at the cursor, and what of it a candidate replaces
@@ -59,7 +60,7 @@ describe('completion in bash', { timeout: 60_000 }, () => {
   }, 60_000)
 
   afterAll(() => {
-    return fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 })
+    return removeWhenFree(root)
   })
 
   it('should complete subcommands, flags and values', () => {
@@ -106,7 +107,7 @@ describe('a candidate on the line of bash', { timeout: 120_000 }, () => {
   fs.writeFileSync(`${root}/app.bash`, completionApp().plugins.completion.script('bash'))
 
   afterAll(() => {
-    return fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 })
+    return removeWhenFree(root)
   })
 
   /** What the app is run with after Tab and enter on each line, where the candidate beside it is offered. */
