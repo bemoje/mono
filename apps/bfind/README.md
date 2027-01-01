@@ -111,7 +111,7 @@ Every option that the config can set has a variable too: `BFIND_`, the command t
 - Every file is indexed by each path it has, as the names of a hard link. A symbolic link or a junction to a directory is not followed: what it leads to is indexed only when it is below a root directory itself. A volume mounted in a directory is walked as any other, also by a junction to a path that names the volume (`\\?\Volume{...}`), so what is mounted twice is indexed twice, but not one that is mounted inside itself.
 - A directory that cannot be read is left out, and the build goes on: `--print-scan-errors` names it.
 - The files are listed by how deep they are, then by directory and name.
-- A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. Its ignore lists become `ignore` and `ignoreRegex`. Where one cannot be moved so that it ignores what it did, as a regex of directory names, `bfind config check` says why, and `bfind index` does not build until it is written anew.
+- A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. Its ignore lists become `ignore` and `ignoreRegex`. Where one cannot be moved so that it ignores what it did, as a regex of directory names or a list of files with a `!`, `bfind config check` says why, and `bfind index` does not build until it is written anew.
 
 ### What is ignored
 

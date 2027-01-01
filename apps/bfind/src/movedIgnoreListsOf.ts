@@ -29,6 +29,11 @@ const HOW_REGEXES_ARE_WRITTEN =
 
 const HOW_GLOBS_ARE_WRITTEN = 'Write what it says in ignore, then delete it.'
 
+const HOW_ALL_BUT_IS_WRITTEN =
+  'keeps files of what is ignored, and moved, what is left would also ignore every directory so named. Write in ' +
+  'ignore each name to ignore, in place of a ! for what to keep, where `name` beside `!name/` is of files alone, ' +
+  'then delete it.'
+
 // A class, a run of stars, a `?` or a letter
 const EXTENSION_TOKENS = /\[[^\]]*\]|\*+|\?|[a-z]/gi
 
@@ -54,7 +59,7 @@ export function movedIgnoreListsOf(lists: Readonly<Record<string, unknown>>): {
       return `${isNegated ? '!' : ''}${pattern}${GLOB_LISTS[list].isOfDirectory ? '/' : ''}`
     }),
     ignoreRegex: isStringArray(ignoreFilepathsRegex) ? ignoreFilepathsRegex : [],
-    problems: [...ofGlobs.problems, ...takenOutProblemsOf(ofGlobs.globs, lists), ...regexProblemsOf(lists)],
+    problems: [...ofGlobs.problems, ...takenOutProblemsOf(ofGlobs.globs), ...regexProblemsOf(lists)],
   }
 }
 
@@ -69,9 +74,9 @@ function movedGlobListsOf(lists: Readonly<Record<string, unknown>>) {
     }
     for (const text of written) {
       const { pattern, isNegated } = splitNegation(text)
-      const moved = movedGlob(list, pattern)
+      const moved = movedGlob(list, { pattern, isNegated })
       if ('problem' in moved) {
-        problems.push({ list, problem: `\`${text}\` ${moved.problem} ${HOW_GLOBS_ARE_WRITTEN}` })
+        problems.push({ list, problem: `\`${text}\` ${moved.problem}` })
       } else if (moved.glob) {
         globs.push({ list, isNegated, pattern: moved.glob })
       }
@@ -80,10 +85,17 @@ function movedGlobListsOf(lists: Readonly<Record<string, unknown>>) {
   return { globs, problems }
 }
 
-function movedGlob(list: ListName, pattern: string): Moved {
-  return pattern.includes('\\')
-    ? { problem: 'has a backslash, which is a slash now.' }
-    : GLOB_LISTS[list].moved(pattern)
+function movedGlob(list: ListName, { pattern, isNegated }: { pattern: string; isNegated: boolean }): Moved {
+  if (pattern.includes('\\')) {
+    return { problem: `has a backslash, which is a slash now. ${HOW_GLOBS_ARE_WRITTEN}` }
+  }
+  // what is left of files would now also be every directory so named
+  const isAllBut = !GLOB_LISTS[list].isOfDirectory && (isNegated || pattern.includes('!('))
+  if (isAllBut) {
+    return { problem: HOW_ALL_BUT_IS_WRITTEN }
+  }
+  const moved = GLOB_LISTS[list].moved(pattern)
+  return 'problem' in moved ? { problem: `${moved.problem} ${HOW_GLOBS_ARE_WRITTEN}` } : moved
 }
 
 // A name has no slash: one with it matched a name only past `**/`
@@ -156,47 +168,25 @@ function inAnyCase(token: string): string {
 }
 
 // A `!` took out of its own list alone, and now takes out of all that is
-// ignored
-function takenOutProblemsOf(
-  globs: readonly Glob[],
-  lists: Readonly<Record<string, unknown>>
-): { list: string; problem: string }[] {
-  return globs
+// ignored. Only one of directories is moved, which takes no file with it
+function takenOutProblemsOf(globs: readonly Glob[]): { list: string; problem: string }[] {
+  const ofDirectories = globs.filter((glob) => {
+    return GLOB_LISTS[glob.list].isOfDirectory
+  })
+  return ofDirectories
     .filter((glob) => {
       return glob.isNegated
     })
     .flatMap((out) => {
-      const met = listMetBy(out, globs, lists)
+      const met = ofDirectories.find((glob) => {
+        return !glob.isNegated && glob.list !== out.list && mayMeet(out.pattern, glob.pattern)
+      })
       if (!met) {
         return []
       }
-      const problem = `\`!${out.pattern}\` would now also take out what ${met} ignores. ${HOW_GLOBS_ARE_WRITTEN}`
+      const problem = `\`!${out.pattern}\` would now also take out what ${met.list} ignores. ${HOW_GLOBS_ARE_WRITTEN}`
       return [{ list: out.list, problem }]
     })
-}
-
-// Another list that ignores what the `!` may now take out. One of directories
-// takes no file with it
-function listMetBy(
-  out: Glob,
-  globs: readonly Glob[],
-  { ignoreFilepathsRegex }: Readonly<Record<string, unknown>>
-): string | undefined {
-  const isOfDirectory = GLOB_LISTS[out.list].isOfDirectory
-  const met = globs.find((glob) => {
-    const isOfOther = !glob.isNegated && glob.list !== out.list
-    const isDirectoryAgainstFile = isOfDirectory && !GLOB_LISTS[glob.list].isOfDirectory
-    return isOfOther && !isDirectoryAgainstFile && mayMeet(out.pattern, glob.pattern)
-  })
-  // a regex may be of any file, and the globs of file paths shared its list
-  const isMeetingRegex =
-    !isOfDirectory &&
-    out.list !== 'ignoreFilepathsGlob' &&
-    isStringArray(ignoreFilepathsRegex) &&
-    ignoreFilepathsRegex.some((regex) => {
-      return !splitNegation(regex).isNegated
-    })
-  return met?.list ?? (isMeetingRegex ? 'ignoreFilepathsRegex' : undefined)
 }
 
 // Whether some name may be matched by both: by the last part of each. Two with
