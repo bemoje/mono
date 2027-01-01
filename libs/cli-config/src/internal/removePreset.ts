@@ -7,7 +7,7 @@ import { presetOptionsOf } from './presetOptionsOf'
 
 /** Removes the preset of the name, and says so. Throws when there is none, and while something names it. */
 export function removePreset(
-  { command, setting, writtenDefault }: KeptPresets,
+  { command, setting, writtenDefaults }: KeptPresets,
   name: string,
   logger: ConsoleLike
 ): void {
@@ -15,7 +15,9 @@ export function removePreset(
   if (!Object.hasOwn(lines, name)) {
     throw new Error(`There is no preset ${name}.`)
   }
-  const isOfDefault = [writtenDefault()].flat().includes(name)
+  const isOfDefault = writtenDefaults().some(({ written }) => {
+    return [written].flat().includes(name)
+  })
   const namers = [
     ...(isOfDefault ? ['the default of --presets'] : []),
     ...presetsNaming(name, lines, presetOptionsOf(command)),

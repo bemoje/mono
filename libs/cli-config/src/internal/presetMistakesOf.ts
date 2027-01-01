@@ -1,3 +1,4 @@
+import type { ConfigMistake } from '../types/ConfigMistake'
 import type { KeptPresets } from './KeptPresets'
 import type { ListedMistake } from '../types/ListedMistake'
 import type { PresetsByLines } from './PresetsByLines'
@@ -16,7 +17,7 @@ import { uniqBy } from 'es-toolkit/array/uniqBy'
 type Problem = [name: string, problem: string]
 
 /**
- * Each preset that cannot be read with what it names or holds a value that the command refuses, and a default of
+ * Each preset that cannot be read with what it names or holds a value that the command refuses, and each default of
  * `--presets` that names none, with what each stops: what names it, and for one that cannot be read every run of a
  * command that reads them all.
  */
@@ -26,13 +27,19 @@ export function presetMistakesOf(kept: KeptPresets, written: unknown): ListedMis
     return typeof line === 'string' ? line : ''
   })
   const presets = { command: kept.command, hintFor: kept.hintFor, lines }
-  const writtenDefault = kept.writtenDefault()
-  const byDefault = Array.isArray(writtenDefault) ? writtenDefault.map(String) : []
-  const readByDefault = namedThrough(presets, byDefault)
+  const defaults = kept.writtenDefaults().map(({ key, written }) => {
+    return { key, names: Array.isArray(written) ? written.map(String) : [] }
+  })
+  const readByDefaults = defaults.map(({ key, names }) => {
+    return { key, read: namedThrough(presets, names) }
+  })
   const taker = defaultsKeyOf(kept.command)
   const namedStops = (name: string): string => {
-    return readByDefault.has(name)
-      ? `${taker} when no preset is named, and a command line that names it`
+    const keys = readByDefaults.flatMap(({ key, read }) => {
+      return read.has(name) ? [key] : []
+    })
+    return keys.length
+      ? `${keys.join(', ')} when no preset is named, and a command line that names it`
       : 'only a command line that names it'
   }
   const unread = unreadOf(presets)
@@ -47,13 +54,22 @@ export function presetMistakesOf(kept: KeptPresets, written: unknown): ListedMis
       return { place: ['presets', name], problem, stops: namedStops(name) }
     }),
   ]
-  const naming = { option: namesOptionOf([]), rawName: '--presets', isNegated: false, values: byDefault }
-  const problem = defaultNamesProblem(naming, Object.keys(lines))
-  if (!problem) {
-    return mistakes
-  }
-  const stops = kept.readsEveryPreset ? taker : `${taker} when no preset is named`
-  return [...mistakes, { place: ['defaults', taker, 'presets'], problem, stops }]
+  const ofDefaults = defaults.flatMap(({ key, names }) => {
+    // the default of the command with the presets is read whenever all are read
+    const isOfEveryRun = kept.readsEveryPreset && key === taker
+    const stops = isOfEveryRun ? key : `${key} when no preset is named`
+    return defaultMistakesOfNames(key, names, Object.keys(lines)).map((mistake): ListedMistake => {
+      return { ...mistake, stops }
+    })
+  })
+  return [...mistakes, ...ofDefaults]
+}
+
+// of one default, which may name what is no preset
+function defaultMistakesOfNames(key: string, names: string[], presetNames: string[]): ConfigMistake[] {
+  const naming = { option: namesOptionOf([]), rawName: '--presets', isNegated: false, values: names }
+  const problem = defaultNamesProblem(naming, presetNames)
+  return problem ? [{ place: ['defaults', key, 'presets'], problem }] : []
 }
 
 // the names and all that their lines name, and so on

@@ -108,18 +108,17 @@ describe(`${config.name} with an option overridden`, () => {
     expect(result).toMatchObject({ depth: '9' })
   })
 
-  it('should put a list that the config holds before an overridden default, and say so in the help', async () => {
+  it('should write the list of a command that overrides its default under it, which holds there from then', async () => {
     const app = createApp({})
     const { inner } = app.cli.commands.search.commands
     inner.overrideOption('ext', { defaultValue: ['txt'] })
     expect((await app.run('search', 'inner')).result).toMatchObject({ ext: ['txt'] })
-    // the first run has written the list of the command that declared it
-    expect(app.saved().defaults).toEqual({ 'app search': { ext: ['md'] } })
+    expect(app.saved().defaults).toEqual({ 'app search': { ext: ['md'] }, 'app search inner': { ext: ['txt'] } })
     const { cli } = createApp(app.saved())
     cli.commands.search.commands.inner.overrideOption('ext', { defaultValue: ['txt'] })
-    expect(cli.parseArgv(['search', 'inner']).opts).toMatchObject({ ext: ['md'] })
+    expect(cli.parseArgv(['search', 'inner']).opts).toMatchObject({ ext: ['txt'] })
     expect(cli.commands.search.commands.inner.renderHelp({ noColor: true })).toContain(
-      '(default: [md] from config'
+      '(default: [txt] from config'
     )
   })
 

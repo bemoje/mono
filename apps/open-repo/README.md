@@ -60,7 +60,9 @@ Set the globs of your repo directories first, with `orepo config edit`, as the d
 
 Each option has a variable too, as `OPEN_REPO_OPEN_IDE_LAUNCH_COMMAND` and `OPEN_REPO_OPEN_REPO_GLOBS`, which goes before the config: the command line comes first, then the variable, then the config, then open-repo. A comma always parts a list in a variable, so a glob with one is for the config or the command line.
 
-`orepo config defaults` prints those that the config and open-repo say. A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. A mistake in the config stops `open`, with an error that names the entry; `orepo config` still runs, and `orepo config check` lists every mistake.
+A command also takes the options it inherits, as `debug`: `"open-repo open": { "debug": true }` goes before what `"open-repo"` sets.
+
+`orepo config defaults` prints those that the config and open-repo say. A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. A mistake in the config stops `open`, or the command whose part of `defaults` it is in, with an error that names the entry; `orepo config` still runs, and `orepo config check` lists every mistake.
 
 ## Commands
 

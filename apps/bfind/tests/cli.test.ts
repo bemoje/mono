@@ -454,15 +454,33 @@ describe('bfind with a config', () => {
     const from = await withConfig({})
     const printed = await printedBy(['config', 'defaults'], from)
     const defaults = JSON.parse(String(printed[0][0]))
+    // each command, as every one has --debug of bfind
     expect(Object.keys(defaults)).toEqual([
       'bfind',
       'bfind search',
       'bfind index',
+      'bfind shell',
+      'bfind shell powershell',
+      'bfind shell bash',
       'bfind shell install',
+      'bfind config',
+      'bfind config edit',
+      'bfind config path',
+      'bfind config check',
+      'bfind config history',
       'bfind config restore',
       'bfind config reset',
+      'bfind config defaults',
+      'bfind config paths',
+      'bfind presets',
+      'bfind presets set',
+      'bfind presets remove',
+      'bfind completion',
+      'bfind completion powershell',
+      'bfind completion bash',
+      'bfind completion candidates',
     ])
-    expect(defaults['bfind shell install']).toEqual({ yes: false })
+    expect(defaults['bfind shell install']).toEqual({ debug: false, yes: false })
     expect(Object.keys(defaults['bfind index'])).toContain('ignoreDirnamesGlob')
     expect(defaults['bfind search']).not.toHaveProperty('last')
     expect(defaults['bfind search']).toMatchObject({

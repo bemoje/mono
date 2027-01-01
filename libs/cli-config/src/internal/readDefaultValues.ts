@@ -1,3 +1,4 @@
+import type { ConfigurableCommand } from './ConfigurableCommand'
 import type { DefaultValues } from './DefaultValues'
 import type { Option } from '@bemoje/cli/Option'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
@@ -17,13 +18,13 @@ type ReadDefault = {
 
 /** Each value of the `defaults` of a config, read for its option as if it were typed. */
 export function readDefaultValues(
-  commands: ReadonlyMap<string, readonly Option[]>,
+  commands: ReadonlyMap<string, ConfigurableCommand>,
   defaults: DefaultValues
 ): ReadDefault[] {
   return Object.entries(defaults).flatMap(([key, values]) => {
     return Object.entries(values).map(([name, written]) => {
       // there is one: the schema takes no command or option that there is not
-      const option = commands.get(key)!.find((o) => {
+      const option = commands.get(key)!.options.find((o) => {
         return o.name === name
       })!
       return { option, place: ['defaults', key, name], ...readAsTyped(option, written) }
