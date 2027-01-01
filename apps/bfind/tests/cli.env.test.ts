@@ -72,14 +72,14 @@ describe('the environment of bfind', () => {
   })
 
   it('should add the variable and what is typed to a list of the config, or else to that of bfind', async () => {
-    vi.stubEnv('BFIND_INDEX_IGNORE_DIRNAMES_GLOB', 'a, b')
-    const typed = ['index', '--ignore-dirnames-glob', 'c']
-    const configured = await bfindWith({ 'bfind index': { ignoreDirnamesGlob: ['mine'] } })
-    expect(configured.parseArgv(typed).opts).toMatchObject({ ignoreDirnamesGlob: ['mine', 'a', 'b', 'c'] })
+    vi.stubEnv('BFIND_INDEX_IGNORE', 'a, b')
+    const typed = ['index', '--ignore', 'c']
+    const configured = await bfindWith({ 'bfind index': { ignore: ['mine'] } })
+    expect(configured.parseArgv(typed).opts).toMatchObject({ ignore: ['mine', 'a', 'b', 'c'] })
 
     const bare = await bfindWith()
-    const { ignoreDirnamesGlob } = bare.parseArgv(typed).opts as { ignoreDirnamesGlob: string[] }
-    expect(ignoreDirnamesGlob).toEqual(expect.arrayContaining(['node_modules', 'a', 'b', 'c']))
+    const { ignore } = bare.parseArgv(typed).opts as { ignore: string[] }
+    expect(ignore).toEqual(expect.arrayContaining(['node_modules/', 'a', 'b', 'c']))
   })
 
   it('should start from the presets that the variable names, which are removed by the file alone', async () => {
@@ -131,10 +131,10 @@ describe('the environment of bfind', () => {
 
   it('should build no index by a regex of a variable that is none, which a search leaves to the build', async () => {
     const cli = await bfindWith()
-    vi.stubEnv('BFIND_INDEX_IGNORE_DIRNAMES_REGEX', '!(')
+    vi.stubEnv('BFIND_INDEX_IGNORE_REGEX', '!(')
 
     await expect(cli.parseArgv(['index']).execute()).rejects.toThrow(
-      'Invalid option value --ignore-dirnames-regex [regexes...] from environment: Invalid regular expression'
+      'Invalid option value --ignore-regex [regexes...] from environment: Invalid regular expression'
     )
     expect(buildIndex).not.toHaveBeenCalled()
     expect(() => {

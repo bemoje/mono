@@ -15,6 +15,8 @@ describe(isAbsoluteGlob.name, () => {
     ['c:\\repos\\*', true],
     ['{C,D}:/repos', true],
     ['[CD]:/repos', true],
+    ['?:/Recovery', true],
+    ['*:/repos', true],
     ['//server/share', true],
     // of the current drive
     ['/repos', false],

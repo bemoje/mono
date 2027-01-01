@@ -89,20 +89,19 @@ describe(walkDirectory.name, () => {
   })
 
   it('should not walk a directory that is ignored, with or without a dot in its name', async () => {
-    const { found } = await walk(root, { ignoreDirnamesGlob: ['.git', 'node_modules', 'deep'] })
+    const { found } = await walk(root, { ignore: ['.git/', 'node_modules/', 'deep/'] })
     expect(found).toEqual(['Makefile', 'a.ts', 'src/b.TS'])
   })
 
   it('should not add a file that is ignored', async () => {
     const { found } = await walk(root, {
-      ignoreFilenamesGlob: ['*.log', 'Makefile'],
-      ignoreFileExtensionsGlob: ['js'],
+      ignore: ['*.log', 'Makefile', '*.js'],
     })
     expect(found).toEqual(['.git/config', 'a.ts', 'src/b.TS', 'src/deep/c.json'])
   })
 
   it('should add nothing when the directory itself is ignored', async () => {
-    const { found } = await walk(`${root}/src`, { ignoreDirnamesGlob: ['src'] })
+    const { found } = await walk(`${root}/src`, { ignore: ['src/'] })
     expect(found).toEqual([])
   })
 
@@ -149,7 +148,7 @@ describe(walkDirectory.name, () => {
     onTestFinished(() => {
       return removeWhenFree(named)
     })
-    expect((await walk(named, { ignoreDirnamesGlob: ['dist'] })).build.fspaths).toEqual([`${named}/src/dist`])
+    expect((await walk(named, { ignore: ['dist/'] })).build.fspaths).toEqual([`${named}/src/dist`])
   })
 
   it('should not go into a directory that it is in already, as a volume mounted inside itself', async () => {

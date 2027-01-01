@@ -37,33 +37,18 @@ describe(upgradeConfig.name, () => {
   })
 
   it('should move every setting of the index to the default of its option', () => {
-    const settings = {
-      rootdirs: ['/a'],
-      rootdirsIncludePATH: false,
-      ignoreDirpathsRegex: ['a'],
-      ignoreDirpathsGlob: ['b'],
-      ignoreDirnamesRegex: ['c'],
-      ignoreDirnamesGlob: [],
-      ignoreFilepathsRegex: ['e'],
-      ignoreFilepathsGlob: ['f'],
-      ignoreFilenamesRegex: ['g'],
-      ignoreFilenamesGlob: ['h'],
-      ignoreFileExtensionsRegex: ['i'],
-      ignoreFileExtensionsGlob: ['j'],
-      printScanErrors: true,
-      printScanIgnored: true,
-    }
-    const { rootdirsIncludePATH, ...rest } = settings
-    expect(upgrade({ ...settings, ignoreTypes: ['ts'] })).toEqual({
+    const settings = { rootdirs: ['/a'], printScanErrors: true, printScanIgnored: true }
+    expect(upgrade({ ...settings, rootdirsIncludePATH: false, ignoreTypes: ['ts'] })).toEqual({
       ignoreTypes: ['ts'],
-      defaults: { 'bfind index': { ...rest, rootdirsIncludePath: rootdirsIncludePATH } },
+      defaults: { 'bfind index': { ...settings, rootdirsIncludePath: false } },
     })
   })
 
   it('should not keep a setting that is the default of bfind', () => {
     const settings = Object.fromEntries(
-      testIndexOptions().map(({ name, defaultValue }) => {
-        return [name === 'rootdirsIncludePath' ? 'rootdirsIncludePATH' : name, defaultValue]
+      testIndexOptions().flatMap(({ name, defaultValue }) => {
+        const setting = name === 'rootdirsIncludePath' ? 'rootdirsIncludePATH' : name
+        return name.startsWith('ignore') ? [] : [[setting, defaultValue]]
       })
     )
     const content = { ...settings, printScanErrors: false, printScanIgnored: false, defaultPreset: '' }
@@ -85,9 +70,9 @@ describe(upgradeConfig.name, () => {
 
   it('should let the defaults that the config has win, and keep the others', () => {
     const defaults = { 'bfind index': { rootdirs: ['/mine'] }, 'bfind search': { pipe: true } }
-    expect(upgrade({ rootdirs: ['/old'], ignoreFilenamesGlob: ['x'], defaults })).toEqual({
+    expect(upgrade({ rootdirs: ['/old'], printScanErrors: true, defaults })).toEqual({
       defaults: {
-        'bfind index': { rootdirs: ['/mine'], ignoreFilenamesGlob: ['x'] },
+        'bfind index': { rootdirs: ['/mine'], printScanErrors: true },
         'bfind search': { pipe: true },
       },
     })
@@ -95,6 +80,83 @@ describe(upgradeConfig.name, () => {
 
   it('should leave defaults that are no object, for the check of the config to tell of', () => {
     expect(upgrade({ rootdirs: ['/a'], defaults: 1 })).toEqual({ defaults: 1 })
+  })
+
+  describe('the ignore lists', () => {
+    /** The settings of the index that a config of before with these lists gets. */
+    const movedTo = (lists: object) => {
+      const { defaults } = upgrade(lists) as { defaults: Record<string, Record<string, string[]>> }
+      return defaults['bfind index'] ?? {}
+    }
+
+    /** What the lists that a config does not have held. */
+    const byDefault = testIndexOptions().find(({ name }) => {
+      return name === 'ignore'
+    })!.defaultValue as string[]
+
+    it('should become ignore, each glob written as its list said, with the lists of bfind that are not set', () => {
+      const lists = {
+        ignoreDirnamesGlob: ['tmp', '!old'],
+        ignoreDirpathsGlob: ['**/a/b'],
+        ignoreFilepathsGlob: ['**/dist/*.js'],
+        ignoreFilenamesGlob: ['*.log'],
+        ignoreFileExtensionsGlob: ['.map', 'bak'],
+      }
+      expect(movedTo(lists)).toEqual({
+        ignore: ['tmp/', '!old/', '**/a/b/', '**/dist/*.js', '*.log', '?*.map', '?*.bak'],
+      })
+      const ofDirpaths = byDefault.filter((glob) => {
+        return glob.startsWith('?:')
+      })
+      expect(movedTo({ ignoreFilenamesGlob: ['x'] })).toEqual({ ignore: [...byDefault, 'x'] })
+      expect(movedTo({ ignoreDirnamesGlob: ['x'] })).toEqual({ ignore: ['x/', ...ofDirpaths] })
+    })
+
+    it('should keep nothing of lists that hold what bfind does, or nothing', () => {
+      const dirnames = byDefault
+        .filter((glob) => {
+          return !glob.startsWith('?:')
+        })
+        .map((glob) => {
+          return glob.slice(0, -1)
+        })
+      const empty = { ignoreDirnamesRegex: [], ignoreFilepathsRegex: [], ignoreFilenamesGlob: [] }
+      expect(upgrade({ ignoreDirnamesGlob: dirnames, ...empty })).toEqual({ defaults: {} })
+      expect(upgrade({ ignoreFilepathsRegex: [] })).toEqual({ defaults: {} })
+    })
+
+    it('should become ignoreRegex where it is of file paths', () => {
+      expect(movedTo({ ignoreFilepathsRegex: ['/gen/', '!keep'] })).toEqual({ ignoreRegex: ['/gen/', '!keep'] })
+    })
+
+    it('should move those under the defaults of the index too, which go before those at the top', () => {
+      const defaults = { 'bfind index': { ignoreFilepathsRegex: ['mine'], printScanErrors: true } }
+      expect(upgrade({ ignoreFilepathsRegex: ['old'], defaults })).toEqual({
+        defaults: { 'bfind index': { printScanErrors: true, ignoreRegex: ['mine'] } },
+      })
+    })
+
+    it('should add to an ignore and an ignoreRegex that the config has, and nothing of bfind', () => {
+      const defaults = { 'bfind index': { ignore: ['own'], ignoreRegex: ['r'] } }
+      const lists = { ignoreFilenamesGlob: ['x'], ignoreFilepathsRegex: ['s'] }
+      expect(movedTo({ ...lists, defaults })).toEqual({ ignore: ['own', 'x'], ignoreRegex: ['r', 's'] })
+    })
+
+    it('should leave an ignore that is no list, and a part that is no object, for the check to tell of', () => {
+      const defaults = { 'bfind index': { ignore: 'own' } }
+      expect(movedTo({ ignoreFilenamesGlob: ['x'], defaults })).toEqual({ ignore: 'own' })
+      expect(upgrade({ ignoreFilenamesGlob: ['x'], defaults: { 'bfind index': null } })).toEqual({
+        defaults: { 'bfind index': null },
+      })
+    })
+
+    it('should keep them aside, and move none of them, when one cannot be moved', () => {
+      const lists = { ignoreDirnamesRegex: ['^x'], ignoreFilenamesGlob: ['*.log'] }
+      expect(upgrade({ ...lists, printScanErrors: true })).toEqual({
+        unmovedIgnoreLists: expect.objectContaining(lists),
+        defaults: { 'bfind index': { printScanErrors: true } },
+      })
+    })
   })
 
   describe('the settings of the search', () => {

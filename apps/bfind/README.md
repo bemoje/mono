@@ -41,7 +41,7 @@ bfind config check                 # list every mistake of it, and the commands 
 bfind config history               # where the copies of earlier configs are: bfind config restore <file> goes back to one
 bfind shell install bash           # have Tab complete bfind in bash (or powershell), and the prompt in its history
 bfind index                        # build the index anew now, without waiting for a search to do it
-bfind index --ignore-dirnames-glob tmp   # ... and leave out directories named tmp too
+bfind index --ignore tmp/          # ... and leave out directories named tmp too
 ```
 
 ## Options
@@ -77,7 +77,7 @@ A command takes the options it inherits too, as `debug` of `bfind`: `"bfind inde
     "bfind search": { "lineNumbers": true, "clip": "command" },
     "bfind index": {
       "rootdirs": ["C:/Users/me", "D:/work"],
-      "ignoreDirnamesGlob": [".git", "node_modules", "tmp"]
+      "ignore": [".git/", "node_modules/", "tmp/", "*.min.js"]
     }
   }
 }
@@ -85,17 +85,17 @@ A command takes the options it inherits too, as `debug` of `bfind`: `"bfind inde
 
 The command line comes first, then the [variables](#environment-variables), then the config, then bfind. A list in the config replaces that of bfind.
 
-The ignore lists of `bfind index` add to that of bfind, and the config holds them whole: add a line to ignore more, delete one to ignore less, and `[]` stays empty. bfind writes each list that the config does not have, with its own, when it writes the config anyway (made new, `config reset`, a command that runs by it) and before `config edit` opens it. What a later version of bfind ignores besides does not reach a list that is written.
+`ignore` and `ignoreRegex` of `bfind index` add to those of bfind, and the config holds them whole: add a line to ignore more, delete one to ignore less, and `[]` stays empty. bfind writes each list that the config does not have, with its own, when it writes the config anyway (made new, `config reset`, a command that runs by it) and before `config edit` opens it. What a later version of bfind ignores besides does not reach a list that is written.
 
 A mistake in the config stops only what it concerns, with an error that names the entry: a wrong default of `bfind search` or a preset that is no text stops the search, and one of `bfind index` stops the build, while a search goes on with the index there is. One of `bfind`, as `debug`, stops what has options of its own below it. A file that is no JSON stops every command that has options. `bfind config`, `--help` and `--version` always run. `bfind config check` lists every mistake and what each stops, writes nothing, and exits with 1 when there is one. A preset that cannot be read stops every search, and one with a number that a search refuses stops what names it. A number that a search refuses, as `"maxPromptResults": -1`, is a mistake of the config.
 
 ## Environment variables
 
-Every option that the config can set has a variable too: `BFIND_`, the command that declares the option, and its long name, in upper case with `_`: `BFIND_DEBUG`, `BFIND_SEARCH_LINE_NUMBERS`, `BFIND_INDEX_IGNORE_DIRNAMES_GLOB`.
+Every option that the config can set has a variable too: `BFIND_`, the command that declares the option, and its long name, in upper case with `_`: `BFIND_DEBUG`, `BFIND_SEARCH_LINE_NUMBERS`, `BFIND_INDEX_IGNORE_REGEX`.
 
 - A flag is on for `true`, `t`, `yes`, `y` and `1`, in any case, and off for anything else.
 - A comma always parts a list, so a glob with one, as `{.,}cache`, is for the config or the command line.
-- An ignore list of a variable adds to that of the config, or else to that of bfind.
+- `BFIND_INDEX_IGNORE` and `BFIND_INDEX_IGNORE_REGEX` add to those of the config, or else to those of bfind.
 - A root directory in `BFIND_INDEX_ROOTDIRS` is absolute, as one in the config.
 - The help says `from environment`, never the value.
 - An error about a value of a variable says `from environment`, as `Invalid option value --max-prompt-results <n> from environment: ...`.
@@ -105,14 +105,31 @@ Every option that the config can set has a variable too: `BFIND_`, the command t
 `bfind index` builds it, and has the options of what is indexed ([`bfind index`](#bfind-index)).
 
 - A root directory in the config is absolute, on Windows with its drive, as a search in any directory builds the index by it: one that is not is an error. One after `--rootdirs` may be relative to the current directory, and is kept absolute.
-- `--rootdirs` replaces the default, your home directory. What is given to an ignore option adds to its default. `!pattern` says that what it matches is not ignored after all: `--ignore-dirnames-glob '!AppData'`. What is below an ignored directory stays out.
+- `--rootdirs` replaces the default, your home directory. What is given to `--ignore` or `--ignore-regex` adds to its default ([what is ignored](#what-is-ignored)).
 - The index keeps the options given: a search that builds it anew uses them. `bfind index` without them builds with the defaults again.
 - It is out of date when it is older than the `--reindex-after-minutes <n>` of the search (10; zero: at every search; in the prompt, a preset can say it), when a default of `bfind index`, as the config or a variable says it, is no longer what it was when it was built, or when an earlier version of bfind built it that finds files otherwise. The search uses it until the new one is built, and goes on with it when that fails.
 - Every file is indexed by each path it has, as the names of a hard link. A symbolic link or a junction to a directory is not followed: what it leads to is indexed only when it is below a root directory itself. A volume mounted in a directory is walked as any other, also by a junction to a path that names the volume (`\\?\Volume{...}`), so what is mounted twice is indexed twice, but not one that is mounted inside itself.
 - A directory that cannot be read is left out, and the build goes on: `--print-scan-errors` names it.
 - The files are listed by how deep they are, then by directory and name.
-- The ignore patterns match the case as the platform does: in any case on Windows alone. File extensions are ignored in any case.
-- A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. A pattern that starts with `!` in one of its ignore lists now says what is not ignored.
+- A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. Its ignore lists become `ignore` and `ignoreRegex`. Where one cannot be moved so that it ignores what it did, as a regex of directory names, `bfind config check` says why, and `bfind index` does not build until it is written anew.
+
+### What is ignored
+
+`--ignore` takes globs of files and directories. Their slashes say what each is of, as in a `.gitignore`:
+
+| Written                            | It is of                              |
+| ---------------------------------- | ------------------------------------- |
+| `*.min.js`, `README.md`            | the name, at any depth                |
+| `.claude/worktrees`, `src/**/*.ts` | a path found below any directory      |
+| `C:/ProgramData`, `?:/Recovery`    | the whole path: an absolute one       |
+| `node_modules/`                    | a directory: with a trailing `/`      |
+| `!glob`                            | what is taken out again, in any order |
+
+A backslash is a slash, and a glob without wildcards is that name or path exactly. There is no form for files alone: `name` beside `!name/` says it.
+
+`--ignore-regex` takes regexes of the whole path with forward slashes, where that of a directory ends in `/`: `/$` is a directory, `[.]json$` a file. `!regex` takes out again.
+
+An ignored directory is not walked, so no `!` brings back what is below it. Both match the case as the platform does: in any case on Windows alone. `--print-scan-ignored` names each path left out with what ignored it.
 
 ## Presets
 
@@ -300,8 +317,9 @@ Aliases: i
 
 Build the search index anew, now: scan the root directories. A search does so by itself.
 
-What one of the ignore options matches is left out. Their values add to the
-default, and !pattern says that what it matches is not ignored after all.
+What --ignore or --ignore-regex is of is left out, and a directory left out is
+not walked. Their values add to the default, and !pattern says that what it is
+of is not ignored after all.
 
 The index keeps the options given: a search that builds it anew uses them.
 Without them, the defaults again.
@@ -310,39 +328,31 @@ Defaults: bfind config edit, as "defaults": { "bfind index": ... }. A list
 there replaces that of bfind.
 
 Options
-  -c, --counts                                     Also print how many files there are of each extension. Takes longer.
-                                                   (negate: --no-counts)
-  -D, --debug                                      Show the stack trace of an error. (negate: --no-debug)
-  -h, --help                                       Display help information
-  -J, --json                                       Print what it did as JSON, and nothing else to stdout: how far it is
-                                                   goes to stderr. (negate: --no-json)
-  -v, --version                                    Display semver version
+  -c, --counts                     Also print how many files there are of each extension. Takes longer. (negate:
+                                   --no-counts)
+  -D, --debug                      Show the stack trace of an error. (negate: --no-debug)
+  -h, --help                       Display help information
+  -J, --json                       Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.
+                                   (negate: --no-json)
+  -v, --version                    Display semver version
 
 Scan Options
-      --print-scan-errors                          Tell of files and directories that cannot be read, as by lack of
-                                                   rights. (negate: --no-print-scan-errors)
-      --print-scan-ignored                         Tell of the files and directories that are ignored. (negate:
-                                                   --no-print-scan-ignored)
-      --rootdirs [globs...]                        The directories to index, as globs: a path is one too, unless its
-                                                   name has glob syntax, as `[1]`. (default: your home directory)
-      --rootdirs-include-path                      Also the files directly in the directories of PATH, not those below
-                                                   them. (default: true, negate: --no-rootdirs-include-path)
+      --print-scan-errors          Tell of files and directories that cannot be read, as by lack of rights. (negate:
+                                   --no-print-scan-errors)
+      --print-scan-ignored         Tell of the files and directories that are ignored. (negate: --no-print-scan-ignored)
+      --rootdirs [globs...]        The directories to index, as globs: a path is one too, unless its name has glob
+                                   syntax, as `[1]`. (default: your home directory)
+      --rootdirs-include-path      Also the files directly in the directories of PATH, not those below them. (default:
+                                   true, negate: --no-rootdirs-include-path)
 
 Ignore Options
-      --ignore-dirnames-glob [globs...]            Globs of directory names. (default:
-                                                   [.git,node_modules,{.,}coverage,{.,}cache,{.,}dist,...], adds to the
-                                                   default)
-      --ignore-dirnames-regex [regexes...]         Regexes of directory names. (adds to the default)
-      --ignore-dirpaths-glob [globs...]            Globs of directory paths. (default:
-                                                   [?:/$Recycle.Bin,?:/ProgramData,?:/System Volume
-                                                   Information,?:/Recovery] on Windows, adds to the default)
-      --ignore-dirpaths-regex [regexes...]         Regexes of directory paths. (adds to the default)
-      --ignore-file-extensions-glob [globs...]     Globs of file extensions, without the dot. (adds to the default)
-      --ignore-file-extensions-regex [regexes...]  Regexes of file extensions, without the dot. (adds to the default)
-      --ignore-filenames-glob [globs...]           Globs of file names. (adds to the default)
-      --ignore-filenames-regex [regexes...]        Regexes of file names. (adds to the default)
-      --ignore-filepaths-glob [globs...]           Globs of file paths. (adds to the default)
-      --ignore-filepaths-regex [regexes...]        Regexes of file paths. (adds to the default)
+      --ignore [globs...]          Globs of files and directories, as in a .gitignore: a name, a path (a/b) or an
+                                   absolute one. With a trailing /, directories only. (default:
+                                   [.git/,node_modules/,{.,}coverage/,{.,}cache/,{.,}dist/,AppData/,Application Data/],
+                                   on Windows also [?:/$Recycle.Bin/,?:/ProgramData/,?:/System Volume
+                                   Information/,?:/Recovery/], adds to the default)
+      --ignore-regex [regexes...]  Regexes of whole paths, with forward slashes: that of a directory ends in /. (adds to
+                                   the default)
 
 An option has an environment variable too: --counts is BFIND_INDEX_COUNTS.
 ```

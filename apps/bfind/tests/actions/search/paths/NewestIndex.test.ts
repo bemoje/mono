@@ -114,7 +114,7 @@ describe(NewestIndex.name, () => {
   })
 
   it('should build anew with the options that the index was given, and name its root directories', async () => {
-    const given = ['--rootdirs', '/a', '--ignore-dirnames-glob', 'tmp']
+    const given = ['--rootdirs', '/a', '--ignore', 'tmp/']
     await saveIndex(testRecipe({ rootdirs: ['/a'] }, given), 1, [OLD])
     const index = open(0)
     expect(builds.words).toEqual([given])

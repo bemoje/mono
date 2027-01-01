@@ -1,9 +1,17 @@
 import type { IndexBuild } from './IndexBuild'
-import { createMatcher } from '../../util/createMatcher'
 import { isWindows } from '@bemoje/os/isWindows'
-import upath from 'upath'
+import { readGlob } from '../../util/readGlob'
+import { splitNegation } from '../../util/splitNegation'
 
-type IgnoredBy = 'directory path' | 'directory name' | 'file path' | 'file name' | 'file extension'
+type Found = { fspath: string; isDirectory: boolean }
+
+// A glob of `--ignore` or a regex of `--ignore-regex`
+type Rule = {
+  // as it is told of
+  said: string
+  isNegated: boolean
+  isOf: (found: Found) => boolean
+}
 
 /**
  * Whether a directory or a file is to be indexed, by what is ignored, and logs what is.
@@ -12,58 +20,70 @@ type IgnoredBy = 'directory path' | 'directory name' | 'file path' | 'file name'
 export class PathFilter {
   private readonly settings: IndexBuild['settings']
   private readonly log: (line: string) => void
-  private readonly ignores: Record<IgnoredBy, (text: string) => boolean>
+  private readonly ignoring: Rule[]
+  private readonly takingOut: Rule[]
 
   constructor(settings: IndexBuild['settings'], log: (line: string) => void) {
     this.settings = settings
     this.log = log
-    this.ignores = ignoresOf(settings)
+    const rules = rulesOf(settings)
+    this.ignoring = rules.filter((rule) => {
+      return !rule.isNegated
+    })
+    this.takingOut = rules.filter((rule) => {
+      return rule.isNegated
+    })
   }
 
   /** Whether a directory is to be indexed. */
   readonly dir = (dirpath: string): boolean => {
-    return (
-      !this.ignored('directory path', dirpath, dirpath) &&
-      !this.ignored('directory name', upath.basename(dirpath), dirpath)
-    )
+    return !this.isIgnored({ fspath: dirpath, isDirectory: true })
   }
 
   /** Whether a file is to be indexed. */
   readonly file = (filepath: string): boolean => {
-    const filename = upath.basename(filepath)
-    return (
-      !this.ignored('file path', filepath, filepath) &&
-      !this.ignored('file name', filename, filepath) &&
-      !this.ignored('file extension', upath.extname(filename).slice(1), filepath)
-    )
+    return !this.isIgnored({ fspath: filepath, isDirectory: false })
   }
 
-  private ignored(by: IgnoredBy, value: string, fspath: string): boolean {
-    if (!this.ignores[by](value)) {
+  private isIgnored(found: Found): boolean {
+    const isOfFound = (rule: Rule) => {
+      return rule.isOf(found)
+    }
+    const rule = this.ignoring.find(isOfFound)
+    if (!rule || this.takingOut.some(isOfFound)) {
       return false
     }
     if (this.settings.printScanIgnored) {
-      this.log(`Ignored by ${by}: ${fspath}`)
+      this.log(`Ignored by ${rule.said}: ${found.fspath}`)
     }
     return true
   }
 }
 
-function ignoresOf(settings: IndexBuild['settings']): Record<IgnoredBy, (text: string) => boolean> {
+function rulesOf({ ignore, ignoreRegex }: IndexBuild['settings']): Rule[] {
   // as the platform names its files
   const nocase = !!isWindows()
-  return {
-    'directory path': createMatcher(settings.ignoreDirpathsRegex, settings.ignoreDirpathsGlob, { nocase }),
-    'directory name': createMatcher(settings.ignoreDirnamesRegex, settings.ignoreDirnamesGlob, { nocase }),
-    'file path': createMatcher(settings.ignoreFilepathsRegex, settings.ignoreFilepathsGlob, { nocase }),
-    'file name': createMatcher(settings.ignoreFilenamesRegex, settings.ignoreFilenamesGlob, { nocase }),
-    'file extension': createMatcher(
-      settings.ignoreFileExtensionsRegex,
-      settings.ignoreFileExtensionsGlob.map((glob) => {
-        // after the `!` that negate it
-        return glob.replace(/^(!*)\./, '$1')
-      }),
-      { nocase: true }
-    ),
-  }
+  const ofGlobs = ignore.map((written): Rule => {
+    const glob = readGlob(written, { nocase })
+    return {
+      said: `--ignore ${written}`,
+      isNegated: glob.isNegated,
+      isOf: ({ fspath, isDirectory }) => {
+        return (isDirectory || !glob.isOfDirectory) && glob.isOf(fspath)
+      },
+    }
+  })
+  const ofRegexes = ignoreRegex.map((written): Rule => {
+    const { pattern, isNegated } = splitNegation(written)
+    const regex = new RegExp(pattern, nocase ? 'i' : '')
+    return {
+      said: `--ignore-regex ${written}`,
+      isNegated,
+      isOf: ({ fspath, isDirectory }) => {
+        // the path of a directory ends in a slash, and a root has it already
+        return regex.test(isDirectory && !fspath.endsWith('/') ? `${fspath}/` : fspath)
+      },
+    }
+  })
+  return [...ofGlobs, ...ofRegexes]
 }

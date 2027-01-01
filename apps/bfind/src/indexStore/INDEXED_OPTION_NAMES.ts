@@ -4,14 +4,6 @@ import type { IndexSettings } from './IndexSettings'
 export const INDEXED_OPTION_NAMES = [
   'rootdirs',
   'rootdirsIncludePath',
-  'ignoreDirpathsRegex',
-  'ignoreDirpathsGlob',
-  'ignoreDirnamesRegex',
-  'ignoreDirnamesGlob',
-  'ignoreFilepathsRegex',
-  'ignoreFilepathsGlob',
-  'ignoreFilenamesRegex',
-  'ignoreFilenamesGlob',
-  'ignoreFileExtensionsRegex',
-  'ignoreFileExtensionsGlob',
+  'ignore',
+  'ignoreRegex',
 ] as const satisfies readonly (keyof IndexSettings)[]

@@ -79,7 +79,7 @@ describe('config', () => {
   })
 
   it('should leave a config of the shape of now that holds the lists as it is written', async () => {
-    const index = { ...listsOfBfind(), ignoreDirnamesGlob: ['mine'] }
+    const index = { ...listsOfBfind(), ignore: ['mine/'] }
     const text = JSON.stringify({ defaults: { 'bfind index': index }, presets: {} })
     fs.outputFileSync(CONFIG_FILEPATH, text)
     await loaded()
@@ -87,14 +87,14 @@ describe('config', () => {
   })
 
   it('should write the lists that add where they are not set, by which the same is indexed', async () => {
-    fs.outputJsonSync(CONFIG_FILEPATH, { defaults: { 'bfind index': { ignoreDirnamesGlob: ['mine'] } } })
+    fs.outputJsonSync(CONFIG_FILEPATH, { defaults: { 'bfind index': { ignoreRegex: ['mine'] } } })
     vi.resetModules()
     const { cli } = await import('../src/cli')
     const before = cli.parseArgv(['index']).opts
 
     await cli.parseArgv(['config', 'path']).execute()
 
-    expect(written().defaults).toEqual({ 'bfind index': { ...listsOfBfind(), ignoreDirnamesGlob: ['mine'] } })
+    expect(written().defaults).toEqual({ 'bfind index': { ...listsOfBfind(), ignoreRegex: ['mine'] } })
     expect(cli.parseArgv(['index']).opts).toEqual(before)
   })
 
@@ -189,6 +189,34 @@ describe('config', () => {
     }
     expect(copies()).toContain(before)
     expect(cli.parseArgv(['src']).opts).toMatchObject({ lineNumbers: true, maxPromptResults: 3 })
+  })
+
+  it.each([
+    ['at the top', { ignoreDirnamesRegex: ['^x'], maxResults: 3 }],
+    ['under the defaults', { defaults: { 'bfind index': { ignoreDirnamesRegex: ['^x'] } }, maxResults: 3 }],
+  ])('should not move a regex of a part of a path %s, and stop the build alone', async (_what, content) => {
+    const before = JSON.stringify(content)
+    fs.outputFileSync(CONFIG_FILEPATH, before)
+    vi.resetModules()
+    const { cli } = await import('../src/cli')
+
+    await cli.parseArgv(['config', 'check']).execute()
+    process.exitCode = undefined
+    const printed = String(vi.mocked(console.log).mock.calls.at(-1)![0])
+    expect(printed).toMatch(/^defaults\/bfind index\/ignoreDirnamesRegex: .*ignoreRegex.*\(stops bfind index\)$/)
+    expect(cli.parseArgv(['src']).opts).toMatchObject({ maxPromptResults: 3 })
+    await expect(cli.parseArgv(['index']).execute()).rejects.toThrow('ignoreDirnamesRegex')
+    await expect(cli.parseArgv(['presets', 'set', 'a', '-n']).execute()).rejects.toThrow('ignoreDirnamesRegex')
+    expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(before)
+  })
+
+  it('should move the ignore lists into ignore as the config loads, and keep the one before', async () => {
+    const before = JSON.stringify({ ignoreFileExtensionsGlob: ['log'] })
+    fs.outputFileSync(CONFIG_FILEPATH, before)
+    await loaded()
+    expect(written().defaults['bfind index'].ignore).toContain('?*.log')
+    expect(written()).not.toHaveProperty('ignoreFileExtensionsGlob')
+    expect(copies()).toContain(before)
   })
 
   it('should restore a config of before in the new shape', async () => {

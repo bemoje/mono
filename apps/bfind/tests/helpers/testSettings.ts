@@ -5,16 +5,8 @@ export function testSettings(settings: Partial<IndexBuild['settings']> = {}): In
   return {
     rootdirs: [],
     rootdirsIncludePath: false,
-    ignoreDirpathsRegex: [],
-    ignoreDirpathsGlob: [],
-    ignoreDirnamesRegex: [],
-    ignoreDirnamesGlob: [],
-    ignoreFilepathsRegex: [],
-    ignoreFilepathsGlob: [],
-    ignoreFilenamesRegex: [],
-    ignoreFilenamesGlob: [],
-    ignoreFileExtensionsRegex: [],
-    ignoreFileExtensionsGlob: [],
+    ignore: [],
+    ignoreRegex: [],
     ...settings,
   }
 }

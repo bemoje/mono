@@ -322,31 +322,31 @@ describe('bfind with a config', () => {
     const [recipe, opts] = await builtBy(await withConfig({}))
     expect(recipe.given).toEqual([])
     expect(recipe.settings).toEqual(recipe.defaults)
-    expect(recipe.settings).toMatchObject({ rootdirsIncludePath: true, ignoreDirpathsRegex: [] })
-    expect(recipe.settings.ignoreDirnamesGlob).toContain('node_modules')
+    expect(recipe.settings).toMatchObject({ rootdirsIncludePath: true, ignoreRegex: [] })
+    expect(recipe.settings.ignore).toContain('node_modules/')
     expect(opts).not.toMatchObject({ printScanErrors: true })
   })
 
   it('should add what is given to a list of the config, which replaces that of bfind', async () => {
     const from = await withConfig({
-      defaults: { 'bfind index': { ignoreDirnamesGlob: ['dist'], printScanErrors: true } },
+      defaults: { 'bfind index': { ignore: ['dist/'], printScanErrors: true } },
     })
     const [recipe, opts] = await builtBy(
       from,
-      '--ignore-dirnames-glob',
-      'tmp',
-      '!dist',
+      '--ignore',
+      'tmp/',
+      '!dist/',
       '--no-rootdirs-include-path',
       '--print-scan-ignored',
       '--counts'
     )
-    expect(recipe.defaults).toMatchObject({ ignoreDirnamesGlob: ['dist'], rootdirsIncludePath: true })
+    expect(recipe.defaults).toMatchObject({ ignore: ['dist/'], rootdirsIncludePath: true })
     expect(recipe.settings).toMatchObject({
-      ignoreDirnamesGlob: ['dist', 'tmp', '!dist'],
+      ignore: ['dist/', 'tmp/', '!dist/'],
       rootdirsIncludePath: false,
     })
     expect(recipe.settings).not.toHaveProperty('caseInsensitive')
-    expect(recipe.given).toEqual(['--ignore-dirnames-glob', 'tmp', '!dist', '--no-rootdirs-include-path'])
+    expect(recipe.given).toEqual(['--ignore', 'tmp/', '!dist/', '--no-rootdirs-include-path'])
     expect(opts).toMatchObject({ printScanErrors: true, printScanIgnored: true, counts: true })
   })
 
@@ -378,7 +378,7 @@ describe('bfind with a config', () => {
     expect(recipe.defaults).toMatchObject({
       rootdirs,
       rootdirsIncludePath: false,
-      ignoreFilenamesGlob: ['*.log'],
+      ignore: expect.arrayContaining(['node_modules/', '*.log']),
     })
     expect(from.parseArgv(['src']).opts).toMatchObject({
       interactive: true,
@@ -481,7 +481,7 @@ describe('bfind with a config', () => {
       'bfind completion candidates',
     ])
     expect(defaults['bfind shell install']).toEqual({ debug: false, yes: false })
-    expect(Object.keys(defaults['bfind index'])).toContain('ignoreDirnamesGlob')
+    expect(Object.keys(defaults['bfind index'])).toContain('ignore')
     expect(defaults['bfind search']).not.toHaveProperty('last')
     expect(defaults['bfind search']).toMatchObject({
       caseInsensitive: !!isWindows(),

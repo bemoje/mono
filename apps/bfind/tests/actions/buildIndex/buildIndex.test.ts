@@ -35,8 +35,7 @@ describe(buildIndex.name, () => {
   const SETTINGS = {
     rootdirs: [root],
     rootdirsIncludePath: false,
-    ignoreDirpathsGlob: [],
-    ignoreDirnamesGlob: ['bin'],
+    ignore: ['bin/'],
   }
   const INDEXED = ['Makefile', 'a.ts', 'node_modules/pkg/index.js', 'src/b.ts', 'src/c.md']
 
@@ -100,7 +99,7 @@ describe(buildIndex.name, () => {
       indexSizeMB: 0,
       completedInSeconds: expect.any(Number),
     })
-    expect(printed.err).toEqual([`Ignored by directory name: ${root}/bin`])
+    expect(printed.err).toEqual([`Ignored by --ignore bin/: ${root}/bin`])
   })
 
   it('should count the files of each extension, the most first, when asked to', async () => {
@@ -120,7 +119,7 @@ describe(buildIndex.name, () => {
     vi.stubEnv('PATH', `${root}/bin`)
     await build({
       rootdirs: [`${root}/src`],
-      ignoreDirnamesGlob: [],
+      ignore: [],
       rootdirsIncludePath: true,
     })
     expect(indexed()).toEqual(['bin/tool.sh', 'src/b.ts', 'src/c.md'])
@@ -230,7 +229,7 @@ describe(buildIndex.name, () => {
   it('should give the lock back, when it is done and when it fails', async () => {
     await build()
     expect(isIndexBeingBuilt()).toBe(false)
-    await expect(build({ ignoreDirpathsRegex: ['('] })).rejects.toThrow('Invalid regular expression')
+    await expect(build({ ignoreRegex: ['('] })).rejects.toThrow('Invalid regular expression')
     expect(isIndexBeingBuilt()).toBe(false)
   })
 })

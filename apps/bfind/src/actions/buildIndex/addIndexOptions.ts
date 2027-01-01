@@ -3,11 +3,21 @@ import { getHomeDirectory } from '@bemoje/os/getHomeDirectory'
 import { isWindows } from '@bemoje/os/isWindows'
 import upath from 'upath'
 
+const DIRECTORY_GLOBS = [
+  '.git/',
+  'node_modules/',
+  '{.,}coverage/',
+  '{.,}cache/',
+  '{.,}dist/',
+  'AppData/',
+  'Application Data/',
+] as const
+
 const WINDOWS_SYSTEM_GLOBS = [
-  '?:/$Recycle.Bin',
-  '?:/ProgramData',
-  '?:/System Volume Information',
-  '?:/Recovery',
+  '?:/$Recycle.Bin/',
+  '?:/ProgramData/',
+  '?:/System Volume Information/',
+  '?:/Recovery/',
 ] as const
 
 /**
@@ -30,65 +40,17 @@ export function addIndexOptions<T extends Command<any, any, any, any>>(cmd: T): 
       defaultValue: true,
     })
 
-    .addOption('--ignore-dirpaths-regex [regexes...]', {
+    .addOption('--ignore [globs...]', {
       group: 'Ignore',
-      description: 'Regexes of directory paths.',
+      description:
+        'Globs of files and directories, as in a .gitignore: a name, a path (a/b) or an absolute one. With a trailing /, directories only.',
       addsToDefault: true,
+      defaultValue: [...DIRECTORY_GLOBS, ...(isWindows() ? WINDOWS_SYSTEM_GLOBS : [])],
+      defaultValueDescription: `[${DIRECTORY_GLOBS.join(',')}], on Windows also [${WINDOWS_SYSTEM_GLOBS.join(',')}]`,
     })
-    .addOption('--ignore-dirpaths-glob [globs...]', {
+    .addOption('--ignore-regex [regexes...]', {
       group: 'Ignore',
-      description: 'Globs of directory paths.',
-      addsToDefault: true,
-      defaultValue: isWindows() ? [...WINDOWS_SYSTEM_GLOBS] : [],
-      defaultValueDescription: `[${WINDOWS_SYSTEM_GLOBS.join(',')}] on Windows`,
-    })
-    .addOption('--ignore-dirnames-regex [regexes...]', {
-      group: 'Ignore',
-      description: 'Regexes of directory names.',
-      addsToDefault: true,
-    })
-    .addOption('--ignore-dirnames-glob [globs...]', {
-      group: 'Ignore',
-      description: 'Globs of directory names.',
-      addsToDefault: true,
-      defaultValue: [
-        '.git',
-        'node_modules',
-        '{.,}coverage',
-        '{.,}cache',
-        '{.,}dist',
-        'AppData',
-        'Application Data',
-      ],
-    })
-    .addOption('--ignore-filepaths-regex [regexes...]', {
-      group: 'Ignore',
-      description: 'Regexes of file paths.',
-      addsToDefault: true,
-    })
-    .addOption('--ignore-filepaths-glob [globs...]', {
-      group: 'Ignore',
-      description: 'Globs of file paths.',
-      addsToDefault: true,
-    })
-    .addOption('--ignore-filenames-regex [regexes...]', {
-      group: 'Ignore',
-      description: 'Regexes of file names.',
-      addsToDefault: true,
-    })
-    .addOption('--ignore-filenames-glob [globs...]', {
-      group: 'Ignore',
-      description: 'Globs of file names.',
-      addsToDefault: true,
-    })
-    .addOption('--ignore-file-extensions-regex [regexes...]', {
-      group: 'Ignore',
-      description: 'Regexes of file extensions, without the dot.',
-      addsToDefault: true,
-    })
-    .addOption('--ignore-file-extensions-glob [globs...]', {
-      group: 'Ignore',
-      description: 'Globs of file extensions, without the dot.',
+      description: 'Regexes of whole paths, with forward slashes: that of a directory ends in /.',
       addsToDefault: true,
     })
 

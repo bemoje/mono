@@ -138,6 +138,7 @@ __metadata:
     "@bemoje/config": "workspace:^"
     "@bemoje/fn": "workspace:^"
     "@bemoje/fs": "workspace:^"
+    "@bemoje/is": "workspace:^"
     "@bemoje/iter": "workspace:^"
     "@bemoje/number": "workspace:^"
     "@bemoje/os": "workspace:^"

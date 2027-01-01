@@ -74,7 +74,7 @@ describe(addFilesOfPATH.name, () => {
   })
 
   it('should not add a file that is ignored, nor the files of a directory that is', () => {
-    const settings = { ignoreFileExtensionsGlob: ['exe'], ignoreDirnamesGlob: ['bin2'] }
+    const settings = { ignore: ['*.exe', 'bin2/'] }
     expect(add(['bin1', 'bin2'], settings).fspaths).toEqual([`${root}/bin1/run`])
   })
 

@@ -19,6 +19,7 @@ import { hintForRemoved } from './actions/search/removedOptions'
 import { presets } from '@bemoje/cli-config/presets'
 import { relativeRootdirsIn } from './relativeRootdirsIn'
 import { refusedSearchNumbersIn } from './refusedSearchNumbersIn'
+import { unmovedIgnoreListsIn } from './unmovedIgnoreListsIn'
 import { upgradeConfig } from './upgradeConfig'
 import { isHelpOnlySearch } from './actions/search/isHelpOnlySearch'
 import pkg from '../package.json' with { type: 'json' }
@@ -65,7 +66,11 @@ export const cli = new Command('bfind')
         return run.cmd.name === 'search' && isHelpOnlySearch(run)
       },
       check: (content, app) => {
-        return [...relativeRootdirsIn(content, app), ...refusedSearchNumbersIn(content, app)]
+        return [
+          ...relativeRootdirsIn(content, app),
+          ...refusedSearchNumbersIn(content, app),
+          ...unmovedIgnoreListsIn(content, app),
+        ]
       },
     })
   )
@@ -171,8 +176,9 @@ export const cli = new Command('bfind')
     return addIndexOptions(cmd)
       .setSummary('Build the search index anew, now: scan the root directories. A search does so by itself.')
       .setDescription(
-        'What one of the ignore options matches is left out. Their values add to the',
-        'default, and !pattern says that what it matches is not ignored after all.',
+        'What --ignore or --ignore-regex is of is left out, and a directory left out is',
+        'not walked. Their values add to the default, and !pattern says that what it is',
+        'of is not ignored after all.',
         '',
         'The index keeps the options given: a search that builds it anew uses them.',
         'Without them, the defaults again.',

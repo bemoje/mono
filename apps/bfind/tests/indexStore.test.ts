@@ -128,7 +128,7 @@ describe(isIndexOutdated.name, () => {
   })
 
   it.each([
-    ['a list', { ignoreFilenamesGlob: ['*.ts'] }],
+    ['a list', { ignore: ['*.ts'] }],
     ['the roots', { rootdirs: ['/elsewhere'] }],
   ])('should be outdated when the default of %s is no longer that of the build', (_what, changed) => {
     expect(isIndexOutdated(10, { ...defaults, ...changed }, makeIndex('1'))).toBe(true)
@@ -141,7 +141,7 @@ describe(isIndexOutdated.name, () => {
   })
 
   it('should not be outdated by what was given to the build, beside the defaults', () => {
-    const recipe = testRecipe({ ignoreFilenamesGlob: ['*.ts'] }, ['--ignore-filenames-glob', '*.ts'])
+    const recipe = testRecipe({ ignore: ['*.ts'] }, ['--ignore', '*.ts'])
     expect(isIndexOutdated(10, defaults, makeIndex('1', true, recipe))).toBe(false)
   })
 
@@ -168,7 +168,7 @@ describe(wordsToBuildAnew.name, () => {
   }
 
   it('should give the options that the index was given', () => {
-    const given = ['--ignore-dirnames-glob', 'tmp', '!.git', '--no-rootdirs-include-path']
+    const given = ['--ignore', 'tmp/', '!.git/', '--no-rootdirs-include-path']
     expect(wordsOf(given)).toEqual(given)
   })
 

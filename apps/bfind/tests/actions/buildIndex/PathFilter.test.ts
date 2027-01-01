@@ -29,106 +29,68 @@ describe(PathFilter.name, () => {
     expect(filter.file('/a/.env')).toBe(true)
   })
 
-  it('should ignore a directory by its path or by its name', () => {
-    const filter = new PathFilter(
-      testSettings({
-        ignoreDirpathsRegex: ['/secret/'],
-        ignoreDirpathsGlob: ['**/tmp'],
-        ignoreDirnamesRegex: ['^x'],
-        ignoreDirnamesGlob: ['.git'],
-      }),
-      () => {}
-    )
-    const ignored = ['/a/secret/b', '/a/tmp', '/a/xy', '/a/.git']
-    expect(ignored.map(filter.dir)).toEqual([false, false, false, false])
-    // Not by a name that is only in the path, nor by a part of a name
-    expect(['/a', '/xy/ok', '/a/.git/b', '/a/secret', '/a/tmpx'].map(filter.dir)).toEqual([
-      true,
-      true,
-      true,
-      true,
-      true,
-    ])
+  it('should ignore by a glob the files and the directories it is of', () => {
+    const filter = new PathFilter(testSettings({ ignore: ['*.log', 'src/tmp', '/var/x'] }), () => {})
+    expect(['/a/x.log', '/a/src/tmp', '/var/x'].map(filter.file)).toEqual([false, false, false])
+    expect(['/a/x.log', '/a/src/tmp', '/var/x'].map(filter.dir)).toEqual([false, false, false])
+    expect(['/a/log', '/a/tmp', '/a/var/x'].map(filter.file)).toEqual([true, true, true])
   })
 
-  it('should ignore a file by its path, its name or its extension', () => {
-    const filter = new PathFilter(
-      testSettings({
-        ignoreFilepathsRegex: ['/gen/'],
-        ignoreFilepathsGlob: ['**/dist/*.js'],
-        ignoreFilenamesRegex: ['^~'],
-        ignoreFilenamesGlob: ['*.log'],
-        ignoreFileExtensionsRegex: ['^b.k$'],
-      }),
-      () => {}
-    )
-    const ignored = ['/a/gen/b.ts', '/a/dist/x.js', '/a/~x', '/a/x.log', '/a/x.bak']
-    expect(ignored.map(filter.file)).toEqual(
-      ignored.map(() => {
-        return false
-      })
-    )
-    expect(['/a/b.ts', '/a/dist/b/x.js', '/a/x~', '/a/log', '/a/README'].map(filter.file)).toEqual([
-      true,
-      true,
-      true,
-      true,
-      true,
-    ])
+  it('should ignore directories only by a glob with a trailing slash', () => {
+    const filter = new PathFilter(testSettings({ ignore: ['tmp/'] }), () => {})
+    expect([filter.dir('/a/tmp'), filter.file('/a/tmp')]).toEqual([false, true])
   })
 
-  it('should ignore an extension written with or without its dot, in any case, and only the last one', () => {
-    const filter = new PathFilter(testSettings({ ignoreFileExtensionsGlob: ['.css', 'map'] }), () => {})
-    expect(['/a/x.CSS', '/a/x.js.map'].map(filter.file)).toEqual([false, false])
-    // A name that is only a dot and the extension has none
-    expect(['/a/.css', '/a/x.css.ts', '/a/map'].map(filter.file)).toEqual([true, true, true])
+  it('should test a regex against the whole path, where that of a directory ends in a slash', () => {
+    const filter = new PathFilter(testSettings({ ignoreRegex: ['/gen/$', '[.]json$', '^D:/$'] }), () => {})
+    expect([filter.dir('/a/gen'), filter.file('/a/gen')]).toEqual([false, true])
+    expect([filter.file('/a/x.json'), filter.dir('/a/x.json')]).toEqual([false, true])
+    // a root has its slash already
+    expect(filter.dir('D:/')).toBe(false)
+  })
+
+  it('should let through what a glob or a regex with ! is of, in any order and of either', () => {
+    const filter = new PathFilter(
+      testSettings({ ignore: ['!.github/', '.*', '!keep.log'], ignoreRegex: ['[.]log$', '!/docs/'] }),
+      () => {}
+    )
+    expect(['/a/.git', '/a/.github'].map(filter.dir)).toEqual([false, true])
+    expect(['/a/x.log', '/a/keep.log', '/a/docs/x.log', '/a/.env'].map(filter.file)).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ])
   })
 
   it('should ignore by case as the platform names its files: in any case on Windows alone', () => {
-    const settings = { ignoreDirpathsGlob: ['**/tmp'], ignoreFilenamesGlob: ['*.log'] }
+    const settings = { ignore: ['tmp/', '*.log'], ignoreRegex: ['/gen/$'] }
     const exact = new PathFilter(testSettings(settings), () => {})
     platform.isWindows = true
     const ignoring = new PathFilter(testSettings(settings), () => {})
-    expect([ignoring.dir('/A/TMP'), ignoring.file('/a/X.LOG')]).toEqual([false, false])
-    expect([exact.dir('/A/TMP'), exact.file('/a/X.LOG')]).toEqual([true, true])
+    expect([ignoring.dir('/A/TMP'), ignoring.file('/a/X.LOG'), ignoring.dir('/A/GEN')]).toEqual([
+      false,
+      false,
+      false,
+    ])
+    expect([exact.dir('/A/TMP'), exact.file('/a/X.LOG'), exact.dir('/A/GEN')]).toEqual([true, true, true])
   })
 
-  it('should tell what is ignored and by what, only when the config says so', () => {
-    const settings = {
-      ignoreDirnamesGlob: ['.git'],
-      ignoreFileExtensionsGlob: ['log'],
-      ignoreFilenamesGlob: ['*.md'],
-    }
+  it('should tell what is ignored with the glob or regex that did it, only when asked to', () => {
+    const settings = { ignore: ['.git/'], ignoreRegex: ['[.]md$'] }
     const logged: string[] = []
     const telling = new PathFilter(testSettings({ ...settings, printScanIgnored: true }), (line) => {
       return logged.push(line)
     })
     telling.dir('/a/.git')
-    telling.file('/a/x.log')
     telling.file('/a/x.md')
     telling.file('/a/x.ts')
-    expect(logged).toEqual([
-      'Ignored by directory name: /a/.git',
-      'Ignored by file extension: /a/x.log',
-      'Ignored by file name: /a/x.md',
-    ])
+    expect(logged).toEqual(['Ignored by --ignore .git/: /a/.git', 'Ignored by --ignore-regex [.]md$: /a/x.md'])
 
     const silent = new PathFilter(testSettings(settings), (line) => {
       return logged.push(line)
     })
     silent.dir('/a/.git')
-    expect(logged).toHaveLength(3)
-  })
-
-  it('should let through what a pattern with ! of its kind matches', () => {
-    const filter = new PathFilter(
-      testSettings({
-        ignoreDirnamesGlob: ['.*', '!.github'],
-        ignoreFileExtensionsGlob: ['*', '!.ts', '!md'],
-      }),
-      () => {}
-    )
-    expect(['/a/.git', '/a/.github'].map(filter.dir)).toEqual([false, true])
-    expect(['/a/x.ts', '/a/x.md', '/a/x.js'].map(filter.file)).toEqual([true, true, false])
+    expect(logged).toHaveLength(2)
   })
 })
