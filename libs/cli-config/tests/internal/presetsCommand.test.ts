@@ -1,11 +1,11 @@
 import { afterAll } from 'vitest'
-import { createApp } from './helpers/createApp'
+import { createApp } from '../helpers/createApp'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
-import { presetsCommand } from '../src/presetsCommand'
-import { testDir } from './helpers/createApp'
+import { presetsCommand } from '../../src/internal/presetsCommand'
+import { testDir } from '../helpers/createApp'
 
 describe(presetsCommand.name, () => {
   afterAll(() => {
@@ -13,9 +13,9 @@ describe(presetsCommand.name, () => {
   })
 
   describe('without a subcommand', () => {
-    it('should print the default preset, then each preset with its line as it is, also one that cannot be read', async () => {
-      const app = createApp({ presets: { docs: '-f docs', x: 'src' }, defaultPreset: '-n' })
-      expect(await app.run('presets')).toBe('In every run (defaultPreset): -n\ndocs  -f docs\nx     src')
+    it('should print each preset with its line as it is, also one that cannot be read', async () => {
+      const app = createApp({ presets: { docs: '-f docs', x: 'src' } })
+      expect(await app.run('presets')).toBe('docs  -f docs\nx     src')
     })
 
     it('should say that there is none, and how one is saved', async () => {
@@ -25,7 +25,7 @@ describe(presetsCommand.name, () => {
     })
 
     it('should refuse a subcommand that there is none of', async () => {
-      await expect(createApp().run('presets', 'nosuch')).rejects.toThrow('Unknown command')
+      await expect(createApp().run('presets', 'default')).rejects.toThrow('Unknown command')
     })
   })
 
@@ -42,7 +42,7 @@ describe(presetsCommand.name, () => {
     })
 
     it('should replace one of the name, also one that cannot be read', async () => {
-      const app = createApp({ presets: { mine: 'src', other: 'src' }, defaultPreset: 'src' })
+      const app = createApp({ presets: { mine: 'src', other: 'src' } })
       await app.run('presets', 'set', 'mine', '-n')
       expect(app.saved().presets).toEqual({ mine: '--line-numbers', other: 'src' })
     })
@@ -62,6 +62,15 @@ describe(presetsCommand.name, () => {
       }
       expect(app.saved().presets).toEqual({ a: '-n', b: '-p a' })
     })
+
+    it('should refuse what the app will not save', async () => {
+      const app = createApp(undefined, {
+        assertSavable: () => {
+          throw new Error('Not that.')
+        },
+      })
+      await expect(app.run('presets', 'set', 'mine', '-n')).rejects.toThrow('Not that.')
+    })
   })
 
   describe('remove', () => {
@@ -75,10 +84,13 @@ describe(presetsCommand.name, () => {
       await expect(createApp().run('presets', 'r', 'a')).rejects.toThrow('There is no preset a.')
     })
 
-    it('should throw while the default preset or another preset names it, saying which', async () => {
-      const app = createApp({ presets: { a: '-n', b: '--nosuch -p a', c: '-e x' }, defaultPreset: '-p a' })
+    it('should throw while the default of --presets or another preset names it, saying which', async () => {
+      const app = createApp({
+        presets: { a: '-n', b: '--nosuch -p a', c: '-e x' },
+        defaults: { 'app search': { presets: ['a'] } },
+      })
       await expect(app.run('presets', 'r', 'a')).rejects.toThrow(
-        'The preset a is named by the defaultPreset and the preset b: change that first.'
+        'The preset a is named by the default of --presets and the preset b: change that first.'
       )
       expect(app.saved().presets.a).toBe('-n')
     })
@@ -87,46 +99,6 @@ describe(presetsCommand.name, () => {
       const app = createApp({ presets: { a: '-p a', b: "-p a 'x" } })
       await app.run('presets', 'r', 'a')
       expect(app.saved().presets).toEqual({ b: "-p a 'x" })
-    })
-  })
-
-  describe('default', () => {
-    it('should save the words, which may start with a dash', async () => {
-      const app = createApp({ presets: { a: '-n' } })
-      expect(await app.run('presets', 'default', '-n', '-p', 'a')).toBe(
-        'Saved the defaultPreset: --line-numbers --presets a'
-      )
-      expect(app.saved().defaultPreset).toBe('--line-numbers --presets a')
-    })
-
-    it('should print it, as it is, or how one is set', async () => {
-      expect(await createApp({ defaultPreset: 'src' }).run('presets', 'd')).toBe('src')
-      expect(await createApp().run('presets', 'd')).toBe(
-        'There is no defaultPreset. Set one with: app presets default <words...>'
-      )
-    })
-
-    it('should empty it with --clear, also one that cannot be read', async () => {
-      const app = createApp({ defaultPreset: 'src' })
-      expect(await app.run('presets', 'default', '--clear')).toBe('Cleared the defaultPreset.')
-      expect(app.saved().defaultPreset).toBe('')
-    })
-
-    it('should refuse words with --clear, and words that it cannot have', async () => {
-      const app = createApp({ defaultPreset: '-n' })
-      await expect(app.run('presets', 'd', '--clear', '-n')).rejects.toThrow('takes no words')
-      await expect(app.run('presets', 'd', 'src')).rejects.toThrow('The defaultPreset has src')
-      await expect(app.run('presets', 'd', '-p', 'nope')).rejects.toThrow('There is no preset nope')
-      expect(app.saved().defaultPreset).toBe('-n')
-    })
-
-    it('should refuse what the app will not save', async () => {
-      const app = createApp(undefined, {
-        assertSavable: () => {
-          throw new Error('Not that.')
-        },
-      })
-      await expect(app.run('presets', 'd', '-n')).rejects.toThrow('Not that.')
     })
   })
 })

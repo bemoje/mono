@@ -371,7 +371,7 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 <!-- EXPORTED_MODULES_START generated, overwritten -->
 
 - [**libs/cli**](/libs/cli/README.md): A type-safe CLI framework for building command-line interfaces with typed arguments, options, subcommands, and auto-generated help - without execution coupling.
-- [**libs/cli-config**](/libs/cli-config/README.md): The config command of a CLI, and presets of the options of its commands, kept in its config file.
+- [**libs/cli-config**](/libs/cli-config/README.md): The config file of a CLI, as add-ons: the config command, defaults of the options of its commands, and presets.
 - [**libs/config**](/libs/config/README.md): Configuration file management with JSON persistence and TypeBox schema validation.
 - [**libs/crypto**](/libs/crypto/README.md): Encryption, decryption, and string hashing utilities built on the Web Crypto API, for node and the browser.
 - [**libs/date**](/libs/date/README.md): Lightweight date and time utilities for formatting, time-unit conversion, and duration measurement.

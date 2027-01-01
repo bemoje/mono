@@ -22,17 +22,41 @@ describe(`${Command.name} number options`, () => {
 
   it.each([
     ['0', 0],
-    ['-1', -1],
+    ['12', 12],
+    ['-3', -3],
+    ['0.5', 0.5],
     ['2.50', 2.5],
-    ['1e3', 1000],
   ])('should give the word %s as a number', (word, number) => {
     expect(parse('--port', word).opts.port).toBe(number)
   })
 
-  it.each(['x', '', ' ', 'Infinity', 'NaN', '1a'])('should refuse the word "%s", naming the flag', (word) => {
+  it.each([
+    ...['x', '', ' ', ' 1', '1 ', '1a', 'Infinity', 'NaN'],
+    ...['1e3', '0x10', '0b1', '.5', '5.', '+1', '1'.repeat(400)],
+  ])('should refuse the word "%s", naming the flag', (word) => {
     expect(parse(`--port=${word}`).errors).toEqual([
       `Invalid option value -p, --port <port>: Got \`${word}\`. Expected a number.`,
     ])
+  })
+
+  it('should read a negative number as the value of the option it follows, not as short flags', () => {
+    const withDigitFlag = () => {
+      return cli().addOption('-3, --three').addOption('--depth [n]', { type: 'number', implicitValue: 2 })
+    }
+    const cases = [
+      ['port', '--port', '-3'],
+      ['port', '--port=-3'],
+      ['port', '-p', '-3'],
+      ['depth', '--depth', '-3'],
+      ['depth', '--depth=-3'],
+    ]
+    for (const [name, ...words] of cases) {
+      const { opts, errors } = withDigitFlag().parseArgv(words)
+      expect(errors, words.join(' ')).toBeUndefined()
+      expect(opts, words.join(' ')).toMatchObject({ [name]: -3 })
+      expect(opts, words.join(' ')).not.toHaveProperty('three')
+    }
+    expect(parse('--ports', '1', '-3').opts.ports).toEqual([1, -3])
   })
 
   it('should give a list of numbers, and refuse the list for one word that is none', () => {

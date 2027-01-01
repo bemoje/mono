@@ -14,34 +14,42 @@ export class ConfigFile<T> {
   readonly validator: ConfigValidator<T>
   /** the earlier configs, if they are kept */
   readonly history?: ConfigHistory
+  /** makes what a config of an earlier shape says into the shape of now */
+  readonly upgrade?: (content: unknown) => unknown
 
   constructor({
     store,
     validator,
     history,
+    upgrade,
   }: {
     store: ConfigStore<T>
     validator: ConfigValidator<T>
     history?: ConfigHistory
+    /** returns what is of the shape of now as it is. It runs on what is loaded or restored, before it is checked */
+    upgrade?: (content: unknown) => unknown
   }) {
     this.store = store
     this.validator = validator
     this.history = history
+    this.upgrade = upgrade
   }
 
-  /** The config with its defaults filled in, which is written when that changed it, and when there was none. */
+  /**
+   * The config in the shape of now with its defaults filled in, which is written when that changed it, and when there
+   * was none.
+   */
   load(): T {
     const text = this.store.read()
     if (text === undefined) {
       return this.save(this.validator.applyDefaults(undefined))
     }
-    const config = this.validator.applyDefaults(this.store.parse(text))
-    // Parsed anew: filling in the defaults may change what it is handed
-    if (!util.isDeepStrictEqual(this.store.parse(text), config)) {
-      return this.save(config)
-    }
+    const config = this.configOf(text)
+    // also a text that is written over, and only one that is a config
     this.keep(text)
-    return config
+    // Parsed anew: upgrading and filling in the defaults may change what they
+    // are handed
+    return util.isDeepStrictEqual(this.store.parse(text), config) ? config : this.save(config)
   }
 
   /** Writes what `change` makes of the config. */
@@ -57,9 +65,14 @@ export class ConfigFile<T> {
 
   /** Replaces the config with that of the text. Throws for a text that is no valid config, and changes nothing then. */
   restore(text: string): T {
-    const config = this.validator.applyDefaults(this.store.parse(text))
+    const config = this.configOf(text)
     this.keepCurrent()
     return this.save(config)
+  }
+
+  private configOf(text: string): T {
+    const content = this.store.parse(text)
+    return this.validator.applyDefaults(this.upgrade ? this.upgrade(content) : content)
   }
 
   private save(config: T): T {

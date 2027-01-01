@@ -6,7 +6,7 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-// The command line reads the presets of the config as it is imported
+// The names of the presets are those of the config at the first command line that is read
 await vi.hoisted(async () => {
   const appData = await (await import('./helpers/useTempAppData')).useTempAppData()
   const fs = await import('node:fs')
@@ -138,22 +138,17 @@ describe('bfind without a command', () => {
 })
 
 describe('bfind presets', () => {
-  it('should save, list, and remove a preset, and set the defaultPreset', async () => {
+  it('should save, list, and remove a preset', async () => {
     const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
     for (const words of [
       ['set', 'md', '-e', 'md'],
       ['remove', 'docs'],
-      ['default', '-i', '--clip', 'command'],
     ]) {
       await printedBy(['presets', ...words])
     }
     const listed = (await printedBy(['p'])).flat()
     fs.writeFileSync(CONFIG_FILEPATH, before)
-    expect(listed).toEqual([
-      'In every run (defaultPreset): --interactive --clip command',
-      'ts  -e ts tsx -n',
-      'md  --ext .md',
-    ])
+    expect(listed).toEqual(['ts  -e ts tsx -n', 'md  --ext .md'])
   })
 
   it('should save each extension with its dot', async () => {
@@ -221,30 +216,29 @@ describe('bfind search', () => {
     ])
   })
 
-  it('should show the default preset in the help and in that of the prompt', async () => {
-    fs.outputJsonSync(CONFIG_FILEPATH, { defaultPreset: '--interactive -n' })
-    vi.resetModules()
-    const { cli } = await import('../src/cli')
-    expect(cli.renderHelp({ noColor: true })).toContain('It is now: --interactive -n')
-    const help = await promptHelp(cli)
-    expect(colors.stripColor(help(77))).toContain('In every search: --interactive -n')
-  })
-
   it.each([
-    ['is no JSON', '{'],
-    ['is not as its schema says', '{ "presets": 1 }'],
-  ])('should load for a config that %s, so that it can be mended', async (_what, text) => {
+    ['is no JSON', '{', 'is no JSON'],
+    ['is not as its schema says', '{ "presets": 1 }', 'Invalid config.'],
+  ])('should show its help and take the config commands for a config that %s', async (_what, text, message) => {
     fs.outputFileSync(CONFIG_FILEPATH, text)
     vi.resetModules()
-    await expect(import('../src/cli')).resolves.toBeDefined()
+    const { cli } = await import('../src/cli')
+    expect(cli.renderHelp({ noColor: true })).toContain('-p, --presets <names...>')
+    expect(await printedBy(['config', 'path'], cli)).toEqual([[CONFIG_FILEPATH]])
+    for (const words of [['src'], ['presets'], ['shell', 'bash']]) {
+      await expect(cli.parseArgv(words).execute(), words.join(' ')).rejects.toThrow(message)
+    }
   })
 
-  it('should not load where reading the config fails by other than the config', async () => {
+  it('should fail where reading the config fails by other than the config', async () => {
     vi.resetModules()
-    const { configFile } = await import('../src/config')
-    vi.spyOn(configFile, 'load').mockImplementation(() => {
+    const { config } = await import('../src/config')
+    const { cli } = await import('../src/cli')
+    vi.spyOn(config.file, 'load').mockImplementation(() => {
       throw new TypeError('broken')
     })
-    await expect(import('../src/cli')).rejects.toThrow('broken')
+    expect(() => {
+      return cli.renderHelp()
+    }).toThrow('broken')
   })
 })

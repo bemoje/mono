@@ -3,10 +3,10 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { readSearchLine } from '../../../../src/actions/search/prompt/readSearchLine'
-import { createSearchCommand } from '../../../../src/actions/search/createSearchCommand'
+import { searchOptions } from '../../../helpers/searchOptions'
 
 describe(readSearchLine.name, () => {
-  const { options } = createSearchCommand()
+  const options = searchOptions()
   const valuesOf = (line: string) => {
     return optionValuesOf(readSearchLine(line, options))
   }

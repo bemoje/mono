@@ -1,5 +1,4 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
-import type { PresetsSettings } from './PresetsSettings'
 import { readPresetWords } from './readPresetWords'
 import { splitWords } from '../splitWords'
 import { toError } from '@bemoje/fn/toError'
@@ -11,7 +10,10 @@ const CONTROL_CHARACTER = /\p{Cc}/u
 export function readPresetLine(
   preset: string,
   line: string,
-  settings: PresetsSettings,
+  settings: Parameters<typeof readPresetWords>[2] & {
+    /** how the user calls the command of the presets */
+    command: string
+  },
   names: readonly string[]
 ): GivenOption[] {
   return readPresetWords(preset, wordsOf(preset, line, settings.command), settings, names)

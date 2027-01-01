@@ -61,7 +61,13 @@ config.reset() // the defaults
 config.restore('{ "port": 9000 }') // the config of a text, such as that of an earlier one
 ```
 
-`reset` and `restore` keep the config they replace in the history, also one that is not valid.
+`reset` and `restore` keep the config they replace in the history, also one that is not valid. So does `load` when it writes over one.
+
+A config of an earlier shape: `upgrade` of `ConfigFile` makes it into that of now. `load` and `restore` run it before the check, and `load` saves what it changed.
+
+```ts
+new ConfigFile({ store, validator, history, upgrade: (content) => content })
+```
 
 ### The parts
 

@@ -176,6 +176,7 @@ __metadata:
     es-toolkit: "npm:^1.53.2"
     fs-extra: "npm:^11.4.1"
     tsup: "npm:^9.0.0"
+    type-fest: "npm:^6.0.3"
     upath: "npm:^3.0.8"
   languageName: unknown
   linkType: soft

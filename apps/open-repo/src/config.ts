@@ -1,11 +1,12 @@
 import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { CONFIG_HISTORY_MAX } from './constants'
-import { createConfigFile } from '@bemoje/config/createConfigFile'
+import { CliConfig } from '@bemoje/cli-config/CliConfig'
 import { Type } from '@sinclair/typebox'
 
-const ConfigSchema = Type.Object(
-  {
+export const config = new CliConfig({
+  filepath: CONFIG_FILEPATH,
+  settings: {
     repoGlobs: Type.Array(Type.String(), {
       description:
         'Globs of the repo directories, such as ~/repos/* or C:/Users/me/repos/*: every directory they match is a repo. ~ at the start is the home directory.',
@@ -17,9 +18,5 @@ const ConfigSchema = Type.Object(
       default: 'code',
     }),
   },
-  { default: {} }
-)
-
-export const configFile = createConfigFile(ConfigSchema, CONFIG_FILEPATH, {
   history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
 })

@@ -14,18 +14,15 @@ await vi.hoisted(async () => {
 describe(searchOptionsOf.name, () => {
   const config = {
     presets: { ts: '-e ts tsx -n', docs: '-p ts -f docs' },
-    defaultPreset: '-i --clip command',
   }
   const expected = {
-    interactive: true,
     filepath: ['foo', 'docs'],
     presets: ['docs'],
     ext: ['.ts', '.tsx'],
     lineNumbers: false,
-    clip: 'command',
   }
 
-  it('should read the default preset first, each preset where it is named, and let --no- turn a flag off', () => {
+  it('should read each preset where it is named, and let --no- turn a flag off', () => {
     const given = readSearchLine('foo -p docs --no-line-numbers', promptOptions())
     expect(searchOptionsOf(given, config)).toEqual(expected)
   })

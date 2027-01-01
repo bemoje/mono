@@ -96,7 +96,7 @@ describe(createConfigFile.name, () => {
     expect(create().load()).toEqual({ port: 1, mine: true, name: 'app' })
     const text = '{\n  "$schema": "./config.schema.json",\n  "port": 1,\n  "mine": true,\n  "name": "app"\n}\n'
     expect(textOnDisk()).toBe(text)
-    expect(kept()).toEqual([text])
+    expect(kept()).toEqual([text, '{"port":1,"mine":true}'])
   })
 
   it('should keep each config it loads, also one edited by hand, when it differs from the newest', () => {

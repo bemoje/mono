@@ -2,6 +2,7 @@ import type { GivenOption } from '../../types/GivenOption'
 import type { Option } from '../../types/Option'
 import type { ReadWord } from './ReadWord'
 import { canBeTurnedOff } from './canBeTurnedOff'
+import { isOptionLike } from './isOptionLike'
 import { isOptionValue } from './isOptionValue'
 import { kebabCase } from 'es-toolkit/string/kebabCase'
 
@@ -34,17 +35,19 @@ export function readWords(
       }
     : isOptionValue
   const read: ReadWord[] = []
-  // the values of the last option that takes a list, while words can add to it
-  let list: string[] | undefined
+  // the last option that takes a list, while words can add to it
+  let list: GivenOption | undefined
 
   for (let index = 0; index < words.length; index++) {
     const word = words[index]
     if (word === '--' && !wholeWords) {
       return [...read, { index, isEndOfOptions: true }, ...wordsAfter(words, index)]
     }
-    if (!isOption(word)) {
+    // a list of numbers takes a negative one, unless its digit is a flag
+    const isNegativeOfList = list?.option.type === 'number' && !isOptionLike(word) && !findShort(options, word[1])
+    if (!isOption(word) || isNegativeOfList) {
       if (list) {
-        list.push(word)
+        list.values.push(word)
       } else {
         read.push({ index, word })
       }
@@ -68,11 +71,11 @@ function wordsAfter(words: readonly string[], end: number): ReadWord[] {
 }
 
 // a word that is wrong leaves the list that is open as it is
-function listAfter(item: ReadWord, list: string[] | undefined): string[] | undefined {
+function listAfter(item: ReadWord, list: GivenOption | undefined): GivenOption | undefined {
   if ('problem' in item) {
     return list
   }
-  return 'given' in item && item.given.option.variadic ? item.given.values : undefined
+  return 'given' in item && item.given.option.variadic ? item.given : undefined
 }
 
 function isWholeOption(word: string, options: readonly Option[]): boolean {

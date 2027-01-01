@@ -1,5 +1,6 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
-import type { PresetsSettings } from './PresetsSettings'
+import type { Option } from '@bemoje/cli/Option'
+import type { PresetsSettings } from '../types/PresetsSettings'
 import { lineOptionsOf } from './lineOptionsOf'
 import { namesProblem } from './namesProblem'
 import { readOptions } from '@bemoje/cli/readOptions'
@@ -11,7 +12,13 @@ import { readOptions } from '@bemoje/cli/readOptions'
 export function readPresetWords(
   preset: string,
   words: readonly string[],
-  { options, hintFor }: PresetsSettings,
+  {
+    options,
+    hintFor,
+  }: Pick<PresetsSettings, 'hintFor'> & {
+    /** those that a preset may hold: what they say of bare words is ignored */
+    options: readonly Option[]
+  },
   names: readonly string[]
 ): GivenOption[] {
   const fail = (problem: string, word?: string): never => {

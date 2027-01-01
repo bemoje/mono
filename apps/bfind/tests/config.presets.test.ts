@@ -1,19 +1,19 @@
+import '../src/cli'
 import { CONFIG_FILEPATH } from '../src/constants'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import { givenOptions } from './helpers/givenOptions'
 import { it } from 'vitest'
-import { presets } from '../src/presets'
+import { config } from '../src/config'
 import { vi } from 'vitest'
 
 const appData = await vi.hoisted(async () => {
   return (await import('./helpers/useTempAppData')).useTempAppData()
 })
 
-describe('presets', () => {
+describe('config.presets', () => {
   beforeEach(() => {
     return fs.emptyDirSync(appData)
   })
@@ -25,14 +25,25 @@ describe('presets', () => {
     fs.outputJsonSync(CONFIG_FILEPATH, config)
   }
 
-  it('should hold the options of a search, which bfind presets sets', () => {
-    expect(presets.settings.command).toBe('bfind presets')
+  it('should hold the configurable options of a search, and neither -l nor -s', () => {
     expect(
-      presets.settings.options.map((option) => {
+      config.presets.options.map((option) => {
         return option.name
       })
-    ).toContain('clip')
-    expect(presets.settings.options).toHaveLength(11)
+    ).toEqual([
+      'filepath',
+      'basename',
+      'ext',
+      'cwd',
+      'text',
+      'lineNumbers',
+      'absolute',
+      'interactive',
+      'open',
+      'pipe',
+      'clip',
+      'presets',
+    ])
   })
 
   it.each([
@@ -48,17 +59,18 @@ describe('presets', () => {
   ])('should say, for a preset with %s, what to write in its place', (line, hint) => {
     withConfig({ presets: { old: line } })
     expect(() => {
-      return presets.assertValid()
+      return config.presets.assertValid()
     }).toThrow('The preset old')
     expect(() => {
-      return presets.assertValid()
+      return config.presets.assertValid()
     }).toThrow(hint)
   })
 
-  it('should not save a regex that Git Bash made a path', () => {
+  it('should not save a regex that Git Bash made a path', async () => {
     vi.stubEnv('MSYSTEM', 'MINGW64')
-    expect(() => {
-      return presets.settings.assertSavable?.(givenOptions('-t', 'C:/x'))
-    }).toThrow('Git Bash made a regex a path: C:/x.')
+    const { cli } = await import('../src/cli')
+    await expect(cli.parseArgv(['presets', 'set', 'x', '-t', 'C:/x']).execute()).rejects.toThrow(
+      'Git Bash made a regex a path: C:/x.'
+    )
   })
 })

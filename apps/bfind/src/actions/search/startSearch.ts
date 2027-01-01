@@ -31,7 +31,7 @@ type Typed = { given: GivenOption[]; options: SearchOptions }
 /**
  * The action of a search: searches for what the command line asks for, once, or in the prompt, which starts with it
  * typed, when `--interactive` says so, also by a preset. With `--last`, what was searched last is typed before it.
- * With nothing on the command line, it logs the help of bfind, unless the default preset asks for the prompt.
+ * With nothing on the command line, it logs the help of bfind.
  */
 export async function startSearch(ctx: SearchRunContext, helpOfBfind: () => string): Promise<void> {
   if (!ctx.argv.length && !ctx.opts.interactive) {
@@ -50,8 +50,8 @@ export async function startSearch(ctx: SearchRunContext, helpOfBfind: () => stri
   return await interactiveSearch(config, promptTextOf(lastLine, typed), {
     options,
     help: (width, thisSearch) => {
-      const { defaultPreset, presets } = config
-      return formatOptionsHelp(ctx.cmd, options, { width, thisSearch, defaultPreset, presets })
+      const { presets } = config
+      return formatOptionsHelp(ctx.cmd, options, { width, thisSearch, presets })
     },
     isDebugging: ctx.opts.debug,
   })

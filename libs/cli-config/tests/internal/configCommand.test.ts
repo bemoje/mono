@@ -4,7 +4,7 @@ import { Type } from '@sinclair/typebox'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
-import { configCommand } from '../src/configCommand'
+import { configCommand } from '../../src/internal/configCommand'
 import { confirm } from '@clack/prompts'
 import { createConfigFile } from '@bemoje/config/createConfigFile'
 import { describe } from 'vitest'
@@ -61,7 +61,7 @@ function create(schema: typeof Schema = Schema) {
     return void logged.push(stripVTControlCharacters(String(line)))
   }
   const logger = { log, info: log, warn: log, error: log, debug: log }
-  const command = configCommand(configFile, { filepath, historyDirpath }).setLogger(logger)
+  const command = commandOf(configFile, { filepath, historyDirpath }).setLogger(logger)
   return {
     configFile,
     filepath,
@@ -74,6 +74,19 @@ function create(schema: typeof Schema = Schema) {
       return logged.join('\n')
     },
   }
+}
+
+function commandOf(
+  configFile: ConfigFile<unknown>,
+  {
+    defaults,
+    ...paths
+  }: { filepath: string; historyDirpath: string; defaults?: () => Record<string, Record<string, never>> }
+) {
+  const file = () => {
+    return configFile
+  }
+  return configCommand({ ...paths, file, history: configFile.history!, defaults })
 }
 
 describe(configCommand.name, () => {
@@ -92,12 +105,17 @@ describe(configCommand.name, () => {
     return fs.removeSync(testDir)
   })
 
-  it('should refuse a config file that keeps no history', () => {
-    const filepath = upath.join(testDir, 'no-history', 'config.json')
-    expect(() => {
-      const configFile = createConfigFile(Schema, filepath)
-      return configCommand(configFile, { filepath, historyDirpath: testDir })
-    }).toThrow(filepath)
+  it('should have the command defaults only with them to print', async () => {
+    const { configFile, filepath, historyDirpath } = create()
+    const logger = { log: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }
+    const defaults = () => {
+      return { app: {} }
+    }
+    const command = commandOf(configFile, { filepath, historyDirpath, defaults }).setLogger(logger)
+    await command.parseArgv(['d']).execute()
+    expect(logger.log).toHaveBeenCalledExactlyOnceWith('{\n  "app": {}\n}')
+    const without = commandOf(configFile, { filepath, historyDirpath })
+    expect(Object.keys(without.commands)).toEqual(['edit', 'path', 'history', 'restore', 'reset'])
   })
 
   it('should print the path of the config file', async () => {
@@ -152,7 +170,7 @@ describe(configCommand.name, () => {
             return void logged.push(line)
           },
         })
-        .addCommand('config', configCommand(configFile, { filepath, historyDirpath }))
+        .addCommand('config', commandOf(configFile, { filepath, historyDirpath }))
       await cli.parseArgv(['config', 'history']).execute()
       expect(logged.join('\n')).toContain('then: app config restore <file>')
     })
@@ -252,7 +270,7 @@ describe(configCommand.name, () => {
       }
       const ownHistory = new ConfigFile({ ...configFile, history: { add: vi.fn(), entries } })
       const logger = { log: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }
-      const command = configCommand(ownHistory, { filepath, historyDirpath }).setLogger(logger)
+      const command = commandOf(ownHistory, { filepath, historyDirpath }).setLogger(logger)
       await command.parseArgv(['restore', '../no-file.json', '-y']).execute()
       expect(fs.readJsonSync(filepath).name).toBe('kept')
     })

@@ -1,7 +1,6 @@
 import { CONFIG_FILEPATH } from '../../../src/constants'
 import { Command } from '@bemoje/cli/Command'
 import { SEARCH_HISTORY_FILEPATH } from '../../../src/constants'
-import { addPresetOptions } from '@bemoje/cli-config/addPresetOptions'
 import { addSearchOptions } from '../../../src/actions/search/addSearchOptions'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
@@ -10,7 +9,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
-import { presets } from '../../../src/presets'
+import { config } from '../../../src/config'
 import { readSearchLine } from '../../../src/actions/search/prompt/readSearchLine'
 import { searchOptionsOf } from '../../../src/actions/search/searchOptionsOf'
 import { startSearch } from '../../../src/actions/search/startSearch'
@@ -32,22 +31,23 @@ vi.mock('../../../src/actions/search/searchOnce', () => {
   return { searchOnce: started.searchOnce }
 })
 
-// Made for each search: the names of the presets there are, are those of now
+// A search with a help of its own, which takes the presets of bfind
+const cli = new Command('bfind').addOption('-D, --debug').addCommand('search', (cmd) => {
+  return addSearchOptions(cmd)
+    .addAliases('s')
+    .addOption('-l, --last', { hideFromConfig: true })
+    .setAction(
+      (ctx) => {
+        return startSearch(ctx, () => {
+          return 'the help of bfind'
+        })
+      },
+      { onlyCtx: true }
+    )
+    .use(config.presets.addOn)
+})
+
 const search = (...words: string[]) => {
-  const cli = new Command('bfind').addOption('-D, --debug').addCommand('search', (cmd) => {
-    const command = addSearchOptions(cmd)
-      .addAliases('s')
-      .addOption('-l, --last')
-      .setAction(
-        (ctx) => {
-          return startSearch(ctx, () => {
-            return 'the help of bfind'
-          })
-        },
-        { onlyCtx: true }
-      )
-    return addPresetOptions(command, presets)
-  })
   return cli.parseArgv(['s', ...words]).execute()
 }
 
@@ -77,7 +77,6 @@ const searchedBefore = (...lines: string[]) => {
 
 const DATA = {
   presets: { ts: '-e ts tsx -n', docs: '-p ts -f docs' },
-  defaultPreset: '-i --clip command',
 } as const
 
 describe(startSearch.name, () => {
@@ -96,17 +95,10 @@ describe(startSearch.name, () => {
   describe('with nothing on the command line', () => {
     it('should log the help of bfind, and search nothing', async () => {
       const print = vi.spyOn(console, 'log').mockImplementation(() => {})
-      withConfig({ defaultPreset: '-e ts' })
       await search()
       expect(print).toHaveBeenCalledExactlyOnceWith('the help of bfind')
       expect(started.interactiveSearch).not.toHaveBeenCalled()
       expect(started.searchOnce).not.toHaveBeenCalled()
-    })
-
-    it('should start the prompt when the default preset asks for it', async () => {
-      withConfig({ defaultPreset: '--interactive' })
-      await search()
-      expect(typed()).toBe('')
     })
   })
 
@@ -121,13 +113,12 @@ describe(startSearch.name, () => {
       })
     })
 
-    it('should read the default preset and the presets, and keep them out of the command line', async () => {
+    it('should read the presets, and keep what they hold out of the command line', async () => {
       withConfig(DATA)
       await search('foo', '-p', 'docs', '--no-line-numbers', '--no-interactive')
       expect(searched()).toEqual({
         options: {
           interactive: false,
-          clip: 'command',
           filepath: ['foo', 'docs'],
           presets: ['docs'],
           ext: ['.ts', '.tsx'],
@@ -164,18 +155,17 @@ describe(startSearch.name, () => {
 
     it('should type words without an option after --filepath, and what a preset holds as its name', async () => {
       withConfig(DATA)
-      await search('foo', '-p', 'docs', '--no-line-numbers')
-      expect(typed()).toBe('--filepath foo -p docs --no-line-numbers ')
+      await search('foo', '-p', 'docs', '--no-line-numbers', '-i')
+      expect(typed()).toBe('--filepath foo -p docs --no-line-numbers -i ')
       expect(started.searchOnce).not.toHaveBeenCalled()
     })
 
     it('should read the same from what is typed in it as from the command line', async () => {
       withConfig(DATA)
-      await search('foo', '-p', 'docs', '--no-line-numbers')
+      await search('foo', '-p', 'docs', '--no-line-numbers', '-i')
       const given = readSearchLine(typed(), settings().options)
       expect(searchOptionsOf(given, { ...DATA })).toEqual({
         interactive: true,
-        clip: 'command',
         filepath: ['foo', 'docs'],
         presets: ['docs'],
         ext: ['.ts', '.tsx'],
@@ -219,11 +209,10 @@ describe(startSearch.name, () => {
       ).toHaveLength(12)
     })
 
-    it('should give it the help of the options, the default preset and each preset', async () => {
+    it('should give it the help of the options and each preset', async () => {
       withConfig(DATA)
       await search('-i')
       const lines = colors.stripColor(settings().help(200)).split('\n')
-      expect(lines[0]).toContain('In every search: -i --clip command (bfind presets default)')
       expect(lines.slice(-2)).toEqual([
         expect.stringMatching(/^ {2}ts +-e ts tsx -n$/),
         expect.stringMatching(/^ {2}docs +-p ts -f docs$/),
@@ -246,8 +235,8 @@ describe(startSearch.name, () => {
   })
 
   describe('--interactive', () => {
-    it('should search once with --no-interactive, also typed over a preset or the default preset', async () => {
-      withConfig({ defaultPreset: '--interactive', presets: { ask: '-i' } })
+    it('should search once with --no-interactive, also typed over a preset', async () => {
+      withConfig({ presets: { ask: '-i' } })
       await search('-f', 'src', '--no-interactive')
       await search('-p', 'ask', '--no-interactive', '-f', 'src')
       expect(started.searchOnce).toHaveBeenCalledTimes(2)
@@ -340,11 +329,6 @@ describe(startSearch.name, () => {
       withConfig(DATA)
       await expect(search('-p', 'nosuch')).rejects.toThrow('nosuch')
       await expect(search('-p', 'docs', 'foo')).rejects.toThrow('foo')
-    })
-
-    it('should fail for a default preset with a word that is gone, and say what to write', async () => {
-      withConfig({ defaultPreset: '-A' })
-      await expect(search('src')).rejects.toThrow('Write -a for -A.')
     })
 
     it('should fail for any preset that cannot be read, also one not named', async () => {

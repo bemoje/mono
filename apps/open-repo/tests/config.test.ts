@@ -1,7 +1,7 @@
 import { CONFIG_FILEPATH } from '../src/constants'
 import { CONFIG_HISTORY_DIRPATH } from '../src/constants'
 import { CONFIG_HISTORY_MAX } from '../src/constants'
-import { configFile } from '../src/config'
+import { config } from '../src/config'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
@@ -12,14 +12,14 @@ await vi.hoisted(async () => {
   await (await import('./helpers/useTempAppData')).useTempAppData()
 })
 
-describe('configFile', () => {
+describe('config', () => {
   it('should have no repoGlobs and code as ideLaunchCommand by default', () => {
-    expect(configFile.load()).toEqual({ repoGlobs: [], ideLaunchCommand: 'code' })
+    expect(config.file.load()).toEqual({ repoGlobs: [], ideLaunchCommand: 'code' })
   })
 
   it('should keep a history', () => {
-    configFile.load()
-    expect(configFile.history).toMatchObject({ dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX })
+    config.file.load()
+    expect(config.file.history).toMatchObject({ dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX })
     expect(fs.readdirSync(CONFIG_HISTORY_DIRPATH)).toHaveLength(1)
   })
 
@@ -30,12 +30,12 @@ describe('configFile', () => {
   "ideLaunchCommand": "code"
 }
 `
-    configFile.reset()
+    config.file.reset()
     expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(text)
     expect(fs.existsSync(CONFIG_FILEPATH.replace(/json$/, 'schema.json'))).toBe(true)
     const edited = '{"ideLaunchCommand":"vim","repoGlobs":["~/repos/*"]}'
     fs.writeFileSync(CONFIG_FILEPATH, edited)
-    expect(configFile.load()).toEqual({ ideLaunchCommand: 'vim', repoGlobs: ['~/repos/*'] })
+    expect(config.file.load()).toEqual({ ideLaunchCommand: 'vim', repoGlobs: ['~/repos/*'] })
     expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(edited)
   })
 })

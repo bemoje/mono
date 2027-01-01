@@ -1,7 +1,7 @@
 import { CommandLineError } from '@bemoje/cli/CommandLineError'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { KeptPresets } from './KeptPresets'
 import type { Option } from '@bemoje/cli/Option'
-import type { Presets } from '../Presets'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { readOptions } from '@bemoje/cli/readOptions'
@@ -13,22 +13,21 @@ import { writePreset } from './writePreset'
  * options, and for a word or an option that a preset cannot hold.
  */
 export function saveCommandLine(
-  presets: Presets,
+  kept: KeptPresets,
   name: string,
   { cmd, argv, logger }: Pick<RunContext, 'cmd' | 'argv' | 'logger'>
 ): void {
-  const given = typedOptions(presets, cmd, argv)
+  const given = typedOptions(kept.presets.options, cmd, argv)
   if (!given.length) {
     throw new CommandLineError([`There is nothing to save as the preset ${name}: type its options too.`])
   }
-  writePreset(presets, name, given, logger)
+  writePreset(kept, name, given, logger)
 }
 
-// what a preset may hold is kept, also of a command above, as --debug is not
-function typedOptions(presets: Presets, cmd: RunContext['cmd'], argv: readonly string[]): GivenOption[] {
+function typedOptions(held: readonly Option[], cmd: RunContext['cmd'], argv: readonly string[]): GivenOption[] {
   const { given, bareWords, errors } = readOptions(argv, getCommandOptions(cmd))
   const isHeld = ({ option }: GivenOption) => {
-    return option.long === 'presets' || hasLongName(presets.settings.options, option.long)
+    return hasLongName(held, option.long)
   }
   const notHeld = given.filter((entry) => {
     const { long } = entry.option

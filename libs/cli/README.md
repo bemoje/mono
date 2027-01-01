@@ -19,16 +19,16 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**getCommandAndSiblings**](./src/getCommandAndSiblings.ts): Returns all sibling commands of the given command, including the command itself if it has a parent
 - [**getCommandOptions**](./src/getCommandOptions.ts): Returns the options that apply to a command: its own and those it inherits, the options of the root first. A built-in option (--help, --version) gives way to an option with its long name or its short flag, whichever of the two was added first: it is replaced, or keeps its long name only (as a copy: the option of the ancestor is not changed). Of two built-ins with one long name, the nearer counts.
 - [**getCommandSiblings**](./src/getCommandSiblings.ts): Returns all sibling commands of the given command, excluding the command itself.
-- [**optionValuesOf**](./src/optionValuesOf.ts): The value of each option that is given, by its name: the later one wins, a list grows, and a flag is turned off by `--no-<long>`. An option that is not given is not in it: no default, no environment.
+- [**optionValuesOf**](./src/optionValuesOf.ts): The value of each option that is given, by its name: the later one wins, a list grows, and `--no-<long>` turns a flag off. An option with a value that is turned off is in it as undefined. An option that is not given is not in it: no default, no environment.
 - [**parseOptionFlags**](./src/parseOptionFlags.ts): Parses option flags string into its components. The long name is words of letters, digits and underscores, a letter first, with one dash between two words.
 - [**readOptions**](./src/readOptions.ts): Reads words as the command line reads them: the options given, in their order, and what is wrong with them. A required option that is not given is no error. A bare word is a value of the option that takes bare words. To read several lines in a row, read each on its own and join the lists.
-- [**resolveGivenOptions**](./src/resolveGivenOptions.ts): The options given as they end up, as few entries as say it: a later value has replaced an earlier one, a list has no value twice, and a flag that ends off is gone. An option is named by its short flag where it has one, and its implicit value is left out. The entries are in the order of `options`, and an option that is not among those is left out.
-- [**runCli**](./src/runCli.ts): Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what that returned. An error, of a command line that is not valid or thrown by what ran, is logged in red with the logger of the command that matched, and the exit code of the process is set to 1: nothing is thrown, and the process is not ended, so what is still to be done is done. What `ansi-colors` colors, the help too, has no color in a pipe or a file, nor where `NO_COLOR` is set and not empty; `FORCE_COLOR=1` keeps it. It is what the entry file of a CLI ends with. A program that calls a command as a function parses the words and executes the result itself, and decides what an error means.
-- [**writeOptionWords**](./src/writeOptionWords.ts): Writes options as the words that give them, the inverse of reading them: the order and the names are kept, also a flag that is turned off. A value that starts with a dash is written in one word with its long name, and an implicit value is not written.
+- [**resolveGivenOptions**](./src/resolveGivenOptions.ts): The options given as they end up, as few entries as say it: a later value has replaced an earlier one, a list has no value twice, and what ends off is gone. An option is named by its short flag where it has one, and its implicit value is left out. The entries are in the order of `options`, and an option that is not among those is left out.
+- [**runCli**](./src/runCli.ts): Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what that returned. An error, of a command line that is not valid or thrown by what ran, is logged in red with the logger of the command that matched, that of `cli` when none did yet, and the exit code of the process is set to 1: nothing is thrown, and the process is not ended, so what is still to be done is done. What `ansi-colors` colors, the help too, has no color in a pipe or a file, nor where `NO_COLOR` is set and not empty; `FORCE_COLOR=1` keeps it. It is what the entry file of a CLI ends with. A program that calls a command as a function parses the words and executes the result itself, and decides what an error means.
+- [**writeOptionWords**](./src/writeOptionWords.ts): Writes options as the words that give them, the inverse of reading them: the order and the names are kept, also of what is turned off. A value that starts with a dash is written in one word with its long name, and an implicit value is not written.
 
 Types:
 
-- [**ActionHandler**](./src/types/ActionHandler.ts): Action handler function type, which receives parsed arguments and options as well as the context of the run. What it returns (`R`, or a promise of it) is what running the parse result gives back.
+- [**ActionHandler**](./src/types/ActionHandler.ts): Action handler function type, which receives parsed arguments and options as well as the context of the run. What it returns, or what that resolves to, is what running the parse result gives back.
 - [**AllowedArgumentUsage**](./src/types/AllowedArgumentUsage.ts): Helper type to infer allowed argument usage patterns based on the command's existing argument types. None on a command with subcommands: a word after its name could then be either.
 - [**AllowedSubcommandName**](./src/types/AllowedSubcommandName.ts): The name of a subcommand to add. None is allowed on a command with arguments: a word after its name could then be a subcommand or an argument, and nothing tells which.
 - [**Argument**](./src/types/Argument.ts): Base descriptor for command-line arguments with shared properties
@@ -51,10 +51,12 @@ Types:
 - [**OptionActionHandler**](./src/types/OptionActionHandler.ts): The action of an option, which runs in place of the action of the command when the option is given, as `--help` does. What it returns (or resolves to) is what running the parse result gives back.
 - [**OptionOptions**](./src/types/OptionOptions.ts): The options of an option of any kind: the fields of all kinds in one
 - [**OptionUsage**](./src/types/OptionUsage.ts): Union of all option usage pattern types. The short flag may be left out: `--long`
+- [**OptionValueOf**](./src/types/OptionValueOf.ts): One value of an option of that type
+- [**OptionValueType**](./src/types/OptionValueType.ts): What the words of an option that takes a value are read as
 - [**OptionalArgumentOptions**](./src/types/OptionalArgumentOptions.ts): Optional positional argument with string default. Usage: `[name]`
 - [**OptionalArgumentOptionsWithDefaultValue**](./src/types/OptionalArgumentOptionsWithDefaultValue.ts): Optional positional argument with required string default. Usage: `[name]`
 - [**OptionalArgumentUsage**](./src/types/OptionalArgumentUsage.ts): The usage of an argument that may be left out, in square brackets
-- [**OptionalOptionOptions**](./src/types/OptionalOptionOptions.ts): Optional string option. Usage: `-o, --output [path]`. With a default value of `'dist'` and an implicit value of `'.'`, it is `'dist'` when not given, `'.'` for `--output` alone, and `'lib'` for `--output lib`.
+- [**OptionalOptionOptions**](./src/types/OptionalOptionOptions.ts): Option with an optional value. Usage: `-o, --output [path]`. With a default value of `'dist'` and an implicit value of `'.'`, it is `'dist'` when not given, `'.'` for `--output` alone, `'lib'` for `--output lib`, and nothing for `--no-output`.
 - [**OptionalVariadicArgumentOptions**](./src/types/OptionalVariadicArgumentOptions.ts): Optional variadic argument with array default. Usage: `[name...]`
 - [**OptionalVariadicArgumentUsage**](./src/types/OptionalVariadicArgumentUsage.ts): The usage of an argument that takes any number of words, none too, in square brackets with dots
 - [**OptionalVariadicOptionOptions**](./src/types/OptionalVariadicOptionOptions.ts): Optional option accepting variadic values with defaults. Usage: `-e, --exclude [patterns...]`
@@ -62,7 +64,7 @@ Types:
 - [**ParseArgvResult**](./src/types/ParseArgvResult.ts): What parsing a command line gives: the command that matched, its parsed arguments and options, and a function that runs its action.
 - [**RequiredArgumentOptions**](./src/types/RequiredArgumentOptions.ts): Required positional argument descriptor. Usage: `<name>`
 - [**RequiredArgumentUsage**](./src/types/RequiredArgumentUsage.ts): The usage of an argument that has to be given, in angle brackets
-- [**RequiredOptionOptions**](./src/types/RequiredOptionOptions.ts): Required string option. Usage: `-f, --file <path>`
+- [**RequiredOptionOptions**](./src/types/RequiredOptionOptions.ts): Required option with a value. Usage: `-f, --file <path>`
 - [**RequiredVariadicArgumentOptions**](./src/types/RequiredVariadicArgumentOptions.ts): Required variadic argument accepting variadic values. Usage: `<name...>`
 - [**RequiredVariadicArgumentUsage**](./src/types/RequiredVariadicArgumentUsage.ts): The usage of an argument that takes one word or more, in angle brackets with dots
 - [**RequiredVariadicOptionOptions**](./src/types/RequiredVariadicOptionOptions.ts): Required option accepting variadic values. Usage: `-i, --include <patterns...>`
@@ -192,7 +194,7 @@ cmd.parseArgv(['-i', 'src', 'lib', '-e', 'test'])
 // opts.exclude: ['test']
 ```
 
-**Numbers** - with `type: 'number'`, the values, the `defaultValue`, the `implicitValue`, the `choices` and `opts.<name>` of an option that takes a value are numbers, a list `number[]`. A word that is blank or no finite number is an error that names the flag, also in an `env` value. Choices are compared as numbers. Such an option takes no `normalizeValue`; whether a number is whole or in range is yours to check.
+**Numbers** - with `type: 'number'`, the values, the `defaultValue`, the `implicitValue`, the `choices` and `opts.<name>` of an option that takes a value are numbers, a list `number[]`. A word that is no plain decimal, as `12`, `-3` and `0.5` are (not `1e3`, `0x10`, `.5` or `+1`), is an error that names the flag, also in an `env` value. Choices are compared as numbers. Such an option takes no `normalizeValue`; whether a number is whole or in range is yours to check.
 
 ```ts
 const cmd = new Command('serve').addOption('-p, --port [n]', { type: 'number', defaultValue: 8080 })
@@ -293,7 +295,7 @@ cmd.parseArgv(['src', '-n', 'lib'])
 - `readOptions(words, options)` gives the options in their order (`given`), the words that no option takes (`bareWords`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`); a long name in another case (`--lineNumbers`) is still an unknown option.
 - `optionValuesOf(given)` gives the value of each option, without environment: an option with a value that is turned off is `undefined`, one that is not given is not there. With `{ defaultsOf }`, the defaults of those options fill in what is not given.
 - `writeOptionWords(given)` writes them as words again, with `{ longNames: true }` each option by its long flag.
-- `resolveGivenOptions(given, options)` gives them as they end up, in the order of `options`: written, the shortest words that say the same. With `{ before }`, as the options of a default preset, the words are to be read after those, and turn off what those turn on and that ends off.
+- `resolveGivenOptions(given, options)` gives them as they end up, in the order of `options`: written, the shortest words that say the same.
 
 ```ts
 const { given } = readOptions(['-e', 'ts', '-n', '--no-line-numbers'], cmd.options)

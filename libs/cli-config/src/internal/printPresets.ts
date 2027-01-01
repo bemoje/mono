@@ -1,15 +1,14 @@
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
-import type { Presets } from '../Presets'
 
-/** Prints the default preset, if any, then each preset: its name, and its line as it is saved. */
-export function printPresets({ configFile, settings }: Presets, logger: ConsoleLike): void {
-  const { defaultPreset, presets } = configFile.load()
-  if (defaultPreset) {
-    logger.log(`In every run (defaultPreset): ${defaultPreset}`)
-  }
+/** Prints each preset: its name, and its line as it is saved. `command` is that of the presets, as it is called. */
+export function printPresets(
+  presets: Readonly<Record<string, string>>,
+  command: string,
+  logger: ConsoleLike
+): void {
   const entries = Object.entries(presets)
   if (!entries.length) {
-    logger.log(`There is no preset. Save one with: ${settings.command} set <name> <words...>`)
+    logger.log(`There is no preset. Save one with: ${command} set <name> <words...>`)
     return
   }
   const nameWidth = Math.max(

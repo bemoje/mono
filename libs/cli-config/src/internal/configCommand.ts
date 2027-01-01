@@ -1,10 +1,11 @@
 import { Command } from '@bemoje/cli/Command'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
-import { editConfig } from './internal/editConfig'
-import { printConfigHistory } from './internal/printConfigHistory'
-import { resetConfig } from './internal/resetConfig'
-import { restoreConfig } from './internal/restoreConfig'
-import type * as example from '../examples/configCommand.example'
+import type { DefaultValues } from './DefaultValues'
+import type { KeptConfigs } from './KeptConfigs'
+import { editConfig } from './editConfig'
+import { printConfigHistory } from './printConfigHistory'
+import { resetConfig } from './resetConfig'
+import { restoreConfig } from './restoreConfig'
 
 type Plain = Command<[], { help?: boolean }, {}>
 type Confirmed = { yes?: boolean | undefined; help?: boolean | undefined }
@@ -14,31 +15,30 @@ type Subcommands = { edit: Plain } & { path: Plain } & { history: Plain } & {
 } & { reset: Command<[], Confirmed, {}> }
 
 /**
- * Makes the config command of a CLI, for a config file that keeps a history: its subcommands open the file in a text
- * editor, print where it is, list the copies of earlier configs, replace it with one of them or another file, and reset
- * it to the defaults. Add it to the CLI as a command made elsewhere, with subcommands of the app's own when it has any.
- * It then inherits the options and the logger of the CLI.
- *
- * `filepath` is that of the config file, and `historyDirpath` the directory of its history.
- *
- * @throws Error for a config file that keeps no history.
- * @see {@link example}
+ * Makes the config command of a CLI: its subcommands open the file in a text editor, print where it is, list the
+ * copies of earlier configs, replace it with one of them or another file, reset it to the defaults and, with
+ * `defaults`, print those of the options.
  */
-export function configCommand(
-  configFile: ConfigFile<unknown>,
-  { filepath, historyDirpath }: { filepath: string; historyDirpath: string }
-): Command<[], { help?: boolean }, Subcommands> {
-  const history = configFile.history
-  if (!history) {
-    throw new Error(`The config command needs a config file that keeps a history: ${filepath}`)
-  }
+export function configCommand({
+  file,
+  filepath,
+  history,
+  historyDirpath,
+  defaults,
+}: KeptConfigs & {
+  /** for some apps there only once their commands are complete */
+  file: () => ConfigFile<unknown>
+  filepath: string
+  /** the default that holds now of every configurable option */
+  defaults?: () => DefaultValues
+}): Command<[], { help?: boolean }, Subcommands> {
   const kept = { history, historyDirpath }
-  return new Command('config')
+  const command = new Command('config')
     .addAliases('c')
     .setSummary('The config file: edit it, see where it is, go back to an earlier one.')
     .addCommand('e | edit', (sub) => {
       return sub.setSummary('Edit the config file in a text editor.').setAction((_opts, ctx) => {
-        return editConfig(configFile, filepath, ctx.logger)
+        return editConfig(file(), filepath, ctx.logger)
       })
     })
     .addCommand('p | path', (sub) => {
@@ -52,7 +52,7 @@ export function configCommand(
           .setSummary('Print where the copies of earlier configs are, and the newest of them.')
           // The command that restores one, as the user writes it
           .setAction((_opts, ctx) => {
-            printConfigHistory(configFile, kept, `${ctx.path.join(' ')} restore <file>`, ctx.logger)
+            printConfigHistory(file(), kept, `${ctx.path.join(' ')} restore <file>`, ctx.logger)
           })
       )
     })
@@ -63,8 +63,8 @@ export function configCommand(
         )
         .addArgument('<file>', { description: 'The path of the file, or the name of a copy in the history.' })
         .addOption('-y, --yes', { description: 'Do not ask before replacing the config.' })
-        .setAction((file, opts, ctx) => {
-          return restoreConfig(configFile, kept, file, ctx.logger, { yes: opts.yes })
+        .setAction((source, opts, ctx) => {
+          return restoreConfig(file(), kept, source, ctx.logger, { yes: opts.yes })
         })
     })
     .addCommand('R | reset', (sub) => {
@@ -72,7 +72,17 @@ export function configCommand(
         .setSummary('Reset the config to the defaults. The current one is kept as a copy.')
         .addOption('-y, --yes', { description: 'Do not ask before resetting the config.' })
         .setAction((opts, ctx) => {
-          return resetConfig(configFile, historyDirpath, ctx.logger, { yes: opts.yes })
+          return resetConfig(file(), historyDirpath, ctx.logger, { yes: opts.yes })
         })
     })
+  if (defaults) {
+    command.addCommand('d | defaults', (sub) => {
+      return sub
+        .setSummary('Print the defaults of the options that hold now, as the config writes them.')
+        .setAction((_opts, ctx) => {
+          return ctx.logger.log(JSON.stringify(defaults(), null, 2))
+        })
+    })
+  }
+  return command
 }

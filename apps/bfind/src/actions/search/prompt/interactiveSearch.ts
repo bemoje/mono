@@ -21,7 +21,7 @@ import { joinWords } from '@bemoje/cli-config/joinWords'
 import { log } from '@clack/prompts'
 import { openProblem } from '../openFiles'
 import { pathWithPlace } from '../content/places'
-import { presets } from '../../../presets'
+import { config as appConfig } from '../../../config'
 import { readSearchLine } from './readSearchLine'
 import { readSearchHistory } from './searchHistory'
 import { resolveGivenOptions } from '@bemoje/cli/resolveGivenOptions'
@@ -209,15 +209,14 @@ function withoutHelp(input: string): string {
   return input.replace(/(?:^|\s)\?\s*$/, '')
 }
 
-// The fewest words that, with the default preset read before them, search as
-// those given do. What the presets hold is in them, so their names are not
+// The fewest words that search as those given do. What the presets hold is in
+// them, so their names are not
 function resolvedLine(given: readonly GivenOption[], config: Config, options: readonly Option[]): string {
   const ofSearch = options.filter(({ name }) => {
     return name !== 'presets'
   })
-  const before = presets.expand([], config)
-  const typed = presets.expand(given, { ...config, defaultPreset: '' })
-  return joinWords(writeOptionWords(resolveGivenOptions(typed, ofSearch, { before }), { longNames: true }))
+  const typed = appConfig.presets.expand(given, config)
+  return joinWords(writeOptionWords(resolveGivenOptions(typed, ofSearch), { longNames: true }))
 }
 
 // Nothing is known of the contents yet, which reads as nothing found

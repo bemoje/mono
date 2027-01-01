@@ -124,7 +124,7 @@ describe(ConfigFile.name, () => {
       const { config, store, texts } = create('a|')
       expect(config.load()).toEqual({ name: 'a', size: 1 })
       expect(store.text).toBe('a|1')
-      expect(texts).toEqual(['a|1'])
+      expect(texts).toEqual(['a|1', 'a|'])
     })
 
     it.each([
@@ -136,6 +136,62 @@ describe(ConfigFile.name, () => {
         return config.load()
       }).toThrow(message)
       expect(store.text).toBe(text)
+      expect(texts).toEqual([])
+    })
+  })
+
+  describe('upgrade', () => {
+    // a config of before names its name 'title'
+    const upgrade = (content: unknown) => {
+      const { title, ...rest } = content as { title?: string; size?: number; name?: string }
+      return title === undefined ? content : { name: title, ...rest }
+    }
+    class TitleStore extends LineStore {
+      override parse(text: string): unknown {
+        const [title, size] = text.split('|')
+        return text.startsWith('old ') ? { title: title.slice(4), size: Number(size) } : super.parse(text)
+      }
+    }
+    const createUpgrading = (text: string) => {
+      const store = new TitleStore(text)
+      const { history, texts } = memoryHistory()
+      return { store, texts, config: new ConfigFile({ store, validator, history, upgrade }) }
+    }
+
+    it('should save what it makes of a config of before, and keep the text that it replaces', () => {
+      const { config, store, texts } = createUpgrading('old a|2')
+      expect(config.load()).toEqual({ name: 'a', size: 2 })
+      expect(store.text).toBe('a|2')
+      expect(texts).toEqual(['a|2', 'old a|2'])
+    })
+
+    it('should write nothing for a config of the shape of now', () => {
+      const { config, store } = createUpgrading('a|2')
+      config.load()
+      expect(store.written).toBe(0)
+    })
+
+    it('should read a restored text by it too', () => {
+      const { config } = createUpgrading('a|2')
+      expect(config.restore('old b|3')).toEqual({ name: 'b', size: 3 })
+    })
+
+    it('should change nothing when what it makes is not valid, or it throws', () => {
+      const { config, store, texts } = createUpgrading('old |2')
+      expect(() => {
+        return config.load()
+      }).toThrow('Not valid')
+      const failing = new ConfigFile({
+        store,
+        validator,
+        upgrade: () => {
+          throw new Error('Not that shape.')
+        },
+      })
+      expect(() => {
+        return failing.load()
+      }).toThrow('Not that shape.')
+      expect(store.text).toBe('old |2')
       expect(texts).toEqual([])
     })
   })

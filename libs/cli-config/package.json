@@ -1,7 +1,7 @@
 {
   "name": "@bemoje/cli-config",
   "version": "0.0.6",
-  "description": "The config command of a CLI, and presets of the options of its commands, kept in its config file.",
+  "description": "The config file of a CLI, as add-ons: the config command, defaults of the options of its commands, and presets.",
   "keywords": [
     "cli",
     "config",
@@ -20,20 +20,19 @@
   },
   "devDependencies": {
     "@types/fs-extra": "^11.0.4",
-    "tsup": "^9.0.0"
+    "tsup": "^9.0.0",
+    "type-fest": "^6.0.3"
   },
   "exports": {
     ".": "./src/index.ts",
+    "./CliConfig": "./src/CliConfig.ts",
     "./Presets": "./src/Presets.ts",
-    "./addPresetOptions": "./src/addPresetOptions.ts",
-    "./configCommand": "./src/configCommand.ts",
+    "./defaultsKeyOf": "./src/defaultsKeyOf.ts",
     "./joinWords": "./src/joinWords.ts",
-    "./presetSettings": "./src/presetSettings.ts",
-    "./presetsCommand": "./src/presetsCommand.ts",
     "./splitWords": "./src/splitWords.ts",
     "./writtenWordsOf": "./src/writtenWordsOf.ts",
     "./PresetsConfig": "./src/types/PresetsConfig.ts",
-    "./PresetsConfigFile": "./src/types/PresetsConfigFile.ts"
+    "./PresetsSettings": "./src/types/PresetsSettings.ts"
   },
   "devkit": {
     "platform": "node"

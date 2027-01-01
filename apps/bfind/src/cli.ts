@@ -1,19 +1,13 @@
 import { Command } from '@bemoje/cli/Command'
-import { CONFIG_FILEPATH } from './constants'
-import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { SHELLS } from './shell/Shell'
 import { SHELL_SETUPS } from './shell/shellSetups'
 import type { Shell } from './shell/Shell'
-import { addPresetOptions } from '@bemoje/cli-config/addPresetOptions'
 import { addSearchOptions } from './actions/search/addSearchOptions'
 import { buildIndex } from './actions/buildIndex/buildIndex'
-import { configCommand } from '@bemoje/cli-config/configCommand'
-import { configFile } from './config'
+import { config } from './config'
 import { installShellWrapper } from './actions/shell/installShellWrapper'
 import pkg from '../package.json' with { type: 'json' }
 import { printConfigPaths } from './actions/config/printConfigPaths'
-import { presets } from './presets'
-import { presetsCommand } from '@bemoje/cli-config/presetsCommand'
 import { startSearch } from './actions/search/startSearch'
 
 /** The command line of bfind. */
@@ -41,7 +35,6 @@ export const cli = new Command('bfind')
   // The search: also what bfind does without a command, which the name is from
   // before
   .addCommand('s | search', (cmd) => {
-    const { defaultPreset } = presets.configIfReadable()
     const search = addSearchOptions(cmd)
       .addAliases('f', 'files')
       .setHidden(true)
@@ -69,14 +62,14 @@ export const cli = new Command('bfind')
         'flag off.',
         '',
         'Presets of the config are named by -p, which takes every word after it: write',
-        'it last. defaultPreset of the config is part of every search, before all else.',
-        ...(defaultPreset ? [`It is now: ${defaultPreset}`] : []),
+        'it last.',
         '',
         'bfind shell: have what you type in the prompt in the history of your shell.'
       )
 
       .addOption('-l, --last', {
         description: 'Start with the last search.',
+        hideFromConfig: true,
       })
       .setAction(
         (ctx) => {
@@ -93,7 +86,7 @@ export const cli = new Command('bfind')
       .addExample('-t foo -n --open code', 'Open the files in VS Code at foo.')
       .addExample('-t foo -p docs', 'With the options of preset docs.')
       .addExample("'**/*.test.ts' --save-preset tests", 'Save it as preset tests.')
-    return addPresetOptions(search, presets)
+    return search.use(config.presets.addOn)
   })
 
   .addCommand('i | index', (cmd) => {
@@ -107,8 +100,6 @@ export const cli = new Command('bfind')
       })
       .setAction(buildIndex)
   })
-
-  .addCommand('p | presets', presetsCommand(presets))
 
   .addCommand('shell', (cmd) => {
     return cmd
@@ -151,20 +142,19 @@ export const cli = new Command('bfind')
       })
   })
 
-  // What every config file has, and what is bfind's own
-  .addCommand(
-    'config',
-    configCommand(configFile, { filepath: CONFIG_FILEPATH, historyDirpath: CONFIG_HISTORY_DIRPATH }).addCommand(
-      'ps | paths',
-      (sub) => {
-        return sub
-          .setSummary(
-            'Print what is in the directory of the config file: what each is, its size and when it changed.'
-          )
-          .setAction(printConfigPaths)
-      }
-    )
-  )
+  // The commands config and presets
+  .use(config.addOn)
+  // What is bfind's own
+  .use((cmd) => {
+    cmd.commands.config.addCommand('ps | paths', (sub) => {
+      return sub
+        .setSummary(
+          'Print what is in the directory of the config file: what each is, its size and when it changed.'
+        )
+        .setAction(printConfigPaths)
+    })
+    return cmd
+  })
 
   .setDefaultCommand('search')
 

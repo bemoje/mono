@@ -27,20 +27,16 @@ const given = (words: readonly string[]) => {
   return readOptions(words, OPTIONS).given
 }
 
-const resolved = (
-  words: readonly string[],
-  before: readonly string[] = [],
-  settings: { longNames?: boolean } = {}
-) => {
-  return writeOptionWords(resolveGivenOptions(given(words), OPTIONS, { before: given(before) }), settings)
+const resolved = (words: readonly string[], settings: { longNames?: boolean } = {}) => {
+  return writeOptionWords(resolveGivenOptions(given(words), OPTIONS), settings)
 }
 
 const NAMINGS = [{ longNames: false }, { longNames: true }] as const
 
 // What the words say: what ends off is not given, unless it can be on without
 // being given, and a value that is twice in a list is there once
-const saidBy = (words: readonly string[], before: readonly string[] = []) => {
-  const values = optionValuesOf([...given(before), ...given(words)])
+const saidBy = (words: readonly string[]) => {
+  const values = optionValuesOf(given(words))
   return Object.fromEntries(
     Object.entries(values)
       .filter(([name, value]) => {
@@ -155,7 +151,7 @@ describe(resolveGivenOptions.name, () => {
 
   it('should be written with the long flag of each option with long names', () => {
     const words = ['-e', 'a', '-c', 'b', '-n', 'x']
-    expect(resolved(words, ['--clip', 'c'], { longNames: true })).toEqual([
+    expect(resolved([...words, '--clip', 'c'], { longNames: true })).toEqual([
       '--filepath',
       'x',
       '--ext',
@@ -173,8 +169,10 @@ describe(resolveGivenOptions.name, () => {
     expect(resolved(['--cwd', 'a', '--no-cwd'])).toEqual([])
     expect(resolved(['--no-size'])).toEqual(['--no-size'])
     expect(resolved(['--no-size', '--size', '3'])).toEqual(['--size', '3'])
-    expect(resolved(['--no-open'], ['--open'])).toEqual(['--no-open'])
-    expect(resolved(['--no-open'], ['--no-open'])).toEqual([])
+    expect(resolved(['--no-open'])).toEqual([])
+    const open = createOption('--open [launch]', { implicitValue: '', defaultValue: 'code' })
+    const off = readOptions(['--no-open'], [open]).given
+    expect(writeOptionWords(resolveGivenOptions(off, [open]))).toEqual(['--no-open'])
   })
 
   it('should write a number as its word, and none for its implicit value', () => {
@@ -182,6 +180,13 @@ describe(resolveGivenOptions.name, () => {
     expect(resolved(['--size=-3'])).toEqual(['--size=-3'])
     expect(resolved(['--size', '2.0'])).toEqual(['--size'])
   })
+
+  it.each(['0.0000001', '-0.000000123', '1000000000000000000000', '-123000000000000000000000'])(
+    'should write %s without an exponent, so that it is read again',
+    (word) => {
+      expect(resolved([`--size=${word}`]).join(' ')).toContain(word)
+    }
+  )
 
   it('should not put the default of a list that adds in what it writes', () => {
     const list = createOption('--add [x...]', { addsToDefault: true, defaultValue: ['a'] })
@@ -191,39 +196,11 @@ describe(resolveGivenOptions.name, () => {
 
   it.each(NAMINGS)('should write words that say the same options when read again, %j', (settings) => {
     for (const words of generatedLines(5000)) {
-      const read = readOptions(resolved(words, [], settings), OPTIONS)
+      const read = readOptions(resolved(words, settings), OPTIONS)
       expect(read.errors, words.join(' ')).toEqual([])
       expect(read.bareWords).toEqual([])
       expect(optionValuesOf(read.given), words.join(' ')).toEqual(saidBy(words))
     }
-  })
-
-  describe('with a list read before it', () => {
-    it('should say what it gives and is still there as any other', () => {
-      expect(resolved([], ['-e', 'ts', '--clip', 'a', '-n'])).toEqual(['-e', 'ts', '--clip', 'a', '-n'])
-      expect(resolved(['-e', 'md'], ['-e', 'ts'])).toEqual(['-e', 'ts', 'md'])
-    })
-
-    it('should turn off a flag that it turns on', () => {
-      expect(resolved(['--no-line-numbers'], ['-c', '-n'])).toEqual(['-c', '--no-line-numbers'])
-    })
-
-    it('should say nothing of a flag that ends off and it does not turn on', () => {
-      expect(resolved(['--no-line-numbers'], ['-c'])).toEqual(['-c'])
-      expect(resolved(['--no-line-numbers'], ['--no-line-numbers'])).toEqual([])
-    })
-
-    it.each(NAMINGS)('should write words that say the same options when read after it again, %j', (settings) => {
-      const befores = generatedLines(5000, 2)
-      for (const [i, words] of generatedLines(5000).entries()) {
-        const before = befores[i]
-        const line = `${before.join(' ')} | ${words.join(' ')}`
-        const written = resolved(words, before, settings)
-        expect(readOptions(written, OPTIONS).errors, line).toEqual([])
-        expect(readOptions(written, OPTIONS).bareWords, line).toEqual([])
-        expect(saidBy(written, before), line).toEqual(saidBy(words, before))
-      }
-    })
   })
 
   it('should write no more words than were given', () => {

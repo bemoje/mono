@@ -1,3 +1,4 @@
+import '../src/cli'
 import { CONFIG_FILEPATH } from '../src/constants'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
@@ -23,18 +24,7 @@ describe(loadConfig.name, () => {
 
   it('should give the config when every preset can be read', () => {
     const presets = { docs: '-f docs', regex: `-t '/a b/i' -a -c`, both: '-p docs regex' }
-    const defaultPreset = '-n --no-interactive'
-    expect(load({ maxResults: 3, presets, defaultPreset })).toMatchObject({
-      maxResults: 3,
-      presets,
-      defaultPreset,
-    })
-  })
-
-  it('should fail for a default preset that cannot be read, naming it and what to write', () => {
-    expect(() => {
-      return load({ defaultPreset: '-A' })
-    }).toThrow('The defaultPreset cannot be read: Unknown option -A\nWrite -a for -A.')
+    expect(load({ maxResults: 3, presets })).toMatchObject({ maxResults: 3, presets })
   })
 
   it('should fail for a preset that cannot be read, naming it', () => {

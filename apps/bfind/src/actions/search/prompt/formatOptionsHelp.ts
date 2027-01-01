@@ -7,8 +7,6 @@ type HelpLayout = {
   width: number
   /** the line of the search as it ends up, listed first unless empty */
   thisSearch?: string
-  /** the line of the default preset, listed before the options unless empty */
-  defaultPreset?: string
   /** the line of each preset by its name, listed after the options */
   presets?: Readonly<Record<string, string>>
 }
@@ -24,18 +22,14 @@ const MIN_WIDTH_TO_WRAP = 20
 export function formatOptionsHelp(
   cmd: ICommand,
   options: readonly Option[],
-  { width, thisSearch, defaultPreset, presets = {} }: HelpLayout
+  { width, thisSearch, presets = {} }: HelpLayout
 ): string {
   const help = new Help(cmd)
   help.helpWidth = width
   help.minWidthToWrap = MIN_WIDTH_TO_WRAP
   const ofThisSearch = thisSearch ? [['This search', thisSearch]] : []
-  const byDefault = defaultPreset
-    ? [['defaultPreset', `In every search: ${defaultPreset} (bfind presets default)`]]
-    : []
   const items = [
     ...ofThisSearch,
-    ...byDefault,
     ...options.map((option) => {
       return [help.optionTerm(option, options), help.optionDescription(withoutPresetNames(option))]
     }),

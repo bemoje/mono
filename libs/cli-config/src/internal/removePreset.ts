@@ -1,40 +1,40 @@
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { KeptPresets } from './KeptPresets'
 import type { Option } from '@bemoje/cli/Option'
-import type { Presets } from '../Presets'
 import { lineOptionsOf } from './lineOptionsOf'
 import { omit } from 'es-toolkit/object/omit'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { splitWords } from '../splitWords'
 
-/** Removes the preset of the name, and says so. Throws when there is none, and while another names it. */
-export function removePreset(presets: Presets, name: string, logger: ConsoleLike): void {
-  const config = presets.configFile.load()
+/** Removes the preset of the name, and says so. Throws when there is none, and while something names it. */
+export function removePreset({ presets, file }: KeptPresets, name: string, logger: ConsoleLike): void {
+  const config = file().load()
   if (!Object.hasOwn(config.presets, name)) {
     throw new Error(`There is no preset ${name}.`)
   }
-  const lines: [string, string][] = [
-    ['the defaultPreset', config.defaultPreset],
-    ...Object.entries(config.presets)
-      .filter(([other]) => {
-        return other !== name
-      })
-      .map(([other, line]): [string, string] => {
-        return [`the preset ${other}`, line]
-      }),
-  ]
-  const namers = lines.filter(([, line]) => {
-    return namesIn(line, presets.settings.options).includes(name)
-  })
+  const namers = namersOf(name, config.presets, presets.options)
   if (namers.length) {
-    const who = namers.map(([namer]) => {
-      return namer
-    })
-    throw new Error(`The preset ${name} is named by ${who.join(' and ')}: change that first.`)
+    throw new Error(`The preset ${name} is named by ${namers.join(' and ')}: change that first.`)
   }
-  presets.configFile.update((current) => {
+  file().update((current) => {
     return { ...current, presets: omit(current.presets, [name]) }
   })
   logger.log(`Removed the preset ${name}.`)
+}
+
+// the default of --presets and the other presets that name it
+function namersOf(name: string, lines: Readonly<Record<string, string>>, options: readonly Option[]): string[] {
+  const ofDefault = options.find((option) => {
+    return option.long === 'presets'
+  })?.defaultValue as string[] | undefined
+  const others = Object.entries(lines)
+    .filter(([other, line]) => {
+      return other !== name && namesIn(line, options).includes(name)
+    })
+    .map(([other]) => {
+      return `the preset ${other}`
+    })
+  return [...(ofDefault?.includes(name) ? ['the default of --presets'] : []), ...others]
 }
 
 // the presets that a line names, also one that cannot be read whole

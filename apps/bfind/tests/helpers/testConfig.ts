@@ -1,6 +1,7 @@
 import type { Config } from '../../src/config'
 import { Value } from '@sinclair/typebox/value'
-import { ConfigSchema } from '../../src/config'
+import { ownSettings } from '../../src/config'
+import { Type } from '@sinclair/typebox'
 
 /**
  * A config for a test, the same on every OS: the defaults, but nothing ignored, case ignored and the PATH not
@@ -8,7 +9,8 @@ import { ConfigSchema } from '../../src/config'
  */
 export function testConfig(settings: Partial<Config> = {}): Config {
   return {
-    ...(Value.Default(ConfigSchema, {}) as Config),
+    ...(Value.Default(Type.Object(ownSettings), {}) as Config),
+    presets: {},
     rootdirs: [],
     rootdirsIncludePATH: false,
     ignoreDirpathsGlob: [],
