@@ -24,6 +24,18 @@ describe(cli.name, () => {
     expect(openRepo).toHaveBeenLastCalledWith(undefined, DEFAULTS, cli.logger)
   })
 
+  it('should have Tab complete it by both its names', () => {
+    const { candidates, script } = cli.plugins.completion
+    expect(
+      candidates(['']).map(({ text }) => {
+        return text
+      })
+    ).toEqual(['completion', 'config', 'open'])
+    expect(candidates(['open', '--repo'])).toMatchObject([{ text: '--repo-globs' }])
+    expect(script('bash')).toMatch(/ -- 'open-repo' 'orepo'$/)
+    expect(script('powershell')).toContain("-CommandName 'open-repo', 'orepo' ")
+  })
+
   it('should open by the options given', async () => {
     await cli.parseArgv(['open', '--repo-globs', 'a/*', 'b/*', '--ide-launch-command', 'vim -n']).execute()
     const given = { repoGlobs: ['a/*', 'b/*'], ideLaunchCommand: 'vim -n' }

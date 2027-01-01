@@ -26,6 +26,22 @@ The search is the command `open`, which is put in front when the first word that
 
 With only options, `orepo --debug` opens the prompt, but `--help` and `--version` are those of the app. `--debug` shows the stack trace of an error.
 
+## Completion
+
+Tab completes the commands and flags of `orepo` and `open-repo` with this line in the profile of your shell:
+
+```powershell
+# $PROFILE, of PowerShell 7 or Windows PowerShell 5.1
+if (Get-Command open-repo -ErrorAction SilentlyContinue) { open-repo completion powershell | Out-String | Invoke-Expression }
+```
+
+```bash
+# ~/.bashrc
+command -v open-repo >/dev/null && eval "$(open-repo completion bash)"
+```
+
+The options of a search, as `--repo-globs`, are completed after `open`. `completion` is a command, so `orepo open completion` searches for a repo of that name.
+
 ## Config
 
 Set the globs of your repo directories first, with `orepo config edit`, as the default of an option of `open`:

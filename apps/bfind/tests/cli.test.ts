@@ -1,4 +1,5 @@
 import { SHELL_SETUPS } from '../src/shell/shellSetups'
+import type { Shell } from '../src/shell/Shell'
 import colors from 'ansi-colors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -42,6 +43,11 @@ vi.mock('../src/actions/shell/installShellWrapper', () => {
 const { cli } = await import('../src/cli')
 
 const CONFIG_FILEPATH = (await import('../src/constants')).CONFIG_FILEPATH
+
+/** What `bfind shell` prints for a shell: the wrapper, and the script that completes bfind. */
+const setupOf = (shell: Shell) => {
+  return `${SHELL_SETUPS[shell].wrapper}\n${cli.plugins.completion.script(shell)}`
+}
 
 /** What a command line prints. */
 const printedBy = async (words: string[], from: typeof cli = cli) => {
@@ -172,9 +178,9 @@ describe('bfind presets', () => {
 })
 
 describe('bfind shell', () => {
-  it('should print the wrapper of the shell, and nothing else', async () => {
-    expect(await printedBy(['shell', 'powershell'])).toEqual([[SHELL_SETUPS.powershell.wrapper]])
-    expect(await printedBy(['shell', 'bash'])).toEqual([[SHELL_SETUPS.bash.wrapper]])
+  it('should print the wrapper of the shell and the script of completion, and nothing else', async () => {
+    expect(await printedBy(['shell', 'powershell'])).toEqual([[setupOf('powershell')]])
+    expect(await printedBy(['shell', 'bash'])).toEqual([[setupOf('bash')]])
   })
 
   it('should show its help without a shell: what it is for, the line of each profile, and install', () => {
@@ -196,6 +202,50 @@ describe('bfind shell', () => {
     )
     expect(cli.parseArgv(['shell', 'install', 'zsh']).errors).toHaveLength(1)
     expect(cli.parseArgv(['shell', 'install']).errors).toHaveLength(1)
+  })
+})
+
+describe('bfind completion', () => {
+  /** The texts of the candidates for the words after `bfind`, the last the one at the cursor. */
+  const offered = (words: string[], from: typeof cli = cli) => {
+    return from.plugins.completion.candidates(words).map(({ text }) => {
+      return text
+    })
+  }
+
+  it('should offer the commands, and the flags and values of a search where none is named', () => {
+    expect(offered([''])).toEqual(['index', 'shell', 'config', 'presets', 'completion'])
+    expect(offered(['--line'])).toEqual(['--line-numbers'])
+    expect(offered(['src', '--clip', ''])).toEqual(['paths', 'command'])
+    expect(offered(['src', ''])).toEqual([])
+    expect(offered(['shell', ''])).toEqual(['powershell', 'bash', 'install'])
+    expect(offered(['index', '--cou'])).toEqual(['--counts'])
+  })
+
+  it('should offer the names of the presets, which the help shows, also after those already given', () => {
+    expect(offered(['-p', ''])).toEqual(['ts', 'docs'])
+    expect(offered(['src', '--presets', 'ts', 'd'])).toEqual(['docs'])
+    expect(offered(['--presets=t'])).toEqual(['--presets=ts'])
+  })
+
+  it('should answer for a config with a mistake, and build and read no index', async () => {
+    const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
+    for (const content of ['{', '{ "presets": 1, "defaults": { "bfind": { "debug": "x" } } }']) {
+      fs.outputFileSync(CONFIG_FILEPATH, content)
+      vi.resetModules()
+      const { cli: from } = await import('../src/cli')
+      started.searchOnce.mockClear()
+      started.buildIndex.mockClear()
+      const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+      await from.parseArgv(['completion', 'candidates', '--at-tab', 'bash', '--', 'ind']).execute()
+      expect(write.mock.calls.join('')).toMatch(/^index\t/)
+      write.mockRestore()
+      expect(started.searchOnce).not.toHaveBeenCalled()
+      expect(started.buildIndex).not.toHaveBeenCalled()
+      expect(fs.existsSync(upath.join(upath.dirname(CONFIG_FILEPATH), 'index'))).toBe(false)
+      expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(content)
+    }
+    fs.writeFileSync(CONFIG_FILEPATH, before)
   })
 })
 
@@ -233,7 +283,7 @@ describe('bfind search', () => {
     expect(cli.renderHelp({ noColor: true })).toContain('-p, --presets <names...>')
     expect(await printedBy(['config', 'path'], cli)).toEqual([[CONFIG_FILEPATH]])
     // a line of the profile of a shell runs it at every start
-    expect(await printedBy(['shell', 'bash'], cli)).toEqual([[SHELL_SETUPS.bash.wrapper]])
+    expect(await printedBy(['shell', 'bash'], cli)).toEqual([[setupOf('bash')]])
     for (const words of [['src'], ['presets']]) {
       await expect(cli.parseArgv(words).execute(), words.join(' ')).rejects.toThrow(message)
     }
@@ -355,7 +405,7 @@ describe('bfind with a config', () => {
     const from = await withConfig({ defaultPreset: '--nosuch' })
     await expect(from.parseArgv(['index']).execute()).rejects.toThrow('The defaultPreset cannot be read')
     expect(fs.readJsonSync(CONFIG_FILEPATH)).toEqual({ defaultPreset: '--nosuch' })
-    expect(await printedBy(['shell', 'powershell'], from)).toEqual([[SHELL_SETUPS.powershell.wrapper]])
+    expect(await printedBy(['shell', 'powershell'], from)).toEqual([[setupOf('powershell')]])
   })
 
   it('should refuse a root directory of the config that is not absolute, naming it', async () => {
@@ -377,7 +427,7 @@ describe('bfind with a config', () => {
     for (const words of [['src'], ['index'], ['shell', 'install', 'bash']]) {
       await expect(from.parseArgv(words).execute(), words.join(' ')).rejects.toThrow(message)
     }
-    expect(await printedBy(['shell', 'bash'], from)).toEqual([[SHELL_SETUPS.bash.wrapper]])
+    expect(await printedBy(['shell', 'bash'], from)).toEqual([[setupOf('bash')]])
     expect(await printedBy(['config', 'path'], from)).toEqual([[CONFIG_FILEPATH]])
   })
 
@@ -396,7 +446,7 @@ describe('bfind with a config', () => {
     started.installShellWrapper.mockClear()
     await expect(from.parseArgv(['shell', 'install', 'bash']).execute()).rejects.toThrow('is no JSON')
     expect(started.installShellWrapper).not.toHaveBeenCalled()
-    expect(await printedBy(['shell', 'powershell'], from)).toEqual([[SHELL_SETUPS.powershell.wrapper]])
+    expect(await printedBy(['shell', 'powershell'], from)).toEqual([[setupOf('powershell')]])
   })
 
   it('should take a default of what answers a confirmation, and none of --last', async () => {

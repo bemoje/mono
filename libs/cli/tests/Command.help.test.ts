@@ -99,6 +99,17 @@ describe(Command.name, () => {
     })
   })
 
+  describe(Command.prototype.createHelp.name, () => {
+    it('should make a help of the command anew, as its extensions and those above it leave it', () => {
+      const root = new Command('app').setHelpSettings({ helpWidth: 50 })
+      const sub = root.addCommand('run').commands.run.setHelpSettings({ recursive: true })
+      const help = sub.createHelp()
+      expect(help).toBeInstanceOf(Help)
+      expect(help).not.toBe(sub.createHelp())
+      expect([help.helpWidth, help.recursive]).toEqual([50, true])
+    })
+  })
+
   describe(Command.prototype.extendHelp.name, () => {
     it('should call the callback with the Help of each render', () => {
       const cmd = new Command('test')

@@ -11,6 +11,7 @@ import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { CONFIG_HISTORY_MAX } from './constants'
 import { BfindConfigStore } from './BfindConfigStore'
 import { assertSavableSearch } from './actions/search/assertSavableSearch'
+import { completion } from '@bemoje/cli/completion'
 import { config } from '@bemoje/cli-config/config'
 import { hintForRemoved } from './actions/search/removedOptions'
 import { presets } from '@bemoje/cli-config/presets'
@@ -106,7 +107,8 @@ export const cli = new Command('bfind')
         'Presets of the config are named by -p, which takes every word after it: write',
         'it last.',
         '',
-        'bfind shell: have what you type in the prompt in the history of your shell.'
+        'bfind shell: have Tab complete bfind in your shell, and what you type in the prompt',
+        'in its history.'
       )
 
       .addOption('-l, --last', {
@@ -136,6 +138,9 @@ export const cli = new Command('bfind')
       .addExample("'**/*.test.ts' --save-preset tests", 'Save it as preset tests.')
   })
 
+  // the command completion, and what bfind shell prints of it
+  .use(completion())
+
   .addCommand('i | index', (cmd) => {
     return addIndexOptions(cmd)
       .setSummary('Build the search index anew, now: scan the root directories. A search does so by itself.')
@@ -162,8 +167,10 @@ export const cli = new Command('bfind')
 
   .addCommand('shell', (cmd) => {
     return cmd
-      .setSummary('Have a search typed in the prompt in the history of PowerShell or bash.')
+      .setSummary('Have PowerShell or bash complete bfind, and keep a search of the prompt in its history.')
       .setDescription(
+        'Tab completes the commands, the flags and their values, as the names of presets.',
+        '',
         'A search typed in the prompt is a command of the history of your shell: up-arrow',
         'gives bfind --interactive --ext .txt, not bfind -i. The profile of the shell',
         'has a line for it.',
@@ -177,14 +184,20 @@ export const cli = new Command('bfind')
         'bfind shell install <powershell|bash> adds it.'
       )
       .addCommand('powershell', (sub) => {
-        return sub.setSummary('Print what the line in the profile of PowerShell loads.').setAction(() => {
-          console.log(SHELL_SETUPS.powershell.wrapper)
-        })
+        return sub.setSummary('Print what the line in the profile of PowerShell loads.').setAction(
+          (ctx) => {
+            console.log(`${SHELL_SETUPS.powershell.wrapper}\n${ctx.cmd.plugins.completion.script('powershell')}`)
+          },
+          { onlyCtx: true }
+        )
       })
       .addCommand('bash', (sub) => {
-        return sub.setSummary('Print what the line in the profile of bash loads.').setAction(() => {
-          console.log(SHELL_SETUPS.bash.wrapper)
-        })
+        return sub.setSummary('Print what the line in the profile of bash loads.').setAction(
+          (ctx) => {
+            console.log(`${SHELL_SETUPS.bash.wrapper}\n${ctx.cmd.plugins.completion.script('bash')}`)
+          },
+          { onlyCtx: true }
+        )
       })
       .addCommand('install', (sub) => {
         return sub

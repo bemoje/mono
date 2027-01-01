@@ -114,6 +114,10 @@ export interface IHelp {
    */
   subcommandDescription(sub: ICommand): string
   /**
+   * Get the option as the help says it, with what is known only as the help is made.
+   */
+  optionAsShown(option: Option): Option
+  /**
    * Get the option description to show in the list of options.
    */
   optionDescription(option: Option): string

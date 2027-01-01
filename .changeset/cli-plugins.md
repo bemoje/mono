@@ -9,3 +9,5 @@ What a plugin gives, it puts on the command with `addPlugin(name, object)`: that
 A plugin registers for the moments, which hold for its command and the commands below it: `beforeRead`, called once before the first word is read or help is rendered, and `expand`, which makes more of the options given.
 
 `runCli` also logs what the parsing of the command line throws, and sets the exit code, in place of rejecting.
+
+`completion()` of `@bemoje/cli/completion`, used on the root, has Tab complete the commands, flags and choices of an app in PowerShell and bash: `app completion <powershell|bash>` prints the script. `Command.createHelp()` gives the help of a command with its extensions, and `Help.optionAsShown(option)` is the option as the help says it: replace it to add what is known only then, as choices.

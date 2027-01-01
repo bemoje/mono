@@ -518,6 +518,18 @@ describe(Help.name, () => {
     })
   })
 
+  describe(Help.prototype.optionAsShown.name, () => {
+    it('should give the option as it is, and be what the description is made from', () => {
+      const help = new Help(mockCmd())
+      const option = mockOption({ type: 'string', description: 'Mode' })
+      expect(help.optionAsShown(option)).toBe(option)
+      help.optionAsShown = (own) => {
+        return { ...own, choices: ['a'] }
+      }
+      expect(help.optionDescription(option)).toBe('Mode (choices: a)')
+    })
+  })
+
   describe(Help.prototype.optionDescription.name, () => {
     it('should return plain description', () => {
       const cmd = mockCmd()

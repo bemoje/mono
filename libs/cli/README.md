@@ -11,6 +11,7 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**Command**](./src/Command.ts): a type-safe CLI composer that can parse argv and generate help without execution coupling.
 - [**CommandLineError**](./src/CommandLineError.ts): What running a parsed command line rejects with when it is not valid: an option that is not known, an argument that is missing, a value that is not allowed. The message of the error has a line for each problem.
 - [**Help**](./src/Help.ts): This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the expected interface of the Command instance to parse, are both similar, but different and not compatible without custom adaptations.
+- [**completion**](./src/completion.ts): The plugin of the root of a CLI whose commands, flags and values Tab completes in PowerShell and bash, from the commands as they are at that moment. It adds the command `completion`, which prints the script of a shell. The script completes the app by its name and its aliases.
 - [**findCommand**](./src/findCommand.ts): Finds subcommand by name or alias
 - [**findOption**](./src/findOption.ts): Finds option by name, short name or long name, among the options that apply to the command: its own and those it inherits
 - [**findUnknownOptionIndex**](./src/findUnknownOptionIndex.ts): Returns the index in argv of the first word that reads as an option and is none of the command's (its own and those it inherits): long (`--name`, `--name=value`, `--no-name` for a flag), short, or shorts given together (`-pf`). The value of an option that takes one is skipped, as the parser takes it. -1 when there is no such word before `--`. A caller can end the options there, with `--`, to hand what follows on to another program.
@@ -36,6 +37,9 @@ Types:
 - [**ArgumentUsage**](./src/types/ArgumentUsage.ts): Union of all argument usage pattern types
 - [**Arguments**](./src/types/Arguments.ts): Parsed command-line arguments
 - [**BooleanOptionOptions**](./src/types/BooleanOptionOptions.ts): Boolean flag option. Usage: `-v, --verbose`
+- [**CompletionCandidate**](./src/types/CompletionCandidate.ts): A word that may be typed at the cursor, and what the help says of it
+- [**CompletionPlugin**](./src/types/CompletionPlugin.ts): What the completion plugin puts on a command, as `plugins.completion`
+- [**CompletionShell**](./src/types/CompletionShell.ts): A shell that can complete a CLI: PowerShell is 7 and Windows PowerShell 5.1
 - [**ConsoleLike**](./src/types/ConsoleLike.ts): What a command logs with: `console`, or a logger of the same methods.
 - [**Example**](./src/types/Example.ts): An example of a command: a command line, and what it does
 - [**GivenOption**](./src/types/GivenOption.ts): An option as it is named in the words, with the values given to it there.
@@ -92,6 +96,7 @@ npm install @bemoje/cli
 - **Options with an action** - An option can carry an action that runs in place of the action of the command when it is given, as `--help` does.
 - **Middleware** - Wrap the work of a command and of every command below it: timing, setup and teardown, a guard.
 - **Plugins** - A feature that adds options and commands to a command is one `use` of it, with its types, and what it gives is on the command.
+- **Completion** - Tab completes the commands, flags and choices of an app in PowerShell and bash, by one plugin.
 - **Parse-only design** - `parseArgv()` returns a result object with `args`, `opts`, `errors`, `optionAction`, and an `execute()` method. You control when and whether execution happens.
 - **Validation** - Missing required arguments and options, options given without their value, unknown options and subcommands, arguments no definition takes, and invalid choices are reported as errors on the result.
 - **Variadic arguments and options** - Both arguments and options support variadic (`...`) syntax to collect multiple values into arrays.
@@ -542,6 +547,35 @@ A plugin registers for the moments, which hold for its command and the commands 
 - `beforeRead(() => {})` is called once, when the commands are complete: before the first `parseArgv` or `renderHelp` of any command of the tree. Those of the root are called first, then depth first. What it throws leaves `parseArgv` and `renderHelp`.
 - `expand((given) => given)` makes more of the options given on a command line before their values are made, as by putting what a named preset holds where it is named. Those of the ancestors are called first, each handed what the one before returned. What it throws is an error of the command line.
 
+### Completion
+
+The plugin `completion()`, used on the root, has Tab complete the app in PowerShell and bash:
+
+```ts
+new Command('app').use(completion())
+```
+
+It adds `app completion powershell` and `app completion bash`, which print the script of that shell; their help says the line of the profile that loads it. The root is one that takes subcommands, without an action or arguments of its own.
+
+The script asks the app at every Tab, by its name and its aliases, also where a function of the shell stands in front of the program. For the command that the words reach, it offers:
+
+- its subcommands, by name, where one can be named. Not an alias, and none hidden from the help;
+- for a word that starts with a dash, its long flags, own and inherited, and `--no-<long>` once `--no` is typed. None hidden from the help;
+- the choices of an option, as the help shows them, after the option or `--long=`.
+
+With none of these the shell completes the files. Windows PowerShell 5.1 asks for nothing after `-` or `--` alone.
+
+An app that prints a script of its own adds that of `plugins.completion.script('powershell')` to it. A plugin gives choices that are known only at run time by replacing `optionAsShown` of the help:
+
+```ts
+cmd.extendHelp((help) => {
+  const asShown = help.optionAsShown.bind(help)
+  help.optionAsShown = (option) => {
+    return option.long === 'branch' ? { ...asShown(option), choices: branches() } : asShown(option)
+  }
+})
+```
+
 ### Help Output
 
 Help is auto-generated with ANSI color support, word wrapping, and section grouping.
@@ -590,6 +624,7 @@ The `Help` class exposes many styleable and overridable methods for full control
 
 | Method                      | Purpose                                     |
 | --------------------------- | ------------------------------------------- |
+| `optionAsShown(option)`     | The option as the help says it              |
 | `styleTitle(str)`           | Style section headings ("Usage", "Options") |
 | `styleUsage(str)`           | Style the usage line                        |
 | `styleOptionTerm(str)`      | Style option flags                          |

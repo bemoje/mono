@@ -38,6 +38,7 @@
     "es-toolkit": "^1.53.2"
   },
   "devDependencies": {
+    "@bemoje/run": "workspace:^",
     "tsup": "^9.0.0",
     "type-fest": "^6.0.3"
   },
@@ -46,6 +47,7 @@
     "./Command": "./src/Command.ts",
     "./CommandLineError": "./src/CommandLineError.ts",
     "./Help": "./src/Help.ts",
+    "./completion": "./src/completion.ts",
     "./findCommand": "./src/findCommand.ts",
     "./findOption": "./src/findOption.ts",
     "./findUnknownOptionIndex": "./src/findUnknownOptionIndex.ts",
@@ -68,6 +70,9 @@
     "./ArgumentUsage": "./src/types/ArgumentUsage.ts",
     "./Arguments": "./src/types/Arguments.ts",
     "./BooleanOptionOptions": "./src/types/BooleanOptionOptions.ts",
+    "./CompletionCandidate": "./src/types/CompletionCandidate.ts",
+    "./CompletionPlugin": "./src/types/CompletionPlugin.ts",
+    "./CompletionShell": "./src/types/CompletionShell.ts",
     "./ConsoleLike": "./src/types/ConsoleLike.ts",
     "./Example": "./src/types/Example.ts",
     "./GivenOption": "./src/types/GivenOption.ts",

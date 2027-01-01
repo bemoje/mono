@@ -28,6 +28,10 @@ export interface ICommand {
   group?: string
   /** the name of the subcommand that runs a command line which names none */
   defaultCommand?: string
+  /** whether the first option it does not know begins its arguments */
+  unknownOptionsAsArguments?: boolean
+  /** whether its first argument ends its options */
+  firstArgumentEndsOptions?: boolean
   /** its positional arguments */
   arguments: Argument[]
   /** the options added to it, without those it inherits */

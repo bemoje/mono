@@ -118,10 +118,11 @@ function showNames(
     return namesIn(setting)
   })
   cli.extendHelp((help) => {
-    const describe = help.optionDescription.bind(help)
-    help.optionDescription = (option) => {
+    const asShown = help.optionAsShown.bind(help)
+    help.optionAsShown = (option) => {
+      const shown = asShown(option)
       const hasNames = option.long === 'presets' && command.options.includes(option) && names().length
-      return describe(hasNames ? { ...option, choices: names() } : option)
+      return hasNames ? { ...shown, choices: names() } : shown
     }
   })
 }
