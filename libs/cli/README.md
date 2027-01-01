@@ -13,7 +13,7 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**Help**](./src/Help.ts): This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the expected interface of the Command instance to parse, are both similar, but different and not compatible without custom adaptations.
 - [**completion**](./src/completion.ts): The plugin of the root of a CLI whose commands, flags and choices Tab completes in PowerShell and bash, from the commands as they are at that moment. It adds the command that prints the script of a shell. The script completes the app by its name and its aliases.
 - [**defaultOf**](./src/defaultOf.ts): What an option of a command has when it is not typed: the answer of the first source that gives one, else the default of the developer. A list that adds to its default has that and every answer, the developer's first, down to a source that replaces the default.
-- [**env**](./src/env.ts): The plugin of the root of a CLI whose options each have an environment variable, which is their value when they are not typed. It is named by the prefix, the names of the commands to the one that declared the option, and the long name of the option. An option that has an action or is hidden from the config has none.
+- [**env**](./src/env.ts): The plugin of the root of a CLI whose options each have an environment variable, which is their value when they are not typed. It is named by the prefix, the names of the commands to the one that declared the option, and the long name of the option. An option that has an action or is hidden from the config has none. Two options with one variable are an error, thrown when the commands are first read or help is first rendered. It is looked for when every command has added what it adds by then, whatever the order they and the plugins were declared in: also an option that a subcommand adds only then counts.
 - [**findCommand**](./src/findCommand.ts): Finds subcommand by name or alias
 - [**findDeclaringCommand**](./src/findDeclaringCommand.ts): The command that an option of the command was added to: itself, or the nearest above it that has the long name. A built-in option and one of your own with that name are two.
 - [**findOption**](./src/findOption.ts): Finds option by name, short name or long name, among the options that apply to the command: its own and those it inherits
@@ -261,6 +261,18 @@ cmd.parseArgv([]).opts.region // 'eu'
 - What is typed wins, then the sources in the order added, those of the root first, then `defaultValue`.
 - A list that adds has them all, no value twice: the `defaultValue`, each answer, the last added first, then what is typed. With `replacesDefault`, the answer of a source takes the place of the `defaultValue` and of the sources after it.
 - `valueOf(option, cmd)` answers with the value in the type of the option, or nothing. It is checked as a typed value is (type, `choices`, `normalizeValue`). What it throws, or what is wrong, is an error of the command line that names the option and the source.
+- A check of your own is said the same way when the option has it: `assertSourceValue(value)` is given each value of a source and throws for one the option does not take. A typed value is not given to it.
+
+  ```ts
+  cmd.addOption('--depth <n>', {
+    type: 'number',
+    assertSourceValue: (depth) => {
+      if (Number(depth) < 0) throw new Error('No number below zero.')
+    },
+  })
+  // Invalid option value --depth <n> from environment: No number below zero.
+  ```
+
 - The help shows `(default: eu from file)`, or `(default: from file)` with `hidesValue`.
 - `defaultOf(option, cmd)` gives that value, what it is from and what is wrong with it.
 
@@ -276,7 +288,7 @@ const cli = new Command('app')
 // APP_SERVE_PORT=80 app serve: opts.port is 80
 ```
 
-The variable of an option is the prefix, the commands from below the root to the one that declared it, and its long name. An option that has an action or is hidden from the config has none, and two options with one variable are an error. A flag is on for `true`, `t`, `yes`, `y` and `1` in any case. A comma always parts a list, so a glob such as `{.,}cache` is for a config or the command line. The help never shows a value of the environment, and ends with one line that says the rule.
+The variable of an option is the prefix, the commands from below the root to the one that declared it, and its long name. An option that has an action or is hidden from the config has none, and two options with one variable are an error, checked after every `beforeRead`. A flag is on for `true`, `t`, `yes`, `y` and `1` in any case. A comma always parts a list, so a glob such as `{.,}cache` is for a config or the command line. The help never shows a value of the environment, and ends with one line that says the rule.
 
 **Hidden from the config** - an option with `hideFromConfig: true` has no property in the config file of an app that takes its defaults from one, and no environment variable.
 
@@ -572,6 +584,7 @@ The type of a subcommand has the plugins its parent had when it was added, so us
 A plugin registers for the moments, which hold for its command and the commands below it. More than one has each in the order added:
 
 - `beforeRead(() => {})` is called once, when the commands are complete: before the first `parseArgv` or `renderHelp` of any command of the tree. Those of the root are called first, then depth first. What it throws leaves `parseArgv` and `renderHelp`.
+- `whenComplete(() => {})` is called once, after every `beforeRead` of the tree: for a check of all commands and options together. It adds nothing.
 - `expand((given) => given)` makes more of the options given on a command line before their values are made, as by putting what a named preset holds where it is named. Those of the ancestors are called first, each handed what the one before returned. What it throws is an error of the command line.
 
 ### Completion

@@ -11,6 +11,7 @@ import { CONFIG_HISTORY_MAX } from './constants'
 import { BfindConfigStore } from './BfindConfigStore'
 import { assertGivenSearchNumbers } from './actions/search/assertGivenSearchNumbers'
 import { assertSavableSearch } from './actions/search/assertSavableSearch'
+import { assertSearchNumbers } from './actions/search/assertSearchNumbers'
 import { completion } from '@bemoje/cli/completion'
 import { config } from '@bemoje/cli-config/config'
 import { env } from '@bemoje/cli/env'
@@ -131,6 +132,9 @@ export const cli = new Command('bfind')
           description: 'Build an index older than this anew, in the background. Zero: at every search.',
           type: 'number',
           defaultValue: 10,
+          assertSourceValue: (value) => {
+            assertSearchNumbers({ reindexAfterMinutes: value as number })
+          },
         })
         // a search reads every preset before it searches
         .use(
