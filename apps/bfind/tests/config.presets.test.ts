@@ -8,6 +8,7 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import { promptOptionsOf } from '../src/actions/search/promptOptionsOf'
+import { searchPresets } from './helpers/searchPresets'
 import { vi } from 'vitest'
 import { emptyWhenFree } from './helpers/emptyWhenFree'
 
@@ -61,7 +62,7 @@ describe('the presets of bfind', () => {
       '--no-case-insensitive --max-prompt-results 3 --content-search-max-size-mb 0.5 --reindex-after-minutes 0'
     withConfig({ presets: { all: line } })
     expect(() => {
-      return cli.commands.search.plugins.presets.assertValid()
+      return searchPresets().assertValid()
     }).not.toThrow()
   })
 
@@ -78,10 +79,10 @@ describe('the presets of bfind', () => {
   ])('should say, for a preset with %s, what to write in its place', (line, hint) => {
     withConfig({ presets: { old: line } })
     expect(() => {
-      return cli.commands.search.plugins.presets.assertValid()
+      return searchPresets().assertValid()
     }).toThrow('The preset old')
     expect(() => {
-      return cli.commands.search.plugins.presets.assertValid()
+      return searchPresets().assertValid()
     }).toThrow(hint)
   })
 

@@ -1,3 +1,4 @@
+import type { ICommand } from '../src/types/ICommand'
 import type { Option } from '../src/types/Option'
 import assert from 'node:assert'
 import { Command } from '../src/Command'
@@ -263,5 +264,57 @@ describe(`${env.name} with an override`, () => {
     stub({ DEBUG: 'true' })
     expect(cli.parseArgv(['off']).opts).toEqual({})
     expect(cli.parseArgv(['off', 'on']).opts).toEqual({ debug: true })
+  })
+})
+
+describe(`${env.name} with a variable of each command`, () => {
+  const create = () => {
+    return new Command('app')
+      .use(env({ prefix: PREFIX }))
+      .addOption('--from [names...]', { variablePerCommand: true })
+      .addCommand('search', (cmd) => {
+        return cmd.addCommand('deep')
+      })
+      .addCommand('off', (cmd) => {
+        return cmd.overrideOption('from', { hideFromConfig: true })
+      })
+  }
+  const optsOf = (...words: string[]) => {
+    return (create().parseArgv(words).opts as { from?: string[] }).from
+  }
+  const variableOn = (...names: string[]) => {
+    const cli = create()
+    const cmd = names.reduce<ICommand>((above, name) => {
+      return above.commands[name]
+    }, cli)
+    return cli.plugins.env.variableOf(
+      getCommandOptions(cmd).find(({ long }) => {
+        return long === 'from'
+      })!,
+      cmd
+    )
+  }
+
+  it('should name one by each command that has the option', () => {
+    expect(variableOn()).toBe(`${PREFIX}_FROM`)
+    expect(variableOn('search', 'deep')).toBe(`${PREFIX}_SEARCH_DEEP_FROM`)
+    expect(variableOn('off')).toBeUndefined()
+  })
+
+  it('should take the nearest one that is set, up to that of the declaring command', () => {
+    stub({ FROM: 'root', SEARCH_FROM: 'search' })
+    expect(optsOf('search', 'deep')).toEqual(['search'])
+    stub({ SEARCH_DEEP_FROM: 'deep' })
+    expect(optsOf('search', 'deep')).toEqual(['deep'])
+    expect(optsOf('search')).toEqual(['search'])
+    expect(optsOf()).toEqual(['root'])
+    expect(optsOf('off')).toEqual([])
+  })
+
+  it('should refuse two options with the variable of one of them', () => {
+    const cli = create().addOption('--search-from <name>')
+    expect(() => {
+      return cli.parseArgv([])
+    }).toThrow(`The variable ${PREFIX}_SEARCH_FROM is of two options`)
   })
 })

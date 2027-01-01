@@ -2,11 +2,10 @@ import type { ConfigMistake } from '../../types/ConfigMistake'
 import type { ConfigState } from '../file/ConfigState'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { commandKeyOf } from './commandKeyOf'
+import { declaresConfigurableOption } from '../defaults/declaresConfigurableOption'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
-import { getOwnOptions } from '@bemoje/cli/getOwnOptions'
-import { isConfigurable } from '@bemoje/cli/isConfigurable'
-import { isOfSettingOrNoCommand } from './isOfSettingOrNoCommand'
+import { isOfPresetsOrNoCommand } from './isOfPresetsOrNoCommand'
 
 type Line = ReturnType<typeof getCommandAndAncestors<ICommand>>
 
@@ -18,30 +17,21 @@ export function isStoppedBy(cmd: ICommand, mistake: ConfigMistake | undefined, s
   const line = getCommandAndAncestors(cmd)
   return line.includes(state.command)
     ? false
-    : isStoppedByDefaults(line, mistake, state) || isStoppedAsReader(line, mistake, state)
+    : isStoppedByParts(line, mistake, state) || isStoppedAsPresetsCommand(line, mistake, state)
 }
 
-function isStoppedByDefaults(
-  [cmd, ...above]: Line,
-  mistake: ConfigMistake | undefined,
-  state: ConfigState
-): boolean {
+// by what is in the part of a command, or in that of none
+function isStoppedByParts([cmd, ...above]: Line, mistake: ConfigMistake | undefined, state: ConfigState): boolean {
   const key = mistake && commandKeyOf(mistake, state)
-  // a command with options of its own inherits those of the ones above
+  // one with options of its own inherits the options and presets of those above
   return (
     key === defaultsKeyOf(cmd) ||
-    (getOwnOptions(cmd).some(isConfigurable) && (key === undefined || above.map(defaultsKeyOf).includes(key)))
+    (declaresConfigurableOption(cmd, state) && (key === undefined || above.map(defaultsKeyOf).includes(key)))
   )
 }
 
-// as the setting of a plugin refuses to be read
-function isStoppedAsReader(line: Line, mistake: ConfigMistake | undefined, state: ConfigState): boolean {
-  return [...state.added].some(([setting, { readers }]) => {
-    return (
-      line.some((cmd) => {
-        return readers.includes(cmd)
-      }) &&
-      (!mistake || isOfSettingOrNoCommand(mistake, setting, state))
-    )
-  })
+// it reads the presets of every command
+function isStoppedAsPresetsCommand(line: Line, mistake: ConfigMistake | undefined, state: ConfigState): boolean {
+  const { presets } = state
+  return !!presets && line.includes(presets.command) && (!mistake || isOfPresetsOrNoCommand(mistake, state))
 }

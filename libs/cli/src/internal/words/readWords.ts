@@ -46,9 +46,10 @@ export function readWords(
     // a list of numbers takes a negative one, unless its digit is a flag
     const isNegativeOfList = list?.option.type === 'number' && !isOptionLike(word) && !findShort(options, word[1])
     if (!isOption(word) || isNegativeOfList) {
-      if (list) {
+      if (list && !list.option.listEndsBefore?.(word, list.values)) {
         list.values.push(word)
       } else {
+        list = undefined
         read.push({ index, word })
       }
       continue

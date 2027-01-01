@@ -7,3 +7,5 @@ Number options: with `type: 'number'` the values of an option are numbers, and a
 `Command` has four type parameters, the last its plugins: that of what the action returns is gone, with the type `ActionResult`, and `execute()` and `runCli` give `unknown`.
 
 `hidden` of an option and of a command is `hideFromHelp`, and `setHidden` is `setHideFromHelp`.
+
+New of an option: `listEndsBefore` ends a list before a word that is not one more of it, and `runsOnDefaultCommand` lets the action of an option of a command run for its default subcommand, as the other options of that command do.

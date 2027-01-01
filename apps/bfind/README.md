@@ -42,6 +42,7 @@ bfind config history               # where the copies of earlier configs are: bf
 bfind shell install bash           # have Tab complete bfind in bash (or powershell), and the prompt in its history
 bfind index                        # build the index anew now, without waiting for a search to do it
 bfind index --ignore-dirnames-glob tmp   # ... and leave out directories named tmp too
+bfind index -p nightly             # ... with the options of the preset nightly of bfind index
 ```
 
 ## Options
@@ -87,11 +88,11 @@ The command line comes first, then the [variables](#environment-variables), then
 
 The ignore lists of `bfind index` add to that of bfind, and the config holds them whole: add a line to ignore more, delete one to ignore less, and `[]` stays empty. bfind writes each list that the config does not have, with its own, when it writes the config anyway (made new, `config reset`, a command that runs by it) and before `config edit` opens it. What a later version of bfind ignores besides does not reach a list that is written.
 
-A mistake in the config stops only what it concerns, with an error that names the entry: a wrong default of `bfind search` or a preset that is no text stops the search, and one of `bfind index` stops the build, while a search goes on with the index there is. One of `bfind`, as `debug`, stops what has options of its own below it. A file that is no JSON stops every command that has options. `bfind config`, `--help` and `--version` always run. `bfind config check` lists every mistake and what each stops, writes nothing, and exits with 1 when there is one. A preset that cannot be read stops every search, and one with a number that a search refuses stops what names it. A number that a search refuses, as `"maxPromptResults": -1`, is a mistake of the config.
+A mistake in the config stops only what it concerns, with an error that names the entry: a wrong default of `bfind search` or a preset that is no text stops the search, and one of `bfind index`, as a wrong default or preset of it, stops the build, while a search goes on with the index there is. One of `bfind`, as `debug`, stops what has options of its own below it. A file that is no JSON stops every command that has options. `bfind config`, `--help` and `--version` always run. `bfind config check` lists every mistake and what each stops, writes nothing, and exits with 1 when there is one. A preset that cannot be read stops every search, and one with a number that a search refuses stops what names it. A number that a search refuses, as `"maxPromptResults": -1`, is a mistake of the config.
 
 ## Environment variables
 
-Every option that the config can set has a variable too: `BFIND_`, the command that declares the option, and its long name, in upper case with `_`: `BFIND_DEBUG`, `BFIND_SEARCH_LINE_NUMBERS`, `BFIND_INDEX_IGNORE_DIRNAMES_GLOB`.
+Every option that the config can set has a variable too: `BFIND_`, the command that declares the option, and its long name, in upper case with `_`: `BFIND_DEBUG`, `BFIND_SEARCH_LINE_NUMBERS`, `BFIND_INDEX_IGNORE_DIRNAMES_GLOB`. `--presets` has one of each command that takes presets, as `BFIND_SEARCH_PRESETS` and `BFIND_INDEX_PRESETS`, and `BFIND_PRESETS` counts for each command without one of its own.
 
 - A flag is on for `true`, `t`, `yes`, `y` and `1`, in any case, and off for anything else.
 - A comma always parts a list, so a glob with one, as `{.,}cache`, is for the config or the command line.
@@ -106,8 +107,8 @@ Every option that the config can set has a variable too: `BFIND_`, the command t
 
 - A root directory in the config is absolute, on Windows with its drive, as a search in any directory builds the index by it: one that is not is an error. One after `--rootdirs` may be relative to the current directory, and is kept absolute.
 - `--rootdirs` replaces the default, your home directory. What is given to an ignore option adds to its default. `!pattern` says that what it matches is not ignored after all: `--ignore-dirnames-glob '!AppData'`. What is below an ignored directory stays out.
-- The index keeps the options given: a search that builds it anew uses them. `bfind index` without them builds with the defaults again.
-- It is out of date when it is older than the `--reindex-after-minutes <n>` of the search (10; zero: at every search; in the prompt, a preset can say it), when a default of `bfind index`, as the config or a variable says it, is no longer what it was when it was built, or when an earlier version of bfind built it that finds files otherwise. The search uses it until the new one is built, and goes on with it when that fails.
+- The index keeps the options given, those of the presets that are named too: a search that builds it anew uses them. `bfind index` without them builds with the defaults again.
+- It is out of date when it is older than the `--reindex-after-minutes <n>` of the search (10; zero: at every search; in the prompt, a preset can say it), when a default of `bfind index`, as the config, a variable or a preset of the default of `--presets` says it, is no longer what it was when it was built, or when an earlier version of bfind built it that finds files otherwise. The search uses it until the new one is built, and goes on with it when that fails.
 - Every file is indexed by each path it has, as the names of a hard link. A symbolic link or a junction to a directory is not followed: what it leads to is indexed only when it is below a root directory itself. A volume mounted in a directory is walked as any other, also by a junction to a path that names the volume (`\\?\Volume{...}`), so what is mounted twice is indexed twice, but not one that is mounted inside itself.
 - A directory that cannot be read is left out, and the build goes on: `--print-scan-errors` names it.
 - The files are listed by how deep they are, then by directory and name.
@@ -120,18 +121,22 @@ A preset is options with their values, saved by name in the config file, and nam
 
 ```json
 {
-  "presets": { "ts": "--ext .ts .tsx --line-numbers", "docs": "--presets ts --ext .md --filepath docs" },
+  "presets": {
+    "bfind search": { "ts": "--ext .ts .tsx --line-numbers", "docs": "--presets ts --ext .md --filepath docs" }
+  },
   "defaults": { "bfind search": { "presets": ["ts"] } }
 }
 ```
 
 `presets` of `bfind search` in `defaults` names those that a search starts from when none is named.
 
+Presets are kept by command: every command that has options of its own takes them, as `bfind index -p nightly`, but not `bfind config`. A command has its own and those of `bfind`, of one name its own. A config with one list of presets, as before, is moved when a command runs: they are those of `bfind search`.
+
 - `-p` takes every word up to the next option, so write it last: `bfind foo -p docs`, not `bfind -p docs foo`.
 - A preset may name others with `-p`, but not itself, also through them. It holds only options and their values: a glob is written after `-f`.
 - A preset or a default may hold `--open`, which starts any program it names: read one that is not yours before you use it.
-- `-s, --save-preset <name>` saves the options of the command line, and searches nothing.
-- `bfind presets set <name> <words...>` saves the words as your shell reads them, with no JSON to write by hand. `bfind presets` lists them, as the `?` help of the prompt does.
+- `-s, --save-preset <name>` saves the options of the command line under its command, and runs nothing: `bfind index --ignore-dirnames-glob tmp --save-preset nightly`.
+- `bfind presets set <name> <words...>` saves the words as your shell reads them, with no JSON to write by hand. `bfind presets` lists them by command. `set` and `remove` are of the search; `-c index` says another command: `bfind presets set -c index nightly --no-rootdirs-include-path`.
 - A preset, the text of the prompt and the history are each one line, cut into words at whitespace. A word that starts with `'` or `"` runs to the next same quote that is followed by whitespace or the end of the line, and has all between them as it is; a quote elsewhere is a character like any other, and a backslash is never special. In `config.json`, which is JSON, each backslash is written twice:
 
 ```text
@@ -139,7 +144,7 @@ A preset is options with their values, saved by name in the config file, and nam
 --basename '!*.{test,spec}.ts'
 ```
 
-A preset that cannot be read (a quote that nothing closes, an option that a search does not have, a control character) fails every search, and says what to write. So does a number that its option does not take, which is not saved.
+A preset of the search that cannot be read (a quote that nothing closes, an option that a search does not have, a control character) fails every search, and says what to write. So does a number that its option does not take, which is not saved.
 
 ## The prompt
 
@@ -316,6 +321,8 @@ Options
   -h, --help                                       Display help information
   -J, --json                                       Print what it did as JSON, and nothing else to stdout: how far it is
                                                    goes to stderr. (negate: --no-json)
+  -p, --presets <names...>                         Presets of the config: their options are read where they are named.
+  -s, --save-preset <name>                         Save the command line as a preset, and run nothing.
   -v, --version                                    Display semver version
 
 Scan Options
@@ -419,14 +426,16 @@ Usage bfind shell install [opts] <shell>
 Add the line to the profile of the shell, after asking.
 
 Arguments
-  <shell>               The shell. (choices: powershell, bash)
+  <shell>                   The shell. (choices: powershell, bash)
 
 Options
-  -D, --debug           Show the stack trace of an error. (negate: --no-debug)
-  -h, --help            Display help information
-      --profile <file>  The profile, when it is not the default one.
-  -v, --version         Display semver version
-  -y, --yes             Add it without asking. (negate: --no-yes)
+  -D, --debug               Show the stack trace of an error. (negate: --no-debug)
+  -h, --help                Display help information
+  -p, --presets <names...>  Presets of the config: their options are read where they are named.
+      --profile <file>      The profile, when it is not the default one.
+  -s, --save-preset <name>  Save the command line as a preset, and run nothing.
+  -v, --version             Display semver version
+  -y, --yes                 Add it without asking. (negate: --no-yes)
 
 An option has an environment variable too: --profile is BFIND_SHELL_INSTALL_PROFILE.
 ```
@@ -632,13 +641,14 @@ Aliases: s
 Save options as a preset, in place of one of that name.
 
 Arguments
-  <name>         What it is named by, after -p.
-  <words...>     Options and their values, as they are typed.
+  <name>                    What it is named by, after -p.
+  <words...>                Options and their values, as they are typed.
 
 Options
-  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
-  -h, --help     Display help information
-  -v, --version  Display semver version
+  -c, --command <names...>  The command, by its names below the root. Left out: the default command, else the root.
+  -D, --debug               Show the stack trace of an error. (negate: --no-debug)
+  -h, --help                Display help information
+  -v, --version             Display semver version
 
 An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
@@ -653,12 +663,13 @@ Aliases: r
 Remove a preset.
 
 Arguments
-  <name>         The name of the preset.
+  <name>                    The name of the preset.
 
 Options
-  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
-  -h, --help     Display help information
-  -v, --version  Display semver version
+  -c, --command <names...>  The command, by its names below the root. Left out: the default command, else the root.
+  -D, --debug               Show the stack trace of an error. (negate: --no-debug)
+  -h, --help                Display help information
+  -v, --version             Display semver version
 
 An option has an environment variable too: --debug is BFIND_DEBUG.
 ```

@@ -7,6 +7,7 @@ import { promptOptionsOf } from '../../../../src/actions/search/promptOptionsOf'
 import { searchCommand } from '../../../helpers/searchCommand'
 import { readSearchLine } from '../../../../src/actions/search/prompt/readSearchLine'
 import { thisSearchLine } from '../../../../src/actions/search/prompt/thisSearchLine'
+import { searchPresets } from '../../../helpers/searchPresets'
 import { vi } from 'vitest'
 
 await vi.hoisted(async () => {
@@ -36,7 +37,7 @@ describe(thisSearchLine.name, () => {
     configured = defaults
     const cmd = searchCommand()
     const options = promptOptionsOf(cmd)
-    const presets = cmd.plugins.presets.ofLines(PRESETS)
+    const presets = searchPresets().ofLines(PRESETS)
     return thisSearchLine(readSearchLine(typed, options), { cmd, presets, options })
   }
 

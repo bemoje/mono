@@ -1,18 +1,11 @@
 import type { ConfigMistake } from '../../types/ConfigMistake'
 import type { ConfigState } from '../file/ConfigState'
-import { defaultsKeyOf } from '../../defaultsKeyOf'
 
-/**
- * The key of the command that the mistake concerns, if it is of one: whose part of the defaults it is in, or that took
- * the plugin whose setting it is in.
- */
+/** The key of the command whose part of the defaults or of the presets the mistake is in, if it is in one. */
 export function commandKeyOf(
-  { place: [top, key] }: ConfigMistake,
-  { added, completed }: ConfigState
+  { place: [setting, key] }: ConfigMistake,
+  { presetTakers, completed }: ConfigState
 ): string | undefined {
-  const taker = added.get(top)?.taker
-  if (taker) {
-    return defaultsKeyOf(taker)
-  }
-  return top === 'defaults' && completed?.commands?.has(key) ? key : undefined
+  const parts = { defaults: completed?.commands, presets: presetTakers }
+  return Object.hasOwn(parts, setting) && parts[setting as keyof typeof parts]?.has(key) ? key : undefined
 }

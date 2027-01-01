@@ -16,7 +16,6 @@ import { completion } from '@bemoje/cli/completion'
 import { config } from '@bemoje/cli-config/config'
 import { env } from '@bemoje/cli/env'
 import { hintForRemoved } from './actions/search/removedOptions'
-import { presets } from '@bemoje/cli-config/presets'
 import { relativeRootdirsIn } from './relativeRootdirsIn'
 import { refusedSearchNumbersIn } from './refusedSearchNumbersIn'
 import { upgradeConfig } from './upgradeConfig'
@@ -51,12 +50,21 @@ export const cli = new Command('bfind')
 
   // A variable of each option: before the config, so that it is asked first
   .use(env({ prefix: 'BFIND' }))
-  // The command config, and what the presets of the search need
+  // The command config, and the presets of the commands
   .use(
     config({
       filepath: CONFIG_FILEPATH,
       history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
       defaults: true,
+      presets: {
+        hintFor: hintForRemoved,
+        assertSavable: assertSavableSearch,
+        assertValues: assertGivenSearchNumbers,
+        // a search reads every preset before it searches
+        readsEveryPreset: (cmd) => {
+          return cmd.name === 'search'
+        },
+      },
       store: (kept) => {
         return new BfindConfigStore(kept)
       },
@@ -87,81 +95,70 @@ export const cli = new Command('bfind')
   // The search: also what bfind does without a command, which the name is from
   // before
   .addCommand('s | search', (cmd) => {
-    return (
-      addSearchOptions(cmd)
-        .addAliases('f', 'files')
-        .setHideFromHelp(true)
-        .setSummary(
-          'Search files: a word without an option is a glob of the path. With -i, in a prompt that searches as you type.'
-        )
-        .setDescription(
-          'Path globs (-f, or words with no option before them), each of which must match:',
-          'A plain word matches anywhere in the path. !glob excludes, quoted in bash.',
-          'One with wildcards (src/*.ts) matches to its end, at any depth unless absolute.',
-          '-b: the same for the file name.',
-          '',
-          '-e: with or without the dot: ts tsx .json. !json excludes.',
-          '-c: search this directory. Without it, the cwd is searched.',
-          'Paths are relative to the cwd, and absolute outside it: all with -a.',
-          '',
-          'Content regexes (-t), each of which must match. !foo: no file that has foo.',
-          'A plain one matches the case. /regex/flags has flags: /x/i ignores case,',
-          'typed \\/x/i in Git Bash. ^ and $ are the ends of a line; \\s for a space.',
-          '-n: path:line:column, of the first match of the first -t term.',
-          '',
-          'Without -i, a path a line, for a pipe. Exit code 1 when none is found.',
-          '--open, --pipe and --clip say what is done with the files found; --clip',
-          'alone copies the paths. A later option wins, also over a preset, but a list',
-          'only grows. --no-<long> turns off a flag, --open, --clip or --cwd, also what',
-          'a default or a preset turned on.',
-          '',
-          'Defaults of the options: bfind config edit. bfind config defaults prints them.',
-          '',
-          'Presets of the config are named by -p, which takes every word after it: write',
-          'it last.',
-          '',
-          'bfind shell: have Tab complete bfind in your shell, and what you type in the prompt',
-          'in its history.'
-        )
+    return addSearchOptions(cmd)
+      .addAliases('f', 'files')
+      .setHideFromHelp(true)
+      .setSummary(
+        'Search files: a word without an option is a glob of the path. With -i, in a prompt that searches as you type.'
+      )
+      .setDescription(
+        'Path globs (-f, or words with no option before them), each of which must match:',
+        'A plain word matches anywhere in the path. !glob excludes, quoted in bash.',
+        'One with wildcards (src/*.ts) matches to its end, at any depth unless absolute.',
+        '-b: the same for the file name.',
+        '',
+        '-e: with or without the dot: ts tsx .json. !json excludes.',
+        '-c: search this directory. Without it, the cwd is searched.',
+        'Paths are relative to the cwd, and absolute outside it: all with -a.',
+        '',
+        'Content regexes (-t), each of which must match. !foo: no file that has foo.',
+        'A plain one matches the case. /regex/flags has flags: /x/i ignores case,',
+        'typed \\/x/i in Git Bash. ^ and $ are the ends of a line; \\s for a space.',
+        '-n: path:line:column, of the first match of the first -t term.',
+        '',
+        'Without -i, a path a line, for a pipe. Exit code 1 when none is found.',
+        '--open, --pipe and --clip say what is done with the files found; --clip',
+        'alone copies the paths. A later option wins, also over a preset, but a list',
+        'only grows. --no-<long> turns off a flag, --open, --clip or --cwd, also what',
+        'a default or a preset turned on.',
+        '',
+        'Defaults of the options: bfind config edit. bfind config defaults prints them.',
+        '',
+        'Presets of the config are named by -p, which takes every word after it: write',
+        'it last.',
+        '',
+        'bfind shell: have Tab complete bfind in your shell, and what you type in the prompt',
+        'in its history.'
+      )
 
-        .addOption('-l, --last', {
-          description: 'Start with the last search.',
-          hideFromConfig: true,
-        })
-        .addOption('--reindex-after-minutes <n>', {
-          description: 'Build an index older than this anew, in the background. Zero: at every search.',
-          type: 'number',
-          defaultValue: 10,
-          assertSourceValue: (value) => {
-            assertSearchNumbers({ reindexAfterMinutes: value as number })
-          },
-        })
-        // a search reads every preset before it searches
-        .use(
-          presets({
-            hintFor: hintForRemoved,
-            assertSavable: assertSavableSearch,
-            assertValues: assertGivenSearchNumbers,
-            readsEveryPreset: true,
-          })
-        )
-        .setAction(
-          async (ctx) => {
-            const { startSearch } = await import('./actions/search/startSearch')
-            return startSearch(ctx, helpOfBfind, indexCommandOfBfind)
-          },
-          { onlyCtx: true }
-        )
+      .addOption('-l, --last', {
+        description: 'Start with the last search.',
+        hideFromConfig: true,
+      })
+      .addOption('--reindex-after-minutes <n>', {
+        description: 'Build an index older than this anew, in the background. Zero: at every search.',
+        type: 'number',
+        defaultValue: 10,
+        assertSourceValue: (value) => {
+          assertSearchNumbers({ reindexAfterMinutes: value as number })
+        },
+      })
+      .setAction(
+        async (ctx) => {
+          const { startSearch } = await import('./actions/search/startSearch')
+          return startSearch(ctx, helpOfBfind, indexCommandOfBfind)
+        },
+        { onlyCtx: true }
+      )
 
-        .addExample('src index.ts', 'Both words anywhere in the path.')
-        .addExample("'src/**/*.ts'", 'Wildcards: matched to the path end.')
-        .addExample("src '!test'", "No 'test' in the path.")
-        .addExample("-t useEffect '/usememo/i'", 'Both in the content; /i: any case.')
-        .addExample('-i', 'Search in the prompt.')
-        .addExample('-t foo -n --open code', 'Open the files in VS Code at foo.')
-        .addExample('-t foo -p docs', 'With the options of preset docs.')
-        .addExample("'**/*.test.ts' --save-preset tests", 'Save it as preset tests.')
-    )
+      .addExample('src index.ts', 'Both words anywhere in the path.')
+      .addExample("'src/**/*.ts'", 'Wildcards: matched to the path end.')
+      .addExample("src '!test'", "No 'test' in the path.")
+      .addExample("-t useEffect '/usememo/i'", 'Both in the content; /i: any case.')
+      .addExample('-i', 'Search in the prompt.')
+      .addExample('-t foo -n --open code', 'Open the files in VS Code at foo.')
+      .addExample('-t foo -p docs', 'With the options of preset docs.')
+      .addExample("'**/*.test.ts' --save-preset tests", 'Save it as preset tests.')
   })
 
   // the command completion, and what bfind shell prints of it
@@ -249,7 +246,8 @@ export const cli = new Command('bfind')
 
 // declared with its type: the type of the command line would else be of itself
 function upgradeOwnConfig(content: unknown): unknown {
-  return upgradeConfig(content, cli)
+  // the search alone took presets before, one list of them
+  return cli.plugins.config.withPresetsOf(upgradeConfig(content, cli), cli.commands.search)
 }
 
 function helpOfBfind(): string {

@@ -2,6 +2,7 @@ import type { CliWithConfig } from './CliWithConfig'
 import type { ConfigMistake } from './ConfigMistake'
 import type { ConfigStore } from '@bemoje/config/ConfigStore'
 import type { DefaultValues } from '../internal/defaults/DefaultValues'
+import type { PresetsSettings } from './PresetsSettings'
 import type { ICommand } from '@bemoje/cli/ICommand'
 
 /** What an app says of its config. */
@@ -12,6 +13,8 @@ export type ConfigSettings = {
   history: { dirpath: string; max?: number }
   /** the config may set the default of any configurable option */
   defaults?: boolean
+  /** the commands take presets of the config: `true`, or what the app says of them */
+  presets?: true | PresetsSettings
   /** wraps how the file is kept */
   store?: (kept: ConfigStore<object>) => ConfigStore<object>
   /** whether the action of a run only prints help, for which nothing is written */

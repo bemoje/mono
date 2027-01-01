@@ -7,6 +7,7 @@ import type { IndexSettings } from '../../indexStore/IndexSettings'
 import type { Option } from '@bemoje/cli/Option'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import { defaultOf } from '@bemoje/cli/defaultOf'
+import { expandedByPresets } from '../../indexStore/expandedByPresets'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { indexDefaultsOf } from '../../indexStore/indexDefaultsOf'
 import { indexOptionsOf } from '../../indexStore/indexOptionsOf'
@@ -25,20 +26,33 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
  */
 export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): IndexRecipe {
   const options = indexOptionsOf(cmd)
-  const given = readOptions(argv, getCommandOptions(cmd))
-    .given.filter(({ option }) => {
-      return options.includes(option)
-    })
-    .map(withAbsoluteRootdirs)
+  const ofIndex = (given: readonly GivenOption[]): GivenOption[] => {
+    // by name: what a preset holds is read by copies of the options
+    return given
+      .filter(({ option }) => {
+        return options.some(({ name }) => {
+          return name === option.name
+        })
+      })
+      .map(withAbsoluteRootdirs)
+  }
+  const typed = readOptions(argv, getCommandOptions(cmd)).given
+  const given = ofIndex(expandedByPresets(cmd, typed))
   assertSourceValuesOfBuild(cmd, options, given)
   // the cast holds: the options are those the type is made of
   const settings = optionValuesOf(given, { defaultsOf: { cmd, options } }) as IndexSettings
+  // not what the default of --presets brings: a build anew reads that itself
+  const kept = typed.some(isNamingPresets) ? given : ofIndex(typed)
   return {
     version: INDEX_VERSION,
     settings,
     defaults: indexDefaultsOf(cmd),
-    given: writeOptionWords(given, { longNames: true }),
+    given: writeOptionWords(kept, { longNames: true }),
   }
+}
+
+function isNamingPresets({ option }: GivenOption): boolean {
+  return option.long === 'presets'
 }
 
 function withAbsoluteRootdirs(given: GivenOption): GivenOption {
@@ -68,7 +82,7 @@ function assertSourceValuesOfBuild(
     const isRead =
       option.addsToDefault ||
       !given.some((entry) => {
-        return entry.option === option
+        return entry.option.name === option.name
       })
     return assertSourceValue && isRead ? (defaultOf({ ...option, assertSourceValue }, cmd).problem ?? []) : []
   })

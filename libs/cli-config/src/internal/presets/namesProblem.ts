@@ -1,5 +1,4 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
-import { namesOptionOf } from './namesOptionOf'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 
@@ -14,7 +13,9 @@ export function namesProblem(named: GivenOption, names: readonly string[]): stri
   if (unknown === undefined) {
     return undefined
   }
-  const [error] = readOptions(writeOptionWords([named]), [namesOptionOf(names)]).errors
+  const choices = names.length ? [...names] : undefined
+  const option = { ...named.option, choices, routeArgumentsHere: false }
+  const [error] = readOptions(writeOptionWords([named]), [option]).errors
   // without a preset there are no choices
   return error?.message ?? `There is no preset ${unknown}: the config has none.`
 }
