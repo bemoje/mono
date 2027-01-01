@@ -71,9 +71,10 @@ export interface IHelp {
    */
   subcommandTerm(sub: ICommand): string
   /**
-   * Get the option term to show in the list of options.
+   * Get the option term to show in the list of options: padded so that its long flag starts in the column of those of
+   * `listed`, by default the visible options.
    */
-  optionTerm(option: Option): string
+  optionTerm(option: Option, listed?: readonly Option[]): string
   /**
    * Get the argument term to show in the list of arguments.
    */

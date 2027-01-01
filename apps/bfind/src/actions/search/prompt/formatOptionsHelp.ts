@@ -31,7 +31,7 @@ export function formatOptionsHelp(
     }),
     ...byDefault,
     ...options.map((option) => {
-      return [help.optionTerm(option), help.optionDescription(option)]
+      return [help.optionTerm(option, options), help.optionDescription(option)]
     }),
   ]
   const termWidth = Math.max(

@@ -11,24 +11,24 @@ import { styleText } from 'node:util'
 describe(formatOptionsHelp.name, () => {
   it('should list the arguments, then the options, each with its description in one column', () => {
     expect(formatOptionsHelp(searchCommand, searchOptions, { width: 200 }).split('\n')).toEqual([
-      '  [globs...]                   Globs of the path.',
-      '  -f, --filepath [globs...]    Globs that each must match the path, and none with !.',
-      '  -b, --basename [globs...]',
-      '  -t, --text [regexes...]      Regexes of the content.',
-      '  -c, --cwd [dir]',
-      '  -A, --[no-]absolute',
+      '  [globs...]                     Globs of the path.',
+      '  -f,     --filepath [globs...]  Globs that each must match the path, and none with !.',
+      '  -b,     --basename [globs...]',
+      '  -t,     --text [regexes...]    Regexes of the content.',
+      '  -c,     --cwd [dir]',
+      '  -A,     --[no-]absolute',
       '  -n, -N, --[no-]line-numbers',
       '  -i, -I, --[no-]interactive',
-      '  -e, --ext [kinds...]',
-      '  -a, --action [actions...]    (choices: print, copyPaths)',
+      '  -e,     --ext [kinds...]',
+      '  -a,     --action [actions...]  (choices: print, copyPaths)',
     ])
   })
 
   it('should wrap a description to the width, below where it starts', () => {
-    const lines = formatOptionsHelp(searchCommand, searchOptions, { width: 72 }).split('\n')
+    const lines = formatOptionsHelp(searchCommand, searchOptions, { width: 74 }).split('\n')
     expect(lines.slice(1, 3)).toEqual([
-      '  -f, --filepath [globs...]    Globs that each must match the path, and',
-      '                               none with !.',
+      '  -f,     --filepath [globs...]  Globs that each must match the path, and',
+      '                                 none with !.',
     ])
     expect(
       Math.max(
@@ -36,7 +36,7 @@ describe(formatOptionsHelp.name, () => {
           return line.length
         })
       )
-    ).toBeLessThanOrEqual(72)
+    ).toBeLessThanOrEqual(74)
   })
 
   it('should show all choices of an argument, in a magenta that is not dimmed, in place of its description', () => {
@@ -62,6 +62,17 @@ describe(formatOptionsHelp.name, () => {
     expect(dimmed).toBe(
       '\u001B[2m  [presets...]  \u001B[22;35m+ts\u001B[39m \u001B[22;35m+mono\u001B[39m\u001B[22m'
     )
+  })
+
+  it('should leave the choices plain where colors are off', () => {
+    const command = new Command('search').addArgument('[presets...]', { choices: ['+ts'] })
+    const { enabled } = colors
+    colors.enabled = false
+    try {
+      expect(formatOptionsHelp(command, [], { width: 200 })).toBe('  [presets...]  +ts')
+    } finally {
+      colors.enabled = enabled
+    }
   })
 
   it('should list only the options it is given', () => {

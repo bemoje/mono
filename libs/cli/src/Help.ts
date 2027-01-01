@@ -167,13 +167,13 @@ export class Help implements IHelp {
     return `${alias}${name}${options}${args ? ` ${args}` : ''}`
   }
 
-  optionTerm(option: Option): string {
-    if (!option.negate || option.type !== 'boolean') {
-      return option.flags
-    }
-    const flags = option.flags.replace('--', '--[no-]')
-    const negating = negatingShortOf(option)
-    return negating ? flags.replace(',', `, -${negating},`) : flags
+  /** the flags of the option, its long flag in the column of the long flags of `listed` */
+  optionTerm(option: Option, listed: readonly Option[] = this.visibleOptions()): string {
+    const shortWidths = listed.map((other) => {
+      return splitFlags(other).shorts.length
+    })
+    const { shorts, long } = splitFlags(option)
+    return shorts.padEnd(Math.max(0, ...shortWidths)) + long
   }
 
   argumentTerm(argument: Argument): string {
@@ -203,10 +203,11 @@ export class Help implements IHelp {
   }
 
   longestOptionTermLength(): number {
+    const visible = this.visibleOptions()
     const widthOf = (option: Option) => {
-      return this.displayWidth(this.styleOptionTerm(this.optionTerm(option)))
+      return this.displayWidth(this.styleOptionTerm(this.optionTerm(option, visible)))
     }
-    return Math.max(0, ...this.visibleOptions().map(widthOf))
+    return Math.max(0, ...visible.map(widthOf))
   }
 
   longestArgumentTermLength(): number {
@@ -471,6 +472,18 @@ export class Help implements IHelp {
   }
 }
 
+// the flags as the help writes them, split where the long flag starts
+function splitFlags(option: Option): { shorts: string; long: string } {
+  const longStart = option.flags.indexOf('--')
+  const shorts = option.flags.slice(0, longStart)
+  const long = option.flags.slice(longStart)
+  if (!option.negate || option.type !== 'boolean') {
+    return { shorts, long }
+  }
+  const negating = negatingShortOf(option)
+  return { shorts: negating ? `${shorts}-${negating}, ` : shorts, long: long.replace('--', '--[no-]') }
+}
+
 function usageOf({ name, required, variadic }: Argument): string {
   const dots = variadic ? '...' : ''
   return required ? `<${name}${dots}>` : `[${name}${dots}]`
@@ -566,12 +579,13 @@ function argumentLines(help: Help, termWidth: number): string[] {
 }
 
 function optionLines(help: Help, cmd: ICommand, termWidth: number): string[] {
-  const groups = help.groupItems(getCommandOptions(cmd), help.visibleOptions(), (option) => {
+  const visible = help.visibleOptions()
+  const groups = help.groupItems(getCommandOptions(cmd), visible, (option) => {
     return option.group == null ? 'Options' : ensureEndsWith(startCase(option.group), ' Options').trim()
   })
   return [...groups].flatMap(([group, options]) => {
     const items = options.map((option) => {
-      const term = help.styleOptionTerm(help.optionTerm(option))
+      const term = help.styleOptionTerm(help.optionTerm(option, visible))
       return help.formatItem(term, termWidth, help.styleOptionDescription(help.optionDescription(option)))
     })
     return help.formatItemList(group, items)

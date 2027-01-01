@@ -42,6 +42,13 @@ function mockCmd(overrides: Partial<ICommand> = {}): ICommand {
   return cmd
 }
 
+// the help of the command from its options on
+function optionLinesOf(cmd: ICommand, helpWidth = 80): string[] {
+  const help = new Help(cmd).setSettings({ helpWidth })
+  const lines = stripVTControlCharacters(help.render()).split('\n')
+  return lines.slice(lines.indexOf('Options'))
+}
+
 describe(Help.name, () => {
   describe('constructor', () => {
     it('should make cmd non-enumerable', () => {
@@ -329,6 +336,91 @@ describe(Help.name, () => {
       const cmd = mockCmd()
       const help = new Help(cmd)
       expect(help.optionTerm(mockOption({ flags: '-v, --verbose' }))).toBe('-v, --verbose')
+    })
+
+    it('should mark a negatable boolean with [no-] and its negating short flag, and no other option', () => {
+      const help = new Help(mockCmd())
+      const interactive = { flags: '-i, --interactive', short: 'i', negate: true }
+      expect(help.optionTerm(mockOption(interactive))).toBe('-i, -I, --[no-]interactive')
+      expect(help.optionTerm(mockOption({ flags: '-A, --absolute', short: 'A', negate: true }))).toBe(
+        '-A, --[no-]absolute'
+      )
+      expect(help.optionTerm(mockOption({ flags: '--color', short: undefined, negate: true }))).toBe(
+        '--[no-]color'
+      )
+      expect(help.optionTerm(mockOption({ ...interactive, type: 'string' }))).toBe('-i, --interactive')
+    })
+
+    it('should pad a term before its long flag to the widest of the options listed with it', () => {
+      const help = new Help(mockCmd())
+      const verbose = mockOption()
+      const color = mockOption({ flags: '--color <when>', short: undefined, type: 'string' })
+      const lines = mockOption({ flags: '-n, --lines', short: 'n', negate: true })
+      expect(help.optionTerm(verbose, [verbose, lines])).toBe('-v,     --verbose')
+      expect(help.optionTerm(color, [color, lines])).toBe('        --color <when>')
+      expect(help.optionTerm(lines, [verbose, lines])).toBe('-n, -N, --[no-]lines')
+    })
+
+    it('should start the long flags of all groups in one column, the descriptions after the widest term', () => {
+      const cmd = new Command('x')
+        .addOption('-i, --interactive', { description: 'Prompt.', negate: true })
+        .addOption('-l, --last', { description: 'Start with the last one.' })
+        .addOption('--dry-run', { description: 'Change nothing.' })
+        .addOption('-p, --port <n>', { group: 'network' })
+      expect(optionLinesOf(cmd)).toEqual([
+        'Options',
+        '          --dry-run           Change nothing.',
+        '  -h,     --help              Display help information',
+        '  -i, -I, --[no-]interactive  Prompt.',
+        '  -l,     --last              Start with the last one.',
+        '',
+        'Network Options',
+        '  -p,     --port <n>',
+        '',
+      ])
+    })
+
+    it('should wrap a description below the column that the padded terms give it', () => {
+      const cmd = new Command('x')
+        .addOption('-n, --line-numbers', { negate: true })
+        .addOption('-t, --text', {
+          description: 'Globs that each must match the path of a file, and none with !.',
+        })
+      expect(optionLinesOf(cmd, 72)).toEqual([
+        'Options',
+        '  -h,     --help               Display help information',
+        '  -n, -N, --[no-]line-numbers',
+        '  -t,     --text               Globs that each must match the path of a',
+        '                               file, and none with !.',
+        '',
+      ])
+    })
+
+    it('should pad nothing in a list where every option has one short flag', () => {
+      const cmd = new Command('x').addOption('-l, --last').addOption('-A, --absolute', { negate: true })
+      expect(optionLinesOf(cmd)).toEqual([
+        'Options',
+        '  -A, --[no-]absolute',
+        '  -h, --help           Display help information',
+        '  -l, --last',
+        '',
+      ])
+    })
+
+    it('should start the long flag of an option without a short flag in the column of the others', () => {
+      const cmd = new Command('x').addOption('--dry-run').addOption('-l, --last')
+      expect(optionLinesOf(cmd)).toEqual([
+        'Options',
+        '      --dry-run',
+        '  -h, --help     Display help information',
+        '  -l, --last',
+        '',
+      ])
+    })
+
+    it('should not make room for the negating short flag of a hidden option', () => {
+      const cmd = new Command('x').addOption('-i, --interactive', { negate: true, hidden: true })
+      expect(optionLinesOf(cmd)).toEqual(['Options', '  -h, --help  Display help information', ''])
     })
   })
 

@@ -213,10 +213,10 @@ describe(startSearch.name, () => {
     expect(parse(['-l', '-I', '-D'])).toEqual({ interactive: false, filepath: ['-l', '-D'] })
     expect(help(200).split('\n')).toEqual([
       '  [presets...]',
-      '  -f, --filepath [terms...]',
-      '  -t, --text [terms...]',
-      '  -c, --cwd [dir]',
-      '  -A, --[no-]absolute',
+      '  -f,     --filepath [terms...]',
+      '  -t,     --text [terms...]',
+      '  -c,     --cwd [dir]',
+      '  -A,     --[no-]absolute',
       '  -n, -N, --[no-]line-numbers',
       '  -i, -I, --[no-]interactive',
     ])
