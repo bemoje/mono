@@ -24,11 +24,13 @@ const checked = (isRefused: (place: string) => boolean) => {
         return filled
       },
     },
-    (config) => {
-      return 'name' in config ? [{ place: ['name'], problem: 'Not that.' }] : []
-    },
-    ({ place }) => {
-      return isRefused(place[0])
+    {
+      furtherMistakesOf: (config) => {
+        return 'name' in config ? [{ place: ['name'], problem: 'Not that.' }] : []
+      },
+      isRefused: ({ place }) => {
+        return isRefused(place[0])
+      },
     }
   )
 }

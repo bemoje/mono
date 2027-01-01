@@ -2,8 +2,7 @@ import type { DefaultValues } from './DefaultValues'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
 import { defaultsKeyOf } from '../defaultsKeyOf'
-import { findDeclaringCommand } from '@bemoje/cli/findDeclaringCommand'
-import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
+import { holdersOf } from './holdersOf'
 import { isConfigurable } from '@bemoje/cli/isConfigurable'
 
 /**
@@ -21,11 +20,7 @@ export function configuredValueOf(
   if (!isConfigurable(option)) {
     return undefined
   }
-  const line = getCommandAndAncestors(cmd)
-  // there is one: the option is of the command
-  const declaring = findDeclaringCommand(option, cmd)!
-  return line
-    .slice(0, line.indexOf(declaring) + 1)
+  return holdersOf(option, cmd)
     .map((holder) => {
       return defaults[defaultsKeyOf(holder)]?.[option.name]
     })

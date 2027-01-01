@@ -14,6 +14,7 @@ import { isOfSettingOrNoCommand } from './isOfSettingOrNoCommand'
 import { soundPartOf } from './soundPartOf'
 import util from 'node:util'
 import { withContentChecked } from './withContentChecked'
+import { withListsWritten } from './withListsWritten'
 
 /**
  * The config file of the CLI, of what its commands, its plugins and the app say of it. It refuses a content with a
@@ -35,10 +36,16 @@ export function makeConfigFile(
     return setting === undefined || isMoved || isOfSettingOrNoCommand(mistake, setting, kept)
   }
   // what is only read holds no list that the file does not
-  const validator = new TypeBoxValidator(schemaOf(kept, { writesLists: !isReadOnly }))
+  const withLists = (content: object): object => {
+    return kept.commands && !isReadOnly ? withListsWritten(content, kept.commands) : content
+  }
   return new ConfigFile<object>({
     store: store?.(keptStore) ?? keptStore,
-    validator: withContentChecked<object>(validator, furtherMistakesOf(cli, kept), isRefused),
+    validator: withContentChecked<object>(new TypeBoxValidator(schemaOf(kept)), {
+      furtherMistakesOf: furtherMistakesOf(cli, kept),
+      isRefused,
+      withMore: withLists,
+    }),
     history: isReadOnly ? undefined : kept.history,
     upgrade:
       upgrade &&
@@ -80,10 +87,7 @@ function furtherMistakesOf(cli: CliWithConfig, { settings, commands }: KeptConfi
 }
 
 // without either, no option has a default, so none is ever written
-function schemaOf(
-  { added, commands }: KeptConfig,
-  says: { showsDefaults?: boolean; writesLists?: boolean }
-): TObject {
+function schemaOf({ added, commands }: KeptConfig, says?: { showsDefaults?: boolean }): TObject {
   const ofPlugins = [...added].map(([name, { schema }]) => {
     return [name, schema]
   })

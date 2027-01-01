@@ -2,10 +2,18 @@ import type { ConfigMistake } from '../types/ConfigMistake'
 import type { ConfigValidator } from '@bemoje/config/ConfigValidator'
 import { InvalidConfigError } from './InvalidConfigError'
 import { SchemaValidationError } from '@bemoje/tschema/SchemaValidationError'
+import { identity } from 'es-toolkit/function/identity'
 import { schemaMistakesOf } from './schemaMistakesOf'
 import { toError } from '@bemoje/fn/toError'
 
 type Filled<T> = { config: T; mistakes: ConfigMistake[] }
+
+type Checks<T> = {
+  furtherMistakesOf: (config: T, mistakes: readonly ConfigMistake[]) => ConfigMistake[]
+  isRefused: (mistake: ConfigMistake) => boolean
+  /** fills in what the defaults of a schema cannot say */
+  withMore?: (config: T) => T
+}
 
 /**
  * A validator that finds the mistakes of a content: those of the schema, then those that `furtherMistakesOf` finds. It
@@ -13,12 +21,12 @@ type Filled<T> = { config: T; mistakes: ConfigMistake[] }
  */
 export function withContentChecked<T>(
   validator: ConfigValidator<T>,
-  furtherMistakesOf: (config: T, mistakes: readonly ConfigMistake[]) => ConfigMistake[],
-  isRefused: (mistake: ConfigMistake) => boolean
+  { furtherMistakesOf, isRefused, withMore = identity }: Checks<T>
 ): ConfigValidator<T> {
   return {
     applyDefaults(content) {
-      const { config, mistakes } = filledIn(validator, content)
+      const { config: filled, mistakes } = filledIn(validator, content)
+      const config = withMore(filled)
       const refused = [...mistakes, ...furtherMistakesOf(config, mistakes)].filter(isRefused)
       if (refused.length) {
         throw new InvalidConfigError(refused, config)

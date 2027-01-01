@@ -10,6 +10,7 @@ import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
 import { presets } from '../src/presets'
 import { randomUUID } from 'node:crypto'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -88,7 +89,7 @@ const NESTED = { defaults: depths({ 'app search': 2, 'app search middle': 3 }) }
 
 describe(`${config.name}() with an inherited option in the part of a command`, () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
   afterEach(() => {
     process.exitCode = undefined
@@ -182,6 +183,51 @@ describe(`${config.name}() with an inherited option in the part of a command`, (
       'app search middle': { ext: ['txt'] },
     })
     expect(app.optsOf('search', 'middle', 'leaf')).toMatchObject({ ext: ['txt'] })
+  })
+
+  describe('and a list that adds to its default, overridden', () => {
+    type App = ReturnType<typeof create>
+
+    // what the leaf has at the first run and, by what that wrote, at the second
+    const extsOfTwoRuns = async (override: (app: App) => void, content?: object) => {
+      const first = create(content)
+      override(first)
+      const { result } = await first.run('search', 'middle', 'leaf')
+      const { defaults } = first.saved()
+      const second = create({ defaults })
+      override(second)
+      return { exts: [result.ext, second.optsOf('search', 'middle', 'leaf').ext], defaults }
+    }
+
+    it('should write it where it is shown again below the command that hides and overrides it', async () => {
+      const { exts, defaults } = await extsOfTwoRuns(({ middle, leaf }) => {
+        middle.overrideOption('ext', { defaultValue: ['txt'], hideFromConfig: true })
+        leaf.overrideOption('ext', { hideFromConfig: false })
+      })
+      expect(exts).toEqual([['txt'], ['txt']])
+      expect(defaults).toEqual({ 'app search': { ext: ['md'] }, 'app search middle leaf': { ext: ['txt'] } })
+    })
+
+    it('should not write it below a part that sets it, which holds there', async () => {
+      const set = { 'app search': { ext: ['mine'] } }
+      const { exts, defaults } = await extsOfTwoRuns(
+        ({ middle }) => {
+          middle.overrideOption('ext', { defaultValue: ['txt'] })
+        },
+        { defaults: set }
+      )
+      expect(exts).toEqual([['mine'], ['mine']])
+      expect(defaults).toEqual(set)
+    })
+
+    it('should write it where it is first shown when the declaring command hides it', async () => {
+      const { exts, defaults } = await extsOfTwoRuns(({ search, middle }) => {
+        search.overrideOption('ext', { hideFromConfig: true })
+        middle.overrideOption('ext', { hideFromConfig: false })
+      })
+      expect(exts).toEqual([['md'], ['md']])
+      expect(defaults).toEqual({ 'app search middle': { ext: ['md'] } })
+    })
   })
 
   describe('and presets', () => {

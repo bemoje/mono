@@ -1,5 +1,4 @@
 import type { ConfigurableCommand } from './ConfigurableCommand'
-import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
 import type { TObject } from '@sinclair/typebox'
 import type { TSchema } from '@sinclair/typebox'
@@ -7,30 +6,17 @@ import { Type } from '@sinclair/typebox'
 
 /**
  * The schema of the defaults that a config sets, every property of which may be left out. With `showsDefaults` it says
- * the default of each option, for an editor. With `writesLists` it says that of each list that adds to its default and
- * is written out, and no other, so that filling in the defaults writes those lists: a config holds each whole.
+ * the default of each option, for an editor.
  */
 export function defaultsSchemaOf(
   commands: ReadonlyMap<string, ConfigurableCommand>,
-  { showsDefaults, writesLists }: { showsDefaults?: boolean; writesLists?: boolean } = {}
+  { showsDefaults }: { showsDefaults?: boolean } = {}
 ): TObject {
-  const properties = [...commands].map(([key, { cmd, options }]) => {
-    const isWritten = (option: Option) => {
-      return writesLists && isListWrittenUnder(cmd, option)
-    }
+  const properties = [...commands].map(([key, { options }]) => {
     const values = options.map((option) => {
-      const isSaid = showsDefaults || isWritten(option)
-      return [option.name, Type.Optional(valueSchemaOf(option, isSaid ? option.defaultValue : undefined))]
+      return [option.name, Type.Optional(valueSchemaOf(option, showsDefaults ? option.defaultValue : undefined))]
     })
-    const hasLists = options.some((option) => {
-      return isWritten(option) && option.defaultValue !== undefined
-    })
-    const part = Type.Object(Object.fromEntries(values), {
-      additionalProperties: false,
-      // a part that is not there is made, to hold them
-      ...(hasLists && { default: {} }),
-    })
-    return [key, Type.Optional(part)]
+    return [key, Type.Optional(Type.Object(Object.fromEntries(values), { additionalProperties: false }))]
   })
   return Type.Object(Object.fromEntries(properties), {
     description:
@@ -38,18 +24,6 @@ export function defaultsSchemaOf(
     default: {},
     additionalProperties: false,
   })
-}
-
-// a list that adds is written under the command that declared it, and under one
-// that overrides its default, which would else hold only until it is written
-function isListWrittenUnder(cmd: ICommand, { addsToDefault, long, name }: Option): boolean {
-  const isDeclared = cmd.options.some((option) => {
-    return option.long === long
-  })
-  const isOverridden = cmd.optionOverrides?.some((override) => {
-    return override.name === name && override.changes.defaultValue !== undefined
-  })
-  return !!addsToDefault && (isDeclared || !!isOverridden)
 }
 
 function valueSchemaOf(option: Option, shownDefault: Option['defaultValue']): TSchema {
