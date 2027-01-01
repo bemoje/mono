@@ -14,12 +14,14 @@ import { localHosts } from './guard'
 import { LOOPBACK } from './guard'
 import { reportDeskOf } from '../reports/reportDesk'
 import { runGit } from '../git/runGit'
+import { runGitWithin } from '../git/runGit'
 import { pageRefusal } from './guard'
 import path from 'node:path'
 import { isProcessAlive } from '../gates/processAlive'
 import { randomBytes } from 'node:crypto'
 import type { ListenForChanges } from './changeWatcher'
 import { changeListenerOf } from './changeWatcher'
+import { secondsToMs } from '@bemoje/date/secondsToMs'
 import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { toError } from '@bemoje/fn/toError'
 import { withoutMachinePaths } from '@bemoje/devkit/src/repo/files/withoutMachinePaths'
@@ -42,6 +44,8 @@ const FORBIDDEN = 403
 const MAX_BODY_BYTES = 1024 * 1024
 const TOKEN_BYTES = 32
 const NONCE_BYTES = 16
+// The server answers nobody while it waits for git
+const GIT_WITHIN_MS = secondsToMs(60)
 
 /** Whose stored reports the site shows, and whether it makes any. */
 export type ReportSource = { readonly checkout: string; readonly isReadOnly?: boolean }
@@ -58,7 +62,7 @@ const OWN_REPORTS: Readonly<ReportSource> = { checkout: REPO_ROOT }
  * By default the reports are those of the checkout this code is in, and are
  * made there; Vite keeps what it prepares in that checkout too, unless given an
  * absolute directory of its own. Given another git than the real one, every
- * answer is made with it, in the server's own thread. By default pull requests
+ * answer is made with it, in the server's own process. By default pull requests
  * are asked of GitHub.
  *
  * @throws When the port is taken: it takes no other, so the address is the one
@@ -77,8 +81,10 @@ export async function startSiteServer(
   const token = randomBytes(TOKEN_BYTES).toString('hex')
   const nonce = randomBytes(NONCE_BYTES).toString('base64')
   const pullRequests = pullRequestDeskOf(mainCheckout, how.askGh)
-  // A thread can be given no function: it runs the real git
-  const pages = how.run === runGit ? pageDeskOf(mainCheckout, pullRequests) : undefined
+  const isRealGit = how.run === runGit
+  const run = isRealGit ? runGitWithin(GIT_WITHIN_MS) : how.run
+  // A process can be given no function: it runs the real git
+  const pages = isRealGit ? pageDeskOf(mainCheckout, pullRequests) : undefined
   const server = await createServer({
     configFile: false,
     root: SITE_DIRECTORY,
@@ -96,12 +102,12 @@ export async function startSiteServer(
       vue(),
       siteApiPlugin(
         { mainCheckout, pullRequests },
-        { port: how.port, token, run: how.run, reports: how.reports ?? OWN_REPORTS, pages }
+        { port: how.port, token, run, reports: how.reports ?? OWN_REPORTS, pages }
       ),
     ],
   })
   const stop = async () => {
-    // First, so that no request the server waits out waits for the thread
+    // First, so that no request the server waits out waits for a page
     await pages?.close()
     await server.close()
   }

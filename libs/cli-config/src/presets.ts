@@ -10,6 +10,7 @@ import type { PresetsSettings } from './types/PresetsSettings'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
 import type { WithOption } from './internal/WithOption'
 import { addNamesOption } from './internal/addNamesOption'
+import { findDeclaringCommand } from '@bemoje/cli/findDeclaringCommand'
 import { isNamingPresets } from './internal/isNamingPresets'
 import { isOfTheConfig } from './internal/isOfTheConfig'
 import { once } from 'es-toolkit/function/once'
@@ -82,11 +83,11 @@ export function presets(
           saveCommandLine(kept, ctx.opts.savePreset as string, ctx)
         },
       })
-      .expand((given) => {
+      .expand((given, taking) => {
         // the middleware tells why a command is stopped: then only a preset
         // that is named has to be read
         const isRead = !config.errorFor(cmd) || given.some(isNamingPresets)
-        return isRead ? plugin.expand(given) : [...given]
+        return isRead ? plugin.expand(given, taking) : [...given]
       })
       .addPlugin('presets', plugin)
   }
@@ -101,8 +102,8 @@ function pluginOf({ setting, ofLines }: KeptPresets): PresetsPlugin {
     get lines() {
       return setting.read()
     },
-    expand: (given) => {
-      return now().expand(given)
+    expand: (given, taking) => {
+      return now().expand(given, taking)
     },
     read: (what, line) => {
       return now().read(what, line)
@@ -127,7 +128,10 @@ function showNames(
     const asShown = help.optionAsShown.bind(help)
     help.optionAsShown = (option) => {
       const shown = asShown(option)
-      const hasNames = option.long === 'presets' && command.options.includes(option) && names().length
+      // not by identity: an overridden option is a copy
+      const isOfPresets =
+        option.long === 'presets' && findDeclaringCommand(option, help.takingCommand()) === command
+      const hasNames = isOfPresets && names().length
       return hasNames ? { ...shown, choices: names() } : shown
     }
   })

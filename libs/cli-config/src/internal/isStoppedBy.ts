@@ -4,6 +4,7 @@ import type { KeptConfig } from './KeptConfig'
 import { commandKeyOf } from './commandKeyOf'
 import { defaultsKeyOf } from '../defaultsKeyOf'
 import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
+import { getOwnOptions } from '@bemoje/cli/getOwnOptions'
 import { isConfigurable } from '@bemoje/cli/isConfigurable'
 import { isOfSettingOrNoCommand } from './isOfSettingOrNoCommand'
 
@@ -29,7 +30,7 @@ function isStoppedByDefaults(
   // a command with options of its own inherits those of the ones above
   return (
     key === defaultsKeyOf(cmd) ||
-    (cmd.options.some(isConfigurable) && (key === undefined || above.map(defaultsKeyOf).includes(key)))
+    (getOwnOptions(cmd).some(isConfigurable) && (key === undefined || above.map(defaultsKeyOf).includes(key)))
   )
 }
 

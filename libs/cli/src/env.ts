@@ -7,9 +7,8 @@ import type { Option } from './types/Option'
 import type { Options } from './types/Options'
 import type { Plugins } from './types/Plugins'
 import type { SubCommands } from './types/SubCommands'
-import { findDeclaringCommand } from './findDeclaringCommand'
+import { findConfigurableCommand } from './findConfigurableCommand'
 import { getOwnProperty } from '@bemoje/object/getOwnProperty'
-import { isConfigurable } from './isConfigurable'
 import { namesFromRoot } from './lib/internal/namesFromRoot'
 import { valueOfText } from './lib/internal/valueOfText'
 
@@ -19,7 +18,7 @@ type PluginsBefore = Plugins & { env?: never }
 /**
  * The plugin of the root of a CLI whose options each have an environment variable, which is their value when they are
  * not typed. It is named by the prefix, the names of the commands to the one that declared the option, and the long
- * name of the option. An option that has an action or is hidden from the config has none.
+ * name of the option. An option that has an action or is hidden from the config, there or on the command, has none.
  *
  * Two options with one variable are an error, thrown when the commands are first read or help is first rendered. It is
  * looked for when every command has added what it adds by then, whatever the order they and the plugins were declared
@@ -33,7 +32,7 @@ export function env({
   cli: Command<A, O, S, P>
 ) => Command<A, O, S, P & { env: EnvPlugin }> {
   const variableOf: EnvPlugin['variableOf'] = (option, cmd) => {
-    const declaring = isConfigurable(option) ? findDeclaringCommand(option, cmd) : undefined
+    const declaring = findConfigurableCommand(option, cmd)
     const words = declaring && [prefix, ...namesFromRoot(declaring).slice(1), option.long]
     return words?.join('_').replaceAll('-', '_').toUpperCase()
   }
