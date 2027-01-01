@@ -1,7 +1,6 @@
 import type { AddressInfo } from 'node:net'
 import type { Browser } from 'playwright-core'
 import type { BrowserContext } from 'playwright-core'
-import type { BrowserServer } from 'playwright-core'
 import { LAW_BOOK } from './fixtures'
 import { LAW_BOOK_FILE } from '../../src/laws/lawBookFile'
 import type { Page } from 'playwright-core'
@@ -10,13 +9,13 @@ import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { beforeAll } from 'vitest'
 import { beforeEach } from 'vitest'
-import { chromium } from 'playwright-core'
 import { findRepoState } from '../../src/reports/findRepoState'
 import { directoryOfHandle } from '../../src/works/workNames'
 import fs from 'node:fs'
 import { hoursToMs } from '@bemoje/date/hoursToMs'
 import { initGitRepo } from './gitRepo'
 import { lawBookJson } from '../../src/laws/lawBookFile'
+import { makeSuiteChromium } from './suiteChromium'
 import net from 'node:net'
 import { newEvent } from './fixtures'
 import os from 'node:os'
@@ -73,15 +72,12 @@ const LOOPBACK = '127.0.0.1'
 // needs, and the one around others is above them, with room, so the inner one is what names the hang
 // Of one wait in a test; the first of a suite also pays for Vite making the page from nothing
 const WAIT_MS = 60_000
-// Of the start of Chromium, and of the connection to it
-const LAUNCH_MS = 120_000
 // Of each stop
 const STOP_MS = 120_000
 // Of a test, and of the hooks around it
 const TEST_MS = 180_000
-// Of the start and of the stop of a suite: above two launches or three stops
+// Of the start and of the stop of a suite: above the launch or three stops
 const SITE_HOOK_MS = 480_000
-const DOWNLOAD_COMMAND = 'yarn workspace @bemoje/work download-browser'
 // A 304 is no failure: the page has the file already
 const FIRST_ERROR_STATUS = 400
 // Nor is a request the page gave up itself, as it does when another row is chosen
@@ -176,16 +172,10 @@ async function serveSeededSite(closers: Closer[]): Promise<Served> {
   // A cache of its own: the one in the repo is of the site the owner may be running
   const site = await startSiteOf(checkout, path.join(directory, 'vite'))
   closers.push({ what: 'the server of the site', close: site.stop })
-  const server = await launchChromium()
-  // A test browser holds nothing worth a graceful close: it is killed, and its exit and its temp profile waited for
-  closers.push({
-    what: 'the browser of the suite',
-    close: () => {
-      return server.kill()
-    },
-  })
-  const browser = await chromium.connect(server.wsEndpoint(), { timeout: LAUNCH_MS })
-  return { checkout, url: site.url, browser }
+  const chromium = makeSuiteChromium()
+  // Before the start: one that fails may have a process already
+  closers.push({ what: 'the browser of the suite', close: chromium.stop })
+  return { checkout, url: site.url, browser: await chromium.start() }
 }
 
 async function startSiteOf(checkout: string, viteCache: string): ReturnType<typeof startSiteServer> {
@@ -232,16 +222,6 @@ async function stopWithin(what: string, stop: () => unknown): Promise<void> {
     await Promise.race([stop(), overdue])
   } finally {
     clearTimeout(limit)
-  }
-}
-
-// A server of its own, not a plain launch: only a server can be killed
-async function launchChromium(): Promise<BrowserServer> {
-  try {
-    return await chromium.launchServer({ headless: true, host: LOOPBACK, timeout: LAUNCH_MS })
-  } catch (error) {
-    const advice = `if it is not there, run this, not what Playwright says: ${DOWNLOAD_COMMAND}`
-    throw new Error(`the Chromium of Playwright did not start; ${advice}`, { cause: error })
   }
 }
 
