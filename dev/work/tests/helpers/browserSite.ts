@@ -181,7 +181,7 @@ async function startSiteOf(checkout: string, viteCache: string): ReturnType<type
   return await startSiteServer(checkout, {
     port: await findFreePort(),
     run: runGit,
-    reports: { checkout, isMaking: false },
+    reports: { checkout, isReadOnly: true },
     viteCache,
     askGh: refuseGh,
   })

@@ -13,7 +13,7 @@ import upath from 'upath'
 import { userConfigFile } from './userConfigFile'
 
 export async function renderResumeMd(logger: Logger): Promise<void> {
-  const resume = await loadResumeJson({ applyIgnoreRules: false })
+  const resume = await loadResumeJson({ skipsIgnoreRules: true })
 
   const sections: string[] = []
   sections.push(renderProfile(resume))

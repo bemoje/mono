@@ -14,6 +14,7 @@ export function defineLazyProperty<T extends object, V>(
   get: (this: T) => V,
   attributes?: Omit<PropertyAttributes, 'writable'>
 ): T {
+  // eslint-disable-next-line bemoje/boolean-option-off-by-default -- JavaScript's own word for the attribute
   const { configurable = true, enumerable = false } = attributes ?? {}
 
   function valueDescriptor(value: V): PropertyDescriptor {

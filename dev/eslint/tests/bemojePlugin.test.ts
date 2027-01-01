@@ -12,8 +12,9 @@ describe('bemojePlugin', () => {
     expect(bemojePlugin.meta.version).toBe(pkg.version)
   })
 
-  it('has the twenty-two rules', () => {
+  it('has the twenty-three rules', () => {
     expect(Object.keys(bemojePlugin.rules)).toEqual([
+      'boolean-option-off-by-default',
       'describe-by-name',
       'example-link',
       'helper-below-caller',

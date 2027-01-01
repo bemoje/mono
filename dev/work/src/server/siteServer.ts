@@ -44,10 +44,10 @@ const TOKEN_BYTES = 32
 const NONCE_BYTES = 16
 
 /** Whose stored reports the site shows, and whether it makes any. */
-export type ReportSource = { readonly checkout: string; readonly isMaking: boolean }
+export type ReportSource = { readonly checkout: string; readonly isReadOnly?: boolean }
 
 // Of the checkout this code is in, whose devkit has the command
-const OWN_REPORTS: Readonly<ReportSource> = { checkout: REPO_ROOT, isMaking: true }
+const OWN_REPORTS: Readonly<ReportSource> = { checkout: REPO_ROOT }
 
 /**
  * Starts the server of the site for `mainCheckout`, and gives its address and
@@ -141,7 +141,7 @@ function siteApiPlugin(
   served: { port: number; token: string; run: RunGit; reports: ReportSource; pages: PageDesk | undefined }
 ): Plugin {
   const hosts = localHosts(served.port)
-  const reports = reportDeskOf(served.reports.checkout, { run: served.run, isMaking: served.reports.isMaking })
+  const reports = reportDeskOf(served.reports.checkout, { run: served.run, isReadOnly: served.reports.isReadOnly })
   const { pages } = served
   const listen = changeListenerOf(mainCheckout, isProcessAlive, () => {
     return `${reports.changeMark()} ${pullRequests.mark()} ${pages?.mark() ?? ''}`

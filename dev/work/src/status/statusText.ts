@@ -361,7 +361,7 @@ function fitSectionsToRoom(title: string, sections: readonly Section[]): string 
   const shownFirst = new Map<Section, string[]>()
   for (const one of sections) {
     if (one.isTakenFirst) {
-      const shown = linesThatFit(one.items, Math.min(LAWS_ROOM, Math.max(room, 0)), { cutLines: false })
+      const shown = linesThatFit(one.items, Math.min(LAWS_ROOM, Math.max(room, 0)), { keepsWholeLines: true })
       shownFirst.set(one, shown)
       room -= charactersOf(shown.length ? shown : [one.none])
     }
@@ -397,11 +397,10 @@ function charactersOf(lines: readonly string[]): number {
 function linesThatFit(
   items: readonly string[],
   room: number,
-  how: { readonly cutLines?: boolean } = {}
+  how: { readonly keepsWholeLines?: boolean } = {}
 ): string[] {
-  const { cutLines = true } = how
   const all = items.slice(0, MAX_ITEMS_PER_LIST).map((item) => {
-    return cutLines ? shortenedText(item, MAX_LINE_LENGTH) : item
+    return how.keepsWholeLines ? item : shortenedText(item, MAX_LINE_LENGTH)
   })
   if (items.length <= MAX_ITEMS_PER_LIST && charactersOf(all) <= room) {
     return all

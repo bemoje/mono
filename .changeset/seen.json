@@ -1,0 +1,20 @@
+{
+  "@bemoje/object": [
+    {
+      "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
+      "files": {
+        "libs/object/src/defineLazyProperty.ts": "35417b3d0329426f36e166dbf85d5ed482da4b5c1674b46bbc1b8385542b8903"
+      },
+      "why": "only a comment that disables a lint rule; nothing that is built behaves differently"
+    }
+  ],
+  "@bemoje/run": [
+    {
+      "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
+      "files": {
+        "libs/run/src/internal/startChildHeldInHiddenConsoleOnWindows.ts": "f2362a3726e2aa1c36f665a1fadb5106d5e32972026628ae451b3a10d86f104a"
+      },
+      "why": "only a comment that disables a lint rule; nothing that is built behaves differently"
+    }
+  ]
+}

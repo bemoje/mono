@@ -58,6 +58,31 @@ Each reports a comment once, at its first line, so one `eslint-disable-next-line
 
 ## Rules
 
+### boolean-option-off-by-default
+
+Requires a boolean of an options object to be off when left out, so that leaving it out switches nothing on. Not auto-fixable.
+
+**Incorrect:**
+
+```ts
+interface WalkOptions {
+  recursive: boolean
+}
+function walk({ follow = true }: { follow?: boolean }) {}
+```
+
+**Correct:**
+
+```ts
+interface WalkOptions {
+  isRecursive?: boolean
+}
+function walk({ isLinkSkipped }: { isLinkSkipped?: boolean }) {}
+```
+
+- A member typed `boolean` must be optional in an interface or type alias whose name ends with `Options` or `Settings`. An object type nested in a member, or written on a parameter, is not looked at.
+- A default of `true` fails in any object pattern, as of a parameter or of `const { follow = true } = options`. One given another way, as `follow ?? true`, is not seen.
+
 ### describe-by-name
 
 Requires the title of a suite that is the name of an imported function or class to be its `name`, so that renaming it renames the suite. Auto-fixable. It needs type information.

@@ -18,6 +18,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./bemojePlugin": "./src/bemojePlugin.ts",
+    "./booleanOptionOffByDefault": "./src/booleanOptionOffByDefault.ts",
     "./createRule": "./src/createRule.ts",
     "./describeByName": "./src/describeByName.ts",
     "./exampleLink": "./src/exampleLink.ts",

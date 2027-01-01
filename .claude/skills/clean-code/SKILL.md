@@ -146,7 +146,7 @@ printStatsAsJson(stats)
 printStats(stats, { json: true })
 ```
 
-An options object with named booleans is fine. A lone positional boolean is not: ESLint fails on one beside other parameters (`bemoje/no-positional-boolean`).
+An options object with named booleans is fine. A lone positional boolean is not: ESLint fails on one beside other parameters (`bemoje/no-positional-boolean`). A boolean of an options object is optional, false when left out and named for what it switches on (`hideFromConfig?: boolean`, not `configurable: false`), as `bemoje/boolean-option-off-by-default` requires.
 
 ### F4: No dead functions
 
