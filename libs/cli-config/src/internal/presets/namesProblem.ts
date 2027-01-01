@@ -14,7 +14,7 @@ export function namesProblem(named: GivenOption, names: readonly string[]): stri
     return undefined
   }
   const choices = names.length ? [...names] : undefined
-  const option = { ...named.option, choices, routeArgumentsHere: false }
+  const option = { ...named.option, choices }
   const [error] = readOptions(writeOptionWords([named]), [option]).errors
   // without a preset there are no choices
   return error?.message ?? `There is no preset ${unknown}: the config has none.`

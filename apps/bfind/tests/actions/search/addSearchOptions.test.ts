@@ -21,12 +21,12 @@ describe(addSearchOptions.name, () => {
         return option.flags
       })
     ).toEqual([
-      '-f, --filepath [globs...]',
-      '-b, --basename [globs...]',
+      '-g, --glob [globs...]',
+      '-r, --regex [regexes...]',
       '-e, --ext [exts...]',
       '-c, --cwd [dir]',
       '--case-insensitive',
-      '-t, --text [regexes...]',
+      '-t, --content-regex [regexes...]',
       '-n, --line-numbers',
       '--content-search-max-size-mb <n>',
       '-a, --absolute',
@@ -43,6 +43,7 @@ describe(addSearchOptions.name, () => {
         })
       ),
     ]).toEqual(['Filepath', 'Content', 'Output'])
+    expect(command.arguments).toMatchObject([{ usage: '[literal...]', variadic: true }])
   })
 
   it('should ignore the case on Windows alone, limit nothing in the prompt, and search files up to 1 MB', () => {
@@ -55,15 +56,26 @@ describe(addSearchOptions.name, () => {
     expect(searchCommand().parseArgv(['--case-insensitive']).opts).toMatchObject({ caseInsensitive: true })
   })
 
-  it('should read a word without an option before it as a glob of the path', () => {
-    expect(searchCommand().parseArgv(['foo', '-n', 'bar']).opts).toMatchObject({ filepath: ['foo', 'bar'] })
+  it('should read a word without an option before it as a literal', () => {
+    expect(searchCommand().parseArgv(['foo', '-n', 'bar']).args).toEqual([['foo', 'bar']])
+  })
+
+  it('should fail for a regex of the path of a value source that is none', () => {
+    const command = searchCommand().addValueSource({
+      name: 'config',
+      replacesDefault: true,
+      valueOf: ({ name }) => {
+        return name === 'regex' ? ['a('] : undefined
+      },
+    })
+    expect(command.parseArgv([]).errors).toEqual([expect.stringContaining('Invalid regular expression')])
   })
 
   it('should read the options, turn off flags, --cwd, --open and --clip by their --no-, and no other value', () => {
     const read = (...words: string[]) => {
       return searchCommand().parseArgv(words).opts
     }
-    expect(read('-c', '-t', 'a', 'b', '-a')).toMatchObject({ cwd: '.', text: ['a', 'b'], absolute: true })
+    expect(read('-c', '-t', 'a', 'b', '-a')).toMatchObject({ cwd: '.', contentRegex: ['a', 'b'], absolute: true })
     expect(read('-a', '--no-absolute', '-n', '--no-line-numbers')).toMatchObject({
       absolute: false,
       lineNumbers: false,
@@ -71,7 +83,7 @@ describe(addSearchOptions.name, () => {
     expect(read('-c', 'x', '--no-cwd', '--open', '--no-open')).not.toHaveProperty('cwd')
     expect(read('--open', '--no-open')).not.toHaveProperty('open')
     expect(read('--clip', '--no-clip')).not.toHaveProperty('clip')
-    for (const long of ['filepath', 'basename', 'ext', 'text']) {
+    for (const long of ['glob', 'regex', 'ext', 'content-regex']) {
       expect(searchCommand().parseArgv([`--no-${long}`]).errors, long).toEqual([
         `Option --${long} takes a value and cannot be negated: --no-${long}`,
       ])

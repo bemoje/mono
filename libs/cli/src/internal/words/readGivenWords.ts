@@ -1,43 +1,20 @@
 import type { GivenOption } from '../../types/GivenOption'
 import type { Option } from '../../types/Option'
 import type { ReadWord } from './ReadWord'
-import { isArgumentRoute } from '../options/isArgumentRoute'
 import { numberProblem } from '../values/numberProblem'
 import { readWords } from './readWords'
 import { toError } from '@bemoje/fn/toError'
 
 type Given = Extract<ReadWord, { given: GivenOption }>
 
-/**
- * Reads the words as the options of a command: an argument that is no option nor the value of one is a value of the
- * option that arguments are routed to, where it stands, when there is one. Each value is the one that the option keeps.
- */
+/** Reads the words as the options of a command. Each value is the one that the option keeps. */
 export function readGivenWords(
   words: readonly string[],
   options: readonly Option[],
   settings?: { wholeWords?: boolean }
 ): ReadWord[] {
-  const read = readWords(words, options, settings)
-  const route = options.find(isArgumentRoute)
   // last, when each list has all its words
-  return (route ? withRoutedArguments(route, read) : read).map(withKeptValues)
-}
-
-// routed arguments that follow each other are the values of one entry
-function withRoutedArguments(route: Option, read: readonly ReadWord[]): ReadWord[] {
-  let open: GivenOption | undefined
-  return read.flatMap((item): ReadWord[] => {
-    if (!('word' in item)) {
-      open = undefined
-      return [item]
-    }
-    if (open) {
-      open.values.push(item.word)
-      return []
-    }
-    open = { option: route, rawName: `--${route.long}`, isNegated: false, values: [item.word] }
-    return [{ index: item.index, given: open }]
-  })
+  return readWords(words, options, settings).map(withKeptValues)
 }
 
 // an option is wrongly given when a value of it is no number where it has to

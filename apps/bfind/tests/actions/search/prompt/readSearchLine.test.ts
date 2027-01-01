@@ -3,33 +3,42 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { readSearchLine } from '../../../../src/actions/search/prompt/readSearchLine'
-import { searchOptions } from '../../../helpers/searchOptions'
+import { commandWithSearchOptions } from '../../../helpers/searchOptions'
+import { promptOptionsOf } from '../../../../src/actions/search/promptOptionsOf'
 
 describe(readSearchLine.name, () => {
-  const options = searchOptions()
+  const cmd = commandWithSearchOptions()
   const valuesOf = (line: string) => {
-    return optionValuesOf(readSearchLine(line, options))
+    return optionValuesOf(readSearchLine(line, { cmd, options: promptOptionsOf(cmd) }))
   }
 
-  it('should read the words without an option as globs of the path', () => {
+  it('should read the words without an option as literals', () => {
     expect(valuesOf(`src -t 'a b' -n index`)).toEqual({
-      filepath: ['src', 'index'],
-      text: ['a b'],
+      literal: ['src', 'index'],
+      contentRegex: ['a b'],
       lineNumbers: true,
     })
     expect(valuesOf('')).toEqual({})
   })
 
   it('should take an option only as a word of its own or with its value', () => {
-    expect(valuesOf('-tname --nosuch -- --text=-x')).toEqual({
-      filepath: ['-tname', '--nosuch', '--'],
-      text: ['-x'],
+    expect(valuesOf('-tname --nosuch -- --content-regex=-x')).toEqual({
+      literal: ['-tname', '--nosuch', '--'],
+      contentRegex: ['-x'],
     })
+  })
+
+  it('should say what to write for an option that is gone', () => {
+    for (const line of ['-f src', 'src --text=a', '-b x']) {
+      expect(() => {
+        return valuesOf(line)
+      }, line).toThrow(/For -f|Write -t or --content-regex|For -b/)
+    }
   })
 
   it('should throw for a quote that is not closed', () => {
     expect(() => {
-      return valuesOf(`-f 'a`)
+      return valuesOf(`-g 'a`)
     }).toThrow(`The quote that starts 'a is not closed.`)
   })
 

@@ -73,7 +73,7 @@ describe(`${config.name} with presets`, () => {
 
   it('should give the action what the presets say', async () => {
     const app = createApp({ presets: ofSearch({ ts: '-e ts' }) })
-    const result = await app.parse('foo', '-p', 'ts').execute()
+    const result = await app.parse('-f', 'foo', '-p', 'ts').execute()
     expect(result).toMatchObject({ filepath: ['foo'], ext: ['ts'], presets: ['ts'] })
   })
 
@@ -149,7 +149,7 @@ describe(`${config.name} with presets`, () => {
 
     it('should leave what is given for the middleware to tell why, and read a preset that is named', () => {
       const app = createApp(KEPT)
-      expect(app.parse('a').errors).toBeUndefined()
+      expect(app.parse('-f', 'a').errors).toBeUndefined()
       expect(app.parse('-p', 'n').opts).toMatchObject({ lineNumbers: true })
     })
 
@@ -161,21 +161,21 @@ describe(`${config.name} with presets`, () => {
 
     it('should not expand by the default of --presets, which is read from the presets that are mistaken', async () => {
       const app = createApp({ presets: ofSearch({ n: 1 }), defaults: { 'app search': { presets: ['n'] } } })
-      await expect(app.run('a')).rejects.toThrow('Invalid config.\n  presets/app search/n: Expected string, got 1')
+      await expect(app.run('-f', 'a')).rejects.toThrow('Invalid config.\n  presets/app search/n: Expected string, got 1')
     })
 
     it('should leave what is given of a command that takes presets when the config cannot be read', async () => {
       const app = createApp('{')
-      expect(app.parse('a').errors).toBeUndefined()
-      await expect(app.run('a')).rejects.toThrow('is no JSON')
+      expect(app.parse('-f', 'a').errors).toBeUndefined()
+      await expect(app.run('-f', 'a')).rejects.toThrow('is no JSON')
       await expect(app.run('-p', 'a')).rejects.toThrow('is no JSON')
     })
   })
 
   describe('--save-preset', () => {
-    it('should save what is typed with long flags, routed arguments after their option, and run nothing', async () => {
+    it('should save what is typed with long flags, and run nothing', async () => {
       const app = createApp({ presets: ofSearch({ ts: '-e ts' }) })
-      expect(await app.run('foo', '-p', 'ts', '--no-line-numbers', '-n', '-D', '-s', 'mine')).toBe(
+      expect(await app.run('-f', 'foo', '-p', 'ts', '--no-line-numbers', '-n', '-D', '-s', 'mine')).toBe(
         'Saved the preset mine: --filepath foo --presets ts --no-line-numbers --line-numbers'
       )
       expect(app.saved()).toMatchObject({
@@ -251,14 +251,14 @@ describe(`${config.name} with presets`, () => {
       expect(app.saved().presets).toEqual(ofSearch({}))
     })
 
-    it('should refuse an argument where arguments are routed to no option', async () => {
+    it('should refuse an argument that the command does not take', async () => {
       const cli = new Command('tool')
         .use(configOfOwn({}))
         .addCommand('run', (cmd) => {
           return cmd.addArgument('[file]').addOption('-n, --line-numbers')
         })
         .setLogger(silent)
-      await expect(cli.parseArgv(['run', 'x', '-s', 'mine']).execute()).rejects.toThrow('A preset cannot hold x')
+      await expect(cli.parseArgv(['run', 'x', 'y', '-s', 'mine']).execute()).rejects.toThrow('A preset cannot hold y')
     })
   })
 })

@@ -6,7 +6,7 @@ import { termForGitBash } from '../actions/search/content/contentTerms'
 // An option with its value in the word itself
 const OWN_VALUE = /^(--[a-z]+(?:-[a-z]+)*)=(.*)$/s
 
-const REGEX_OPTION = '--text'
+const REGEX_OPTIONS: ReadonlySet<string> = new Set(['--content-regex', '--regex'])
 
 // A command to start and the names of presets, which a backslash would change
 const EXACT_OPTIONS: ReadonlySet<string> = new Set(['--open', '--presets'])
@@ -50,5 +50,5 @@ function valueForGitBash(value: string, option: string): string {
   if (EXACT_OPTIONS.has(option) || NO_PATH_OF_GIT_BASH.test(value)) {
     return value
   }
-  return option === REGEX_OPTION ? termForGitBash(value) : value.replaceAll('/', '\\')
+  return REGEX_OPTIONS.has(option) ? termForGitBash(value) : value.replaceAll('/', '\\')
 }

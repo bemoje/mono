@@ -34,12 +34,12 @@ describe(handCommandToShell.name, () => {
   })
 
   it('should write the command line to the file, as the shell of the wrapper reads it', () => {
-    handCommandToShell(['--filepath', `it's`, 'æ'])
-    expect(written()).toBe(`bfind --filepath 'it'\\''s' 'æ'`)
+    handCommandToShell([`it's`, 'æ'])
+    expect(written()).toBe(`bfind 'it'\\''s' 'æ'`)
     fs.writeFileSync(commandFile, '')
     vi.stubEnv('BFIND_SHELL', 'powershell')
-    handCommandToShell(['--filepath', `it's`])
-    expect(written()).toBe(`bfind --filepath 'it''s'`)
+    handCommandToShell([`it's`])
+    expect(written()).toBe(`bfind 'it''s'`)
   })
 
   it.each([undefined, '', 'zsh', 'Bash'])('should write nothing for the shell %s', (shell) => {
@@ -62,7 +62,7 @@ describe(handCommandToShell.name, () => {
     (word) => {
       for (const shell of ['bash', 'powershell']) {
         vi.stubEnv('BFIND_SHELL', shell)
-        handCommandToShell(['--filepath', 'x', word])
+        handCommandToShell(['x', word])
         expect(written()).toBe('')
       }
     }
@@ -74,8 +74,8 @@ describe(handCommandToShell.name, () => {
       handCommandToShell(['--cwd', word])
       expect(written()).toBe('')
     }
-    handCommandToShell(['--filepath', '~a'])
-    expect(written()).toBe(`bfind --filepath '~a'`)
+    handCommandToShell(['~a'])
+    expect(written()).toBe(`bfind '~a'`)
   })
 
   it('should go on when it cannot write, and tell of it only when debugging', () => {

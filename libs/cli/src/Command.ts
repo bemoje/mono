@@ -50,7 +50,6 @@ import type { SubcommandNameOf } from './internal/commands/SubcommandNameOf'
 import type { ValueSource } from './types/ValueSource'
 import { assertAliasesAreFree } from './internal/commands/assertAliasesAreFree'
 import { assertArgumentCanFollow } from './internal/commands/assertArgumentCanFollow'
-import { assertArgumentsAreFree } from './internal/options/assertArgumentsAreFree'
 import { assertCanAddSubcommand } from './internal/commands/assertCanAddSubcommand'
 import { assertCanAdopt } from './internal/commands/assertCanAdopt'
 import { assertOptionNamesAreFree } from './internal/options/assertOptionNamesAreFree'
@@ -68,7 +67,6 @@ import { findOption } from './findOption'
 import { findOptionAction } from './internal/words/findOptionAction'
 import { getCommandAndAncestors } from './getCommandAndAncestors'
 import { getCommandOptions } from './getCommandOptions'
-import { isArgumentRoute } from './internal/options/isArgumentRoute'
 import { markEndOfOptions } from './internal/words/markEndOfOptions'
 import { namesFromRoot } from './internal/commands/namesFromRoot'
 import { pickBy } from 'es-toolkit/object/pickBy'
@@ -546,12 +544,6 @@ export class Command<
       throw new Error(`Cannot add argument ${usage} to "${this.name}" because it already has subcommands defined.`)
     }
     assertArgumentCanFollow(argument, this.arguments.at(-1))
-    const route = getCommandOptions(this).find(isArgumentRoute)
-    if (route) {
-      throw new Error(
-        `Cannot add argument ${usage} to "${this.name}" because arguments are routed to its option ${route.flags}.`
-      )
-    }
     this.arguments.push(argument)
     return this as never
   }
@@ -608,16 +600,10 @@ export class Command<
   addOption<Long extends string>(flags: OptionUsage<Long>, opts: Partial<OptionOptions<P>> = {}): unknown {
     const option = createOption(flags, opts)
     const optionsAbove = this.parent ? getCommandOptions(this.parent) : []
-    const commands = commandsWithin<ICommand>(this)
-    const optionsWithin = commands.flatMap((command) => {
+    const optionsWithin = commandsWithin<ICommand>(this).flatMap((command) => {
       return command.options
     })
-    const argumentsWithin = commands.flatMap((command) => {
-      return command.arguments
-    })
-    const others = [...optionsAbove, ...optionsWithin]
-    assertOptionNamesAreFree(option, others)
-    assertArgumentsAreFree(option, others, argumentsWithin)
+    assertOptionNamesAreFree(option, [...optionsAbove, ...optionsWithin])
     // A built-in of this command gives way to it. One of an ancestor does so
     // too, but only when the options of this command are collected
     this.options = withAddedOption(this.options, option)

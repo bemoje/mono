@@ -6,8 +6,7 @@ import { isConfigurable } from '@bemoje/cli/isConfigurable'
 
 /**
  * The options that the words of a preset are read by on the command: each that the command has and that is configurable
- * there or on a command above, so that one which the command hides is told as such, and `--presets`. None has arguments
- * routed to it, as a preset holds options and their values alone.
+ * there or on a command above, so that one which the command hides is told as such, and `--presets`.
  */
 export function presetOptionsOf(cmd: ICommand): Option[] {
   const configurable = new Set(
@@ -19,11 +18,7 @@ export function presetOptionsOf(cmd: ICommand): Option[] {
         })
     })
   )
-  return getCommandOptions(cmd)
-    .filter(({ long }) => {
-      return long === 'presets' || configurable.has(long)
-    })
-    .map((option) => {
-      return { ...option, routeArgumentsHere: false }
-    })
+  return getCommandOptions(cmd).filter(({ long }) => {
+    return long === 'presets' || configurable.has(long)
+  })
 }

@@ -35,7 +35,7 @@ describe(`${config.name}() presets expand`, () => {
 
   it('should read each preset where it is named', () => {
     const app = createApp(CONFIG)
-    expect(valuesOf(app, 'foo', '-p', 'docs', '--no-line-numbers')).toEqual({
+    expect(valuesOf(app, '-f', 'foo', '-p', 'docs', '--no-line-numbers')).toEqual({
       filepath: ['foo', 'docs'],
       presets: ['docs'],
       ext: ['ts', 'tsx', 'md'],

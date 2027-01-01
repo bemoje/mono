@@ -86,8 +86,8 @@ describe(runSearchActions.name, () => {
   })
 
   it('should copy the command that searches for what was typed, and say it', async () => {
-    await run({ clip: 'command' }, ['/a/b.ts'], ['--filepath', 'src', 'index.ts', '-t', 'useMemo'])
-    const command = 'bfind --filepath src index.ts -t useMemo'
+    await run({ clip: 'command' }, ['/a/b.ts'], ['src', 'index.ts', '-t', 'useMemo'])
+    const command = 'bfind src index.ts -t useMemo'
     expect(done.steps).toEqual([`copied: ${command}`, `told: Copied the command: ${command} to the clipboard.`])
   })
 

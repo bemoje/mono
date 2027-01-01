@@ -11,6 +11,7 @@ import { assertNoRegexMadePath } from './assertNoRegexMadePath'
 import { assertSearchNumbers } from './assertSearchNumbers'
 import { formatOptionsHelp } from './prompt/formatOptionsHelp'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
+import { givenArgumentsOf } from '@bemoje/cli/givenArgumentsOf'
 import { interactiveSearch } from './prompt/interactiveSearch'
 import { isHelpOnlySearch } from './isHelpOnlySearch'
 import { joinWords } from '@bemoje/cli-config/joinWords'
@@ -22,6 +23,7 @@ import { searchOnce } from './searchOnce'
 import { searchOptionsOf } from './searchOptionsOf'
 import { toError } from '@bemoje/fn/toError'
 import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
+import { writeSearchWords } from './writeSearchWords'
 
 const DEFAULTS_NOTE = 'Set defaults of the options in the config: bfind config edit'
 
@@ -60,12 +62,17 @@ export async function startSearch(
   // one that cannot be read fails here, named or not
   presets.assertValid()
   const options = promptOptionsOf(ctx.cmd)
-  const given = readOptions(ctx.argv, getCommandOptions(ctx.cmd)).given
+  const read = readOptions(ctx.argv, getCommandOptions(ctx.cmd))
+  const literals = givenArgumentsOf(ctx.cmd, read.args)
+  const given = [...literals, ...read.given]
   // by name: an option as a command has it may be a copy
   const typed = given.filter(({ option }) => {
-    return options.some(({ long }) => {
-      return long === option.long
-    })
+    return (
+      option.isArgument ||
+      options.some(({ long }) => {
+        return long === option.long
+      })
+    )
   })
   assertNoRegexMadePath(typed)
   const lastLine = ctx.opts.last ? lastSearched(presets.lines) : ''
@@ -73,7 +80,7 @@ export async function startSearch(
   const search = searchAfterLast(lastLine, { given, typed }, options, from)
   const reindexAfterMinutes = search?.reindexAfterMinutes ?? ctx.opts.reindexAfterMinutes
   if (search && !search.options.interactive) {
-    const commandLine = writeOptionWords(search.given, { longNames: true })
+    const commandLine = writeSearchWords(search.given, ctx.cmd)
     const index = { reindexAfterMinutes, indexCommand: indexCommandOfBfind() }
     return await searchOnce(search.options, commandLine, index)
   }
@@ -105,7 +112,7 @@ function searchAfterLast(
   from: From
 ): Typed | undefined {
   try {
-    const last = readSearchLine(lastLine, options)
+    const last = readSearchLine(lastLine, { cmd: from.cmd, options })
     const { reindexAfterMinutes } = searchOptionsOf([...last, ...given], from)
     const search = [...last, ...typed]
     return { given: search, options: searchOptionsOf(search, from), reindexAfterMinutes }
@@ -117,11 +124,19 @@ function searchAfterLast(
   }
 }
 
-// What was searched last as it was typed, then what is given. A space after it:
-// the next word is typed at once
+// The literals given, what was searched last as it was typed, then the options
+// given. A space after it: the next word is typed at once
 function promptTextOf(lastLine: string, typed: readonly GivenOption[]): string {
-  const words = writeOptionWords(withImplicitValue(typed))
-  const text = [lastLine, joinWords(words)].filter(Boolean).join(' ')
+  // the literals first and as they are: a list would take one after it, also
+  // one of the last line, and the prompt reads `--` as a literal
+  const literals = typed.flatMap(({ option, values }) => {
+    return option.isArgument ? values : []
+  })
+  const ofOptions = typed.filter(({ option }) => {
+    return !option.isArgument
+  })
+  const words = writeOptionWords(withImplicitValue(ofOptions))
+  const text = [joinWords(literals), lastLine, joinWords(words)].filter(Boolean).join(' ')
   return text ? `${text} ` : ''
 }
 

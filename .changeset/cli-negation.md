@@ -6,8 +6,8 @@
 
 New:
 
-- `routeArgumentsHere` on a list option: an argument that is no option nor the value of one is a value of it.
 - `readOptions`, `optionValuesOf`, `writeOptionWords` and the type `GivenOption`: read words as a command does, and write them again, with `longNames` each option by its long flag.
 - `Command.expand`: make more of the options given, as a preset does.
+- `givenArgumentsOf`: the words a command takes as arguments, as an entry among the options given, so that they can be handed on with them: `writeOptionWords` writes them as words of their own, and an expansion that gives such an entry adds to the arguments.
 
 Fixed: a subcommand, and the first argument with `setFirstArgumentEndsOptions`, is no longer found among the values of a list (`--ext=a sub`), and is found after a list that an option ended (`--ext a -v sub`). `--no-<flag>=value` is the error `Option --no-<flag> does not take a value`, not an unknown option.

@@ -53,7 +53,7 @@ export type ContentTerm = {
  * Throws for a regex that is none: check them first.
  */
 export function contentTermsOf(options: SearchOptions): ContentTerm[] {
-  const terms = (options.text ?? []).flatMap((written) => {
+  const terms = (options.contentRegex ?? []).flatMap((written) => {
     const unnegated = written.replace(NEGATIONS, '')
     const isNegated = (written.length - unnegated.length) % 2 === 1
     return termsOf(unnegated).map((term) => {
@@ -91,9 +91,9 @@ function termsOf(written: string): ContentTerm[] {
 }
 
 /** Throws for regexes of the content of which one is none, and says what the engine says of it. */
-export function assertRegexes(text: string[]): void {
+export function assertRegexes(contentRegex: string[]): void {
   // the cast holds: of the options, the terms are made of the regexes alone
-  const problem = regexProblem({ text } as SearchOptions)
+  const problem = regexProblem({ contentRegex } as SearchOptions)
   if (problem) {
     throw new Error(problem)
   }

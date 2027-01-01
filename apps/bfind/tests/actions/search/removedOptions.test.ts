@@ -1,3 +1,5 @@
+import { Command } from '@bemoje/cli/Command'
+import { addRemovedOptions } from '../../../src/actions/search/removedOptions'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { hasRemovedWord } from '../../../src/actions/search/removedOptions'
@@ -6,6 +8,14 @@ import { it } from 'vitest'
 
 describe(hintForRemoved.name, () => {
   it.each([
+    ['-f', 'For -f, write the word alone, or -g for one with wildcards.'],
+    ['--filepath', 'For --filepath, write the word alone, or -g for one with wildcards.'],
+    ['-b', "For -b, write -g, where a glob with no / is of the name: '*word*' is a name with the word."],
+    [
+      '--basename',
+      "For --basename, write -g, where a glob with no / is of the name: '*word*' is a name with the word.",
+    ],
+    ['--text', 'Write -t or --content-regex for --text.'],
     ['-A', 'Write -a for -A.'],
     ['-I', 'Write --no-interactive for -I.'],
     ['-N', 'Write --no-line-numbers for -N.'],
@@ -35,6 +45,8 @@ describe(hasRemovedWord.name, () => {
     'src -R',
     '--relative -t x',
     '-f x --no-relative',
+    'src -b x',
+    '--text=a',
     'src -A',
     '-I src',
     'src -N',
@@ -55,12 +67,32 @@ describe(hasRemovedWord.name, () => {
     '-a print',
     '-a src -n',
     `-t '-A  -R'`,
-    '--text=-A',
+    '--content-regex=-A',
     '+page.svelte',
     '-a -t copyPaths',
-    '-f copyPaths',
+    '-g copyPaths',
     '-n +docs-x',
   ])('should find none in %s', (line) => {
     expect(hasRemovedWord(line, ['docs'])).toBe(false)
+  })
+})
+
+describe(addRemovedOptions.name, () => {
+  const search = () => {
+    return addRemovedOptions(new Command('search')).addOption('-n, --line-numbers').setAction(() => {})
+  }
+
+  it.each([
+    [['-f', 'src'], 'For -f, write the word alone'],
+    [['--filepath=src'], 'For --filepath, write the word alone'],
+    [['-n', '-b', 'a', 'b'], 'For -b, write -g'],
+    [['--basename'], 'For --basename, write -g'],
+    [['--text', 'a'], 'Write -t or --content-regex for --text.'],
+  ])('should answer %j with what to write', async (words, hint) => {
+    await expect(search().parseArgv(words).execute()).rejects.toThrow(hint)
+  })
+
+  it('should keep them out of the help', () => {
+    expect(search().renderHelp()).not.toMatch(/filepath|basename|--text/)
   })
 })

@@ -20,9 +20,9 @@ describe(searchesTooMuch.name, () => {
   it('should be too much with nothing to search by', () => {
     for (const options of [
       {},
-      { filepath: [] },
-      { filepath: ['|'] },
-      { text: [] },
+      { literal: [] },
+      { literal: ['|'] },
+      { contentRegex: [] },
       { ext: [] },
       { cwd: '.' },
       { absolute: true },
@@ -32,42 +32,41 @@ describe(searchesTooMuch.name, () => {
   })
 
   it('should be too much with one character of the path, whatever else is given', () => {
-    expect(searchesTooMuch({ filepath: ['a'] })).toBe(true)
-    expect(searchesTooMuch({ filepath: ['a'], text: ['x'] })).toBe(true)
+    expect(searchesTooMuch({ literal: ['a'] })).toBe(true)
+    expect(searchesTooMuch({ literal: ['a'], contentRegex: ['x'] })).toBe(true)
   })
 
   it('should not count the wildcards of a glob', () => {
-    for (const path of [['*'], ['**/*', '?'], ['a*'], ['a/**'], ['*.[ch]']]) {
-      expect(searchesTooMuch({ filepath: path }), path.join(' ')).toBe(true)
+    for (const glob of [['*'], ['**/*', '?'], ['a*'], ['a/**'], ['*.[ch]']]) {
+      expect(searchesTooMuch({ glob }), glob.join(' ')).toBe(true)
     }
-    for (const path of [['*.c'], ['a*b'], ['ab/**']]) {
-      expect(searchesTooMuch({ filepath: path }), path.join(' ')).toBe(false)
+    for (const glob of [['*.c'], ['a*b'], ['ab/**']]) {
+      expect(searchesTooMuch({ glob }), glob.join(' ')).toBe(false)
     }
   })
 
-  it('should count the globs of the name as those of the path', () => {
-    expect(searchesTooMuch({ basename: ['a'] })).toBe(true)
-    expect(searchesTooMuch({ basename: ['*.c'] })).toBe(false)
-    expect(searchesTooMuch({ basename: ['a'], filepath: ['b'] })).toBe(false)
-    expect(searchesTooMuch({ basename: ['!test'] })).toBe(true)
+  it('should count the globs as the literals', () => {
+    expect(searchesTooMuch({ glob: ['a'] })).toBe(true)
+    expect(searchesTooMuch({ glob: ['a'], literal: ['b'] })).toBe(false)
+    expect(searchesTooMuch({ glob: ['!test'] })).toBe(true)
   })
 
   it('should not count what is ignored', () => {
-    for (const options of [{ filepath: ['!src'] }, { ext: ['!ts'] }, { filepath: ['a', '!src'] }]) {
+    for (const options of [{ literal: ['!src'] }, { ext: ['!ts'] }, { literal: ['a', '!src'] }]) {
       expect(searchesTooMuch(options), JSON.stringify(options)).toBe(true)
     }
-    expect(searchesTooMuch({ filepath: ['!src'], ext: ['ts'] })).toBe(false)
-    expect(searchesTooMuch({ filepath: ['ab', '!src'] })).toBe(false)
+    expect(searchesTooMuch({ literal: ['!src'], ext: ['ts'] })).toBe(false)
+    expect(searchesTooMuch({ literal: ['ab', '!src'] })).toBe(false)
   })
 
   it('should not be too much from two characters of the path, in one term or more', () => {
-    expect(searchesTooMuch({ filepath: ['ab'] })).toBe(false)
-    expect(searchesTooMuch({ filepath: ['a', 'b'] })).toBe(false)
-    expect(searchesTooMuch({ filepath: ['a|b'] })).toBe(false)
+    expect(searchesTooMuch({ literal: ['ab'] })).toBe(false)
+    expect(searchesTooMuch({ literal: ['a', 'b'] })).toBe(false)
+    expect(searchesTooMuch({ literal: ['a|b'] })).toBe(false)
   })
 
   it('should not be too much without terms of the path when another option narrows it', () => {
-    for (const options of [{ text: ['x'] }, { ext: ['ts'] }, { ext: ['.md'] }, { filepath: ['|'], text: ['x'] }]) {
+    for (const options of [{ contentRegex: ['x'] }, { regex: ['x'] }, { ext: ['ts'] }, { literal: ['!'], ext: ['.md'] }]) {
       expect(searchesTooMuch(options), JSON.stringify(options)).toBe(false)
     }
   })
@@ -105,27 +104,33 @@ describe(Search.name, () => {
 
   it('should not ask the index when the search would find too much', () => {
     const { index, asked } = indexOf([guide, readme])
-    expect(new Search(index, () => {}).find({ filepath: ['a'] })).toEqual({ pathLiterals: ['a'] })
+    expect(new Search(index, () => {}).find({ literal: ['a'] })).toEqual({ pathLiterals: ['a'] })
     expect(asked).toEqual([])
   })
 
   it('should give the paths of the index, and what the globs wanted are written with, with forward slashes', () => {
     const { index, asked } = indexOf([guide, readme])
-    const options = { filepath: ['docs\\guide', '*.md', '!x'], ext: ['.md'] }
+    const options = { literal: ['docs\\guide', '!x'], glob: ['*.md'], ext: ['.md'] }
     const found = new Search(index, () => {}).find(options)
     expect(found).toEqual({ pathLiterals: ['docs/guide', '.md'], paths: [guide, readme], content: undefined })
     expect(asked).toEqual([options])
   })
 
+  it('should search nothing for a regex of the path that is none', () => {
+    const { index, asked } = indexOf([guide, readme])
+    expect(new Search(index, () => {}).find({ regex: ['a('] }).problem).toContain('Invalid regular expression')
+    expect(asked).toEqual([])
+  })
+
   it('should give no paths while there is no index', () => {
     const { index } = indexOf(undefined)
-    expect(new Search(index, () => {}).find({ filepath: ['docs'] })).toEqual({ pathLiterals: ['docs'] })
+    expect(new Search(index, () => {}).find({ literal: ['docs'] })).toEqual({ pathLiterals: ['docs'] })
   })
 
   it('should search the contents of the paths found for the regexes of the content, and tell as it finds', async () => {
     const { index } = indexOf([guide, readme])
     const onProgress = vi.fn()
-    const { content } = new Search(index, onProgress).find({ filepath: ['md'], text: ['guide'] })
+    const { content } = new Search(index, onProgress).find({ literal: ['md'], contentRegex: ['guide'] })
     await vi.waitFor(() => {
       return expect(content?.done).toBe(true)
     })
@@ -136,13 +141,13 @@ describe(Search.name, () => {
   it('should find the files that every regex matches, in the case written unless with /i', async () => {
     const { index } = indexOf([guide, readme])
     const search = new Search(index, () => {})
-    const anyCase = search.find({ text: ['a', '^(a|no)\\w*\\s', '/THINGS$/i'] }).content
+    const anyCase = search.find({ contentRegex: ['a', '^(a|no)\\w*\\s', '/THINGS$/i'] }).content
     await vi.waitFor(() => {
       return expect(anyCase?.done).toBe(true)
     })
     expect(anyCase?.matches).toEqual([guide])
 
-    const cased = search.find({ text: ['THINGS$'] }).content
+    const cased = search.find({ contentRegex: ['THINGS$'] }).content
     await vi.waitFor(() => {
       return expect(cased?.done).toBe(true)
     })
@@ -151,7 +156,7 @@ describe(Search.name, () => {
 
   it('should not search the content of a file larger than the options say', async () => {
     const { index } = indexOf([guide, readme])
-    const { content } = new Search(index, () => {}).find({ text: ['guide'], contentSearchMaxSizeMb: 0 })
+    const { content } = new Search(index, () => {}).find({ contentRegex: ['guide'], contentSearchMaxSizeMb: 0 })
     await vi.waitFor(() => {
       return expect(content?.done).toBe(true)
     })
@@ -160,13 +165,13 @@ describe(Search.name, () => {
 
   it('should not search the contents when no term of the content is left', () => {
     const { index } = indexOf([guide, readme])
-    const found = new Search(index, () => {}).find({ filepath: ['md'], text: ['|'] })
+    const found = new Search(index, () => {}).find({ literal: ['md'], contentRegex: ['|'] })
     expect(found).toEqual({ pathLiterals: ['md'], paths: [guide, readme] })
   })
 
   it('should say what is wrong with a regex that is none, and not ask the index', () => {
     const { index, asked } = indexOf([guide, readme])
-    expect(new Search(index, () => {}).find({ filepath: ['md'], text: ['a('] })).toEqual({
+    expect(new Search(index, () => {}).find({ literal: ['md'], contentRegex: ['a('] })).toEqual({
       pathLiterals: ['md'],
       problem: 'SyntaxError: Invalid regular expression: /a(/m: Unterminated group',
     })
@@ -176,8 +181,8 @@ describe(Search.name, () => {
   it('should stop the search of the contents when the next one starts', async () => {
     const { index } = indexOf([guide, readme])
     const search = new Search(index, () => {})
-    const first = search.find({ text: ['guide'] }).content
-    const second = search.find({ text: ['nothing'] }).content
+    const first = search.find({ contentRegex: ['guide'] }).content
+    const second = search.find({ contentRegex: ['nothing'] }).content
     await vi.waitFor(() => {
       return expect(second?.done).toBe(true)
     })
@@ -188,7 +193,7 @@ describe(Search.name, () => {
   it('should stop the search of the contents when it is closed', async () => {
     const { index } = indexOf([guide, readme])
     const search = new Search(index, () => {})
-    const { content } = search.find({ text: ['guide'] })
+    const { content } = search.find({ contentRegex: ['guide'] })
     search.close()
     await new Promise((resolve) => {
       return setTimeout(resolve, 50)

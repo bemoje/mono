@@ -452,7 +452,7 @@ describe(interactiveSearch.name, () => {
       await done
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
         actions({ pipe: true }),
-        selection([GUIDE], ['--filepath', 'docs', '--text', 'guide', '--line-numbers', '--pipe'], [[GUIDE, '1:3']])
+        selection([GUIDE], ['docs', '--content-regex', 'guide', '--line-numbers', '--pipe'], [[GUIDE, '1:3']])
       )
     })
   })
@@ -536,15 +536,15 @@ describe(interactiveSearch.name, () => {
 
     it('should tell it the line of what is typed now', () => {
       const { prompt, thisSearch } = open('docs ?')
-      expect(thisSearch()).toBe('--filepath docs')
+      expect(thisSearch()).toBe('docs')
       prompt.userInput = `docs -t 'a  gu' -t=-x --cwd . ?`
-      expect(thisSearch()).toBe(`--filepath docs --cwd --text 'a  gu' --text=-x`)
+      expect(thisSearch()).toBe(`--filepath docs --cwd --content-regex 'a  gu' --content-regex=-x`)
     })
 
     it('should leave out of the line a flag that is turned off, also one that a preset turns on', () => {
       const presets = { ts: '-e md ts --pipe -n' }
       const typed = '-p ts --no-line-numbers -t a --no-absolute --no-pipe ?'
-      expect(open(typed, { presets }).thisSearch()).toBe('--ext .md .ts --text a')
+      expect(open(typed, { presets }).thisSearch()).toBe('--ext .md .ts --content-regex a')
     })
 
     it('should tell it no line for a name typed in camel case, and say which is meant', () => {
@@ -605,7 +605,7 @@ describe(interactiveSearch.name, () => {
       await done
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
         actions({ pipe: true }),
-        selection([GUIDE], ['--filepath', 'docs', 'guide', '--pipe'])
+        selection([GUIDE], ['docs', 'guide', '--pipe'])
       )
       expect(ui.chooseActions).not.toHaveBeenCalled()
       expect(readSearchHistory()).toEqual(['docs guide --pipe'])
@@ -625,27 +625,27 @@ describe(interactiveSearch.name, () => {
       }
 
       it('should be handed the command line of what was typed, also when nothing is typed any more', async () => {
-        expect(await handedFor('', "docs 'a b' ?")).toEqual([['--filepath', 'docs', 'a b']])
+        expect(await handedFor('', "docs 'a b' ?")).toEqual([['docs', 'a b']])
         expect(await handedFor('docs ', '')).toEqual([[]])
       })
 
       it('should be handed long flags for short ones, while the history of the prompt keeps what was typed', async () => {
         const typed = `docs -e md -n -t 'a b' -c`
         expect(await handedFor('', typed)).toEqual([
-          ['--filepath', 'docs', '--ext', '.md', '--line-numbers', '--text', 'a b', '--cwd'],
+          ['docs', '--ext', '.md', '--line-numbers', '--content-regex', 'a b', '--cwd'],
         ])
         expect(readSearchHistory()).toEqual([typed])
       })
 
       it('should be handed nothing for what the prompt started with, which it has already', async () => {
-        expect(await handedFor('--filepath docs guide ', ' docs  "guide" ?')).toEqual([])
+        expect(await handedFor('docs guide ', ' docs  "guide" ?')).toEqual([])
         expect(await handedFor('', '')).toEqual([])
         expect(await handedFor('-e md ', '--ext md')).toEqual([])
       })
 
       it('should be handed what was typed over a line that could not be read', async () => {
-        expect(await handedFor("'docs", 'docs')).toEqual([['--filepath', 'docs']])
-        expect(await handedFor('--clip x', 'docs')).toEqual([['--filepath', 'docs']])
+        expect(await handedFor("'docs", 'docs')).toEqual([['docs']])
+        expect(await handedFor('--clip x', 'docs')).toEqual([['docs']])
       })
     })
 
@@ -654,10 +654,10 @@ describe(interactiveSearch.name, () => {
       ui.chooseActions.mockResolvedValueOnce({ pipe: true })
       prompt.answer([GUIDE, README])
       await done
-      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(2, actions({ filepath: ['docs'] }))
+      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(2, actions({ literal: ['docs'] }))
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
         { pipe: true },
-        selection([GUIDE, README], ['--filepath', 'docs'])
+        selection([GUIDE, README], ['docs'])
       )
       expect(ui.warn).not.toHaveBeenCalled()
     })
@@ -690,7 +690,7 @@ describe(interactiveSearch.name, () => {
       expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(4, actions({ open: '' }))
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
         { pipe: true },
-        selection(expect.any(Array), ['--filepath', 'docs', '--open'])
+        selection(expect.any(Array), ['docs', '--open'])
       )
     })
 
@@ -702,7 +702,7 @@ describe(interactiveSearch.name, () => {
       expect(ui.chooseActions).not.toHaveBeenCalled()
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
         actions({ open: 'code', clip: 'paths' }),
-        selection([GUIDE], ['--filepath', 'docs', '--presets', 'clip', '--open', 'code'])
+        selection([GUIDE], ['docs', '--presets', 'clip', '--open', 'code'])
       )
     })
 
@@ -715,7 +715,7 @@ describe(interactiveSearch.name, () => {
       expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(1, actions({ pipe: true }))
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
         { clip: 'paths' },
-        selection([GUIDE], ['--filepath', 'docs', '--pipe'])
+        selection([GUIDE], ['docs', '--pipe'])
       )
     })
   })

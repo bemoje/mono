@@ -15,11 +15,6 @@ export type OptionalVariadicOptionOptions<
     defaultValue?: OptionValueOf<T>[]
     defaultValueDescription?: string
     choices?: OptionValueOf<T>[]
-    /**
-     * an argument that is no option nor the value of one is a value of this option. Its command then
-     * declares no arguments, and no other option of it has arguments routed to it.
-     */
-    routeArgumentsHere?: boolean
   },
   P
 >

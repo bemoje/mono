@@ -62,7 +62,7 @@ describe(ContentSearch.name, { timeout: 2 * DONE_LIMIT_MS }, () => {
 
   /** The terms as they are written after `-x`. */
   function termsOf(...patterns: string[]): ContentTerm[] {
-    return contentTermsOf({ text: patterns })
+    return contentTermsOf({ contentRegex: patterns })
   }
 
   /** How many files each of the terms was searched for. */
@@ -388,7 +388,7 @@ describe(ContentSearch.name, { timeout: 2 * DONE_LIMIT_MS }, () => {
 
     /** The terms with line numbers, as they are written after `-t`. */
     function placedTerms(...patterns: string[]): ContentTerm[] {
-      return contentTermsOf({ text: patterns, lineNumbers: true })
+      return contentTermsOf({ contentRegex: patterns, lineNumbers: true })
     }
 
     /** The places of the matches of a search of the three files, once it is done. */

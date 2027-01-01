@@ -34,6 +34,7 @@ export function presetsCommand(cli: ICommand, kept: KeptPresets): Command {
             // a preset may name itself only to be told that it does
             const names = [...new Set([...Object.keys(presetsPluginOf(kept, cmd).lines), name])]
             const settings = {
+              command: cmd,
               options: presetOptionsOf(cmd),
               hintFor: (word: string) => {
                 return kept.settings.hintFor?.(word, cmd)

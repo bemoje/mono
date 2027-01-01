@@ -1,15 +1,17 @@
+import { Command } from '../src/Command'
 import type { Option } from '../src/types/Option'
 import assert from 'node:assert'
 import { createOption } from '../src/internal/options/createOption'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { givenArgumentsOf } from '../src/givenArgumentsOf'
 import { it } from 'vitest'
 import { optionValuesOf } from '../src/optionValuesOf'
 import { readOptions } from '../src/readOptions'
 import { writeOptionWords } from '../src/writeOptionWords'
 
 const OPTIONS: readonly Option[] = [
-  createOption('-f, --filepath [globs...]', { routeArgumentsHere: true }),
+  createOption('-f, --filepath [globs...]'),
   createOption('-t, --text [regexes...]'),
   createOption('-c, --cwd [dir]', { implicitValue: '.' }),
   createOption('-n, --line-numbers'),
@@ -23,10 +25,10 @@ const write = (words: readonly string[], wholeWords = false) => {
 describe(writeOptionWords.name, () => {
   it('examples', () => {
     expect(() => {
-      const { given } = readOptions(['foo', '-nc', 'dir', '--text=-x'], OPTIONS)
+      const { given } = readOptions(['-f', 'foo', '-nc', 'dir', '--text=-x'], OPTIONS)
       assert.deepStrictEqual(
         writeOptionWords(given),
-        ['--filepath', 'foo', '-n', '-c', 'dir', '--text=-x'],
+        ['-f', 'foo', '-n', '-c', 'dir', '--text=-x'],
         'names'
       )
     }).not.toThrow()
@@ -64,7 +66,7 @@ describe(writeOptionWords.name, () => {
     expect(write(['--cwd=-d', '-c=-'])).toEqual(['--cwd=-d', '--cwd=-'])
     expect(write(['--text=-x', 'a'])).toEqual(['--text=-x', 'a'])
     expect(write(['-t', 'a', '-'])).toEqual(['-t', 'a', '--text=-'])
-    expect(write(['--', '-a', 'b'])).toEqual(['--filepath=-a', 'b'])
+    expect(write(['--', '-a', 'b'])).toEqual([])
   })
 
   it('should write the long name for a digit, which the option before it would take as its value', () => {
@@ -73,7 +75,7 @@ describe(writeOptionWords.name, () => {
   })
 
   it('should name every option by its long flag with long names, and keep all else', () => {
-    const words = ['a', '-nc', 'dir', '-1', '-t=-x', '--no-line-numbers', '-c']
+    const words = ['-f', 'a', '-nc', 'dir', '-1', '-t=-x', '--no-line-numbers', '-c']
     expect(writeOptionWords(readOptions(words, OPTIONS).given, { longNames: true })).toEqual([
       '--filepath',
       'a',
@@ -105,10 +107,26 @@ describe(writeOptionWords.name, () => {
   )
 
   it('should write what is typed word by word so that the command line reads it the same', () => {
-    const words = ['-tname', '--absolute=true', '-t', '--', '-z']
+    const words = ['-f', '-tname', '--absolute=true', '-t', '--', '-z']
     const typed = optionValuesOf(readOptions(words, OPTIONS, { wholeWords: true }).given)
     const written = write(words, true)
     expect(written).toEqual(['--filepath=-tname', '--filepath=--absolute=true', '--text=--', '--text=-z'])
     expect(optionValuesOf(readOptions(written, OPTIONS).given)).toEqual(typed)
+  })
+
+  describe('arguments', () => {
+    const cmd = new Command('find').addArgument('[literal...]')
+    const writtenWith = (args: readonly string[]) => {
+      const { given } = readOptions(['-t', 'x', '-c'], OPTIONS)
+      return writeOptionWords([...given, ...givenArgumentsOf(cmd, args)], { longNames: true })
+    }
+
+    it('should write them before the options, which would else take them for values', () => {
+      expect(writtenWith(['a', 'b'])).toEqual(['a', 'b', '--text', 'x', '--cwd'])
+    })
+
+    it('should write them all after the options and -- when one starts with a dash', () => {
+      expect(writtenWith(['a', '-b'])).toEqual(['--text', 'x', '--cwd', '--', 'a', '-b'])
+    })
   })
 })

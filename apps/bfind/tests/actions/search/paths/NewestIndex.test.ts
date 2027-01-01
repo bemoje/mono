@@ -74,7 +74,7 @@ describe(NewestIndex.name, () => {
   it('should search the index that is there, and build none when it is up to date', async () => {
     await saveIndex(testRecipe(), Date.now(), [INDEX, APP])
     const index = open()
-    expect(index.search({ cwd: '/', filepath: ['index'] })).toEqual([INDEX])
+    expect(index.search({ cwd: '/', literal: ['index'] })).toEqual([INDEX])
     expect([index.status(), index.failed()]).toEqual([undefined, false])
     expect(builds.started).toHaveLength(0)
     poll()
@@ -84,13 +84,13 @@ describe(NewestIndex.name, () => {
   it('should build the index when there is none, and search it once it is there', async () => {
     const index = open()
     expect(builds.started).toHaveLength(1)
-    expect(index.search({ cwd: '/', filepath: ['index'] })).toBeUndefined()
+    expect(index.search({ cwd: '/', literal: ['index'] })).toBeUndefined()
     expect(index.status()).toBe(BUILDING)
 
     await saveIndex(testRecipe(), Date.now(), [INDEX])
     poll()
     expect(onChange).toHaveBeenCalledTimes(1)
-    expect(index.search({ cwd: '/', filepath: ['index'] })).toEqual([INDEX])
+    expect(index.search({ cwd: '/', literal: ['index'] })).toEqual([INDEX])
     expect(index.status()).toBe(UPDATING)
 
     builds.started[0].emit('exit', 0)
@@ -103,13 +103,13 @@ describe(NewestIndex.name, () => {
     await saveIndex(testRecipe(), 1, [OLD])
     const index = open(0)
     expect(builds.started).toHaveLength(1)
-    expect(index.search({ cwd: '/', filepath: ['index'] })).toEqual([OLD])
+    expect(index.search({ cwd: '/', literal: ['index'] })).toEqual([OLD])
     expect(index.status()).toBe(UPDATING)
 
     await saveIndex(testRecipe(), 2, [NEW])
     builds.started[0].emit('exit', 0)
     poll()
-    expect(index.search({ cwd: '/', filepath: ['index'] })).toEqual([NEW])
+    expect(index.search({ cwd: '/', literal: ['index'] })).toEqual([NEW])
     expect(index.status()).toBeUndefined()
   })
 

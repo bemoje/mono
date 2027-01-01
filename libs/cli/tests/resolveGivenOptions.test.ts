@@ -10,7 +10,7 @@ import { resolveGivenOptions } from '../src/resolveGivenOptions'
 import { writeOptionWords } from '../src/writeOptionWords'
 
 const OPTIONS: readonly Option[] = [
-  createOption('-f, --filepath [globs...]', { routeArgumentsHere: true }),
+  createOption('-f, --filepath [globs...]'),
   createOption('-e, --ext [exts...]'),
   createOption('-c, --cwd [dir]', { implicitValue: '.' }),
   createOption('--open [launch]', { implicitValue: '' }),
@@ -74,7 +74,7 @@ function generatedLines(count: number, seed = 1): string[][] {
 describe(resolveGivenOptions.name, () => {
   it('examples', () => {
     expect(() => {
-      const words = ['a', '-e', 'ts', 'tsx', '-c', 'x', '-e', 'ts', '--cwd', 'y', 'b']
+      const words = ['-f', 'a', '-e', 'ts', 'tsx', '-c', 'x', '-e', 'ts', '--cwd', 'y', '-f', 'b']
       assert.deepStrictEqual(resolved(words), ['-f', 'a', 'b', '-e', 'ts', 'tsx', '-c', 'y'], 'shortest')
     }).not.toThrow()
   })
@@ -153,7 +153,7 @@ describe(resolveGivenOptions.name, () => {
   })
 
   it('should be written with the long flag of each option with long names', () => {
-    const words = ['-e', 'a', '-c', 'b', '-n', 'x']
+    const words = ['-e', 'a', '-c', 'b', '-n', '-f', 'x']
     expect(resolved([...words, '--clip', 'c'], { longNames: true })).toEqual([
       '--filepath',
       'x',
@@ -206,7 +206,7 @@ describe(resolveGivenOptions.name, () => {
     for (const words of generatedLines(5000)) {
       const read = readOptions(resolved(words, settings), OPTIONS)
       expect(read.errors, words.join(' ')).toEqual([])
-      expect(read.unroutedArguments).toEqual([])
+      expect(read.args).toEqual([])
       expect(optionValuesOf(read.given), words.join(' ')).toEqual(saidBy(words))
     }
   })

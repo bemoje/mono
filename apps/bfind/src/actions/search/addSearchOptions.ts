@@ -1,25 +1,32 @@
 import type { Command } from '@bemoje/cli/Command'
+import { assertPathRegexes } from './paths/pathRegexes'
 import { assertRegexes } from './content/contentTerms'
 import { assertSearchNumbers } from './assertSearchNumbers'
 import { dottedExtension } from '../../util/dottedExtension'
 import { isWindows } from '@bemoje/os/isWindows'
 
 /**
- * Adds the options of a search that say what is searched and what is done with what is found: those that the
- * prompt and a preset take too.
+ * Adds the literals and the options of a search that say what is searched and what is done with what is found: those
+ * that the prompt and a preset take too.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- whatever the command has already
 export function addSearchOptions<T extends Command<any, any, any, any>>(cmd: T): T {
+  // typed on whatever command it is, which has no subcommands
+  ;(cmd as Command).addArgument('[literal...]', {
+    description: 'Texts that the path has, below the directory searched. !text excludes.',
+  })
   cmd
     // path
-    .addOption('-f, --filepath [globs...]', {
+    .addOption('-g, --glob [globs...]', {
       group: 'Filepath',
-      description: 'Filepath globs. !glob excludes.',
-      routeArgumentsHere: true,
+      description: 'Globs of that path: a name, or with a / a path. !glob excludes.',
     })
-    .addOption('-b, --basename [globs...]', {
+    .addOption('-r, --regex [regexes...]', {
       group: 'Filepath',
-      description: 'Basename globs. !glob excludes.',
+      description: 'Regexes of that path, with forward slashes. !regex excludes.',
+      assertSourceValue: (value) => {
+        assertPathRegexes(value as string[])
+      },
     })
     .addOption('-e, --ext [exts...]', {
       group: 'Filepath',
@@ -33,13 +40,13 @@ export function addSearchOptions<T extends Command<any, any, any, any>>(cmd: T):
     })
     .addOption('--case-insensitive', {
       group: 'Filepath',
-      description: 'Ignore the case in the globs of -f and -b.',
+      description: 'Ignore the case in the literals, the globs and the regexes of the path.',
       defaultValue: !!isWindows(),
       defaultValueDescription: 'true on Windows',
     })
 
     // content
-    .addOption('-t, --text [regexes...]', {
+    .addOption('-t, --content-regex [regexes...]', {
       group: 'Content',
       description: 'Content regexes. !regex excludes.',
       assertSourceValue: (value) => {

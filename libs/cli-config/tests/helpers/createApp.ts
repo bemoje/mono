@@ -90,7 +90,7 @@ function createCli(dirpath: string, presets: PresetsSettings, logger: ConsoleLik
     )
     .addCommand('s | search', (cmd) => {
       return cmd
-        .addOption('-f, --filepath [paths...]', { routeArgumentsHere: true })
+        .addOption('-f, --filepath [paths...]')
         .addOption('-e, --ext [exts...]')
         .addOption('-c, --cwd [dir]', { implicitValue: '.' })
         .addOption('-n, --line-numbers')

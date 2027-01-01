@@ -1,16 +1,18 @@
 /** The options of a search, as the words of its command line and of its prompt give them. */
 export type SearchOptions = {
   /**
-   * globs that each must match the path of a file: one without wildcards is found anywhere in it, and none with `!`
-   * before it may match
+   * texts that the path of a file below the directory searched each must have, an absolute one its start, and none
+   * with `!` before it may. Nothing in one is a wildcard
    */
-  filepath?: string[]
-  /** globs that each must match the name of a file, by the same rules as the globs of the path */
-  basename?: string[]
-  /** ignore the case in the globs of the path and of the name */
+  literal?: string[]
+  /** globs that each must be of the path below the directory searched, by either part of `a|b`, none with `!` */
+  glob?: string[]
+  /** regexes that each must match the path below the directory searched, none with `!` before it */
+  regex?: string[]
+  /** ignore the case in the literals, the globs and the regexes of the path */
   caseInsensitive?: boolean
   /** regexes that each must match the content of a file, plain or `/regex/flags` */
-  text?: string[]
+  contentRegex?: string[]
   /** show after each path the line and column of the first match of the first regex of the content, if there is one */
   lineNumbers?: boolean
   /** the content of a file larger than this many megabytes is not searched: of any size when left out */

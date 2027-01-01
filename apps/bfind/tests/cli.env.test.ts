@@ -61,7 +61,7 @@ describe('the environment of bfind', () => {
     ['MAX_PROMPT_RESULTS', '1.5', '--max-prompt-results <n>'],
     ['CONTENT_SEARCH_MAX_SIZE_MB', '-1', '--content-search-max-size-mb <n>'],
     ['REINDEX_AFTER_MINUTES', '-1', '--reindex-after-minutes <n>'],
-    ['TEXT', '(', '-t, --text [regexes...]'],
+    ['TEXT', '(', '-t, --content-regex [regexes...]'],
   ])('should say that a refused value of BFIND_SEARCH_%s is from the environment', async (name, value, flags) => {
     const cli = await bfindWith()
     vi.stubEnv(`BFIND_SEARCH_${name}`, value)

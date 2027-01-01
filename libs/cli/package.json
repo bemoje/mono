@@ -61,6 +61,7 @@
     "./getCommandOptions": "./src/getCommandOptions.ts",
     "./getCommandSiblings": "./src/getCommandSiblings.ts",
     "./getOwnOptions": "./src/getOwnOptions.ts",
+    "./givenArgumentsOf": "./src/givenArgumentsOf.ts",
     "./isConfigurable": "./src/isConfigurable.ts",
     "./isConfigurableOn": "./src/isConfigurableOn.ts",
     "./optionValuesOf": "./src/optionValuesOf.ts",

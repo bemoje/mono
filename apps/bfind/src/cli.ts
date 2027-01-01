@@ -15,6 +15,7 @@ import { assertSearchNumbers } from './actions/search/assertSearchNumbers'
 import { completion } from '@bemoje/cli/completion'
 import { config } from '@bemoje/cli-config/config'
 import { env } from '@bemoje/cli/env'
+import { addRemovedOptions } from './actions/search/removedOptions'
 import { hintForRemoved } from './actions/search/removedOptions'
 import { relativeRootdirsIn } from './relativeRootdirsIn'
 import { refusedSearchNumbersIn } from './refusedSearchNumbersIn'
@@ -100,17 +101,17 @@ export const cli = new Command('bfind')
   // The search: also what bfind does without a command, which the name is from
   // before
   .addCommand('s | search', (cmd) => {
-    return addSearchOptions(cmd)
+    return addRemovedOptions(addSearchOptions(cmd))
       .addAliases('f', 'files')
       .setHideFromHelp(true)
       .setSummary(
-        'Search files: a word without an option is a glob of the path. With -i, in a prompt that searches as you type.'
+        'Search files: a word without an option is a text of the path. With -i, in a prompt that searches as you type.'
       )
       .setDescription(
-        'Path globs (-f, or words with no option before them), each of which must match:',
-        'A plain word matches anywhere in the path. !glob excludes, quoted in bash.',
-        'One with wildcards (src/*.ts) matches to its end, at any depth unless absolute.',
-        '-b: the same for the file name.',
+        'Literals, the words with no option before them: the path has each of them.',
+        'Nothing in one is a wildcard. !text excludes, quoted in bash.',
+        'Globs (-g), each of which must match: *.ts is a name, src/** a path, docs/ a',
+        'directory. a|b is either. Regexes (-r) of the path, each of which must match.',
         '',
         '-e: with or without the dot: ts tsx .json. !json excludes.',
         '-c: search this directory. Without it, the cwd is searched.',
@@ -157,13 +158,13 @@ export const cli = new Command('bfind')
       )
 
       .addExample('src index.ts', 'Both words anywhere in the path.')
-      .addExample("'src/**/*.ts'", 'Wildcards: matched to the path end.')
+      .addExample("-g 'src/**/*.ts'", 'A glob of a path.')
       .addExample("src '!test'", "No 'test' in the path.")
       .addExample("-t useEffect '/usememo/i'", 'Both in the content; /i: any case.')
       .addExample('-i', 'Search in the prompt.')
       .addExample('-t foo -n --open code', 'Open the files in VS Code at foo.')
       .addExample('-t foo -p docs', 'With the options of preset docs.')
-      .addExample("'**/*.test.ts' --save-preset tests", 'Save it as preset tests.')
+      .addExample("-g '*.test.ts' --save-preset tests", 'Save it as preset tests.')
   })
 
   // the command completion, and what bfind shell prints of it

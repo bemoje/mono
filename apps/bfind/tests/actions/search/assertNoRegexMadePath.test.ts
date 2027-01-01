@@ -19,11 +19,14 @@ describe(assertNoRegexMadePath.name, () => {
       }, regex).toThrow(`Git Bash made a regex a path: ${regex}.`)
     }
     expect(() => {
-      return assertNoRegexMadePath(givenOptions('-t', '/x/i', '\\/x/i', '!\\/x/', 'a C:/x', '!x', '-f', 'C:/x'))
+      return assertNoRegexMadePath(givenOptions('-t', '/x/i', '\\/x/i', '!\\/x/', 'a C:/x', '!x', '-g', 'C:/x', 'C:/y'))
     }).not.toThrow()
     expect(() => {
       return assertNoRegexMadePath([])
     }).not.toThrow()
+    expect(() => {
+      return assertNoRegexMadePath(givenOptions('-r', 'C:/x'))
+    }).toThrow('Git Bash made a regex a path: C:/x.')
     vi.stubEnv('MSYSTEM', undefined)
     expect(() => {
       return assertNoRegexMadePath(givenOptions('-t', 'C:/x', '!C:/x'))

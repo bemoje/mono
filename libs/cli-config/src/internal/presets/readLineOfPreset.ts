@@ -17,6 +17,7 @@ export function readLineOfPreset(
   line: string
 ): GivenOption[] {
   const settings = {
+    command,
     options: presetOptionsOf(command),
     hintFor: (word: string) => {
       return hintFor?.(word, command)

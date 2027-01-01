@@ -1,5 +1,7 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ICommand } from '@bemoje/cli/ICommand'
 import { IGNORE_LISTS_OF_BEFORE } from './IGNORE_LISTS_OF_BEFORE'
+import { hasRemovedWord } from './actions/search/removedOptions'
 import type { PresetsPlugin } from '@bemoje/cli-config/PresetsPlugin'
 import type { cli as bfind } from './cli'
 import { defaultsKeyOf } from '@bemoje/cli-config/defaultsKeyOf'
@@ -7,6 +9,10 @@ import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import { isStringArray } from '@bemoje/is/isStringArray'
 import { isWindows } from '@bemoje/os/isWindows'
 import { movedIgnoreListsOf } from './movedIgnoreListsOf'
+import { movedSearchGiven } from './movedSearchGiven'
+import { movedSearchLine } from './movedSearchLine'
+import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
+import { mapValues } from 'es-toolkit/object/mapValues'
 import { omit } from 'es-toolkit/object/omit'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { pick } from 'es-toolkit/object/pick'
@@ -36,6 +42,9 @@ const GLOB_LISTS_BY_DEFAULT = {
     : [],
 } as const
 
+// The options of `bfind search` that are gone, which a default of it may name
+const OPTIONS_OF_BEFORE = ['filepath', 'basename', 'text'] as const
+
 // The settings that are options of `bfind search` now, by the names of those
 const SEARCH_SETTINGS = [
   'caseInsensitive',
@@ -64,8 +73,56 @@ export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   if (!isPlainObject(content)) {
     return content
   }
-  const kept: Content = omit(content as Content, REMOVED_SETTINGS)
-  return withIgnoreListsMoved(withSettingsMoved(kept, cli), cli)
+  const { search } = cli.commands
+  const kept = withSearchPresetsMoved(omit(content as Content, REMOVED_SETTINGS), search)
+  return withIgnoreListsMoved(withSearchDefaultsMoved(withSettingsMoved(kept, cli), search), cli)
+}
+
+// A preset list of before is one list, of the search alone. Of one that is kept
+// by command, a line that has an option that is gone is of before too
+function withSearchPresetsMoved(content: Content, search: ICommand): Content {
+  const { presets } = content
+  if (!isPlainObject(presets)) {
+    return content
+  }
+  const lines = presets as Content
+  const isOneList = !Object.values(lines).some(isPlainObject)
+  const key = defaultsKeyOf(search)
+  const ofSearch = isOneList ? lines : lines[key]
+  if (!isPlainObject(ofSearch)) {
+    return content
+  }
+  const presetNames = Object.keys(ofSearch as Content)
+  const moved = mapValues(ofSearch as Content, (line) => {
+    const isOfBefore = typeof line === 'string' && (isOneList || hasRemovedWord(line, presetNames))
+    return isOfBefore ? movedSearchLine(line, { search, presetNames }) : line
+  })
+  return { ...content, presets: isOneList ? moved : { ...lines, [key]: moved } }
+}
+
+// A default of the search holds no literal: each becomes a glob
+function withSearchDefaultsMoved(content: Content, search: ICommand): Content {
+  const key = defaultsKeyOf(search)
+  const defaults = isPlainObject(content.defaults) ? (content.defaults as Content) : {}
+  const part = isPlainObject(defaults[key]) ? (defaults[key] as Content) : {}
+  const ofBefore = OPTIONS_OF_BEFORE.filter((name) => {
+    return isStringArray(part[name])
+  })
+  if (!ofBefore.length) {
+    return content
+  }
+  const given = ofBefore.map((name): GivenOption => {
+    // there is one: the search has each still, to answer it with
+    const option = getCommandOptions(search).find((own) => {
+      return own.name === name
+    })!
+    return { option, rawName: `--${name}`, isNegated: false, values: part[name] as string[] }
+  })
+  const moved = optionValuesOf(movedSearchGiven(given, { search, isKeptAsLiteral: false }))
+  const added = mapValues(moved as Content, (values, name) => {
+    return addedTo(part[name], values as string[])
+  })
+  return { ...content, defaults: { ...defaults, [key]: { ...omit(part, ofBefore), ...added } } }
 }
 
 function withSettingsMoved(kept: Content, cli: typeof bfind): Content {
@@ -82,7 +139,7 @@ function withSettingsMoved(kept: Content, cli: typeof bfind): Content {
   const ofIndex = withDefaultsOf(omit(kept, oldSettings), index, valuesIn(kept, INDEX_SETTINGS))
   const ofSearch = {
     ...valuesIn(kept, SEARCH_SETTINGS),
-    ...defaultPresetValuesIn(kept, cli.plugins.config.presetsOf(search).ofLines),
+    ...defaultPresetValuesIn(kept, { search, ofLines: cli.plugins.config.presetsOf(search).ofLines }),
   }
   return withDefaultsOf(ofIndex, search, ofSearch)
 }
@@ -148,9 +205,20 @@ function valuesIn(content: Content, names: readonly string[]): Content {
   )
 }
 
-function defaultPresetValuesIn(content: Content, ofLines: PresetsPlugin['ofLines']): Content {
-  const { defaultPreset: line } = content
-  return line === undefined || line === '' ? {} : optionValuesOf(readDefaultPreset(line, content, ofLines))
+// What the default preset said of the search: of its literals and those of the
+// presets read in, globs, as a default holds no literal
+function defaultPresetValuesIn(
+  content: Content,
+  { search, ofLines }: { search: ICommand; ofLines: PresetsPlugin['ofLines'] }
+): Content {
+  const { defaultPreset: written, presets } = content
+  if (written === undefined || written === '') {
+    return {}
+  }
+  const presetNames = isPlainObject(presets) ? Object.keys(presets as Content) : []
+  const line = typeof written === 'string' ? movedSearchLine(written, { search, presetNames }) : written
+  const given = readDefaultPreset(line, content, ofLines)
+  return optionValuesOf(movedSearchGiven(given, { search, isKeptAsLiteral: false }))
 }
 
 // When an option is said by the line and by a preset that it names, the preset
@@ -179,7 +247,10 @@ function readDefaultPreset(
       return (
         !given.includes(entry) &&
         given.some((own) => {
-          return !isNaming(own) && own.option.name === entry.option.name
+          // a literal of the line is a glob as a default, which one of a preset
+          // replaces
+          const ownName = own.option.isArgument ? 'glob' : own.option.name
+          return !isNaming(own) && ownName === entry.option.name
         })
       )
     })

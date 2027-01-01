@@ -15,7 +15,7 @@ await vi.hoisted(async () => {
 })
 
 describe(thisSearchLine.name, () => {
-  const PRESETS = { docs: '-f docs --open code -n', md: '-e md', off: '--no-line-numbers -t z' }
+  const PRESETS = { docs: 'docs --open code -n', md: '-e md', off: '--no-line-numbers -t z' }
 
   let configured: Record<string, string | boolean | string[]> = {}
   beforeAll(() => {
@@ -38,17 +38,17 @@ describe(thisSearchLine.name, () => {
     const cmd = searchCommand()
     const options = promptOptionsOf(cmd)
     const presets = searchPresets().ofLines(PRESETS)
-    return thisSearchLine(readSearchLine(typed, options), { cmd, presets, options })
+    return thisSearchLine(readSearchLine(typed, { cmd, options }), { cmd, presets, options })
   }
 
   it('should read the presets in, and say what is off only where it would else be on', () => {
-    expect(lineOf('a -p docs --no-open --no-pipe')).toBe('--filepath a docs --line-numbers')
-    expect(lineOf('a --no-open', { open: 'code' })).toBe('--filepath a --no-open')
+    expect(lineOf('a -p docs --no-open --no-pipe')).toBe('a docs --line-numbers')
+    expect(lineOf('a --no-open', { open: 'code' })).toBe('a --no-open')
   })
 
   it('should say that the case counts only where it would else not', () => {
-    expect(lineOf('a --no-case-insensitive', { caseInsensitive: true })).toBe('--filepath a --no-case-insensitive')
-    expect(lineOf('a --no-case-insensitive', { caseInsensitive: false })).toBe('--filepath a')
+    expect(lineOf('a --no-case-insensitive', { caseInsensitive: true })).toBe('a --no-case-insensitive')
+    expect(lineOf('a --no-case-insensitive', { caseInsensitive: false })).toBe('a')
   })
 
   it.each([
@@ -61,7 +61,7 @@ describe(thisSearchLine.name, () => {
     // the first is the default of bfind, and still has to be said
     const typed = 'a --max-prompt-results 0 --no-clip'
 
-    expect(lineOf(typed, defaults)).toBe('--filepath a --max-prompt-results 0 --no-clip')
+    expect(lineOf(typed, defaults)).toBe('a --max-prompt-results 0 --no-clip')
   })
 
   describe('with a default of --presets', () => {
@@ -69,13 +69,13 @@ describe(thisSearchLine.name, () => {
 
     it('should leave out what the default names, and say what is off of it', () => {
       expect(lineOf('a --no-open --no-line-numbers --no-pipe', { presets })).toBe(
-        '--filepath a --no-line-numbers --no-open'
+        'a --no-line-numbers --no-open'
       )
       expect(lineOf('', { presets })).toBe('')
     })
 
     it('should keep the names typed, and say after them only what they do not', () => {
-      expect(lineOf('a -p md --no-open', { presets })).toBe('--filepath a --presets md')
+      expect(lineOf('a -p md --no-open', { presets })).toBe('a --presets md')
       expect(lineOf('-p md -p docs --no-open -n', { presets })).toBe('--presets md docs --no-open')
     })
 
@@ -86,8 +86,8 @@ describe(thisSearchLine.name, () => {
     })
 
     it('should keep a regex before the preset it is typed before, as the first is placed', () => {
-      expect(lineOf('-t a -p off -t b', { presets })).toBe('--text a --presets off --text b')
-      expect(lineOf('-p md -t a -p off', { presets })).toBe('--presets md --text a --presets off')
+      expect(lineOf('-t a -p off -t b', { presets })).toBe('--content-regex a --presets off --content-regex b')
+      expect(lineOf('-p md -t a -p off', { presets })).toBe('--presets md --content-regex a --presets off')
     })
 
     it('should say what is off of a default of the config that no preset changes', () => {

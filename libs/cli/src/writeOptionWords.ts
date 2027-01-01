@@ -4,7 +4,8 @@ import { isOptionLike } from './internal/words/isOptionLike'
 /**
  * Writes options as the words that give them, the inverse of reading them: the order and the names are kept, also of
  * what is turned off. A value that starts with a dash is written in one word with its long name, and an implicit
- * value is not written.
+ * value is not written. Arguments come before the options, which would else take them for values, or after them and
+ * `--` when one starts with a dash.
  */
 export function writeOptionWords(
   given: readonly GivenOption[],
@@ -13,9 +14,16 @@ export function writeOptionWords(
     longNames?: boolean
   } = {}
 ): string[] {
-  return given.flatMap((entry) => {
-    return wordsOf(entry, settings)
+  const args = given.flatMap(({ option, values }) => {
+    return option.isArgument ? values : []
   })
+  const options = given.flatMap((entry) => {
+    return entry.option.isArgument ? [] : wordsOf(entry, settings)
+  })
+  const isReadAsOption = args.some((word) => {
+    return word.startsWith('-')
+  })
+  return isReadAsOption ? [...options, '--', ...args] : [...args, ...options]
 }
 
 function wordsOf(

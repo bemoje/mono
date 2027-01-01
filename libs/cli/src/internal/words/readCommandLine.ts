@@ -28,13 +28,18 @@ export function readCommandLine(
 ): CommandLine {
   const options = getCommandOptions(cmd)
   const read = readGivenWords(argv, options)
-  const { given, expansionError } = expandGiven(givenOf(read), expansions, cmd)
+  const expanded = expandGiven(givenOf(read), expansions, cmd)
+  const { expansionError } = expanded
+  const given = expanded.given.filter(({ option }) => {
+    return !option.isArgument
+  })
   const givenValues = optionValuesOf(given)
   const notTyped = valuesNotTyped(cmd, options, givenValues)
   const isKeptByName = keptByName(options)
   const unknown = unknownOf(read, isKeptByName)
   const problems = [...problemsOf(read, isKeptByName), ...notTyped.problems]
-  const positionals = positionalsOf(read)
+  // those that an expansion brings, as a preset, come after those typed
+  const positionals = [...positionalsOf(read), ...argumentsOf(expanded.given)]
   const values = {
     ...noValueOfInheritedNames(options),
     ...givenValues,
@@ -52,6 +57,12 @@ export function readCommandLine(
     invalid: optionNamesOf(problems),
     expansionError,
   }
+}
+
+function argumentsOf(given: readonly GivenOption[]): string[] {
+  return given.flatMap(({ option, values }) => {
+    return option.isArgument ? values : []
+  })
 }
 
 function givenOf(read: readonly ReadWord[]): GivenOption[] {

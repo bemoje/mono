@@ -19,29 +19,30 @@ describe(searchOptionsOf.name, () => {
   const fromLines = (lines: Record<string, string>) => {
     return { cmd, presets: searchPresets().ofLines(lines) }
   }
-  const from = fromLines({ ts: '-e ts tsx -n', docs: '-p ts -f docs' })
-  const promptOptions = () => {
-    return promptOptionsOf(cmd)
+  const from = fromLines({ ts: '-e ts tsx -n', docs: 'docs -p ts' })
+  const typedLine = (line: string) => {
+    return readSearchLine(line, { cmd, options: promptOptionsOf(cmd) })
   }
   const expected = {
-    filepath: ['foo', 'docs'],
+    literal: ['foo', 'docs'],
     presets: ['docs'],
     ext: ['.ts', '.tsx'],
     lineNumbers: false,
-    basename: [],
-    text: [],
+    glob: [],
+    regex: [],
+    contentRegex: [],
     caseInsensitive: !!isWindows(),
     contentSearchMaxSizeMb: 1,
     maxPromptResults: 0,
   }
 
   it('should read each preset where it is named, and let --no- turn a flag off', () => {
-    const given = readSearchLine('foo -p docs --no-line-numbers', promptOptions())
+    const given = typedLine('foo -p docs --no-line-numbers')
     expect(searchOptionsOf(given, from)).toEqual(expected)
   })
 
   it('should say the same for the words of the command line as for those typed in the prompt', () => {
-    const typed = readSearchLine('-a -e md', promptOptions())
+    const typed = typedLine('-a -e md')
     expect(searchOptionsOf(givenOptions('-a', '-e', 'md'), from)).toEqual(searchOptionsOf(typed, from))
   })
 
@@ -51,7 +52,7 @@ describe(searchOptionsOf.name, () => {
       for (const line of [`${flag} -3`, `${flag}=-3`, '-p low']) {
         expect(() => {
           const presets = fromLines({ low: `${flag}=-3` })
-          return searchOptionsOf(readSearchLine(line, promptOptions()), presets)
+          return searchOptionsOf(typedLine(line), presets)
         }, line).toThrow(`${flag} takes no number below zero: Got \`-3\`.`)
       }
     }
@@ -61,7 +62,7 @@ describe(searchOptionsOf.name, () => {
     for (const line of ['--max-prompt-results 2.5', '-p half']) {
       expect(() => {
         const presets = fromLines({ half: '--max-prompt-results 2.5' })
-        return searchOptionsOf(readSearchLine(line, promptOptions()), presets)
+        return searchOptionsOf(typedLine(line), presets)
       }, line).toThrow('--max-prompt-results takes a whole number: Got `2.5`.')
     }
   })
@@ -69,7 +70,7 @@ describe(searchOptionsOf.name, () => {
   it('should say how old the index may be only when it is given, as by a preset', () => {
     const presets = fromLines({ fresh: '--reindex-after-minutes 0.5', low: '--reindex-after-minutes=-3' })
     const read = (line: string) => {
-      return searchOptionsOf(readSearchLine(line, promptOptions()), presets)
+      return searchOptionsOf(typedLine(line), presets)
     }
     expect(read('-p fresh')).toMatchObject({ reindexAfterMinutes: 0.5 })
     expect(read('foo')).not.toHaveProperty('reindexAfterMinutes')
@@ -79,12 +80,12 @@ describe(searchOptionsOf.name, () => {
   })
 
   it('should take another number that is not whole as it is, and zero', () => {
-    const given = readSearchLine('--max-prompt-results 0 --content-search-max-size-mb 0.5', promptOptions())
+    const given = typedLine('--max-prompt-results 0 --content-search-max-size-mb 0.5')
     expect(searchOptionsOf(given, from)).toMatchObject({ maxPromptResults: 0, contentSearchMaxSizeMb: 0.5 })
   })
 
   it('should throw for a name that is no preset', () => {
-    const given = readSearchLine('-p nosuch', promptOptions())
+    const given = typedLine('-p nosuch')
     expect(() => {
       return searchOptionsOf(given, from)
     }).toThrow('nosuch')

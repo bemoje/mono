@@ -93,7 +93,6 @@ npm install @bemoje/cli
 - **Argument and option choices** - Restrict allowed values with `choices` arrays; violations are reported as validation errors.
 - **Number options** - `type: 'number'` gives numbers, and refuses a word that is none.
 - **Negation** - `--no-<long>` turns off a flag, and an option with an implicit value.
-- **Routed arguments** - A list option can take every argument that is no option: `find foo` as `find --filepath foo`.
 - **Reading and writing options** - `readOptions`, `optionValuesOf` and `writeOptionWords` read words as a command does, and write them again.
 - **kebab-case to camelCase mapping** - Multi-word option names like `--output-dir` are automatically available as `opts.outputDir`.
 - **Hidden commands and options** - Exclude items from help output while keeping them functional.
@@ -310,22 +309,12 @@ cmd.parseArgv(['--color', '--no-color', '--no-open'])
 
 Any other option that takes a value cannot be negated: a later value replaces an earlier one, and a list only grows. An option with a `[value]`, a `defaultValue` and an `implicitValue` is typed as one that may have no value.
 
-**Routed arguments** - the arguments that are no option, nor the value of one, are values of the list option with `routeArgumentsHere`, where they stand. Its command declares no arguments, and a first such argument that names a subcommand still names it.
-
-```ts
-const cmd = new Command('find')
-  .addOption('-f, --filepath [globs...]', { routeArgumentsHere: true })
-  .addOption('-n, --line-numbers')
-
-cmd.parseArgv(['src', '-n', 'lib'])
-// opts.filepath: ['src', 'lib']
-```
-
 **Reading words yourself**, as of a line that is stored or typed:
 
-- `readOptions(words, options)` gives the options in their order (`given`), the arguments that are routed to no option (`unroutedArguments`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`); a long name in another case (`--lineNumbers`) is still an unknown option.
+- `readOptions(words, options)` gives the options in their order (`given`), the words that are no option nor the value of one (`args`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`); a long name in another case (`--lineNumbers`) is still an unknown option.
 - `optionValuesOf(given)` gives the value of each option given: one with a value that is turned off is `undefined`, one that is not given is not there. With `{ defaultsOf: { cmd, options } }`, what those options have on the command when not typed fills in the rest.
 - `writeOptionWords(given)` writes them as words again, with `{ longNames: true }` each option by its long flag.
+- `givenArgumentsOf(cmd, words)` gives the words a command takes as arguments as an entry among those given, so that they can be handed on with the options: `writeOptionWords` writes them first, and an expansion that gives such an entry adds to the arguments.
 - `resolveGivenOptions(given, options, otherwise)` gives them as they end up, in the order of `options`: written, the shortest words that say the same. `otherwise` is what each option has when nothing is given, by name: what turns one off is said only where that is on.
 
 ```ts

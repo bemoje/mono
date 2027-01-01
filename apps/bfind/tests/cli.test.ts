@@ -65,7 +65,6 @@ describe('bfind without a command', () => {
       started.searchOnce.mockClear()
       await cli.parseArgv([...command, 'src', '-p', 'ts']).execute()
       expect(started.searchOnce.mock.calls[0][1], command.join(' ')).toEqual([
-        '--filepath',
         'src',
         '--presets',
         'ts',
@@ -94,7 +93,7 @@ describe('bfind without a command', () => {
     expect(commandOf('foo', 'index')).toBe('search')
     // the value of an option of the search
     expect(commandOf('-c', 'index')).toBe('search')
-    expect(cli.parseArgv(['foo', 'bar']).opts).toMatchObject({ filepath: ['foo', 'bar'] })
+    expect(cli.parseArgv(['foo', 'bar']).opts).toMatchObject({ literal: ['foo', 'bar'] })
   })
 
   it('should take the options of a search, and not those that there are no longer', () => {

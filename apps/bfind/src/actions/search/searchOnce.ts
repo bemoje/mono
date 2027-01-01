@@ -5,6 +5,7 @@ import type { SearchOptions } from './SearchOptions'
 import { givenUpNotice } from './givenUpNotice'
 import { hasActions } from './searchActions'
 import { openProblem } from './openFiles'
+import { pathRegexProblem } from './paths/pathRegexes'
 import { regexProblem } from './content/contentTerms'
 import { runSearchActions } from './runSearchActions'
 import { searchesTooMuch } from './Search'
@@ -26,7 +27,7 @@ export async function searchOnce(
   if (searchesTooMuch(options)) {
     throw new Error('Give two characters or more of the path, or another option to search by.')
   }
-  const problem = regexProblem(options)
+  const problem = pathRegexProblem(options) ?? regexProblem(options)
   if (problem) {
     throw new Error(problem)
   }

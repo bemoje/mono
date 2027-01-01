@@ -53,7 +53,7 @@ function optionsNamedBy(
   }
   return named.values.flatMap((name) => {
     const [taken, [hidden]] = partition(optionsOfPreset(presets, name), ({ option }) => {
-      return isConfigurable(option)
+      return isConfigurable(option) || !!option.isArgument
     })
     if (hidden && !isByDefault) {
       throw new Error(

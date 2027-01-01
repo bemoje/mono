@@ -38,7 +38,7 @@ describe(quoteForShell.name, () => {
   // Bash is a real process, and the first of a file waits for the helper that ends its tree: seconds when busy
   describe('bash', { timeout: 30_000 }, () => {
     it('should leave a plain word as it is', () => {
-      for (const word of ['-e', '.txt', '--text=-x', 'C:/x-y_z@1%+=,.ts', '+docs']) {
+      for (const word of ['-e', '.txt', '--content-regex=-x', 'C:/x-y_z@1%+=,.ts', '+docs']) {
         expect(quoteForShell(word, 'bash')).toBe(word)
       }
     })
@@ -86,7 +86,7 @@ describe(quoteForShell.name, () => {
     })
 
     it('should quote a word that PowerShell would splat, cut in two, make a list of or read as a number', () => {
-      for (const word of ['@a', '-t:x', '--text=a.b', '-', '--', 'a,b', '1.50', '.5', '+5', '1kb', '%a']) {
+      for (const word of ['@a', '-t:x', '--content-regex=a.b', '-', '--', 'a,b', '1.50', '.5', '+5', '1kb', '%a']) {
         expect(quoteForShell(word, 'powershell')).toBe(`'${word}'`)
       }
     })

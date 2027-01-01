@@ -30,7 +30,7 @@ import { searchOptionsOf } from '../searchOptionsOf'
 import { thisSearchLine } from './thisSearchLine'
 import { toError } from '@bemoje/fn/toError'
 import { unindexedNotice } from '../unindexedNotice'
-import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
+import { writeSearchWords } from '../writeSearchWords'
 
 const DEFAULT_COLUMNS = 80
 const PROMPT_BAR_COLUMNS = 3
@@ -74,7 +74,7 @@ type FoundFor = Found & { input: string; unindexed?: string; maxShown: number }
 export async function interactiveSearch(initialInput: string, settings: PromptSettings): Promise<void> {
   const from = { cmd: settings.cmd, presets: settings.presets }
   const read = (input: string): Typed => {
-    const given = readSearchLine(withoutHelp(input), settings.options)
+    const given = readSearchLine(withoutHelp(input), settings)
     return { given, search: searchOptionsOf(given, from) }
   }
   const problemOf = (input: string): string | undefined => {
@@ -87,7 +87,7 @@ export async function interactiveSearch(initialInput: string, settings: PromptSe
   }
   // None for what cannot be read
   const commandLineOf = (input: string): string[] | undefined => {
-    return problemOf(input) ? undefined : writeOptionWords(read(input).given, { longNames: true })
+    return problemOf(input) ? undefined : writeSearchWords(read(input).given, settings.cmd)
   }
   // None for what cannot be read
   const thisSearchOf = (input: string): string | undefined => {
@@ -202,7 +202,7 @@ export async function interactiveSearch(initialInput: string, settings: PromptSe
   const input = withoutHelp(prompt.userInput)
   saveToSearchHistory(input)
   const { given, search: typed } = read(input)
-  const commandLine = writeOptionWords(given, { longNames: true })
+  const commandLine = writeSearchWords(given, settings.cmd)
   // The shell has the line that started the prompt as it is
   if (!isEqual(commandLine, commandLineOf(initialInput))) {
     handCommandToShell(commandLine, settings)
@@ -237,7 +237,7 @@ function placesShown(
 }
 
 // What is selected stays at the top, in green. The other matches follow, with
-// the text of the path globs in red
+// the literals and the text of the globs in red
 function pathOptions(
   found: FoundFor,
   selectedValues: readonly string[],

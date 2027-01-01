@@ -5,7 +5,6 @@ import { findCommand } from '../../findCommand'
 import { getCommandAndAncestors } from '../../getCommandAndAncestors'
 import { getCommandOptions } from '../../getCommandOptions'
 import { haveOneShortFlag } from '../options/haveOneShortFlag'
-import { isArgumentRoute } from '../options/isArgumentRoute'
 import { pluginNamesWithin } from './pluginNamesWithin'
 
 /** Throws where a command that was made elsewhere cannot be a subcommand of the parent, under the name given. */
@@ -31,21 +30,10 @@ function placeProblem(parent: AnyCommand, made: AnyCommand): string | undefined 
 
 function optionProblem(parent: AnyCommand, made: AnyCommand): string | undefined {
   const inherited = getCommandOptions(parent).filter(isOfUser)
-  const route = inherited.find(isArgumentRoute)
-  const commands = commandsWithin(made)
-  const argument = commands.flatMap((command) => {
-    return command.arguments
-  })[0]
-  if (route && argument) {
-    return `it takes the argument ${argument.usage}, and arguments are routed to ${route.flags}`
-  }
-  const added = commands.flatMap(({ options }) => {
+  const added = commandsWithin(made).flatMap(({ options }) => {
     return options.filter(isOfUser)
   })
   for (const option of added) {
-    if (route && isArgumentRoute(option)) {
-      return `arguments are routed to its option ${option.flags}, as to ${route.flags}`
-    }
     const other = inherited.find((one) => {
       return one.long === option.long || haveOneShortFlag(option, one)
     })

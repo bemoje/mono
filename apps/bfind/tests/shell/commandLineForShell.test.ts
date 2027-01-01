@@ -24,10 +24,10 @@ describe(commandLineForShell.name, () => {
 
   it('should be bfind and each word, quoted for the shell', () => {
     expect(commandLineForShell([], 'bash')).toBe('bfind')
-    expect(commandLineForShell(['--filepath', `it's`, '--text', '/a/i'], 'bash')).toBe(
-      `bfind --filepath 'it'\\''s' --text /a/i`
+    expect(commandLineForShell([`it's`, '--content-regex', '/a/i'], 'bash')).toBe(
+      `bfind 'it'\\''s' --content-regex /a/i`
     )
-    expect(commandLineForShell(['--filepath', `it's`], 'powershell')).toBe(`bfind --filepath 'it''s'`)
+    expect(commandLineForShell([`it's`], 'powershell')).toBe(`bfind 'it''s'`)
   })
 
   describe('in Git Bash, which makes a path of a word with a slash', () => {
@@ -36,22 +36,22 @@ describe(commandLineForShell.name, () => {
     })
 
     it('should escape the slashes of a regex of the content', () => {
-      expect(commandLineForShell(['--text', '/a/i', '!/b/c/', '^/d', '--absolute'], 'bash')).toBe(
-        `bfind --text '\\/a/i' '!\\/b\\/c/' '^\\/d' --absolute`
+      expect(commandLineForShell(['--content-regex', '/a/i', '!/b/c/', '^/d', '--absolute'], 'bash')).toBe(
+        `bfind --content-regex '\\/a/i' '!\\/b\\/c/' '^\\/d' --absolute`
       )
-      expect(commandLineForShell(['--text', '\\d:.\\d'], 'bash')).toBe(`bfind --text '(?:)\\d:.\\d'`)
-      expect(commandLineForShell(['--text=-x/a', '/b/'], 'bash')).toBe(`bfind '--text=-x\\/a' '\\/b/'`)
+      expect(commandLineForShell(['--content-regex', '\\d:.\\d'], 'bash')).toBe(`bfind --content-regex '(?:)\\d:.\\d'`)
+      expect(commandLineForShell(['--content-regex=-x/a', '/b/'], 'bash')).toBe(`bfind '--content-regex=-x\\/a' '\\/b/'`)
     })
 
     it('should write a glob and a directory with backslashes, which bfind reads as slashes', () => {
-      const words = ['--filepath', '/src/*.ts', '!/a', '--cwd', 'C:/x', '--filepath=-/a']
+      const words = ['/src/*.ts', '!/a', '--cwd', 'C:/x', '--filepath=-/a']
       expect(commandLineForShell(words, 'bash')).toBe(
-        `bfind --filepath '\\src\\*.ts' '!\\a' --cwd 'C:\\x' '--filepath=-\\a'`
+        `bfind '\\src\\*.ts' '!\\a' --cwd 'C:\\x' '--filepath=-\\a'`
       )
     })
 
     it('should leave a launch command as it is, which is started as it is written', () => {
-      expect(commandLineForShell(['--open', '/usr/bin/vim', '--filepath', '/a'], 'bash')).toBe(
+      expect(commandLineForShell(['--open', '/usr/bin/vim', '/a'], 'bash')).toBe(
         `bfind --open /usr/bin/vim --filepath '\\a'`
       )
     })
@@ -63,7 +63,7 @@ describe(commandLineForShell.name, () => {
     })
 
     it('should quote each word that a shell would run, of any option', () => {
-      expect(commandLineForShell(['--open', '$(x)', '--clip', 'command', '--filepath', `a;b`], 'bash')).toBe(
+      expect(commandLineForShell(['--open', '$(x)', '--clip', 'command', `a;b`], 'bash')).toBe(
         `bfind --open '$(x)' --clip command --filepath 'a;b'`
       )
       expect(commandLineForShell(['--open', '', '--presets', 'a b'], 'powershell')).toBe(
@@ -72,10 +72,10 @@ describe(commandLineForShell.name, () => {
     })
 
     it('should leave a word that it leaves, and all for PowerShell', () => {
-      expect(commandLineForShell(['--filepath', 'src/a.ts', './b', '--text', 'a/b', '^a'], 'bash')).toBe(
-        `bfind --filepath src/a.ts ./b --text a/b '^a'`
+      expect(commandLineForShell(['src/a.ts', './b', '--content-regex', 'a/b', '^a'], 'bash')).toBe(
+        `bfind src/a.ts ./b --content-regex a/b '^a'`
       )
-      expect(commandLineForShell(['--text', '/a/i'], 'powershell')).toBe('bfind --text /a/i')
+      expect(commandLineForShell(['--content-regex', '/a/i'], 'powershell')).toBe('bfind --content-regex /a/i')
     })
   })
 })

@@ -17,8 +17,17 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
  */
 export function thisSearchLine(
   given: readonly GivenOption[],
-  { cmd, presets: { expand }, options }: { cmd: ICommand; presets: PresetsOfLines; options: readonly Option[] }
+  settings: { cmd: ICommand; presets: PresetsOfLines; options: readonly Option[] }
 ): string {
+  const {
+    cmd,
+    presets: { expand },
+  } = settings
+  // the literals too, which are no option of the prompt, also those of a preset
+  const literals = expand(given).find(({ option }) => {
+    return option.isArgument
+  })?.option
+  const options = literals ? [literals, ...settings.options] : settings.options
   const presetsOption = options.find(isNamingPresets)
   const namedByDefault = presetsOption && (defaultOf(presetsOption, cmd).value as string[] | undefined)
   if (!presetsOption || !namedByDefault?.length) {
