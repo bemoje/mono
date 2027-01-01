@@ -2,7 +2,7 @@
 '@bemoje/bfind': major
 ---
 
-The config sets the default of any option of any command, as `"defaults": { "bfind search": { "lineNumbers": true } }`; `bfind config defaults` prints those that hold. It replaces `defaultPreset` and `presets default`. Each such option has an environment variable too, as `BFIND_SEARCH_LINE_NUMBERS`, which goes before the config and after what is typed; a comma always parts a list in one.
+The config sets the default of any option of any command, as `"defaults": { "bfind search": { "lineNumbers": true } }`; `bfind config defaults` prints those that hold. It replaces `defaultPreset` and `presets default`. Each such option has an environment variable too, as `BFIND_SEARCH_LINE_NUMBERS`, which goes before the config and after what is typed; a comma always parts a list in one. An error about a value of one says `from environment`.
 
 - The settings of what is indexed are options of `bfind index` now, as `--rootdirs` and `--ignore-dirnames-glob`. The ignore options add to their default, and `!pattern` in one says that what it matches is not ignored after all. In the config each of their lists is whole, and bfind writes those it does not have with its own, to add a line to or delete one from.
 - A search that builds the index anew uses the options that the index was built with.

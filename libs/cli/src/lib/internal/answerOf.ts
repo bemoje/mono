@@ -17,10 +17,22 @@ export function answerOf(
   try {
     const value = normalized(option, source.valueOf(option, cmd))
     const why =
-      value === undefined ? undefined : (typeProblem(option, value) ?? choiceProblem(value, option.choices))
+      value === undefined
+        ? undefined
+        : (typeProblem(option, value) ?? choiceProblem(value, option.choices) ?? refusalOf(option, value))
     return { value, problem: why && wrong(why) }
   } catch (error) {
     return { value: undefined, problem: wrong(toError(error).message) }
+  }
+}
+
+// what the option says of it, asked of a value that is of its kind
+function refusalOf({ assertSourceValue }: Option, value: NonNullable<Options[string]>): string | undefined {
+  try {
+    assertSourceValue?.(value)
+    return undefined
+  } catch (error) {
+    return toError(error).message
   }
 }
 

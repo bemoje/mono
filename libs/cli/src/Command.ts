@@ -103,6 +103,8 @@ export class Command<
   #logger?: ConsoleLike
   #preparations: (() => void)[] = []
   #isPrepared?: boolean
+  #completions: (() => void)[] = []
+  #isPreparing?: boolean
   #expansions: ((given: readonly GivenOption[]) => GivenOption[])[] = []
   /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
   protected middleware: Middleware<O, P>[]
@@ -352,6 +354,17 @@ export class Command<
   }
 
   /**
+   * call `check` once, when all that is added before the first read has been added, also by subcommands and by
+   * commands added then: for what holds of all commands and options together, whatever the order they and the plugins
+   * were declared in. It adds nothing to the tree. Those of the root are called first, then depth first, each command's
+   * in the order added. What it throws is thrown on.
+   */
+  whenComplete(check: () => void): this {
+    this.#completions.push(check)
+    return this
+  }
+
+  /**
    * make more of the options given on a command line of this command and of the commands below it, before their values
    * are made, as by putting what a named preset holds where it is named. Those of the ancestors are called first, the
    * root's first, then its own, each in the order added and handed what the one before returned. An error it throws is
@@ -367,22 +380,51 @@ export class Command<
   protected prepareTree(): void {
     if (this.parent) {
       this.parent.prepareTree()
-    } else {
-      this.prepareWithSubcommands()
+      return
+    }
+    // what is called may render help, which comes here again: the tree is not
+    // complete before the first of the calls is done
+    const isNested = this.#isPreparing
+    this.#isPreparing = true
+    try {
+      // again: one may add a command where the walk has passed
+      let isAnyCalled: boolean
+      do {
+        isAnyCalled = this.prepareWithSubcommands()
+      } while (isAnyCalled)
+      if (!isNested) {
+        this.completeWithSubcommands()
+      }
+    } finally {
+      this.#isPreparing = isNested
     }
   }
 
-  protected prepareWithSubcommands(): void {
+  // whether any was called
+  protected prepareWithSubcommands(): boolean {
+    let isAnyCalled = false
     if (!this.#isPrepared) {
       // first: what is called may render help
       this.#isPrepared = true
       for (const prepare of this.#preparations) {
         prepare()
+        isAnyCalled = true
       }
     }
     for (const sub of valuesOf(this.commands)) {
       // only a command is added as a subcommand
-      ;(sub as unknown as AnyCommand).prepareWithSubcommands()
+      isAnyCalled = (sub as unknown as AnyCommand).prepareWithSubcommands() || isAnyCalled
+    }
+    return isAnyCalled
+  }
+
+  protected completeWithSubcommands(): void {
+    // taken out: each is called once
+    for (const check of this.#completions.splice(0)) {
+      check()
+    }
+    for (const sub of valuesOf(this.commands)) {
+      ;(sub as unknown as AnyCommand).completeWithSubcommands()
     }
   }
 

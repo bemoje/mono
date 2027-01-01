@@ -96,6 +96,7 @@ Every option that the config can set has a variable too: `BFIND_`, the command t
 - An ignore list of a variable adds to that of the config, or else to that of bfind.
 - A root directory in `BFIND_INDEX_ROOTDIRS` is absolute, as one in the config.
 - The help says `from environment`, never the value.
+- An error about a value of a variable says `from environment`, as `Invalid option value --max-prompt-results <n> from environment: ...`.
 
 ## The index
 

@@ -39,6 +39,17 @@ describe('the environment of open-repo', () => {
     expect(cli.parseArgv(['open', ...typed]).opts).toMatchObject({ ideLaunchCommand: expected })
   })
 
+  it('should say that a variable that names no program is from the environment', async () => {
+    const cli = await openRepoWith()
+    vi.stubEnv('OPEN_REPO_OPEN_IDE_LAUNCH_COMMAND', ' ')
+
+    expect(cli.parseArgv(['open']).errors).toEqual([
+      expect.stringContaining(
+        '--ide-launch-command <command> from environment: The --ide-launch-command names no'
+      ),
+    ])
+  })
+
   it('should read the globs of a variable as the parts between its commas', async () => {
     const cli = await openRepoWith()
     vi.stubEnv('OPEN_REPO_OPEN_REPO_GLOBS', '~/a/*, ~/b/*,')

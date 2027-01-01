@@ -478,3 +478,47 @@ describe(Command.prototype.beforeRead.name, () => {
     }).toThrow('No config')
   })
 })
+
+describe(Command.prototype.whenComplete.name, () => {
+  it('should be called once, after every beforeRead of the tree, root first, then depth first', () => {
+    const calls: string[] = []
+    const note = (name: string) => {
+      return () => {
+        calls.push(name)
+      }
+    }
+    const cli = new Command('x')
+      .addCommand('a', (a) => {
+        return a.whenComplete(note('a complete')).addCommand('deep', (deep) => {
+          return deep.beforeRead(note('deep'))
+        })
+      })
+      .whenComplete(note('root complete'))
+    // rendering help comes back to the tree while it is prepared
+    cli.beforeRead(() => {
+      cli.renderHelp()
+      note('root')()
+    })
+    cli.parseArgv(['a', 'deep'])
+    cli.parseArgv([])
+    expect(calls).toEqual(['deep', 'root', 'root complete', 'a complete'])
+  })
+
+  it('should wait for a command that is added where the beforeRead of the tree has passed', () => {
+    const cli = new Command('x').addCommand('a').addCommand('b')
+    cli.commands.b.beforeRead(() => {
+      cli.commands.a.addCommand('late', (late) => {
+        return late.beforeRead(() => {
+          late.addOption('-q, --quiet')
+        })
+      })
+    })
+    const seen = vi.fn()
+    cli.whenComplete(() => {
+      seen(cli.commands.a.commands)
+      expect(Object.values(cli.commands.a.commands as Record<string, Command>)[0].options).toHaveLength(1)
+    })
+    cli.parseArgv([])
+    expect(seen).toHaveBeenCalledTimes(1)
+  })
+})
