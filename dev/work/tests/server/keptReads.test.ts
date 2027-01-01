@@ -23,13 +23,12 @@ import { vi } from 'vitest'
 import { worktreePathOf } from '../../src/git/worktrees'
 import { writeEvents } from '../helpers/tempRepo'
 import { writeFileIn } from '../helpers/tempRepo'
+import { SYSTEM_WAIT_MS } from '../helpers/limits'
 
 const repo = useTempRepo()
 const HANDLE = 'w-1-front'
 // Node watches a whole directory itself on these only; elsewhere the files are read each time
 const IS_TREE_WATCHABLE = process.platform === 'win32' || process.platform === 'darwin'
-// Generous: what is waited for is the notice itself, however busy the machine
-const NOTICE_WITHIN_MS = 20_000
 
 /** A memory closed with the test, which counts the notices of its watched directories, and a git that counts. */
 function memoryAndCountedGit(run: RunGit) {
@@ -131,7 +130,7 @@ describe(keptStatus.name, () => {
           () => {
             expect(notices).toHaveBeenCalled()
           },
-          { timeout: NOTICE_WITHIN_MS, interval: 5 }
+          { timeout: SYSTEM_WAIT_MS, interval: 5 }
         )
       }
       expect(await readFiles()).toEqual({ read: ['b.txt added'], isAsked: true })

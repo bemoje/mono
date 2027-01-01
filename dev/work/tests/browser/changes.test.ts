@@ -6,10 +6,7 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { newEvent } from '../helpers/fixtures'
 import { useBrowserSite } from '../helpers/browserSite'
-import { vi } from 'vitest'
 import { writeEvents } from '../helpers/tempRepo'
-
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 })
 
 describe('a change', () => {
   const site = useBrowserSite()

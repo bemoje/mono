@@ -21,7 +21,7 @@ export function startWindowsJobHelper(
 ): {
   /**
    * Read from the file it writes, when asked while `'starting'`; `'failed'` where Windows PowerShell is missing or in
-   * Constrained Language Mode, which does not allow Add-Type, and when the helper ends.
+   * Constrained Language Mode, which does not allow Add-Type, and when the helper ends. A wait ends then too.
    */
   status: () => Status
   waitWhileStarting: (atMostMs: number) => Status
@@ -89,6 +89,10 @@ export function startWindowsJobHelper(
     waitWhileStarting: (atMostMs) => {
       const sleeper = new Int32Array(new SharedArrayBuffer(4))
       for (const until = Date.now() + atMostMs; readStatus() === 'starting' && Date.now() < until;) {
+        // Its exit is not heard of while this waits: signal 0 only looks. Read again, for what it wrote before it ended
+        if (!(helper.pid && helper.kill(0)) && readStatus() === 'starting') {
+          fail()
+        }
         Atomics.wait(sleeper, 0, 0, 5)
       }
       return status

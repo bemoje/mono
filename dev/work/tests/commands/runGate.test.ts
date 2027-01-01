@@ -8,6 +8,8 @@ import { initGitRepo } from '../helpers/gitRepo'
 import { it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
+import { PROCESS_TEST_MS } from '../helpers/limits'
+import { SYSTEM_WAIT_MS } from '../helpers/limits'
 import { readGateRuns } from '../../src/database/gateRunsTable'
 import { isProcessAlive } from '../../src/gates/processAlive'
 import { runGate } from '../../src/commands/runGate'
@@ -399,11 +401,11 @@ describe(runGate.name, () => {
     // With the real start: the gate is run in a temp repository whose script is made up here
     it(
       'should stop a step past its limit with its children, and fail the gate with the line that says so',
-      { timeout: 30_000 },
+      { timeout: PROCESS_TEST_MS },
       async () => {
         initGitRepo(repo.path)
         const node = process.execPath.replaceAll('\\', '/')
-        const stays = "require('fs').writeFileSync('child.pid', String(process.pid)); setTimeout(() => {}, 60000)"
+        const stays = "require('fs').writeFileSync('child.pid', String(process.pid)); setTimeout(() => {}, 600000)"
         writeFileIn(repo.path, 'mark', `${stepMarkText({ step: 'slow', state: 'started', limitMs: 500 })}\n`)
         // The step starts once the child is there, so the limit cannot pass before it
         const script = [
@@ -423,10 +425,15 @@ describe(runGate.name, () => {
         try {
           expect(await runGate('precommit', [])).toBe(1)
           expect(printed.join('')).toContain('step slow ran longer than 0.5 seconds\n')
+          // Killed with the script, not let go
+          expect(printed.join('')).not.toContain('may still be alive')
           const pid = Number(fs.readFileSync(pidFile, 'utf8'))
-          await vi.waitFor(() => {
-            expect(isProcessAlive(pid)).toBe(false)
-          })
+          await vi.waitFor(
+            () => {
+              expect(isProcessAlive(pid)).toBe(false)
+            },
+            { timeout: SYSTEM_WAIT_MS }
+          )
         } finally {
           const pid = fs.existsSync(pidFile) ? Number(fs.readFileSync(pidFile, 'utf8')) : undefined
           if (pid && isProcessAlive(pid)) {

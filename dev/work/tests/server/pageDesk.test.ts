@@ -4,6 +4,7 @@ import { it } from 'vitest'
 import { onTestFinished } from 'vitest'
 import { pageDeskOf } from '../../src/server/pageDesk'
 import path from 'node:path'
+import { PROCESS_TEST_MS } from '../helpers/limits'
 import { pathToFileURL } from 'node:url'
 import { useTempRepo } from '../helpers/tempRepo'
 import { vi } from 'vitest'
@@ -60,7 +61,8 @@ function deskOfTestThread() {
   return { desk, ask, threadOfAnswer }
 }
 
-describe(pageDeskOf.name, () => {
+// Each thread is TypeScript's loader started anew
+describe(pageDeskOf.name, { timeout: PROCESS_TEST_MS }, () => {
   it('should reject what waits when the thread throws, ends or takes too long, and answer the next by a new one', async () => {
     const { ask, threadOfAnswer } = deskOfTestThread()
     const first = await threadOfAnswer()

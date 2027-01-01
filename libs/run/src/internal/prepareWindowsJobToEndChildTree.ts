@@ -3,9 +3,9 @@ import type { Options } from 'execa'
 import { endChildTreeWhenThisProcessExits } from './endChildTreeWhenThisProcessExits'
 import { getWindowsJobHelperOfThisProcess } from './getWindowsJobHelperOfThisProcess'
 
-// Ready in 0.4 s (0.7 s where Ctrl+C is off), 0.6 s with five at once: once
-// out, what is sent still waits for it
-const WAIT_FOR_HELPER_AT_MOST_MS = 2000
+// Ready in under a second, on a busy machine in many: what msys starts before then is never ended. The wait ends
+// once the helper is ready or gone, so only one that hangs takes this long
+const WAIT_FOR_HELPER_AT_MOST_MS = 20_000
 
 /**
  * How the tree of a child is ended on Windows, hidden, prepared before it starts: by a job object of the job helper,

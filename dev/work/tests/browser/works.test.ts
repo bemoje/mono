@@ -5,9 +5,6 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { readEvents } from '../../src/database/eventsTable'
 import { useBrowserSite } from '../helpers/browserSite'
-import { vi } from 'vitest'
-
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 })
 
 describe('the page of a work', () => {
   const site = useBrowserSite()
