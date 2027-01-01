@@ -14,7 +14,7 @@ export function applyOverrides(option: Option, cmd: ICommand): Option {
   return getCommandAndAncestors(cmd)
     .reverse()
     .flatMap(({ optionOverrides }) => {
-      return optionOverrides
+      return optionOverrides ?? []
     })
     .filter(({ name }) => {
       return name === option.name

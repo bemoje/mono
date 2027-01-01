@@ -383,7 +383,7 @@ new Command('app')
   )
 ```
 
-- **What changes:** `description`, `group`, `defaultValue` (of the type of the option), `defaultValueDescription`, `hideFromHelp` and `hideFromConfig`. Nothing of how a word is read or what is allowed. A new `defaultValue` drops the description of the one before.
+- **What changes:** `description`, `group`, `defaultValue` (of the type of the option), `defaultValueDescription`, `hideFromHelp` and `hideFromConfig`. Anything else is an error, as how a word is read and what is allowed do not change. A new `defaultValue` drops the description of the one before. `undefined` is as left out: a default can be replaced below, not taken away, and `group: ''` is no group.
 - **Where:** on that command and below it, never above or beside it. The nearest wins, property by property, and of two on one command the later.
 - **A hidden option is still read** when it is typed. `hideFromHelp` also takes it out of Tab completion. `hideFromConfig` takes away its environment variable and config there; `false` further down brings them back. Where the command that declared the option hides it, nothing below does.
 - **A name** is the one `opts` has the option under. One the command has no option of, or a built-in `--help` or `--version`, does not compile, and where the types cannot say it, is an error when a command line is read.

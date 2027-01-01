@@ -71,11 +71,48 @@ describe(Command.prototype.overrideOption.name, () => {
     expect(of(cmd, 'debug')).toMatchObject({ hideFromHelp: true, group: 'b', description: 'first' })
   })
 
-  it('should change nothing that alters how the option is read', () => {
-    const changes = { type: 'string', choices: ['a'], flags: '--other', group: 'g' }
-    const cmd = new Command('app').addOption('--debug').overrideOption('debug', changes as { group: string })
-    expect(of(cmd, 'debug')).toMatchObject({ type: 'boolean', flags: '--debug', group: 'g' })
-    expect(of(cmd, 'debug')).not.toHaveProperty('choices')
+  it('should refuse what may not change, and a property that there is not', () => {
+    const { install } = commandsOf()
+    for (const refused of ['type', 'choices', 'flags', 'hidden']) {
+      expect(() => {
+        return install.overrideOption('debug', { group: 'g', [refused]: 'x' })
+      }).toThrow(
+        `Cannot override "${refused}" of the option "debug" of "app shell install": only description, group,`
+      )
+    }
+    expect(of(install, 'debug')).toMatchObject({ group: 'shell' })
+  })
+
+  it('should let a command below take back each property', () => {
+    const cli = new Command('app')
+      .use(completion())
+      .addOption('--level <level>', { defaultValue: 'info', description: 'How.' })
+      .addCommand('off', (off) => {
+        return off
+          .overrideOption('level', {
+            defaultValue: 'warn',
+            defaultValueDescription: 'loud',
+            description: 'Mine.',
+            group: 'mine',
+            hideFromHelp: true,
+          })
+          .addCommand('on', (on) => {
+            return on.overrideOption('level', {
+              defaultValue: 'info',
+              description: 'How.',
+              group: '',
+              hideFromHelp: false,
+            })
+          })
+      })
+    const { off } = cli.commands
+    const { on } = off.commands
+    expect(helpOf(off)).not.toContain('--level')
+    expect(helpOf(on)).toMatch(/^Options\n.*\n\s+--level <level>\s+How\. \(default: info\)$/m)
+    expect(cli.plugins.completion.candidates(['off', '--l'])).toEqual([])
+    expect(cli.plugins.completion.candidates(['off', 'on', '--l'])).toEqual([
+      { text: '--level', description: 'How. (default: info)' },
+    ])
   })
 
   it('should drop the description of a default that it changes, unless it says one', () => {
@@ -156,6 +193,22 @@ describe(Command.prototype.overrideOption.name, () => {
     expect(cli.parseArgv(['sub']).opts).toEqual({ late: 'x' })
   })
 
+  it('should hold for an option of the command that a made one is added to', () => {
+    const made = new Command('made').overrideOption('late' as never, { defaultValue: 'x' as never })
+    expect(() => {
+      return made.parseArgv([])
+    }).toThrow('Cannot override the option "late" of "made": it has no such option.')
+    const cli = new Command('app').addOption('--late [v]').addCommand('sub', made)
+    expect(cli.parseArgv(['sub']).opts).toEqual({ late: 'x' })
+  })
+
+  it('should refuse the flag of an option in place of its name', () => {
+    const cli = new Command('app').addOption('--debug').overrideOption('--debug' as never, { hideFromHelp: true })
+    expect(() => {
+      return cli.parseArgv([])
+    }).toThrow('Cannot override the option "--debug" of "app": it has no such option.')
+  })
+
   it('should refuse a name that the command has no option of, when the command line is read', () => {
     const cli = new Command('app').addCommand('sub', (cmd) => {
       return cmd.overrideOption('nope' as never, {})
@@ -220,9 +273,11 @@ describe(Command.prototype.overrideOption.name, () => {
       cmd.overrideOption('depth', { defaultValue: '2' })
       // @ts-expect-error -- not a list
       cmd.overrideOption('ext', { defaultValue: 'a' })
-      // @ts-expect-error -- may not change
-      cmd.overrideOption('depth', { choices: [1] })
-      expect(cmd.optionOverrides).toHaveLength(7)
+      expect(() => {
+        // @ts-expect-error -- may not change
+        return cmd.overrideOption('depth', { choices: [1] })
+      }).toThrow('Cannot override "choices"')
+      expect(cmd.optionOverrides).toHaveLength(6)
     })
   })
 })

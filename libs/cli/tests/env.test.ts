@@ -245,4 +245,23 @@ describe(`${env.name} with an override`, () => {
     expect(debugOn(search)).toBeUndefined()
     expect(cli.parseArgv(['search']).opts).not.toHaveProperty('debug')
   })
+
+  it('should take no option hidden on the command as the example of its help, and take it where it is back', () => {
+    const cli = new Command('app')
+      .use(env({ prefix: PREFIX }))
+      .addOption('--debug')
+      .addCommand('off', (off) => {
+        return off.overrideOption('debug', { hideFromConfig: true }).addCommand('on', (on) => {
+          return on.overrideOption('debug', { hideFromConfig: false })
+        })
+      })
+    const { off } = cli.commands
+    const rule = `--debug is ${PREFIX}_DEBUG.`
+    expect(cli.renderHelp({ noColor: true })).toContain(rule)
+    expect(off.renderHelp({ noColor: true })).not.toContain('environment variable')
+    expect(off.commands.on.renderHelp({ noColor: true })).toContain(rule)
+    stub({ DEBUG: 'true' })
+    expect(cli.parseArgv(['off']).opts).toEqual({})
+    expect(cli.parseArgv(['off', 'on']).opts).toEqual({ debug: true })
+  })
 })

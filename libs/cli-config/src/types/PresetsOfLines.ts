@@ -12,8 +12,9 @@ export type PresetsOfLines = {
    * The options given, each that names presets followed by what those hold. When none names any, those that the default
    * of `--presets` names come first. The names that are given stay; those in a preset are replaced by what they name.
    * Throws for a name that is no preset, for a preset that cannot be read and for one that names itself. `taking` is the
-   * command that takes the command line, when it is one below that of the presets: its default of `--presets` counts,
-   * and what a preset holds of an option that it hides from the config is left out.
+   * command that takes the command line, when it is one below that of the presets: its default of `--presets` counts.
+   * Of an option that is hidden from the config there, what that default brings is left out, and a preset that is given
+   * and holds it throws.
    */
   expand: (given: readonly GivenOption[], taking?: ICommand) => GivenOption[]
   /** the options of a line as it is written, names of presets kept. Errors begin with `what` */

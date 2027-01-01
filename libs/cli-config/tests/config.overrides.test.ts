@@ -107,6 +107,21 @@ describe(`${config.name} with an option overridden`, () => {
     expect(result).toMatchObject({ depth: '9' })
   })
 
+  it('should put a list that the config holds before an overridden default, and say so in the help', async () => {
+    const app = createApp({})
+    const { inner } = app.cli.commands.search.commands
+    inner.overrideOption('ext', { defaultValue: ['txt'] })
+    expect((await app.run('search', 'inner')).result).toMatchObject({ ext: ['txt'] })
+    // the first run has written the list of the command that declared it
+    expect(app.saved().defaults).toEqual({ 'app search': { ext: ['md'] } })
+    const { cli } = createApp(app.saved())
+    cli.commands.search.commands.inner.overrideOption('ext', { defaultValue: ['txt'] })
+    expect(cli.parseArgv(['search', 'inner']).opts).toMatchObject({ ext: ['md'] })
+    expect(cli.commands.search.commands.inner.renderHelp({ noColor: true })).toContain(
+      '(default: [md] from config'
+    )
+  })
+
   it('should show in the help of a command the default that holds on it', () => {
     const app = createApp(configured)
     const { search } = app.cli.commands
@@ -145,13 +160,22 @@ describe(`${config.name} with an option overridden`, () => {
   })
 
   describe('and presets', () => {
-    const withPresets = { presets: { p: '--cwd there --depth 2', named: '--depth 4' } }
+    const withPresets = { presets: { p: '--cwd there --depth 2', named: '--depth 4', outer: '--presets p' } }
 
-    it('should leave out what a preset holds of an option that the command hides', async () => {
-      const app = createApp(withPresets)
-      const { result } = await app.run('search', 'inner', '-p', 'p')
+    it('should refuse a preset that is given and holds an option that the command hides', () => {
+      const { cli } = createApp(withPresets)
+      for (const name of ['p', 'outer']) {
+        expect(cli.parseArgv(['search', 'inner', '-p', 'named', name]).errors).toEqual([
+          `The preset ${name} cannot be used by "app search inner": it holds --cwd, which is hidden from the config there.`,
+        ])
+      }
+      expect(cli.parseArgv(['search', 'inner', '-p', 'named']).errors).toBeUndefined()
+    })
+
+    it('should leave out what one of the default holds of an option that the command hides', async () => {
+      const app = createApp({ ...withPresets, defaults: { 'app search': { presets: ['p'] } } })
+      const { result } = await app.run('search', 'inner')
       expect(result).toMatchObject({ cwd: 'here', depth: '2' })
-      expect(app.cli.parseArgv(['search', 'inner', '-p', 'p', '--cwd', 'x']).opts).toMatchObject({ cwd: 'x' })
     })
 
     it('should refuse to save it for such a command', async () => {

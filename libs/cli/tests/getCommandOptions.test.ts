@@ -10,7 +10,7 @@ function option(short: string, long: string, overrides: Partial<Option> = {}): O
 }
 
 function command(options: Option[], parent?: ICommand): ICommand {
-  const empty = { aliases: [], examples: [], arguments: [], optionOverrides: [], valueSources: [], commands: {} }
+  const empty = { aliases: [], examples: [], arguments: [], valueSources: [], commands: {} }
   return { ...empty, name: 'c', description: '', options, parent }
 }
 

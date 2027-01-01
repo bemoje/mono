@@ -10,7 +10,7 @@ function mockOption(overrides: Partial<Option> = {}): Option {
 }
 
 function mockCmd(options: Option[] = []): ICommand {
-  return { options, optionOverrides: [] } as unknown as ICommand
+  return { options } as unknown as ICommand
 }
 
 describe(findOption.name, () => {

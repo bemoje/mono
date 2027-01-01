@@ -353,12 +353,21 @@ export class Command<
    * change how an option that this command has, its own or an inherited one, is shown and defaulted, on this command and
    * on those below it: those above and beside it have it as before, and it is read as before, also when it is hidden.
    * Of two overrides the nearer wins, and of one command's the later, each property by itself. A new default value drops
-   * the description of the one before. A name that is no option of the command, or a built-in one, is an error when the
-   * command line is read.
+   * the description of the one before, and undefined is as left out. What may not change is an error, and so is, when
+   * the command line is read, a name that is no option of the command or a built-in one.
    */
   overrideOption<Name extends OverridableName<O>>(name: Name, changes: OptionChanges<NonNullable<O[Name]>>): this {
-    const defined = pickBy(changes, (value, key) => {
-      return value !== undefined && CHANGEABLE.has(key)
+    const refused = Object.keys(changes).find((key) => {
+      return !CHANGEABLE.has(key)
+    })
+    if (refused !== undefined) {
+      const path = namesFromRoot(this.asICommand()).join(' ')
+      throw new Error(
+        `Cannot override "${refused}" of the option "${name}" of "${path}": only ${[...CHANGEABLE].join(', ')} may change.`
+      )
+    }
+    const defined = pickBy(changes, (value) => {
+      return value !== undefined
     })
     this.optionOverrides.push({ name, changes: defined as OptionChanges })
     return this
@@ -853,8 +862,11 @@ function printHelp({ cmd, logger }: Parameters<OptionActionHandler>[0]) {
 }
 
 function assertOverridesNameOptions(cmd: ICommand): void {
-  for (const { name } of cmd.optionOverrides) {
-    const option = findOption(cmd, name)
+  for (const { name } of cmd.optionOverrides ?? []) {
+    // by its name alone: an override that says a flag changes nothing
+    const option = getCommandOptions(cmd).find((own) => {
+      return own.name === name
+    })
     if (!option || option.builtin) {
       const why = option ? 'it is built in' : 'it has no such option'
       throw new Error(`Cannot override the option "${name}" of "${namesFromRoot(cmd).join(' ')}": ${why}.`)
