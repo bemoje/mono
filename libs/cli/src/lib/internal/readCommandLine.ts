@@ -18,12 +18,12 @@ import { toError } from '@bemoje/fn/toError'
 export function readCommandLine(
   cmd: ICommand,
   argv: readonly string[],
-  /** what the options given are made into before their values are */
-  expand?: (given: readonly GivenOption[]) => GivenOption[]
+  /** what make more of the options given before their values are made, each of what the one before returned */
+  expansions: readonly ((given: readonly GivenOption[]) => GivenOption[])[] = []
 ): CommandLine {
   const options = getCommandOptions(cmd)
   const read = readGivenWords(argv, options)
-  const { given, expansionError } = expandGiven(givenOf(read), expand)
+  const { given, expansionError } = expandGiven(givenOf(read), expansions)
   const givenValues = optionValuesOf(given)
   const names = new Set(Object.keys(givenValues))
   const isKeptByName = keptByName(options)
@@ -81,10 +81,13 @@ function givenOf(read: readonly ReadWord[]): GivenOption[] {
 // option
 function expandGiven(
   typed: GivenOption[],
-  expand: ((given: readonly GivenOption[]) => GivenOption[]) | undefined
+  expansions: readonly ((given: readonly GivenOption[]) => GivenOption[])[]
 ): { given: GivenOption[]; expansionError?: string } {
   try {
-    return { given: expand ? expand(typed) : typed }
+    const given = expansions.reduce((made, expand) => {
+      return expand(made)
+    }, typed)
+    return { given }
   } catch (error) {
     return { given: typed, expansionError: toError(error).message }
   }

@@ -89,6 +89,7 @@ npm install @bemoje/cli
 - **Built-in `--help` and `--version` flags** - `--help` is added to every root command, `--version` with `setVersion()`. An option of your own with the same long name replaces one, and one of your own may take its short flag.
 - **Options with an action** - An option can carry an action that runs in place of the action of the command when it is given, as `--help` does.
 - **Middleware** - Wrap the work of a command and of every command below it: timing, setup and teardown, a guard.
+- **Add-ons** - A feature that adds options and commands to a command is one `use` of it, with its types.
 - **Parse-only design** - `parseArgv()` returns a result object with `args`, `opts`, `errors`, `optionAction`, and an `execute()` method. You control when and whether execution happens.
 - **Validation** - Missing required arguments and options, options given without their value, unknown options and subcommands, arguments no definition takes, and invalid choices are reported as errors on the result.
 - **Variadic arguments and options** - Both arguments and options support variadic (`...`) syntax to collect multiple values into arrays.
@@ -96,7 +97,7 @@ npm install @bemoje/cli
 - **Argument and option choices** - Restrict allowed values with `choices` arrays; violations are reported as validation errors.
 - **Negation** - `--no-<flag>` turns a flag off.
 - **Bare words** - A list option can take every word that is no option: `find foo` as `find --filepath foo`.
-- **Reading and writing options** - `readOptions`, `optionValuesOf` and `writeOptionWords` read words as a command does, and write them again; `setOptionExpansion` puts options in the place of others, as a preset.
+- **Reading and writing options** - `readOptions`, `optionValuesOf` and `writeOptionWords` read words as a command does, and write them again.
 - **kebab-case to camelCase mapping** - Multi-word option names like `--output-dir` are automatically available as `opts.outputDir`.
 - **Hidden commands and options** - Exclude items from help output while keeping them functional.
 - **Grouped help sections** - Organize options and subcommands into named groups in the help output.
@@ -279,8 +280,6 @@ writeOptionWords(given) // ['-e', 'ts', '-n', '--no-line-numbers']
 writeOptionWords(given, { longNames: true }) // ['--ext', 'ts', '--line-numbers', '--no-line-numbers']
 ```
 
-`setOptionExpansion((given) => given)` makes the options given on a command line of that command into others before their values are made, as by putting what a named preset holds where it is named. What it throws is an error of the command line.
-
 **kebab-case to camelCase** - multi-word option names are automatically camelCased:
 
 ```ts
@@ -416,7 +415,7 @@ const cli = new Command('tool')
 An option that does some work before the action is read in a middleware:
 
 ```ts
-cli.addOption('-c, --clean', { description: 'Clean before running' }).use(async (ctx, next) => {
+cli.addOption('-c, --clean', { description: 'Clean before running' }).addMiddleware(async (ctx, next) => {
   if (ctx.opts.clean) await clean()
   return next()
 })
@@ -436,7 +435,7 @@ A middleware wraps the action of a command and of every command below it. `next(
 
 ```ts
 const cli = new Command('tool')
-  .use(async (ctx, next) => {
+  .addMiddleware(async (ctx, next) => {
     const start = Date.now()
     try {
       await next()
@@ -444,7 +443,7 @@ const cli = new Command('tool')
       ctx.logger.info(`${[...ctx.path, ctx.name].join(' ')} took ${Date.now() - start} ms`)
     }
   })
-  .use(async (ctx, next) => {
+  .addMiddleware(async (ctx, next) => {
     if (await isLoggedIn()) {
       await next()
     } else {
@@ -462,6 +461,26 @@ const cli = new Command('server')
   .addOption('-v, --version <v>', { description: 'The version to deploy' }) // replaces -V, --version
   .addOption('-h, --host <addr>', { defaultValue: 'localhost' }) // --help keeps working, without -h
 ```
+
+### Add-ons
+
+An add-on is a function of a command: it adds options and commands as anyone does, and returns the command. `use` applies it and returns what it returns, so the types of what it added follow. Written generic, with the type of its result, it adds to any command:
+
+```ts
+function verbose<A extends Arguments, O extends Options, S extends SubCommands, R>(cmd: Command<A, O, S, R>) {
+  cmd.addOption('-v, --verbose', { description: 'Say more.' })
+  return cmd as unknown as Command<A, O & { verbose?: boolean }, S, R>
+}
+
+const cli = new Command('tool').use(verbose).setAction((opts) => {
+  opts.verbose // boolean | undefined
+})
+```
+
+An add-on registers for the moments, which hold for its command and the commands below it. More than one has each in the order added:
+
+- `beforeRead(() => {})` is called once, when the commands are complete: before the first `parseArgv` or `renderHelp` of any command of the tree. Those of the root are called first, then depth first. What it throws leaves `parseArgv` and `renderHelp`.
+- `expand((given) => given)` makes more of the options given on a command line before their values are made, as by putting what a named preset holds where it is named. Those of the ancestors are called first, each handed what the one before returned. What it throws is an error of the command line.
 
 ### Help Output
 

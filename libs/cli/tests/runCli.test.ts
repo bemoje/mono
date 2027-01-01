@@ -176,6 +176,24 @@ describe(runCli.name, () => {
     expect(stack).toHaveBeenLastCalledWith(expect.objectContaining({ debug: true }))
   })
 
+  it('should log what the parsing throws with the logger of the CLI, and set the exit code to 1', async () => {
+    const { cli, errors } = create()
+    cli.beforeRead(() => {
+      throw new Error('No config')
+    })
+    const stack = vi.fn(() => {
+      return false
+    })
+    expect(await runCli(cli, { argv: ['fail'], stack })).toBeUndefined()
+    expect(
+      errors.map((error) => {
+        return stripVTControlCharacters(String(error))
+      })
+    ).toEqual(['No config'])
+    expect(stack).toHaveBeenLastCalledWith({})
+    expect(process.exitCode).toBe(1)
+  })
+
   it('should log with the logger of the command that matched', async () => {
     const { cli, errors } = create()
     const own: unknown[] = []

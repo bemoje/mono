@@ -8,6 +8,6 @@ New:
 
 - `takesBareWords` on a list option: a word that is no option is a value of it.
 - `readOptions`, `optionValuesOf`, `writeOptionWords` and the type `GivenOption`: read words as a command does, and write them again, with `longNames` each option by its long flag.
-- `Command.setOptionExpansion`: put options in the place of others, as a preset.
+- `Command.expand`: make more of the options given, as a preset does.
 
 Fixed: a subcommand, and the first argument with `setFirstArgumentEndsOptions`, is no longer found among the values of a list (`--ext=a sub`), and is found after a list that an option ended (`--ext a -v sub`). `--no-<flag>=value` is the error `Option --no-<flag> does not take a value`, not an unknown option.

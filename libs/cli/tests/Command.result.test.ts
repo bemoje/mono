@@ -110,7 +110,7 @@ describe(`${Command.name} action result`, () => {
       return 'ran'
     })
     let cmdSeen: unknown
-    cmd.use(async (ctx, next) => {
+    cmd.addMiddleware(async (ctx, next) => {
       cmdSeen = ctx.cmd
       return await next()
     })

@@ -20,7 +20,7 @@ export const cli = new Command('devkit')
   // With --debug, every command says when it starts and how long it took. Not
   // the help, the version or a command line that is wrong: a middleware runs
   // around the action of a command only.
-  .use(async (ctx, next) => {
+  .addMiddleware(async (ctx, next) => {
     const name = colors.dim.cyan([...ctx.path, ctx.name].join(' '))
     if (ctx.opts.debug && ctx.cmd.summary) {
       ctx.logger.debug(name, colors.dim.gray('[START]'))
@@ -36,7 +36,7 @@ export const cli = new Command('devkit')
   // A tool that fails, or a check, ends the process with its exit code, and
   // prints one line. Inside the middleware above, which tells when a command is
   // done only if the process has no exit code.
-  .use(endWithExitCode)
+  .addMiddleware(endWithExitCode)
 
   // config
   .addCommand('cfg | config', (cmd) => {

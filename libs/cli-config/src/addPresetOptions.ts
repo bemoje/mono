@@ -24,7 +24,7 @@ export function addPresetOptions<T extends ICommand>(cmd: T, presets: Presets): 
       saveCommandLine(presets, ctx.opts.savePreset as string, ctx)
     },
   })
-  command.setOptionExpansion((given) => {
+  command.expand((given) => {
     return presets.expand(given)
   })
   return cmd

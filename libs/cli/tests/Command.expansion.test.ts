@@ -8,7 +8,7 @@ import { readOptions } from '../src/readOptions'
 // `--name <x>` stands for the words that `x` has here
 const PRESETS: Readonly<Record<string, string>> = { ts: '-e ts --color', big: '--size 9', plain: '--no-color' }
 
-describe(Command.prototype.setOptionExpansion.name, () => {
+describe(Command.prototype.expand.name, () => {
   const command = () => {
     const cmd = new Command('x')
       .addOption('-p, --preset <name>', { required: false })
@@ -18,7 +18,7 @@ describe(Command.prototype.setOptionExpansion.name, () => {
       .addOption('--must <m>')
       .addOption('--save <name>', { required: false, action: () => {} })
       .addArgument('[words...]')
-    return cmd.setOptionExpansion((given) => {
+    return cmd.expand((given) => {
       return given.flatMap((entry): GivenOption[] => {
         if (entry.option.name !== 'preset') {
           return [entry]
@@ -72,21 +72,26 @@ describe(Command.prototype.setOptionExpansion.name, () => {
     expect(parse('--help -p nope').optionAction?.name).toBe('help')
   })
 
-  it('should not be of the commands below, and the last one set should hold', () => {
-    const drop = () => {
-      return []
+  it('should be of the commands below too, the root first, each handed what the one before made', () => {
+    const calls: string[] = []
+    const { options } = new Command('y').addOption('-e, --ext [exts...]')
+    const add = (name: string) => {
+      return (given: readonly GivenOption[]) => {
+        calls.push(name)
+        return [...given, ...readOptions(['-e', name], options).given]
+      }
     }
     const root = new Command('x')
-      .addOption('--color')
-      .setOptionExpansion(drop)
+      .addOption('-e, --ext [exts...]')
       .addCommand('sub', (sub) => {
-        return sub
+        return sub.expand(add('sub1')).expand(add('sub2'))
       })
-    expect(root.parseArgv(['sub', '--color']).opts).toMatchObject({ color: true })
-    expect(root.parseArgv(['--color']).opts).not.toHaveProperty('color')
-    root.setOptionExpansion((given) => {
-      return [...given]
+      .expand(add('root1'))
+      .expand(add('root2'))
+    expect(root.parseArgv(['sub', '-e', 'js']).opts).toMatchObject({
+      ext: ['js', 'root1', 'root2', 'sub1', 'sub2'],
     })
-    expect(root.parseArgv(['--color']).opts).toMatchObject({ color: true })
+    expect(calls).toEqual(['root1', 'root2', 'sub1', 'sub2'])
+    expect(root.parseArgv([]).opts).toMatchObject({ ext: ['root1', 'root2'] })
   })
 })

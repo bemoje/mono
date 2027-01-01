@@ -67,7 +67,7 @@ describe(`${Command.name} run`, () => {
     it('should not be read to end the run: a middleware that sets it does not keep the action from running', async () => {
       const action = vi.fn()
       const cmd = new Command('t')
-        .use((_ctx, next) => {
+        .addMiddleware((_ctx, next) => {
           process.exitCode = 0
           return next()
         })
@@ -97,7 +97,7 @@ describe(`${Command.name} run`, () => {
       const action = vi.fn(() => {
         return 'ran'
       })
-      const cmd = new Command('c').addOption('-p, --print', { action: print }).use(mw).setAction(action)
+      const cmd = new Command('c').addOption('-p, --print', { action: print }).addMiddleware(mw).setAction(action)
       expect(await cmd.parseArgv(['-p']).execute()).toBeUndefined()
       expect(print).toHaveBeenCalledTimes(1)
       expect(mw).not.toHaveBeenCalled()
@@ -160,13 +160,13 @@ describe(`${Command.name} run`, () => {
           order.push(`${name} out`)
         }
       }
-      const root = new Command('m').use(mw('root 1'))
-      const sub = root.addCommand('sub').commands.sub.use(mw('sub'))
+      const root = new Command('m').addMiddleware(mw('root 1'))
+      const sub = root.addCommand('sub').commands.sub.addMiddleware(mw('sub'))
       sub.setAction(() => {
         return void order.push('action')
       })
       // added to the root after the subcommand
-      root.use(mw('root 2'))
+      root.addMiddleware(mw('root 2'))
       await root.parseArgv(['sub']).execute()
       expect(order).toEqual(['root 1 in', 'root 2 in', 'sub in', 'action', 'sub out', 'root 2 out', 'root 1 out'])
     })
@@ -175,7 +175,7 @@ describe(`${Command.name} run`, () => {
       const mw = vi.fn((_ctx: unknown, next: () => Promise<unknown>) => {
         return next()
       })
-      const cmd = new Command('m').addArgument('<file>').use(mw)
+      const cmd = new Command('m').addArgument('<file>').addMiddleware(mw)
       await cmd.parseArgv(['--help']).execute()
       await expect(cmd.parseArgv([]).execute()).rejects.toThrow(CommandLineError)
       expect(mw).not.toHaveBeenCalled()
@@ -187,7 +187,7 @@ describe(`${Command.name} run`, () => {
       const seen: unknown[] = []
       const cmd = new Command('m')
         .addOption('-v, --verbose')
-        .use(async (ctx, next) => {
+        .addMiddleware(async (ctx, next) => {
           expectTypeOf(ctx.opts.verbose).toEqualTypeOf<boolean | undefined>()
           seen.push(ctx.name, ctx.opts, ctx.cmd === cmd, typeof ctx.logger.log, await next())
           return 'ignored'
@@ -205,7 +205,7 @@ describe(`${Command.name} run`, () => {
       const action = vi.fn(() => {
         return 'ran'
       })
-      const cmd = new Command('m').use(() => {}).setAction(action)
+      const cmd = new Command('m').addMiddleware(() => {}).setAction(action)
       expect(await cmd.parseArgv([]).execute()).toBeUndefined()
       expect(action).not.toHaveBeenCalled()
     })
@@ -214,7 +214,7 @@ describe(`${Command.name} run`, () => {
       const mw = vi.fn((_ctx: unknown, next: () => Promise<unknown>) => {
         return next()
       })
-      const cmd = new Command('m').use(mw)
+      const cmd = new Command('m').addMiddleware(mw)
       expect(await cmd.parseArgv([]).execute()).toBeUndefined()
       expect(mw).toHaveBeenCalledTimes(1)
       expect(String(log.mock.calls[0][0])).toContain('Usage')
@@ -223,7 +223,7 @@ describe(`${Command.name} run`, () => {
     it('should throw at a second call of next()', async () => {
       const action = vi.fn()
       const cmd = new Command('m')
-        .use(async (_ctx, next) => {
+        .addMiddleware(async (_ctx, next) => {
           await next()
           await next()
         })
@@ -233,14 +233,14 @@ describe(`${Command.name} run`, () => {
     })
 
     it('should let what a middleware or the action throws leave execute', async () => {
-      const failing = new Command('m').use(() => {
+      const failing = new Command('m').addMiddleware(() => {
         throw new Error('from middleware')
       })
       await expect(failing.parseArgv([]).execute()).rejects.toThrow('from middleware')
 
       const caught: unknown[] = []
       const cmd = new Command('m')
-        .use(async (_ctx, next) => {
+        .addMiddleware(async (_ctx, next) => {
           try {
             await next()
           } catch (e) {

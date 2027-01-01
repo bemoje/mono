@@ -18,7 +18,7 @@ export function presetsCommand(presets: Presets): Command {
   command
     .setSummary('The presets: list, set or remove them, and the defaultPreset.')
     // A command with subcommands has no action: without one, this lists
-    .use((ctx, next) => {
+    .addMiddleware((ctx, next) => {
       return ctx.cmd === command ? printPresets(presets, ctx.logger) : next()
     })
     .addCommand('s | set', (sub) => {

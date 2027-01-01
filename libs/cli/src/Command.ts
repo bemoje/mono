@@ -99,7 +99,9 @@ export class Command<
   /** main action handler executed when command is invoked */
   action?: ActionHandler<A, O, Subs, R>
   #logger?: ConsoleLike
-  #expandOptions?: (given: readonly GivenOption[]) => GivenOption[]
+  #preparations: (() => void)[] = []
+  #isPrepared?: boolean
+  #expansions: ((given: readonly GivenOption[]) => GivenOption[])[] = []
   /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
   protected middleware: Middleware<O>[]
   /** the callbacks that extend the help of this command, in the order added */
@@ -148,6 +150,7 @@ export class Command<
 
   /** renders the help text of the command, from a help object made for this render */
   renderHelp(config: { noColor?: boolean } = {}): string {
+    this.prepareTree()
     const help = new Help(this)
     for (const extend of this.helpExtensionsFor()) {
       extend(help)
@@ -286,13 +289,59 @@ export class Command<
   }
 
   /**
-   * make the options given on a command line of this command into those that their values are made of, as by putting
-   * what a named preset holds where it is named. An error it throws is an error of the command line. It is not of the
-   * commands below this one, and the last one set holds.
+   * extend the command by an add-on: a function of it, which adds to it as anyone does and returns it, so that the
+   * types of what it added follow. Returns what the add-on returns.
    */
-  setOptionExpansion(expand: (given: readonly GivenOption[]) => GivenOption[]): this {
-    this.#expandOptions = expand
+  use<Result extends ICommand>(addOn: (cmd: this) => Result): Result {
+    return addOn(this)
+  }
+
+  /**
+   * call `prepare` once, when the commands are complete: before the first word is read or help is rendered by any
+   * command of the tree. Those of the root are called first, then depth first, each command's in the order added. What
+   * it throws is thrown on.
+   */
+  beforeRead(prepare: () => void): this {
+    this.#preparations.push(prepare)
     return this
+  }
+
+  /**
+   * make more of the options given on a command line of this command and of the commands below it, before their values
+   * are made, as by putting what a named preset holds where it is named. Those of the ancestors are called first, the
+   * root's first, then its own, each in the order added and handed what the one before returned. An error it throws is
+   * an error of the command line.
+   */
+  expand(expand: (given: readonly GivenOption[]) => GivenOption[]): this {
+    this.#expansions.push(expand)
+    return this
+  }
+
+  // the whole tree from its root down, as the help of a command shows what is below it
+  protected prepareTree(): void {
+    if (this.parent) {
+      this.parent.prepareTree()
+    } else {
+      this.prepareWithSubcommands()
+    }
+  }
+
+  protected prepareWithSubcommands(): void {
+    if (!this.#isPrepared) {
+      // first: what is called may render help
+      this.#isPrepared = true
+      for (const prepare of this.#preparations) {
+        prepare()
+      }
+    }
+    for (const sub of valuesOf(this.commands)) {
+      // only a command is added as a subcommand
+      ;(sub as unknown as AnyCommand).prepareWithSubcommands()
+    }
+  }
+
+  protected expansionsFor(): ((given: readonly GivenOption[]) => GivenOption[])[] {
+    return (this.parent ? this.parent.expansionsFor() : []).concat(this.#expansions)
   }
 
   /**
@@ -558,7 +607,7 @@ export class Command<
    * the root run outermost, each command's in the order added. Calling next, the second argument, runs what is inside
    * and resolves to what the action returned; not calling it ends the run.
    */
-  use(fn: Middleware<O>): this {
+  addMiddleware(fn: Middleware<O>): this {
     this.middleware.push(fn)
     return this
   }
@@ -572,6 +621,7 @@ export class Command<
     words: string[] = process.argv.slice(2)
   ): ParseArgvResult<Arguments, Options & O, SubCommands, ActionResult<Subs, R>> {
     type Result = ParseArgvResult<Arguments, Options & O, SubCommands, ActionResult<Subs, R>>
+    this.prepareTree()
     const defaultSub = findDefaultCommand(this)
     // the words are read as the command that would take them reads them
     const subIndex = findSubcommandIndex(this, words, defaultSub)
@@ -590,7 +640,7 @@ export class Command<
     }
 
     const argv = this.markEndOfOptions(words)
-    const line = readCommandLine(this, argv, this.#expandOptions)
+    const line = readCommandLine(this, argv, this.expansionsFor())
     const data = {
       path: getCommandAncestors(this)
         .map((ancestor) => {
