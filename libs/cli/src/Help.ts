@@ -359,7 +359,7 @@ export class Help implements IHelp {
       .replace(OPTION_ARGUMENT, (argument) => {
         return C.dim(argument)
       })
-      .replace(NEGATION, C.blue(NEGATION))
+      .replace(NEGATION, C.gray(NEGATION))
     return this.styleOptionText(styled)
   }
 

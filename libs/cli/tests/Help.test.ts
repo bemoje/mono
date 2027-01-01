@@ -890,10 +890,10 @@ describe(Help.name, () => {
       }
     }
 
-    it('should color blue what turns the option off: the [no-] of its long flag', () => {
-      expect(styled('-i, --[no-]interactive')).toBe('-i, --\u001B[34m[no-]\u001B[39minteractive')
+    it('should color gray what turns the option off: the [no-] of its long flag', () => {
+      expect(styled('-i, --[no-]interactive')).toBe('-i, --\u001B[90m[no-]\u001B[39minteractive')
       expect(styled('-e, --[no-]ext [exts...]')).toBe(
-        '-e, --\u001B[34m[no-]\u001B[39mext \u001B[2m[exts...]\u001B[22m'
+        '-e, --\u001B[90m[no-]\u001B[39mext \u001B[2m[exts...]\u001B[22m'
       )
     })
 
