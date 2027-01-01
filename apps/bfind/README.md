@@ -111,7 +111,7 @@ Every option that the config can set has a variable too: `BFIND_`, the command t
 - Every file is indexed by each path it has, as the names of a hard link. A symbolic link or a junction to a directory is not followed: what it leads to is indexed only when it is below a root directory itself. A volume mounted in a directory is walked as any other, also by a junction to a path that names the volume (`\\?\Volume{...}`), so what is mounted twice is indexed twice, but not one that is mounted inside itself.
 - A directory that cannot be read is left out, and the build goes on: `--print-scan-errors` names it.
 - The files are listed by how deep they are, then by directory and name.
-- A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. Its ignore lists become `ignore` and `ignoreRegex`. Where one cannot be moved so that it ignores what it did, as a regex of directory names or a list of files with a `!`, `bfind config check` says why, and `bfind index` does not build until it is written anew.
+- A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. Its ignore lists become `ignore` and `ignoreRegex`. Where one cannot be moved so that it ignores what it did, as a regex of directory names, a `!` that meant all but its pattern or a set as `[!a]` in a list of files, `bfind config check` says why, and `bfind index` does not build until it is written anew.
 
 ### What is ignored
 
@@ -125,7 +125,7 @@ Every option that the config can set has a variable too: `BFIND_`, the command t
 | `node_modules/`                    | a directory: with a trailing `/`      |
 | `!glob`                            | what is taken out again, in any order |
 
-A backslash is a slash, and a glob without wildcards is that name or path exactly. There is no form for files alone: `name` beside `!name/` says it.
+A backslash is a slash, and a glob without wildcards is that name or path exactly. There is no form for files alone: `name` beside `!name/` says it. A `!glob` takes out of all that is ignored, so a wide one, as `!*/`, also brings back `node_modules/` and every other ignored directory.
 
 `--ignore-regex` takes regexes of the whole path with forward slashes, where that of a directory ends in `/`: `/$` is a directory, `[.]json$` a file. `!regex` takes out again.
 

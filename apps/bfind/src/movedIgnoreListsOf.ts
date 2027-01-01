@@ -30,9 +30,16 @@ const HOW_REGEXES_ARE_WRITTEN =
 const HOW_GLOBS_ARE_WRITTEN = 'Write what it says in ignore, then delete it.'
 
 const HOW_ALL_BUT_IS_WRITTEN =
-  'keeps files of what is ignored, and moved, what is left would also ignore every directory so named. Write in ' +
-  'ignore each name to ignore, in place of a ! for what to keep, where `name` beside `!name/` is of files alone, ' +
+  'says all but some files, and moved, what is left would also ignore every directory so named. Write in ignore ' +
+  'each name to ignore, in place of what to keep, where `name` beside `!name/` is of the files of one name alone, ' +
   'then delete it.'
+
+const HOW_ALL_BUT_DIRECTORIES_IS_WRITTEN =
+  'meant every directory but those of the pattern, and a ! now takes back out what is ignored, the opposite. Write ' +
+  'in ignore the directories to ignore, each with a trailing /, then delete it.'
+
+// `!(...)`, or a set as `[!a]` or `[^a]`
+const ALL_BUT = /!\(|\[[!^]/
 
 // A class, a run of stars, a `?` or a letter
 const EXTENSION_TOKENS = /\[[^\]]*\]|\*+|\?|[a-z]/gi
@@ -47,12 +54,20 @@ type Glob = { list: ListName; isNegated: boolean; pattern: string }
  * What the ignore lists of a config of before become: the globs, the regexes, and why one cannot be moved so that it
  * ignores what it did.
  */
-export function movedIgnoreListsOf(lists: Readonly<Record<string, unknown>>): {
+export function movedIgnoreListsOf(
+  lists: Readonly<Record<string, unknown>>,
+  {
+    namesAtTop = [],
+  }: {
+    /** the lists written in the first layout, where a `!` meant all but its pattern */
+    namesAtTop?: readonly string[]
+  } = {}
+): {
   ignore: string[]
   ignoreRegex: string[]
   problems: { list: string; problem: string }[]
 } {
-  const ofGlobs = movedGlobListsOf(lists)
+  const ofGlobs = movedGlobListsOf(lists, namesAtTop)
   const { ignoreFilepathsRegex = [] } = lists
   return {
     ignore: ofGlobs.globs.map(({ list, isNegated, pattern }) => {
@@ -63,7 +78,7 @@ export function movedIgnoreListsOf(lists: Readonly<Record<string, unknown>>): {
   }
 }
 
-function movedGlobListsOf(lists: Readonly<Record<string, unknown>>) {
+function movedGlobListsOf(lists: Readonly<Record<string, unknown>>, namesAtTop: readonly string[]) {
   const globs: Glob[] = []
   const problems: { list: string; problem: string }[] = []
   for (const list of Object.keys(GLOB_LISTS) as ListName[]) {
@@ -72,9 +87,10 @@ function movedGlobListsOf(lists: Readonly<Record<string, unknown>>) {
       problems.push({ list, problem: `It is no list of globs. ${HOW_GLOBS_ARE_WRITTEN}` })
       continue
     }
+    const isAtTop = namesAtTop.includes(list)
     for (const text of written) {
       const { pattern, isNegated } = splitNegation(text)
-      const moved = movedGlob(list, { pattern, isNegated })
+      const moved = movedGlob(list, { pattern, isNegated, isAtTop })
       if ('problem' in moved) {
         problems.push({ list, problem: `\`${text}\` ${moved.problem}` })
       } else if (moved.glob) {
@@ -85,14 +101,20 @@ function movedGlobListsOf(lists: Readonly<Record<string, unknown>>) {
   return { globs, problems }
 }
 
-function movedGlob(list: ListName, { pattern, isNegated }: { pattern: string; isNegated: boolean }): Moved {
+function movedGlob(
+  list: ListName,
+  { pattern, isNegated, isAtTop }: { pattern: string; isNegated: boolean; isAtTop: boolean }
+): Moved {
   if (pattern.includes('\\')) {
     return { problem: `has a backslash, which is a slash now. ${HOW_GLOBS_ARE_WRITTEN}` }
   }
+  const { isOfDirectory } = GLOB_LISTS[list]
   // what is left of files would now also be every directory so named
-  const isAllBut = !GLOB_LISTS[list].isOfDirectory && (isNegated || pattern.includes('!('))
-  if (isAllBut) {
+  if (!isOfDirectory && (isNegated || ALL_BUT.test(pattern))) {
     return { problem: HOW_ALL_BUT_IS_WRITTEN }
+  }
+  if (isOfDirectory && isNegated && isAtTop) {
+    return { problem: HOW_ALL_BUT_DIRECTORIES_IS_WRITTEN }
   }
   const moved = GLOB_LISTS[list].moved(pattern)
   return 'problem' in moved ? { problem: `${moved.problem} ${HOW_GLOBS_ARE_WRITTEN}` } : moved
@@ -159,12 +181,11 @@ function inAnyCase(token: string): string {
   if (isWindows()) {
     return token
   }
-  const isSet = token.startsWith('[')
-  const [, not = '', letters] = isSet ? /^\[([!^]?)(.*)\]$/.exec(token)! : ['', '', token]
+  const letters = token.startsWith('[') ? token.slice(1, -1) : token
   const cased = letters.replaceAll(/[a-z](-[a-z])?/gi, (range) => {
     return `${range.toLowerCase()}${range.toUpperCase()}`
   })
-  return `[${not}${cased}]`
+  return `[${cased}]`
 }
 
 // A `!` took out of its own list alone, and now takes out of all that is

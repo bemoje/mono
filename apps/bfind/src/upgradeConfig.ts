@@ -104,7 +104,11 @@ function withIgnoreListsMoved(content: Content, cli: typeof bfind): Content {
     return name.endsWith('Glob')
   })
   const filled = hasGlobLists && part.ignore === undefined ? { ...GLOB_LISTS_BY_DEFAULT, ...lists } : lists
-  const { ignore, ignoreRegex, problems } = movedIgnoreListsOf(filled)
+  // those at the top alone are of the first layout
+  const namesAtTop = IGNORE_LISTS_OF_BEFORE.filter((name) => {
+    return Object.hasOwn(content, name) && !Object.hasOwn(part, name)
+  })
+  const { ignore, ignoreRegex, problems } = movedIgnoreListsOf(filled, { namesAtTop })
   const moved: Content = problems.length
     ? {}
     : {
@@ -119,7 +123,7 @@ function withIgnoreListsMoved(content: Content, cli: typeof bfind): Content {
     : rest
   // nothing is written of a config with a mistake, which the check says one is
   return problems.length
-    ? { ...withoutLists, unmovedIgnoreLists: filled }
+    ? { ...withoutLists, unmovedIgnoreLists: { lists: filled, namesAtTop } }
     : cli.plugins.config.withDefaultsOf(withoutLists, index, moved)
 }
 

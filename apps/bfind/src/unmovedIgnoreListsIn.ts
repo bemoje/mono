@@ -5,14 +5,20 @@ import { movedIgnoreListsOf } from './movedIgnoreListsOf'
 
 /** What is wrong with the ignore lists of a config of before that is not moved: why each stands in the way. */
 export function unmovedIgnoreListsIn(
-  { unmovedIgnoreLists }: { defaults?: unknown; unmovedIgnoreLists?: Readonly<Record<string, unknown>> },
+  {
+    unmovedIgnoreLists,
+  }: {
+    defaults?: unknown
+    unmovedIgnoreLists?: { lists: Readonly<Record<string, unknown>>; namesAtTop: readonly string[] }
+  },
   { cli }: { cli: ICommand }
 ): ConfigMistake[] {
   if (!unmovedIgnoreLists) {
     return []
   }
   const key = defaultsKeyOf(cli.commands.index)
-  return movedIgnoreListsOf(unmovedIgnoreLists).problems.map(({ list, problem }) => {
+  const { lists, namesAtTop } = unmovedIgnoreLists
+  return movedIgnoreListsOf(lists, { namesAtTop }).problems.map(({ list, problem }) => {
     return { place: ['defaults', key, list], problem }
   })
 }

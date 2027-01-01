@@ -43,8 +43,8 @@ describe(movedIgnoreListsOf.name, () => {
 
   it('should write an extension in any case where the platform matches the case', () => {
     platform.isWindows = false
-    const lists = { ignoreFileExtensionsGlob: ['js', '[a-c]x', '[!x]'] }
-    expect(movedIgnoreListsOf(lists).ignore).toEqual(['?*.[jJ][sS]', '?*.[a-cA-C][xX]', '?*.[!xX]'])
+    const lists = { ignoreFileExtensionsGlob: ['js', '[a-c]x'] }
+    expect(movedIgnoreListsOf(lists).ignore).toEqual(['?*.[jJ][sS]', '?*.[a-cA-C][xX]'])
     platform.isWindows = true
   })
 
@@ -71,9 +71,28 @@ describe(movedIgnoreListsOf.name, () => {
     ['ignoreFilenamesGlob', ['!(a)']],
     ['ignoreFilepathsGlob', ['**/!(a)']],
     ['ignoreFileExtensionsGlob', ['!(js)']],
-  ])('should not move %s %j, a list of files that keeps all but some', (list, written) => {
+    ['ignoreFilenamesGlob', ['[!a]*']],
+    ['ignoreFilepathsGlob', ['**/[^a]*']],
+    ['ignoreFileExtensionsGlob', ['[!x]']],
+  ])('should not move %s %j, which says all but some files', (list, written) => {
     const problem = expect.stringContaining('`name` beside `!name/`')
     expect(movedIgnoreListsOf({ [list]: written }).problems).toEqual([{ list, problem }])
+  })
+
+  it.each(['ignoreDirnamesGlob', 'ignoreDirpathsGlob'])(
+    'should not move a ! of %s of the first layout, where it meant all but that',
+    (list) => {
+      const lists = { [list]: ['!**/a'] }
+      const problem = expect.stringContaining('now takes back out')
+      expect(movedIgnoreListsOf(lists, { namesAtTop: [list] }).problems).toEqual([{ list, problem }])
+      expect(movedIgnoreListsOf(lists).problems).toEqual([])
+    }
+  )
+
+  it('should move a negated set of directories, and a !! of the first layout', () => {
+    const lists = { ignoreDirnamesGlob: ['[!a]x', '!!b', '!(c)'] }
+    const moved = movedIgnoreListsOf(lists, { namesAtTop: ['ignoreDirnamesGlob'] })
+    expect(moved).toMatchObject({ ignore: ['[!a]x/', 'b/', '!(c)/'], problems: [] })
   })
 
   it.each([

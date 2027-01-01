@@ -96,14 +96,14 @@ describe(upgradeConfig.name, () => {
 
     it('should become ignore, each glob written as its list said, with the lists of bfind that are not set', () => {
       const lists = {
-        ignoreDirnamesGlob: ['tmp', '!old'],
+        ignoreDirnamesGlob: ['tmp'],
         ignoreDirpathsGlob: ['**/a/b'],
         ignoreFilepathsGlob: ['**/dist/*.js'],
         ignoreFilenamesGlob: ['*.log'],
         ignoreFileExtensionsGlob: ['.map', 'bak'],
       }
       expect(movedTo(lists)).toEqual({
-        ignore: ['tmp/', '!old/', '**/a/b/', '**/dist/*.js', '*.log', '?*.map', '?*.bak'],
+        ignore: ['tmp/', '**/a/b/', '**/dist/*.js', '*.log', '?*.map', '?*.bak'],
       })
       const ofDirpaths = byDefault.filter((glob) => {
         return glob.startsWith('?:')
@@ -150,10 +150,19 @@ describe(upgradeConfig.name, () => {
       })
     })
 
+    it('should not move a ! of directories at the top, which meant all but it, and move one of the defaults', () => {
+      const lists = { ignoreDirnamesGlob: ['.*', '!.github'] }
+      expect(upgrade(lists)).toMatchObject({ unmovedIgnoreLists: { namesAtTop: ['ignoreDirnamesGlob'] } })
+      const defaults = { 'bfind index': lists }
+      expect(movedTo({ defaults }).ignore).toEqual(expect.arrayContaining(['.*/', '!.github/']))
+      // the one under the defaults goes before that at the top
+      expect(movedTo({ ignoreDirnamesGlob: ['!old'], defaults }).ignore).toContain('!.github/')
+    })
+
     it('should keep them aside, and move none of them, when one cannot be moved', () => {
       const lists = { ignoreDirnamesRegex: ['^x'], ignoreFilenamesGlob: ['*.log'] }
       expect(upgrade({ ...lists, printScanErrors: true })).toEqual({
-        unmovedIgnoreLists: expect.objectContaining(lists),
+        unmovedIgnoreLists: { lists: expect.objectContaining(lists), namesAtTop: expect.any(Array) },
         defaults: { 'bfind index': { printScanErrors: true } },
       })
     })
