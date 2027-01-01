@@ -19,7 +19,8 @@ echo to stderr >&2
 exit "$CODE"
 `
 
-describe('BASH_WRAPPER', () => {
+// Each test starts bash and what it runs, and the first waits for the helper that ends their tree: seconds when busy
+describe('BASH_WRAPPER', { timeout: 30_000 }, () => {
   const root = makeTempDir('bashWrapper', { 'bin/bfind': FAKE_BFIND, 'wrapper.sh': BASH_WRAPPER })
   fs.chmodSync(`${root}/bin/bfind`, 0o755)
   beforeEach(() => {

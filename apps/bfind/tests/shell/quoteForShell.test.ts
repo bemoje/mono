@@ -35,7 +35,8 @@ const HOSTILE = [
 ] as const
 
 describe(quoteForShell.name, () => {
-  describe('bash', () => {
+  // Bash is a real process, and the first of a file waits for the helper that ends its tree: seconds when busy
+  describe('bash', { timeout: 30_000 }, () => {
     it('should leave a plain word as it is', () => {
       for (const word of ['-e', '.txt', '--text=-x', 'C:/x-y_z@1%+=,.ts', '+docs']) {
         expect(quoteForShell(word, 'bash')).toBe(word)

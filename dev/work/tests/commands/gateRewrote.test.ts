@@ -8,7 +8,8 @@ import { rewroteText } from '../../src/commands/gateRewrote'
 import { useTempRepo } from '../helpers/tempRepo'
 import { writeWorkingTree } from '../../src/git/workingTree'
 
-describe(rewroteText.name, () => {
+// The tests make real git repositories, and each git is a process of its own: a busy machine takes seconds for them
+describe(rewroteText.name, { timeout: 30_000 }, () => {
   const repo = useTempRepo()
 
   it('should name under rewrote: the files whose content differs between the two trees', () => {

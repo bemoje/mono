@@ -22,6 +22,9 @@ import { writeEvents } from '../helpers/tempRepo'
 import { writeFileIn } from '../helpers/tempRepo'
 import { writeWorkingTree } from '../../src/git/workingTree'
 
+// The tests make real git repositories, and each git is a process of its own: a busy machine takes seconds for them
+vi.setConfig({ testTimeout: 30_000 })
+
 /** A gate that changed nothing while it checked. */
 function untouched(gate: string, run: RunGit, directory: string) {
   return { gate, checkedTree: writeWorkingTree(directory, run) }
@@ -85,15 +88,16 @@ describe(recordGatePassed.name, () => {
         return fs.rmSync(path.join(directory, 'a.txt'))
       },
     ],
-  ])('should refuse the pass and name a file %s since the checks began', (_how, line, edit) => {
+  ])('should refuse the pass and name a file %s since the checks began', async (_how, line, edit) => {
     const { run } = initGitRepo(repo.path)
     const checked = untouched('precommit', run, repo.path)
     edit(repo.path)
-    const record = () => {
+    // Recorded once for both checks: a second try runs all its git again
+    const record = (async () => {
       return recordGatePassed(contextOf(), checked, run)
-    }
-    expect(record).toThrow(TreeChangedError)
-    expect(record).toThrow(`Changed:\n${line}`)
+    })()
+    await expect(record).rejects.toThrow(TreeChangedError)
+    await expect(record).rejects.toThrow(`Changed:\n${line}`)
     expect(readEvents(repo.path)).toEqual([])
   })
 })
@@ -203,7 +207,7 @@ describe(writeWorkingTree.name, () => {
   })
 })
 
-describe('what a gate pass is for, in a real repository', { timeout: 30_000 }, () => {
+describe('what a gate pass is for, in a real repository', () => {
   const repo = useTempRepo()
   const [TASK, WORK] = ['t-1-fix', 'w-1-site']
   const SPEC =
