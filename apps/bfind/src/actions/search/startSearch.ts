@@ -49,9 +49,9 @@ export async function startSearch(ctx: SearchRunContext, helpOfBfind: () => stri
   }
   return await interactiveSearch(config, promptTextOf(lastLine, typed), {
     options,
-    help: (width) => {
+    help: (width, thisSearch) => {
       const { defaultPreset, presets } = config
-      return formatOptionsHelp(ctx.cmd, options, { width, defaultPreset, presets })
+      return formatOptionsHelp(ctx.cmd, options, { width, thisSearch, defaultPreset, presets })
     },
     isDebugging: ctx.opts.debug,
   })

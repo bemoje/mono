@@ -231,6 +231,12 @@ describe(startSearch.name, () => {
       expect(lines.join('\n')).toMatch(/--presets <names\.\.\.> +Presets of the config: [^(]*\n/)
     })
 
+    it('should give it a help that starts with the line of the search that it is told', async () => {
+      await search('-i')
+      const lines = colors.stripColor(settings().help(200, '-f docs -i')).split('\n')
+      expect(lines[0]).toMatch(/^ {2}This search +-f docs -i$/)
+    })
+
     it('should say to it whether it is debugging', async () => {
       await search('-D', '-i')
       expect(settings()).toMatchObject({ isDebugging: true })

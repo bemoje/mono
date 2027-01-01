@@ -57,6 +57,7 @@
     "./optionValuesOf": "./src/optionValuesOf.ts",
     "./parseOptionFlags": "./src/parseOptionFlags.ts",
     "./readOptions": "./src/readOptions.ts",
+    "./resolveGivenOptions": "./src/resolveGivenOptions.ts",
     "./runCli": "./src/runCli.ts",
     "./writeOptionWords": "./src/writeOptionWords.ts",
     "./ActionHandler": "./src/types/ActionHandler.ts",

@@ -139,18 +139,21 @@ describe(interactiveSearch.name, () => {
   const colorsBefore = colors.enabled
 
   /** Opens the prompt of a search, with what is typed, and gives it with the search that goes on until it is answered. */
-  function open(typed: string, settings: Partial<Config> = {}) {
+  function open(typed: string, settings: Partial<Config> = {}, options = promptOptions()) {
     const config = testConfig({ defaultPreset: '--pipe', ...settings })
-    const done = interactiveSearch(config, typed, {
-      options: promptOptions(),
-      help: (width) => {
-        return `the help, ${width} wide`
-      },
+    const help = vi.fn((width: number, thisSearch?: string) => {
+      return `the help, ${width} wide`
     })
+    const done = interactiveSearch(config, typed, { options, help })
     const prompt = ui.prompts.at(-1) as FakePrompt
     return {
       prompt,
       done,
+      /** what the help is told that this search is */
+      thisSearch: () => {
+        prompt.opts.footer()
+        return help.mock.lastCall?.[1]
+      },
       options: () => {
         return prompt.opts.options.call(prompt)
       },
@@ -477,6 +480,40 @@ describe(interactiveSearch.name, () => {
       expect(options()).toEqual([])
       expect(prompt.opts.footer()).toBe('the help, 97 wide')
       expect(prompt.opts.noMatches()).toBeUndefined()
+    })
+
+    it('should tell the help the shortest line of what is typed, with the presets read in', () => {
+      const presets = { ts: '-e ts tsx -n', docs: '-p ts --no-ext tsx -f docs' }
+      const { thisSearch } = open('foo -p docs --no-clip ?', { defaultPreset: '-i --clip command', presets })
+      expect(thisSearch()).toBe('-f foo docs -e ts -n -i --no-clip')
+    })
+
+    it('should tell it the line of what is typed now', () => {
+      const { prompt, thisSearch } = open('docs ?', { defaultPreset: '' })
+      expect(thisSearch()).toBe('-f docs')
+      prompt.userInput = `docs -t 'a  gu' -t=-x --cwd . ?`
+      expect(thisSearch()).toBe(`-f docs -c -t 'a  gu' --text=-x`)
+    })
+
+    it('should keep in the line the undo of what the default preset gives, and no other', () => {
+      const defaultPreset = '-e md ts --pipe -n'
+      const typed = '--no-ext md --no-line-numbers -t a --no-text --no-pipe ?'
+      expect(open(typed, { defaultPreset }).thisSearch()).toBe('--no-ext md -e ts --no-line-numbers --no-pipe')
+    })
+
+    it('should tell it the default preset when nothing is typed', () => {
+      expect(open('?').thisSearch()).toBe('--pipe')
+    })
+
+    it('should tell it an empty line when nothing is given', () => {
+      expect(open('?', { defaultPreset: '' }).thisSearch()).toBe('')
+      expect(open('-n --no-line-numbers ?', { defaultPreset: '' }).thisSearch()).toBe('')
+    })
+
+    it('should tell it no line for what cannot be read', () => {
+      expect(open('docs --clip ?').thisSearch()).toBeUndefined()
+      expect(open('docs -p nosuch ?').thisSearch()).toBeUndefined()
+      expect(open(`docs -f 'guide ?`).thisSearch()).toBeUndefined()
     })
 
     it('should not be asked for by a ? in a word', () => {

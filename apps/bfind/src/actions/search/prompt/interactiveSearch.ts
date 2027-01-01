@@ -17,11 +17,14 @@ import { handCommandToShell } from '../../../shell/handCommandToShell'
 import { hasActions } from '../searchActions'
 import { isCancel } from '@bemoje/prompt/isCancel'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
+import { joinWords } from '@bemoje/cli-config/joinWords'
 import { log } from '@clack/prompts'
 import { openProblem } from '../openFiles'
 import { pathWithPlace } from '../content/places'
+import { presets } from '../../../presets'
 import { readSearchLine } from './readSearchLine'
 import { readSearchHistory } from './searchHistory'
+import { resolveGivenOptions } from '@bemoje/cli/resolveGivenOptions'
 import { runSearchActions } from '../runSearchActions'
 import { saveToSearchHistory } from './searchHistory'
 import { scrollScreenIntoScrollback } from './scrollScreenIntoScrollback'
@@ -39,8 +42,8 @@ const ROWS_WITHOUT_PATHS = 8
 type PromptSettings = {
   /** those that what is typed is read by */
   options: readonly Option[]
-  /** lists them with their descriptions, in lines of at most `width` */
-  help: (width: number) => string
+  /** lists them with their descriptions, below the line of this search if any, in lines of at most `width` */
+  help: (width: number, thisSearch?: string) => string
   /** tells of a failure that the search goes on after */
   isDebugging?: boolean
 }
@@ -81,6 +84,10 @@ export async function interactiveSearch(
   // None for what cannot be read
   const commandLineOf = (input: string): string[] | undefined => {
     return problemOf(input) ? undefined : writeOptionWords(read(input).given)
+  }
+  // None for what cannot be read
+  const thisSearchOf = (input: string): string | undefined => {
+    return problemOf(input) ? undefined : shortestLine(read(input).given, config, settings.options)
   }
   const maxShown = config.maxResults || Infinity
   const index = new NewestIndex(config, () => {
@@ -163,7 +170,7 @@ export async function interactiveSearch(
     footer: () => {
       const status = index.status()
       if (asksForHelp(prompt.userInput)) {
-        return footerLines(settings.help(lineWidth()), status)
+        return footerLines(settings.help(lineWidth(), thisSearchOf(prompt.userInput)), status)
       }
       return shown?.paths ? footerLines(matchCounts(shown, maxShown), extensionCounts(shown), status) : status
     },
@@ -200,6 +207,17 @@ function asksForHelp(input: string): boolean {
 // A `?` typed last, as a word of its own, asks for the help of the options
 function withoutHelp(input: string): string {
   return input.replace(/(?:^|\s)\?\s*$/, '')
+}
+
+// The fewest words that, with the default preset read before them, search as
+// those given do. What the presets hold is in them, so their names are not
+function shortestLine(given: readonly GivenOption[], config: Config, options: readonly Option[]): string {
+  const ofSearch = options.filter(({ name }) => {
+    return name !== 'presets'
+  })
+  const before = presets.expand([], config)
+  const typed = presets.expand(given, { ...config, defaultPreset: '' })
+  return joinWords(writeOptionWords(resolveGivenOptions(typed, ofSearch, { before })))
 }
 
 // Nothing is known of the contents yet, which reads as nothing found

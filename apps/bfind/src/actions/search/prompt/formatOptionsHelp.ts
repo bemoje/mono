@@ -5,6 +5,8 @@ import colors from 'ansi-colors'
 
 type HelpLayout = {
   width: number
+  /** the shortest line of the search as it is typed, listed first unless empty */
+  thisSearch?: string
   /** the line of the default preset, listed before the options unless empty */
   defaultPreset?: string
   /** the line of each preset by its name, listed after the options */
@@ -17,20 +19,22 @@ const MIN_WIDTH_TO_WRAP = 20
 /**
  * The `options`, each with its description, as the help of `cmd` lists them, and then the presets, each with its name
  * and its words, all wrapped to the width in one column. The option that names presets has its description, not the
- * names.
+ * names. The line of this search, if there is one, comes first.
  */
 export function formatOptionsHelp(
   cmd: ICommand,
   options: readonly Option[],
-  { width, defaultPreset, presets = {} }: HelpLayout
+  { width, thisSearch, defaultPreset, presets = {} }: HelpLayout
 ): string {
   const help = new Help(cmd)
   help.helpWidth = width
   help.minWidthToWrap = MIN_WIDTH_TO_WRAP
+  const ofThisSearch = thisSearch ? [['This search', thisSearch]] : []
   const byDefault = defaultPreset
     ? [['defaultPreset', `In every search: ${defaultPreset} (bfind presets default)`]]
     : []
   const items = [
+    ...ofThisSearch,
     ...byDefault,
     ...options.map((option) => {
       return [help.optionTerm(option, options), help.optionDescription(withoutPresetNames(option))]

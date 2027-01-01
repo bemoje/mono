@@ -90,7 +90,7 @@ A preset that cannot be read (a quote that nothing closes, an option that a sear
 
 ## The prompt
 
-What is typed is read as the command line is, but an option is only a word of its own (`-t`) or one with its value (`--text=foo`): `-tname` is a glob. `?` typed last shows the help of the options, with what each preset holds. Page up and down go through what was searched before; a search with an option that is gone is left out of it.
+What is typed is read as the command line is, but an option is only a word of its own (`-t`) or one with its value (`--text=foo`): `-tname` is a glob. `?` typed last shows the help of the options, with what each preset holds. Its first line, `This search`, is the shortest command line that searches as what is typed does, with the presets read in. Page up and down go through what was searched before; a search with an option that is gone is left out of it.
 
 ## The history of your shell
 

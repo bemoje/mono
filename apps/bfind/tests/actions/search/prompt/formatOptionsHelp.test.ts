@@ -89,6 +89,28 @@ describe(formatOptionsHelp.name, () => {
     }
   })
 
+  it('should list the line of this search first, in the column of the terms', () => {
+    const lines = formatted({ width: 200, thisSearch: '-f docs -a', defaultPreset: '-a' })
+    expect(lines.slice(0, 2)).toEqual([
+      '  This search                -f docs -a',
+      '  defaultPreset              In every search: -a (bfind presets default)',
+    ])
+    expect(formatted({ width: 200, thisSearch: '' })).toHaveLength(3)
+  })
+
+  it('should wrap the line of this search to the width, below where it starts', () => {
+    const lines = formatted({ width: 50, thisSearch: '-f one two three four five six seven' })
+    expect(lines.slice(0, 2)).toEqual([
+      '  This search                -f one two three four',
+      '                             five six seven',
+    ])
+  })
+
+  it('should make the column as wide as the term of this search', () => {
+    const help = formatOptionsHelp(command, [], { width: 200, thisSearch: '-n', presets: { ts: '-e ts' } })
+    expect(colors.stripColor(help)).toBe('  This search  -n\n  ts           -e ts')
+  })
+
   it('should list the default preset before the options, marked as such, and not an empty one', () => {
     const [first] = formatted({ width: 200, defaultPreset: '-n -e ts' })
     expect(first).toBe('  defaultPreset              In every search: -n -e ts (bfind presets default)')
