@@ -1,7 +1,7 @@
 import type { CliWithConfig } from './CliWithConfig'
 import type { ConfigMistake } from './ConfigMistake'
 import type { ConfigStore } from '@bemoje/config/ConfigStore'
-import type { DefaultValues } from '../internal/DefaultValues'
+import type { DefaultValues } from '../internal/defaults/DefaultValues'
 import type { ICommand } from '@bemoje/cli/ICommand'
 
 /** What an app says of its config. */

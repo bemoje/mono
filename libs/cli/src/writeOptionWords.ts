@@ -1,5 +1,5 @@
 import type { GivenOption } from './types/GivenOption'
-import { isOptionLike } from './lib/internal/isOptionLike'
+import { isOptionLike } from './internal/words/isOptionLike'
 
 /**
  * Writes options as the words that give them, the inverse of reading them: the order and the names are kept, also of

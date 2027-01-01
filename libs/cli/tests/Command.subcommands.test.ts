@@ -112,6 +112,16 @@ describe(Command.name, () => {
       const sub = (parent.commands as Record<string, Command>).sub
       expect(sub.arguments).toHaveLength(1)
     })
+
+    it('should add no subcommand when its callback throws', () => {
+      const parent = new Command('parent').addCommand('kept')
+      expect(() => {
+        parent.addCommand('s | sub', () => {
+          throw new TypeError('broken')
+        })
+      }).toThrow(new TypeError('broken'))
+      expect(Object.keys(parent.commands)).toEqual(['kept'])
+    })
   })
 
   describe('command hierarchy edge cases', () => {
@@ -154,6 +164,39 @@ describe(Command.name, () => {
       const sub = parent.addCommand('ws').commands.ws.setAliases('w')
       expect(sub.aliases).toEqual(['w'])
       expect(parent.parseArgv(['w']).cmd).toBe(sub)
+    })
+
+    it('should add none of them when one of them is refused', () => {
+      const parent = new Command('app').addCommand('taken')
+      const sub = parent.addCommand('ws').commands.ws
+      expect(() => {
+        sub.addAliases('x', 'taken')
+      }).toThrow(/already used by a sibling/)
+      expect(sub.aliases).toEqual([])
+    })
+
+    it('should keep the aliases when one of those set in their place is refused', () => {
+      const parent = new Command('app').addCommand('taken')
+      const sub = parent.addCommand('ws').commands.ws.setAliases('w', 'work')
+      expect(() => {
+        sub.setAliases('x', 'taken')
+      }).toThrow(/already used by a sibling/)
+      expect(sub.aliases).toEqual(['w', 'work'])
+      expect(sub.setAliases('work', 'x', 'ws').aliases).toEqual(['x', 'work'])
+    })
+
+    it('should add no subcommand with an alias that is refused, made here or elsewhere', () => {
+      const parent = new Command('app').addCommand('a')
+      const made = new Command('made')
+      expect(() => {
+        parent.addCommand('a | b')
+      }).toThrow(/already used by a sibling/)
+      expect(() => {
+        parent.addCommand('a | c', made)
+      }).toThrow(/already used by a sibling/)
+      expect(Object.keys(parent.commands)).toEqual(['a'])
+      expect([made.name, made.parent]).toEqual(['made', undefined])
+      expect(made.parseArgv(['--help']).optionAction?.name).toBe('help')
     })
 
     it('should not be added twice, nor be the name of the command', () => {

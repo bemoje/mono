@@ -1,8 +1,8 @@
 import type { GivenOption } from './types/GivenOption'
 import type { Option } from './types/Option'
-import type { ReadWord } from './lib/internal/ReadWord'
-import { choiceProblem } from './lib/internal/choiceProblem'
-import { readGivenWords } from './lib/internal/readGivenWords'
+import type { ReadWord } from './internal/words/ReadWord'
+import { choiceProblem } from './internal/values/choiceProblem'
+import { readGivenWords } from './internal/words/readGivenWords'
 
 type Read = {
   /** the options in the order of the words, without those that are wrong */
@@ -30,29 +30,26 @@ export function readOptions(
     wholeWords?: boolean
   } = {}
 ): Read {
-  const read: Read = { given: [], unroutedArguments: [], errors: [] }
-  for (const item of readGivenWords(words, options, settings)) {
-    addTo(read, item)
+  const read = readGivenWords(words, options, settings).map(withCheckedChoices)
+  return {
+    given: read.flatMap((item) => {
+      return 'given' in item ? [item.given] : []
+    }),
+    unroutedArguments: read.flatMap((item) => {
+      return 'word' in item ? [item.word] : []
+    }),
+    errors: read.flatMap(errorsOf),
   }
-  return read
 }
 
-function addTo({ given, unroutedArguments, errors }: Read, item: ReadWord): void {
-  if ('word' in item) {
-    unroutedArguments.push(item.word)
-  } else if ('unknown' in item) {
-    const { rawName, message } = item.unknown
-    errors.push({ word: rawName, message })
-  } else if ('problem' in item) {
-    errors.push({ word: item.problem.rawName, message: item.problem.message })
-  } else if ('given' in item) {
-    const message = choiceError(item.given)
-    if (message) {
-      errors.push({ word: item.given.rawName, message })
-    } else {
-      given.push(item.given)
-    }
+// an option is wrongly given too when its choices do not allow a value of it
+function withCheckedChoices(item: ReadWord): ReadWord {
+  if (!('given' in item)) {
+    return item
   }
+  const { option, rawName } = item.given
+  const message = choiceError(item.given)
+  return message ? { index: item.index, problem: { rawName, message, optionName: option.name } } : item
 }
 
 function choiceError({ option, values }: GivenOption): string | undefined {
@@ -61,4 +58,9 @@ function choiceError({ option, values }: GivenOption): string | undefined {
   }
   const problem = choiceProblem(option.variadic ? values : values[0], option.choices)
   return problem ? `Invalid option value ${option.flags}: ${problem}` : undefined
+}
+
+function errorsOf(item: ReadWord): Read['errors'] {
+  const wrong = 'unknown' in item ? item.unknown : 'problem' in item ? item.problem : undefined
+  return wrong ? [{ word: wrong.rawName, message: wrong.message }] : []
 }

@@ -3,10 +3,10 @@ import type { Option } from './types/Option'
 import type { OptionDefault } from './types/OptionDefault'
 import type { Options } from './types/Options'
 import type { ValueSource } from './types/ValueSource'
-import { addedTo } from './lib/internal/addedTo'
-import { answerOf } from './lib/internal/answerOf'
-import { applyOverrides } from './lib/internal/applyOverrides'
-import { getCommandAndAncestors } from './getCommandAndAncestors'
+import { addedTo } from './internal/values/addedTo'
+import { answerOf } from './internal/values/answerOf'
+import { applyOverrides } from './internal/options/applyOverrides'
+import { commandsFromRoot } from './internal/commands/commandsFromRoot'
 
 type Answer = { source: ValueSource; value: Options[string] }
 
@@ -57,11 +57,9 @@ function askSources(option: Option, cmd: ICommand): { answers: Answer[]; problem
 }
 
 function sourcesOf(cmd: ICommand): ValueSource[] {
-  return getCommandAndAncestors(cmd)
-    .reverse()
-    .flatMap(({ valueSources }) => {
-      return valueSources
-    })
+  return commandsFromRoot(cmd).flatMap(({ valueSources }) => {
+    return valueSources
+  })
 }
 
 function takesTheRestOf({ replacesDefault }: ValueSource, { addsToDefault }: Option): boolean {

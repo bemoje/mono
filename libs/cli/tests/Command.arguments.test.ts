@@ -184,7 +184,7 @@ describe(Command.name, () => {
         // A required arg with defaultValue is unusual but possible via options spread
         const cmd = new Command('test').addArgument('<first>', { defaultValue: 'x' } as never)
         ;(cmd as unknown as Command).addArgument('<second>' as never)
-      }).toThrow(/after optional argument with default value/)
+      }).toThrow(/after required argument with default value/)
     })
   })
 })

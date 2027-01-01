@@ -2,25 +2,25 @@ import type { Arguments } from '@bemoje/cli/Arguments'
 import type { Command } from '@bemoje/cli/Command'
 import type { ConfigPlugin } from './types/ConfigPlugin'
 import type { ConfigSetting } from './types/ConfigSetting'
-import type { KeptPresets } from './internal/KeptPresets'
+import type { KeptPresets } from './internal/presets/KeptPresets'
 import type { Options } from '@bemoje/cli/Options'
 import type { Plugins } from '@bemoje/cli/Plugins'
 import type { PresetsPlugin } from './types/PresetsPlugin'
 import type { PresetsSettings } from './types/PresetsSettings'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
-import type { WithOption } from './internal/WithOption'
-import { addNamesOption } from './internal/addNamesOption'
-import { commandsOfTree } from './internal/commandsOfTree'
+import type { WithOption } from './internal/presets/WithOption'
+import { addNamesOption } from './internal/presets/addNamesOption'
+import { commandsOfTree } from './internal/defaults/commandsOfTree'
 import { defaultsKeyOf } from './defaultsKeyOf'
 import { findDeclaringCommand } from '@bemoje/cli/findDeclaringCommand'
-import { isNamingPresets } from './internal/isNamingPresets'
-import { isOfTheConfig } from './internal/isOfTheConfig'
+import { isConfigFailure } from './internal/file/isConfigFailure'
+import { isNamingPresets } from './internal/presets/isNamingPresets'
 import { once } from 'es-toolkit/function/once'
-import { presetMistakesOf } from './internal/presetMistakesOf'
-import { presetSettings } from './internal/presetSettings'
-import { presetsCommand } from './internal/presetsCommand'
-import { presetsOfLines } from './internal/presetsOfLines'
-import { saveCommandLine } from './internal/saveCommandLine'
+import { presetMistakesOf } from './internal/presets/presetMistakesOf'
+import { presetSettings } from './internal/presets/presetSettings'
+import { presetsCommand } from './internal/presets/presetsCommand'
+import { presetsOfLines } from './internal/presets/presetsOfLines'
+import { saveCommandLine } from './internal/presets/saveCommandLine'
 import { toError } from '@bemoje/fn/toError'
 
 // of a command that takes the presets: they need the config, and the name is
@@ -151,7 +151,7 @@ function linesIn(setting: ConfigSetting<Record<string, string>>): Record<string,
     return setting.read()
   } catch (error) {
     const failure = toError(error)
-    if (!isOfTheConfig(failure)) {
+    if (!isConfigFailure(failure)) {
       throw failure
     }
     return undefined

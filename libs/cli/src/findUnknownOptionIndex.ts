@@ -1,7 +1,7 @@
 import type { ICommand } from './types/ICommand'
 import { getCommandOptions } from './getCommandOptions'
-import { isOptionLike } from './lib/internal/isOptionLike'
-import { readWords } from './lib/internal/readWords'
+import { isOptionLike } from './internal/words/isOptionLike'
+import { readWords } from './internal/words/readWords'
 
 /**
  * Returns the index in argv of the first word that reads as an option and is none of the command's (its own and those

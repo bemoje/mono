@@ -1,0 +1,17 @@
+import type { AllUnionFields } from 'type-fest'
+import type { BooleanOptionOptions } from './BooleanOptionOptions'
+import type { OptionValueType } from '../../types/OptionValueType'
+import type { OptionalOptionOptions } from './OptionalOptionOptions'
+import type { OptionalVariadicOptionOptions } from './OptionalVariadicOptionOptions'
+import type { Plugins } from '../../types/Plugins'
+import type { RequiredOptionOptions } from './RequiredOptionOptions'
+import type { RequiredVariadicOptionOptions } from './RequiredVariadicOptionOptions'
+
+/** The options of an option of any kind: the fields of all kinds in one */
+export type OptionOptions<P extends Plugins = {}> = AllUnionFields<
+  | BooleanOptionOptions<P>
+  | RequiredOptionOptions<OptionValueType, P>
+  | OptionalOptionOptions<OptionValueType, P>
+  | RequiredVariadicOptionOptions<OptionValueType, P>
+  | OptionalVariadicOptionOptions<OptionValueType, P>
+>

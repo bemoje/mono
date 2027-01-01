@@ -1,7 +1,7 @@
 import type { Command } from './Command'
 import type { Options } from './types/Options'
 import colors from 'ansi-colors'
-import { isAskedAtTab } from './lib/internal/isAskedAtTab'
+import { isAskedAtTab } from './internal/completion/isAskedAtTab'
 import { isTerminalColorSupported } from '@bemoje/node/isTerminalColorSupported'
 import { toError } from '@bemoje/fn/toError'
 import type * as example from '../examples/runCli.example'

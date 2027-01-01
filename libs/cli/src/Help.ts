@@ -1,19 +1,23 @@
 import { startCase } from 'es-toolkit/string/startCase'
 import { ensureEndsWith } from '@bemoje/string/ensureEndsWith'
 import type { Argument } from './types/Argument'
-import C from 'ansi-colors'
 import type { Example } from './types/Example'
 import type { HelpSettings } from './types/HelpSettings'
 import type { ICommand } from './types/ICommand'
 import type { IHelp } from './types/IHelp'
 import type { Option } from './types/Option'
-import type { ValueSource } from './types/ValueSource'
+import { STYLE_CODE } from './internal/help/STYLE_CODE'
+import colors from 'ansi-colors'
 import { defaultOf } from './defaultOf'
-import { findDefaultCommand } from './lib/internal/findDefaultCommand'
+import { describeItem } from './internal/help/describeItem'
+import { findDefaultCommand } from './internal/commands/findDefaultCommand'
 import { getCommandOptions } from './getCommandOptions'
-import { namesFromRoot } from './lib/internal/namesFromRoot'
-import { negationOf } from './lib/internal/negationOf'
+import { namesFromRoot } from './internal/commands/namesFromRoot'
+import { negationOf } from './internal/options/negationOf'
+import { sectionLinesOf } from './internal/help/sectionLinesOf'
 import { setPropertyAttributes } from '@bemoje/object/setPropertyAttributes'
+import { truncateLine } from './internal/help/truncateLine'
+import { wrapLine } from './internal/help/wrapLine'
 
 // the width of the help when the output is no terminal, which has its own
 const DEFAULT_HELP_WIDTH = 80
@@ -26,24 +30,10 @@ const SORT_LOCALE = 'en'
 // between a term and its description
 const SPACER_WIDTH = 2
 
-// of the choices and of the values of a default list
-const MAX_ITEMS_SHOWN = 5
-
-// styles text in a terminal: it takes no place on the screen
-// eslint-disable-next-line no-control-regex
-const STYLE_CODE = /\u001b\[\d*(?:;\d*)*m/g
-
-const STYLE_CODE_OR_CHARACTER = new RegExp(`${STYLE_CODE.source}|.`, 'gs')
-
 const ALIAS_SEPARATOR = ' | '
-
-const ELLIPSIS = ' ...'
 
 // what an option takes, after its long flag: `<name>`, `[regexes...]`
 const OPTION_ARGUMENT = /(?<= )[<[].*$/
-
-// the whitespace a line starts with, which style codes may come before
-const INDENT = new RegExp(`^(?:${STYLE_CODE.source})*(\\s*)`)
 
 /**
  * This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the
@@ -124,7 +114,7 @@ export class Help implements IHelp {
     const segments = this.commandPath(sub).map((c) => {
       return c.aliases[0] || c.name
     })
-    return this.styleAncestorPath(segments, C.green.dim)
+    return this.styleAncestorPath(segments, colors.green.dim)
   }
 
   styleAncestorPath(segments: readonly string[], style: (str: string) => string): string {
@@ -134,10 +124,10 @@ export class Help implements IHelp {
   }
 
   compareOptions(a: Option, b: Option): number {
-    // WYSIWYG for order displayed in help. Short used for comparison if
-    // present. No special handling for negated.
+    // in the order of what the help shows first of each: its short flag, or its
+    // long one when it has none
     const sortKey = (option: Option): string => {
-      return option.short ? option.short.replace(/^-/, '') : option.long.replace(/^--/, '')
+      return option.short || option.long
     }
 
     return sortKey(a).localeCompare(sortKey(b), SORT_LOCALE)
@@ -148,7 +138,9 @@ export class Help implements IHelp {
       return !option.hideFromHelp
     })
     if (this.sortOptions) {
-      visible.sort(this.compareOptions)
+      visible.sort((a, b) => {
+        return this.compareOptions(a, b)
+      })
     }
     return visible
   }
@@ -278,12 +270,12 @@ export class Help implements IHelp {
     // the description of a default is that of the developer's alone
     const ofSources = sources.length ? { defaultValue: value, defaultValueDescription: undefined, sources } : {}
     const negation = negationOf(option, getCommandOptions(cmd))
-    return describe({ ...this.optionAsShown(option), ...ofSources, negation })
+    return describeItem({ ...this.optionAsShown(option), ...ofSources, negation })
   }
 
   argumentDescription(argument: Argument): string {
     const { description, choices, defaultValue, defaultValueDescription } = argument
-    return describe({ description, choices, defaultValue, defaultValueDescription })
+    return describeItem({ description, choices, defaultValue, defaultValueDescription })
   }
 
   formatItemList(heading: string, items: readonly string[]): string[] {
@@ -316,7 +308,7 @@ export class Help implements IHelp {
   }
 
   styleTitle(str: string): string {
-    return C.yellow(str)
+    return colors.yellow(str)
   }
 
   styleUsage(str: string): string {
@@ -327,19 +319,19 @@ export class Help implements IHelp {
       .split(' ')
       .map((word: string, index, arr) => {
         if (word === this.usageDisplaySubcommandAs) {
-          return C.green(word)
+          return colors.green(word)
         }
         if (word === this.usageDisplayOptionsAs) {
-          return C.blue(word)
+          return colors.blue(word)
         }
         if (word[0] === '<') {
-          return C.red(word)
+          return colors.red(word)
         }
         if (word[0] === '[') {
-          return C.cyan(word)
+          return colors.cyan(word)
         }
         if (arr[index + 1]?.startsWith('[')) {
-          return C.magenta(word)
+          return colors.magenta(word)
         }
         return this.styleCommandText(word)
       })
@@ -351,7 +343,7 @@ export class Help implements IHelp {
   }
 
   styleOptionDescription(str: string): string {
-    return C.gray(this.styleDescriptionText(str))
+    return colors.gray(this.styleDescriptionText(str))
   }
 
   styleSubcommandDescription(str: string): string {
@@ -359,7 +351,7 @@ export class Help implements IHelp {
   }
 
   styleArgumentDescription(str: string): string {
-    return C.gray(this.styleDescriptionText(str))
+    return colors.gray(this.styleDescriptionText(str))
   }
 
   styleExampleDescription(str: string): string {
@@ -367,13 +359,13 @@ export class Help implements IHelp {
   }
 
   styleDescriptionText(str: string): string {
-    return C.gray(str)
+    return colors.gray(str)
   }
 
   styleOptionTerm(str: string): string {
     // Formed like `-i, --interactive` or `-t, --text [regexes...]`
     const styled = str.replace(OPTION_ARGUMENT, (argument) => {
-      return C.dim(argument)
+      return colors.dim(argument)
     })
     return this.styleOptionText(styled)
   }
@@ -388,10 +380,10 @@ export class Help implements IHelp {
       .split(' ')
       .map((word: string) => {
         const isOptionsOrArgument = word === this.usageDisplayOptionsAs || word[0] === '[' || word[0] === '<'
-        return isOptionsOrArgument ? C.dim(word) : C.cyan(this.styleSubcommandText(word))
+        return isOptionsOrArgument ? colors.dim(word) : colors.cyan(this.styleSubcommandText(word))
       })
       .join(' ')
-    return separatorAt === -1 ? styledTerm : `${C.green(aliases)} ${C.dim.gray('|')} ${styledTerm}`
+    return separatorAt === -1 ? styledTerm : `${colors.green(aliases)} ${colors.dim.gray('|')} ${styledTerm}`
   }
 
   styleArgumentTerm(str: string): string {
@@ -489,11 +481,7 @@ export class Help implements IHelp {
     return [
       `${this.styleTitle('Usage')} ${this.styleUsage(this.commandUsage())}`,
       '',
-      ...descriptionLines(this),
-      ...argumentLines(this, termWidth),
-      ...optionLines(this, this.takingCommand(), termWidth),
-      ...commandLines(this, this.cmd, termWidth),
-      ...exampleLines(this),
+      ...sectionLinesOf(this, this.cmd, termWidth),
     ].join('\n')
   }
 }
@@ -507,178 +495,4 @@ function splitFlags({ flags }: Option): { shorts: string; long: string } {
 function usageOf({ name, required, variadic }: Argument): string {
   const dots = variadic ? '...' : ''
   return required ? `<${name}${dots}>` : `[${name}${dots}]`
-}
-
-function describe(
-  item: Pick<Option, 'description' | 'choices' | 'defaultValue' | 'defaultValueDescription' | 'addsToDefault'> & {
-    sources?: readonly ValueSource[]
-    negation?: string
-  }
-): string {
-  const { description, choices, defaultValue, defaultValueDescription, addsToDefault, negation } = item
-  const extras: string[] = []
-  if (choices) {
-    extras.push(`choices: ${cutShort(choices).join(', ')}`)
-  }
-  const isEmptyList = Array.isArray(defaultValue) && defaultValue.length === 0
-  const isShown = defaultValue !== undefined && defaultValue !== false && !isEmptyList
-  // also where the value is none here, as a default of another platform
-  if (defaultValueDescription || isShown) {
-    extras.push(`default: ${defaultWords(item)}`)
-  }
-  if (addsToDefault) {
-    extras.push('adds to the default')
-  }
-  if (negation) {
-    extras.push(`negate: ${negation}`)
-  }
-  if (!extras.length) {
-    return description ?? ''
-  }
-  const inBrackets = `(${extras.join(', ')})`
-  return description ? `${description} ${inBrackets}` : inBrackets
-}
-
-function cutShort(items: readonly unknown[]): readonly unknown[] {
-  return items.length > MAX_ITEMS_SHOWN ? [...items.slice(0, MAX_ITEMS_SHOWN), '...'] : items
-}
-
-// the value, unless a source of it hides it, and the names of those sources
-function defaultWords({
-  defaultValue,
-  defaultValueDescription,
-  sources = [],
-}: Parameters<typeof describe>[0]): string {
-  const isHidden = sources.some(({ hidesValue }) => {
-    return hidesValue
-  })
-  const names = sources.map(({ name }) => {
-    return name
-  })
-  const value = isHidden ? [] : [defaultValueDescription || defaultText(defaultValue)]
-  return [...value, ...(names.length ? [`from ${names.join(' and ')}`] : [])].join(' ')
-}
-
-// an empty text would show as nothing
-function defaultText(value: unknown): string {
-  if (value === '') {
-    return '""'
-  }
-  // as it is written: no backslash twice, as of a path or a regex
-  return Array.isArray(value) ? `[${cutShort(value).join(',')}]` : String(value)
-}
-
-// the line broken at whitespace into lines of at most `width`: one that goes on
-// starts at the indent of the line
-function wrapLine(line: string, width: number, displayWidth: (text: string) => number): string[] {
-  const chunks = line.match(/\s*\S+/g)
-  if (!chunks) {
-    return ['']
-  }
-  // it matches any line: the indent may be empty
-  const indent = INDENT.exec(line)![1]
-  const lines: string[] = []
-  let current = chunks[0]
-  let currentWidth = displayWidth(current)
-  for (const chunk of chunks.slice(1)) {
-    const chunkWidth = displayWidth(chunk)
-    if (currentWidth + chunkWidth <= width) {
-      current += chunk
-      currentWidth += chunkWidth
-    } else {
-      lines.push(current)
-      // the space at the break is dropped
-      current = indent + chunk.trimStart()
-      currentWidth = displayWidth(current)
-    }
-  }
-  return [...lines, current]
-}
-
-// the line cut to `width`, the ellipsis included: `'some info ab ...'`. The
-// style codes are all kept, so a style that is cut still ends
-function truncateLine(line: string, width: number, displayWidth: (text: string) => number): string {
-  if (displayWidth(line) <= width) {
-    return line
-  }
-  const isStyleCode = (token: string) => {
-    return displayWidth(token) === 0
-  }
-  // it matches: the line is longer than the width
-  const tokens = line.match(STYLE_CODE_OR_CHARACTER)!
-  let room = width - ELLIPSIS.length
-  const cut = tokens.findIndex((token) => {
-    room -= displayWidth(token)
-    return room < 0
-  })
-  const head = tokens.slice(0, cut)
-  // the text before the ellipsis ends in a character that is not whitespace
-  let end = head.length
-  while (end > 0 && (isStyleCode(head[end - 1]) || /\s/.test(head[end - 1]))) {
-    end--
-  }
-  const codesAfter = [...head.slice(end), ...tokens.slice(cut)].filter(isStyleCode)
-  return head.slice(0, end).join('') + ELLIPSIS + codesAfter.join('')
-}
-
-function descriptionLines(help: Help): string[] {
-  const description = help.commandDescription()
-  return description ? [help.fitToWidth(help.styleCommandDescription(description), help.helpWidth), ''] : []
-}
-
-function argumentLines(help: Help, termWidth: number): string[] {
-  const items = help.visibleArguments().map((argument) => {
-    const term = help.styleArgumentTerm(help.argumentTerm(argument))
-    return help.formatItem(term, termWidth, help.styleArgumentDescription(help.argumentDescription(argument)))
-  })
-  return help.formatItemList('Arguments', items)
-}
-
-function optionLines(help: Help, cmd: ICommand, termWidth: number): string[] {
-  const visible = help.visibleOptions()
-  const groups = help.groupItems(getCommandOptions(cmd), visible, (option) => {
-    return option.group == null ? 'Options' : ensureEndsWith(startCase(option.group), ' Options').trim()
-  })
-  return [...groups].flatMap(([group, options]) => {
-    const items = options.map((option) => {
-      const term = help.styleOptionTerm(help.optionTerm(option, visible))
-      return help.formatItem(term, termWidth, help.styleOptionDescription(help.optionDescription(option)))
-    })
-    return help.formatItemList(group, items)
-  })
-}
-
-function commandLines(help: Help, cmd: ICommand, termWidth: number): string[] {
-  const visible = help.visibleCommands()
-  const inOrderOfGroups = help.sortSubcommands ? visible : Object.values(cmd.commands)
-  const groups = help.groupItems(inOrderOfGroups, visible, (sub) => {
-    return help.commandGroup(sub)
-  })
-  return [...groups].flatMap(([group, commands]) => {
-    const items = commands
-      .flatMap((sub) => {
-        return help.withDescendants(sub)
-      })
-      .map((sub) => {
-        const term = help.styleSubcommandTerm(help.subcommandTerm(sub))
-        return help.formatItem(term, termWidth, help.styleSubcommandDescription(help.subcommandDescription(sub)))
-      })
-    return help.formatItemList(group, items)
-  })
-}
-
-function exampleLines(help: Help): string[] {
-  const examples = help.commandExamples().map(([commandLine, description = '']) => {
-    return { term: help.styleExampleTerm(commandLine), description: help.styleExampleDescription(description) }
-  })
-  const termWidth = Math.max(
-    0,
-    ...examples.map(({ term }) => {
-      return help.displayWidth(term)
-    })
-  )
-  const items = examples.map(({ term, description }) => {
-    return help.formatItem(term, termWidth, description)
-  })
-  return help.formatItemList('Examples', items)
 }

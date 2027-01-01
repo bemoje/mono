@@ -1,7 +1,7 @@
 import type { Option } from '../src/types/Option'
 import type { GivenOption } from '../src/types/GivenOption'
 import assert from 'node:assert'
-import { createOption } from '../src/lib/internal/createOption'
+import { createOption } from '../src/internal/options/createOption'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'

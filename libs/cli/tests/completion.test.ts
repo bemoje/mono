@@ -58,6 +58,12 @@ describe(completion.name, () => {
   })
 
   describe('subcommands', () => {
+    it('should offer them for no words at all', () => {
+      const cli = new Command('app').use(completion()).addCommand('deploy')
+      expect(cli.plugins.completion.candidates([])).toEqual(cli.plugins.completion.candidates(['']))
+      expect(cli.plugins.completion.candidates([])).toContainEqual({ text: 'deploy', description: '' })
+    })
+
     it('should offer the names of those the help shows, no alias, with their summary', () => {
       expect(offered('')).toEqual(['completion', 'config', 'index'])
       expect(app().plugins.completion.candidates(['ind'])).toEqual([

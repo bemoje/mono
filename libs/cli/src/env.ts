@@ -7,10 +7,12 @@ import type { Option } from './types/Option'
 import type { Options } from './types/Options'
 import type { Plugins } from './types/Plugins'
 import type { SubCommands } from './types/SubCommands'
-import { findConfigurableCommand } from './findConfigurableCommand'
+import { commandsWithin } from './internal/commands/commandsWithin'
+import { findDeclaringCommand } from './findDeclaringCommand'
 import { getOwnProperty } from '@bemoje/object/getOwnProperty'
-import { namesFromRoot } from './lib/internal/namesFromRoot'
-import { valueOfText } from './lib/internal/valueOfText'
+import { isConfigurableOn } from './isConfigurableOn'
+import { namesFromRoot } from './internal/commands/namesFromRoot'
+import { valueOfText } from './internal/values/valueOfText'
 
 // of a command that takes the environment: the name is free
 type PluginsBefore = Plugins & { env?: never }
@@ -32,7 +34,7 @@ export function env({
   cli: Command<A, O, S, P>
 ) => Command<A, O, S, P & { env: EnvPlugin }> {
   const variableOf: EnvPlugin['variableOf'] = (option, cmd) => {
-    const declaring = findConfigurableCommand(option, cmd)
+    const declaring = isConfigurableOn(option, cmd) ? findDeclaringCommand(option, cmd) : undefined
     const words = declaring && [prefix, ...namesFromRoot(declaring).slice(1), option.long]
     return words?.join('_').replaceAll('-', '_').toUpperCase()
   }
@@ -62,7 +64,7 @@ export function env({
 
 function assertOneOptionEach(cli: ICommand, variableOf: EnvPlugin['variableOf']): void {
   const taken = new Map<string, string>()
-  const check = (cmd: ICommand): void => {
+  for (const cmd of commandsWithin(cli)) {
     for (const option of cmd.options) {
       const variable = variableOf(option, cmd)
       if (variable === undefined) {
@@ -75,9 +77,7 @@ function assertOneOptionEach(cli: ICommand, variableOf: EnvPlugin['variableOf'])
       }
       taken.set(variable, named)
     }
-    Object.values(cmd.commands).forEach(check)
   }
-  check(cli)
 }
 
 // one line for all, as each option with its variable would make the help long
