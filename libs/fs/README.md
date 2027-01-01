@@ -17,6 +17,8 @@ File system utilities for reading, updating, and managing files and directories.
 - [**isUnreadableError**](./src/isUnreadableError.ts): Whether what was thrown says that what is at a path cannot be read: there is no right to it, it is in use, or its drive or share cannot be reached (`'UNKNOWN'` on Windows). Any thrown value is safe to give.
 - [**readFileFirstLine**](./src/readFileFirstLine.ts): Reads the first line of a file asynchronously, without the whitespace around it.
 - [**removeDataUrlSchemePrefix**](./src/removeDataUrlSchemePrefix.ts): Removes the data URL scheme prefix from a given string.
+- [**removeWhenFree**](./src/removeWhenFree.ts): Removes a file, or a directory with all in it, waiting while another process holds something of it. A path that leads nowhere is no error.
+- [**renameWhenFree**](./src/renameWhenFree.ts): Renames a file to a path that has none, waiting while another process holds it, as an antivirus can a file just written. Only Windows refuses to rename a held file: elsewhere no failure is waited for.
 - [**resolveDirpathGlobs**](./src/resolveDirpathGlobs.ts): The directories that the globs match, without those inside another of them, sorted: as roots to walk, which then find each file once. Each is the path as written on disk, with forward slashes: `c:/x`, `C:\x\` and `C:/X` are one directory on Windows. A path is a glob too, unless its name has glob syntax: `data[1]` is written `data[[]1]`. On Windows a backslash is a path separator, not an escape. A relative glob is taken from the current working directory. Left out is what a glob matches but is no directory to walk: a link that leads to nothing, to a file or into a loop, and a directory that cannot be read: there is no right to it, as to `System Volume Information` on Windows, it is in use, or its share cannot be reached. `onUnresolvable` is told once of each directory left out for an error, of one that cannot be listed, so that what a glob would match in it is missed, and of one named without wildcards that fails so that the glob does not even match it.
 - [**updateFile**](./src/updateFile.ts): Updates a file by reading its content, applying a transformation function, and writing back the result. Creates the file and directories if they don't exist.
 - [**updateFileLines**](./src/updateFileLines.ts): Updates a file by applying a transformation function to an array of lines. The transformation can return either a string (the entire new content) or an array of lines. Creates the file and directories if they don't exist.
@@ -131,6 +133,17 @@ const header = await readFileFirstLine('./data.csv')
 
 // Get the first file in a directory
 const firstFile = await getFirstFileInDir('./uploads')
+```
+
+### Remove or Rename What May Be Held
+
+Each waits up to `timeoutMs` (a minute) while another process holds what it removes or renames, as node does not on Windows:
+
+```ts
+import { removeWhenFree, renameWhenFree } from '@bemoje/fs'
+
+await removeWhenFree('./build', { timeoutMs: 10_000 })
+await renameWhenFree('./config.json.tmp', './config.json', { timeoutMs: 10_000 })
 ```
 
 ### Data URL

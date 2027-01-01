@@ -9,6 +9,7 @@ import { it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import upath from 'upath'
 import { withDefaultsOf } from '../../src/internal/withDefaultsOf'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const testDir = getTempDataPath(`cli-config-moved-${randomUUID()}`)
 
@@ -31,7 +32,7 @@ const moved = (content: Record<string, unknown>, values: Record<string, unknown>
 
 describe(withDefaultsOf.name, () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
 
   it('should put the values as defaults of the command, beside what the content has', () => {

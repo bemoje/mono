@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'find-git-bash-')))
 const write = (file: string) => {
@@ -24,7 +25,7 @@ const onPath = (directory: string) => {
 
 describe.runIf(process.platform === 'win32')(findBashOfGitForWindows.name, () => {
   afterAll(() => {
-    return fs.rmSync(base, { recursive: true, force: true })
+    return removeWhenFree(base)
   })
 
   it('should find the bash or sh of the Git for Windows whose git is on the PATH', () => {

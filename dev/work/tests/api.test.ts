@@ -16,7 +16,8 @@ import { readEvents } from '../src/database/eventsTable'
 import path from 'node:path'
 import { reportDeskOf } from '../src/reports/reportDesk'
 import { saveLawBook } from '../src/laws/saveLawBook'
-import { removeAfterTest } from './helpers/tempRepo'
+import { onTestFinished } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { useTempRepo } from './helpers/tempRepo'
 import { writeEvents } from './helpers/tempRepo'
 import { writeFileIn } from './helpers/tempRepo'
@@ -230,7 +231,9 @@ describe('report endpoints', () => {
   it('should refuse a file that is not inside the repo', async () => {
     const { ask, runDevkit } = reportApi()
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'work-outside-'))
-    removeAfterTest(outside)
+    onTestFinished(() => {
+      return removeWhenFree(outside)
+    })
     writeFileIn(outside, 'secret.txt', 'x')
     writeFileIn(repo.path, 'src/a.ts', '')
     // A junction needs no rights on Windows, and is a plain link elsewhere

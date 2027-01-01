@@ -7,6 +7,7 @@ import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const procDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'proc-'))
 const writeEnviron = (entry: string, environment?: string) => {
@@ -18,7 +19,7 @@ const writeEnviron = (entry: string, environment?: string) => {
 
 describe(endEveryProcessWhoseEnvironmentHoldsVariable.name, () => {
   afterAll(() => {
-    return fs.rmSync(procDirectory, { recursive: true, force: true })
+    return removeWhenFree(procDirectory)
   })
 
   it('should SIGKILL every other process whose environment holds the variable, and pass what cannot be read', () => {

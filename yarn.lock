@@ -166,6 +166,7 @@ __metadata:
     "@bemoje/cli": "workspace:^"
     "@bemoje/config": "workspace:^"
     "@bemoje/fn": "workspace:^"
+    "@bemoje/fs": "workspace:^"
     "@bemoje/os": "workspace:^"
     "@bemoje/run": "workspace:^"
     "@bemoje/tschema": "workspace:^"
@@ -186,6 +187,7 @@ __metadata:
   resolution: "@bemoje/cli@workspace:libs/cli"
   dependencies:
     "@bemoje/fn": "workspace:^"
+    "@bemoje/fs": "workspace:^"
     "@bemoje/iter": "workspace:^"
     "@bemoje/node": "workspace:^"
     "@bemoje/object": "workspace:^"
@@ -202,6 +204,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/config@workspace:libs/config"
   dependencies:
+    "@bemoje/fs": "workspace:^"
     "@bemoje/os": "workspace:^"
     "@bemoje/tschema": "workspace:^"
     "@sinclair/typebox": "npm:^0.34.52"
@@ -293,6 +296,7 @@ __metadata:
   resolution: "@bemoje/eslint@workspace:dev/eslint"
   dependencies:
     "@bemoje/fn": "workspace:^"
+    "@bemoje/fs": "workspace:^"
     "@typescript-eslint/rule-tester": "npm:^8.74.0"
     "@typescript-eslint/typescript-estree": "npm:^8.74.0"
     "@typescript-eslint/utils": "npm:^8.74.0"
@@ -305,6 +309,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/excel@workspace:libs/excel"
   dependencies:
+    "@bemoje/fs": "workspace:^"
     "@types/fs-extra": "npm:^11.0.4"
     fflate: "npm:^0.8.4"
     fs-extra: "npm:^11.4.1"
@@ -463,6 +468,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/pdf@workspace:libs/pdf"
   dependencies:
+    "@bemoje/fs": "workspace:^"
     tsup: "npm:^9.0.0"
     unpdf: "npm:^3.1.0"
   peerDependencies:
@@ -512,6 +518,7 @@ __metadata:
   resolution: "@bemoje/run@workspace:libs/run"
   dependencies:
     "@bemoje/fn": "workspace:^"
+    "@bemoje/fs": "workspace:^"
     "@bemoje/iter": "workspace:^"
     execa: "npm:^10.2.1"
     npm-run-path: "npm:^6.0.0"
@@ -525,6 +532,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/spreadsheet@workspace:libs/spreadsheet"
   dependencies:
+    "@bemoje/fs": "workspace:^"
     "@bemoje/regex": "workspace:^"
     "@types/fs-extra": "npm:^11.0.4"
     csv-parser: "npm:^3.2.1"
@@ -558,6 +566,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/table@workspace:libs/table"
   dependencies:
+    "@bemoje/fs": "workspace:^"
     "@bemoje/spreadsheet": "workspace:^"
     date-fns: "npm:^4.4.0"
     es-toolkit: "npm:^1.53.2"
@@ -630,6 +639,7 @@ __metadata:
     "@bemoje/date": "workspace:^"
     "@bemoje/devkit": "workspace:^"
     "@bemoje/fn": "workspace:^"
+    "@bemoje/fs": "workspace:^"
     "@bemoje/is": "workspace:^"
     "@bemoje/iter": "workspace:^"
     "@bemoje/node": "workspace:^"
@@ -6016,6 +6026,7 @@ __metadata:
   dependencies:
     "@bemoje/config": "workspace:^"
     "@bemoje/fn": "workspace:^"
+    "@bemoje/fs": "workspace:^"
     "@bemoje/iter": "workspace:^"
     "@bemoje/node": "workspace:^"
     "@bemoje/object": "workspace:^"

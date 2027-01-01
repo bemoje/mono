@@ -7,6 +7,7 @@ import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 describe(DirectoryHistory.name, () => {
   const testDir = getTempDataPath('DirectoryHistory')
@@ -21,7 +22,7 @@ describe(DirectoryHistory.name, () => {
   }
 
   afterEach(async () => {
-    await fs.remove(testDir)
+    await removeWhenFree(testDir)
   })
 
   it('examples', () => {

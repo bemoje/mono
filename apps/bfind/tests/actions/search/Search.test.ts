@@ -4,11 +4,11 @@ import type { SearchOptions } from '../../../src/actions/search/SearchOptions'
 import { afterAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
 import { searchesTooMuch } from '../../../src/actions/search/Search'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 // No thread of bfind in a test: the search of the contents is served in this one
 vi.mock('../../../src/actions/search/content/startContentSearchThread', async () => {
@@ -78,7 +78,7 @@ describe(Search.name, () => {
   const guide = `${dirpath}/guide.md`
   const readme = `${dirpath}/README.md`
   afterAll(() => {
-    return fs.rmSync(dirpath, { recursive: true, force: true })
+    return removeWhenFree(dirpath)
   })
 
   /** An index of the two files, that tells what it was asked for. */

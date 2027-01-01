@@ -11,6 +11,7 @@ import { Readable } from 'node:stream'
 import { streamCsvFile } from '../src/streamCsvFile'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 describe(streamCsvFile.name, () => {
   let dirpath: string
@@ -23,7 +24,7 @@ describe(streamCsvFile.name, () => {
 
   afterEach(async () => {
     vi.restoreAllMocks()
-    await fs.remove(dirpath)
+    await removeWhenFree(dirpath)
   })
 
   it('examples', async () => {

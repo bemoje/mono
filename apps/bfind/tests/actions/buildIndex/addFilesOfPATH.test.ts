@@ -1,3 +1,4 @@
+import { onTestFinished } from 'vitest'
 import type { IndexBuild } from '../../../src/actions/buildIndex/IndexBuild'
 import { PathFilter } from '../../../src/actions/buildIndex/PathFilter'
 import { addFilesOfPATH } from '../../../src/actions/buildIndex/addFilesOfPATH'
@@ -13,6 +14,7 @@ import { makeTempDir } from '../../helpers/makeTempDir'
 import path from 'node:path'
 import { testSettings } from '../../helpers/testSettings'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 describe(addFilesOfPATH.name, () => {
   const root = makeTempDir('addFilesOfPATH', {
@@ -27,7 +29,7 @@ describe(addFilesOfPATH.name, () => {
   })
   afterAll(() => {
     vi.unstubAllEnvs()
-    fs.rmSync(root, { recursive: true, force: true })
+    return removeWhenFree(root)
   })
 
   /** What the builds logged, of the last `add`. */
@@ -83,6 +85,9 @@ describe(addFilesOfPATH.name, () => {
 
   it('should not add a link to a directory, nor one to nothing', () => {
     const linked = makeTempDir('addFilesOfPATH-link', { 'bin/tool': '', 'target/x': '', 'gone/y': '' })
+    onTestFinished(() => {
+      return removeWhenFree(linked)
+    })
     fs.symlinkSync(`${linked}/target`, `${linked}/bin/link.dir`, 'junction')
     fs.symlinkSync(`${linked}/gone`, `${linked}/bin/link.nowhere`, 'junction')
     fs.rmSync(`${linked}/gone`, { recursive: true })
@@ -91,7 +96,6 @@ describe(addFilesOfPATH.name, () => {
     const build: IndexBuild = { settings, filter: new PathFilter(settings, () => {}), log: () => {}, fspaths: [] }
     addFilesOfPATH(build)
     expect(build.fspaths).toEqual([`${linked}/bin/tool`])
-    fs.rmSync(linked, { recursive: true, force: true })
   })
 
   it('should add the files of the others when a directory cannot be resolved, and tell of it only when the config says so', () => {
@@ -122,7 +126,7 @@ describe(addFilesOfPATH.name, () => {
     const linked = makeTempDir('addFilesOfPATH-stat', { 'bin/tool': '', 'target/x': '' })
     fs.symlinkSync(`${linked}/target`, `${linked}/bin/link`, 'junction')
     afterAll(() => {
-      return fs.rmSync(linked, { recursive: true, force: true })
+      return removeWhenFree(linked)
     })
 
     /** Adds the files of the PATH that has the link to a build of its own. */
@@ -159,7 +163,7 @@ describe(addFilesOfPATH.name, () => {
     // A test cannot make an alias: a junction is a link too, and following it is made to fail as following one does
     fs.symlinkSync(`${local}/target`, aliasPath, 'junction')
     afterAll(() => {
-      return fs.rmSync(local, { recursive: true, force: true })
+      return removeWhenFree(local)
     })
 
     /** Adds the files of the PATH that has the alias to a build of its own. */

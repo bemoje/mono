@@ -9,6 +9,7 @@ import { it } from 'vitest'
 import os from 'node:os'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { removeWhenFree } from '../src/removeWhenFree'
 
 const url = 'https://example.com/file.txt'
 
@@ -24,7 +25,7 @@ describe(downloadFile.name, () => {
   afterEach(async () => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
-    await fs.remove(dirpath)
+    await removeWhenFree(dirpath)
   })
 
   it('examples', async () => {

@@ -13,6 +13,7 @@ import fs from 'fs-extra'
 import upath from 'upath'
 import { readExcelFile } from '../src/readExcelFile'
 import { writeExcelFile } from '../src/writeExcelFile'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 // writes as it does, until a test says that a write fails
 vi.mock(import('node:fs/promises'), async (importOriginal) => {
@@ -34,7 +35,7 @@ describe(writeExcelFile.name, () => {
   })
 
   afterEach(async () => {
-    await fs.rm(dirpath, { recursive: true, force: true })
+    await removeWhenFree(dirpath)
   })
 
   async function writeAndRead(sheets: Record<string, (ExcelCell | undefined)[][]>) {

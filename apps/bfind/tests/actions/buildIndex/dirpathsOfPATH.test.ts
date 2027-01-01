@@ -4,11 +4,11 @@ import { describe } from 'vitest'
 import { dirpathsOfPATH } from '../../../src/actions/buildIndex/dirpathsOfPATH'
 import { expect } from 'vitest'
 import { failRealpath } from '../../helpers/failRealpath'
-import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
 import path from 'node:path'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 describe(dirpathsOfPATH.name, () => {
   const root = makeTempDir('dirpathsOfPATH', { 'bin1/tool': '', 'bin2/tool': '', 'file.txt': '' })
@@ -20,7 +20,7 @@ describe(dirpathsOfPATH.name, () => {
   })
   afterAll(() => {
     vi.unstubAllEnvs()
-    fs.rmSync(root, { recursive: true, force: true })
+    return removeWhenFree(root)
   })
 
   it('should give the directories in their order, with forward slashes', () => {

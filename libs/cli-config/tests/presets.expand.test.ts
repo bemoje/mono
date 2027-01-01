@@ -2,13 +2,13 @@ import { afterAll } from 'vitest'
 import { createApp } from './helpers/createApp'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'fs-extra'
 import { it } from 'vitest'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { presets } from '../src/presets'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { testDir } from './helpers/createApp'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 type App = ReturnType<typeof createApp>
 
@@ -29,7 +29,7 @@ function byDefault(names: string[], presets: Record<string, string>) {
 
 describe(`${presets.name}() expand`, () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
 
   it('should read each preset where it is named', () => {

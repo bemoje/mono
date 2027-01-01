@@ -230,6 +230,8 @@ Vitest runs the unit tests. One test file: `yarn vitest run <file> --reporter=ag
 
 The test files of a workspace are in its `tests/`, with what only they use. The directories of `src/` repeat under it: the test of `src/internal/x.ts` is `tests/internal/x.test.ts`, and several tests of one source are `<source>.<part>.test.ts`. ESLint refuses a test file anywhere else.
 
+A test removes its temp directory with [`removeWhenFree`](/libs/fs/README.md), in a hook or `onTestFinished`: node's own removal gives up at once on a file that a child process of Windows still holds.
+
 ### Test scope
 
 The [dev workspaces](#dev-workspaces) exist to work on this repo, and are tested to this scope. Every other workspace is tested in full.

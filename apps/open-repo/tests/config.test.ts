@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 await vi.hoisted(async () => {
   await (await import('./helpers/useTempAppData')).useTempAppData()
@@ -34,7 +35,7 @@ const written = () => {
 
 describe('config', () => {
   beforeEach(() => {
-    fs.rmSync(upath.dirname(CONFIG_FILEPATH), { recursive: true, force: true })
+    return removeWhenFree(upath.dirname(CONFIG_FILEPATH))
   })
 
   it('should have defaults alone, none set, its schema beside it, and keep a history', async () => {

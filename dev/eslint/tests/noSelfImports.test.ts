@@ -8,6 +8,7 @@ import { noSelfImports } from '../src/noSelfImports'
 import os from 'node:os'
 import path from 'node:path'
 import { readPackageJson } from '../src/internal/readPackageJson'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 RuleTester.afterAll = vitest.afterAll
 RuleTester.it = vitest.it
@@ -18,7 +19,7 @@ RuleTester.describe = vitest.describe
 // resolves the file's path.
 const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'no-self-imports-')))
 vitest.afterAll(() => {
-  return fs.rmSync(root, { recursive: true, force: true })
+  return removeWhenFree(root)
 })
 
 const write = (file: string, content: string) => {

@@ -1,3 +1,4 @@
+import { onTestFinished } from 'vitest'
 import cp from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -11,6 +12,7 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 import { startWindowsJobHelper } from '../../src/internal/startWindowsJobHelper'
 import { WINDOWS_JOB_HELPER_SCRIPT } from '../../src/internal/WINDOWS_JOB_HELPER_SCRIPT'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const isWindows = process.platform === 'win32'
 /** The most that an event is waited for: only for one that never comes, as a busy machine starts PowerShell in seconds. */
@@ -137,47 +139,47 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, { timeout: 4 * EVENT_LIMIT
 
   it('should hand over every command at once and in order, while the thread is busy', () => {
     const lines = path.join(os.tmpdir(), `bemoje-run-lines-${process.pid}-${Date.now()}`)
+    onTestFinished(() => {
+      return removeWhenFree(lines)
+    })
     const sent = 'add 7 100 1 end 7 release 8'
     const readLines = () => {
       return fs.existsSync(lines) ? fs.readFileSync(lines, 'utf8').trim() : ''
     }
-    try {
-      const helper = startWindowsJobHelper(writesLines('ready', lines))
-      helper.add(7, 100, true)
-      helper.end(7)
-      expect(helper.waitWhileStarting(EVENT_LIMIT_MS)).toBe('ready')
-      helper.release(8)
-      // Never awaited: the event loop does not turn
-      for (const until = Date.now() + EVENT_LIMIT_MS; readLines() !== sent && Date.now() < until;) {
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)
-      }
-      expect(readLines()).toBe(sent)
-    } finally {
-      fs.rmSync(lines, { force: true })
+    const helper = startWindowsJobHelper(writesLines('ready', lines))
+    helper.add(7, 100, true)
+    helper.end(7)
+    expect(helper.waitWhileStarting(EVENT_LIMIT_MS)).toBe('ready')
+    helper.release(8)
+    // Never awaited: the event loop does not turn
+    for (const until = Date.now() + EVENT_LIMIT_MS; readLines() !== sent && Date.now() < until;) {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)
     }
+    expect(readLines()).toBe(sent)
   })
 
   it('should send ask only while ready and Ctrl+C is taken, as the helper found it', async () => {
     const lines = path.join(os.tmpdir(), `bemoje-run-ask-lines-${process.pid}-${Date.now()}`)
     const [linesOfNotTaken, linesOfTaken] = [`${lines}-0`, `${lines}-1`]
-    try {
-      const notTaken = startWindowsJobHelper(writesLines('ready 0', linesOfNotTaken))
-      expect(notTaken.ask(7, 100)).toBe(false)
-      expect(notTaken.waitWhileStarting(EVENT_LIMIT_MS)).toBe('ready')
-      expect([notTaken.canAsk(), notTaken.ask(7, 100)]).toEqual([false, false])
-      const taken = startWindowsJobHelper(writesLines('ready 1', linesOfTaken))
-      expect(taken.waitWhileStarting(EVENT_LIMIT_MS)).toBe('ready')
-      expect([taken.canAsk(), taken.ask(7, 100)]).toEqual([true, true])
-      expect(
-        await waitUntil(() => {
-          return fs.existsSync(linesOfTaken) && fs.readFileSync(linesOfTaken, 'utf8').trim() === 'ask 7 100'
-        })
-      ).toBe(true)
-      expect(fs.existsSync(linesOfNotTaken)).toBe(false)
-    } finally {
-      fs.rmSync(linesOfNotTaken, { force: true })
-      fs.rmSync(linesOfTaken, { force: true })
-    }
+    onTestFinished(() => {
+      return removeWhenFree(linesOfNotTaken)
+    })
+    onTestFinished(() => {
+      return removeWhenFree(linesOfTaken)
+    })
+    const notTaken = startWindowsJobHelper(writesLines('ready 0', linesOfNotTaken))
+    expect(notTaken.ask(7, 100)).toBe(false)
+    expect(notTaken.waitWhileStarting(EVENT_LIMIT_MS)).toBe('ready')
+    expect([notTaken.canAsk(), notTaken.ask(7, 100)]).toEqual([false, false])
+    const taken = startWindowsJobHelper(writesLines('ready 1', linesOfTaken))
+    expect(taken.waitWhileStarting(EVENT_LIMIT_MS)).toBe('ready')
+    expect([taken.canAsk(), taken.ask(7, 100)]).toEqual([true, true])
+    expect(
+      await waitUntil(() => {
+        return fs.existsSync(linesOfTaken) && fs.readFileSync(linesOfTaken, 'utf8').trim() === 'ask 7 100'
+      })
+    ).toBe(true)
+    expect(fs.existsSync(linesOfNotTaken)).toBe(false)
   })
 
   it('should ask a child by Ctrl+C, end one it cannot attach to as Ctrl+C does, and leave one started before the time given', async (context) => {
@@ -290,6 +292,9 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, { timeout: 4 * EVENT_LIMIT
 
   it('should give each helper its own status file, named by a random UUID', () => {
     const base = fs.mkdtempSync(path.join(os.tmpdir(), 'job-helper-status-'))
+    onTestFinished(() => {
+      return removeWhenFree(base)
+    })
     vi.spyOn(process, 'once').mockImplementation(() => {
       return process
     })
@@ -317,7 +322,6 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, { timeout: 4 * EVENT_LIMIT
       })
     } finally {
       vi.restoreAllMocks()
-      fs.rmSync(base, { recursive: true, force: true })
     }
   })
 

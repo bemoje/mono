@@ -11,6 +11,7 @@ import path from 'node:path'
 import { platform } from '../../src/internal/platform'
 import { settleAsCanceledWithoutStartingTheChild } from '../../src/internal/settleAsCanceledWithoutStartingTheChild'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 // A node that takes the null byte of argv0: the child that should not start, starts
 vi.mock('execa', async (importOriginal) => {
@@ -55,7 +56,7 @@ describe(settleAsCanceledWithoutStartingTheChild.name, () => {
     return vi.restoreAllMocks()
   })
   afterAll(() => {
-    return fs.rmSync(base, { recursive: true, force: true })
+    return removeWhenFree(base)
   })
 
   it(

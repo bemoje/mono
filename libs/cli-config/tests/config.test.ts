@@ -15,6 +15,7 @@ import { randomUUID } from 'node:crypto'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 // of its own for each run: checkouts run side by side
 const testDir = getTempDataPath(`cli-config-defaults-${randomUUID()}`)
@@ -127,7 +128,7 @@ const HELP = { noColor: true } as const
 
 describe(config.name, () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
 
   /** An app of nothing but what is given, with a config file of its own. */

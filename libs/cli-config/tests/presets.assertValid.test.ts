@@ -2,10 +2,10 @@ import { afterAll } from 'vitest'
 import { createApp } from './helpers/createApp'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'fs-extra'
 import { it } from 'vitest'
 import { presets } from '../src/presets'
 import { testDir } from './helpers/createApp'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 // its commands complete
 function appOf(content: object) {
@@ -16,7 +16,7 @@ function appOf(content: object) {
 
 describe(`${presets.name}() assertValid`, () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
 
   it('should pass a config whose presets can all be read', () => {

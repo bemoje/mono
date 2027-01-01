@@ -8,6 +8,7 @@ import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 // Fixture repos, each saying its package manager its own way
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'package-manager-'))
@@ -37,7 +38,7 @@ describe(findPackageManagerOfDirectory.name, () => {
     return vi.restoreAllMocks()
   })
   afterAll(() => {
-    return fs.rmSync(base, { recursive: true, force: true })
+    return removeWhenFree(base)
   })
 
   it('should know it by the packageManager field, from a directory of the repo up', () => {

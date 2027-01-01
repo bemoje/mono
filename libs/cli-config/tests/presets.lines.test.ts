@@ -6,10 +6,11 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import { presets } from '../src/presets'
 import { testDir } from './helpers/createApp'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 describe(`${presets.name}() lines`, () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
 
   it('should have the line of each preset by its name, as the file has it at each call', () => {

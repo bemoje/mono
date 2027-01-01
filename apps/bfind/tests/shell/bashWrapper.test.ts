@@ -8,6 +8,7 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import { makeTempDir } from '../helpers/makeTempDir'
 import { runInBash } from '../helpers/runInBash'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 /** In place of bfind: notes what it is run with, writes the line, if any, to the file, and ends as it is told. */
 const FAKE_BFIND = `#!/usr/bin/env bash
@@ -30,7 +31,7 @@ describe('BASH_WRAPPER', { timeout: 30_000 }, () => {
     return fs.emptyDirSync(`${root}/temp`)
   })
   afterAll(() => {
-    return fs.removeSync(root)
+    return removeWhenFree(root)
   })
 
   /** Runs the code in a bash that has the wrapper, and a history of each line of the code. */

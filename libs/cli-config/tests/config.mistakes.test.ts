@@ -13,6 +13,7 @@ import { presets } from '../src/presets'
 import { randomUUID } from 'node:crypto'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const testDir = getTempDataPath(`cli-config-mistakes-${randomUUID()}`)
 let n = 0
@@ -78,7 +79,7 @@ function create(kept?: unknown) {
 
 describe(`${config.name}() with a mistake`, () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
 
   describe('in the defaults of a command', () => {

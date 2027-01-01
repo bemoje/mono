@@ -38,6 +38,7 @@
     "es-toolkit": "^1.53.2"
   },
   "devDependencies": {
+    "@bemoje/fs": "workspace:^",
     "@bemoje/run": "workspace:^",
     "tsup": "^9.0.0",
     "type-fest": "^6.0.3"

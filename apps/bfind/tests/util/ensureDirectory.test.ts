@@ -6,12 +6,13 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const base = upath.toUnix(fs.mkdtempSync(upath.join(os.tmpdir(), 'ensureDirectory-')))
 
 describe(ensureDirectory.name, () => {
   afterAll(() => {
-    fs.rmSync(base, { recursive: true, force: true })
+    return removeWhenFree(base)
   })
 
   it('should make a directory with those it is in, also when it is there', () => {

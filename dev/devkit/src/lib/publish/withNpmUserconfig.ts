@@ -1,5 +1,6 @@
 import fs from 'fs-extra'
 import os from 'node:os'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { resolveWritable } from '../../repo/files/resolveWritable'
 import upath from 'upath'
 
@@ -15,6 +16,6 @@ export async function withNpmUserconfig<T>(use: (userconfig: string) => Promise<
   try {
     return await use(userconfig)
   } finally {
-    fs.removeSync(dirpath)
+    await removeWhenFree(dirpath)
   }
 }

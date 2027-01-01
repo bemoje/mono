@@ -6,10 +6,10 @@ import { contentSearchInThisThread } from '../../../helpers/contentSearchInThisT
 import { contentTermsOf } from '../../../../src/actions/search/content/contentTerms'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from '../../../helpers/makeTempDir'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 describe(ThreadedContentSearch.name, () => {
   const root = makeTempDir('ThreadedContentSearch', {
@@ -22,7 +22,7 @@ describe(ThreadedContentSearch.name, () => {
   })
   const ALL = [HOOK, GUIDE, LARGE]
   afterAll(() => {
-    return fs.rmSync(root, { recursive: true, force: true })
+    return removeWhenFree(root)
   })
 
   /** The threads that were started, each with what it was sent. */

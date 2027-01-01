@@ -2,6 +2,7 @@ import { afterAll } from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 /**
  * Makes open-repo keep its data in a temp directory, which is deleted after the tests of the file, and read no variable
@@ -18,7 +19,7 @@ export async function useTempAppData(): Promise<void> {
     throw new Error(`open-repo keeps its config in ${CONFIG_FILEPATH}, not in the temp directory: ${root}`)
   }
   afterAll(() => {
-    return fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 })
+    return removeWhenFree(root)
   })
 }
 

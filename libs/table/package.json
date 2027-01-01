@@ -21,6 +21,7 @@
     "typescript"
   ],
   "devDependencies": {
+    "@bemoje/fs": "workspace:^",
     "@bemoje/spreadsheet": "workspace:^",
     "date-fns": "^4.4.0",
     "es-toolkit": "^1.53.2",

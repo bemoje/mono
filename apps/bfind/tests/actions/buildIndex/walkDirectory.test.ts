@@ -1,3 +1,4 @@
+import { onTestFinished } from 'vitest'
 import type { IndexBuild } from '../../../src/actions/buildIndex/IndexBuild'
 import { PathFilter } from '../../../src/actions/buildIndex/PathFilter'
 import { afterAll } from 'vitest'
@@ -11,6 +12,7 @@ import { sum } from 'es-toolkit/math/sum'
 import { testSettings } from '../../helpers/testSettings'
 import { vi } from 'vitest'
 import { walkDirectory } from '../../../src/actions/buildIndex/walkDirectory'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 describe(walkDirectory.name, () => {
   const root = makeTempDir('walkDirectory', {
@@ -24,7 +26,7 @@ describe(walkDirectory.name, () => {
   })
   fs.mkdirSync(`${root}/empty`)
   afterAll(() => {
-    return fs.rmSync(root, { recursive: true, force: true })
+    return removeWhenFree(root)
   })
 
   /** Walks a directory in a build of its own, and gives the build with what was logged. */
@@ -127,7 +129,7 @@ describe(walkDirectory.name, () => {
       }
     })()
     afterAll(() => {
-      return fs.rmSync(linked, { recursive: true, force: true })
+      return removeWhenFree(linked)
     })
 
     /** The names below the directory of the links that a walk of it added. */
@@ -161,12 +163,14 @@ describe(walkDirectory.name, () => {
 
     it('should add an app execution alias of Windows, though it cannot be followed', async () => {
       const local = makeTempDir('walkDirectory-alias', { 'Microsoft/WindowsApps/tool': '', 'target/x': '' })
+      onTestFinished(() => {
+        return removeWhenFree(local)
+      })
       const aliasPath = `${local}/Microsoft/WindowsApps/winget.exe`
       fs.symlinkSync(`${local}/target`, aliasPath, 'junction')
       failFsCall('statSync', aliasPath, 'EACCES')
       expect((await walk(local)).build.fspaths).toContain(aliasPath)
       vi.restoreAllMocks()
-      fs.rmSync(local, { recursive: true, force: true })
     })
 
     it('should not add a link to nothing', async () => {

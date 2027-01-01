@@ -21,6 +21,7 @@ import { stripVTControlCharacters } from 'node:util'
 import { testIndexCommand } from '../../../helpers/testIndexCommand'
 import { testRecipe } from '../../../helpers/testRecipe'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const appData = await vi.hoisted(async () => {
   return (await import('../../../helpers/useTempAppData')).useTempAppData()
@@ -210,7 +211,7 @@ describe(interactiveSearch.name, () => {
     process.chdir(cwdBefore)
   })
   afterAll(() => {
-    return fs.removeSync(root)
+    return removeWhenFree(root)
   })
 
   it('should open the prompt with what is given typed, and what was searched before as its history', () => {

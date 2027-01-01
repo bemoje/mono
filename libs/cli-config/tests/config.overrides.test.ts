@@ -11,6 +11,7 @@ import { presets } from '../src/presets'
 import { randomUUID } from 'node:crypto'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const testDir = getTempDataPath(`cli-config-overrides-${randomUUID()}`)
 let n = 0
@@ -85,7 +86,7 @@ const configured = { defaults: { 'app search': { cwd: 'there', depth: '3', ext: 
 
 describe(`${config.name} with an option overridden`, () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
 
   it('should give it no config from the command that hides it down, until one takes it back', () => {

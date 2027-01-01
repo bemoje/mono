@@ -10,10 +10,11 @@ import { presets } from '../../src/presets'
 import { presetsCommand } from '../../src/internal/presetsCommand'
 import { testDir } from '../helpers/createApp'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 describe(presetsCommand.name, () => {
   afterAll(() => {
-    return fs.removeSync(testDir)
+    return removeWhenFree(testDir)
   })
 
   describe('without a subcommand', () => {

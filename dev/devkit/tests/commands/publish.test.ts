@@ -31,6 +31,7 @@ vi.mock('fs-extra', () => {
     },
   }
 })
+vi.mock('@bemoje/fs/removeWhenFree')
 vi.mock('../../src/lib/publish/getPrivateWorkspaceDependencies')
 vi.mock('../../src/repo/packages/getPublishedVersion')
 vi.mock('../../src/repo/workspaces/getRepoRootDirpath', () => {

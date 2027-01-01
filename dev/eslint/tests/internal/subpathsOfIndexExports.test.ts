@@ -6,10 +6,11 @@ import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
 import { subpathsOfIndexExports } from '../../src/internal/subpathsOfIndexExports'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'subpaths-of-index-exports-')))
 afterAll(() => {
-  return fs.rmSync(dir, { recursive: true, force: true })
+  return removeWhenFree(dir)
 })
 
 const write = (file: string, content: string) => {

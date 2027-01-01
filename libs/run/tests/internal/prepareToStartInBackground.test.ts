@@ -7,12 +7,13 @@ import os from 'node:os'
 import path from 'node:path'
 import { prepareToStartInBackground } from '../../src/internal/prepareToStartInBackground'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'background-'))
 
 describe(prepareToStartInBackground.name, () => {
   afterAll(() => {
-    return fs.rmSync(base, { recursive: true, force: true })
+    return removeWhenFree(base)
   })
 
   it('should start the child detached, not ended with this process, not rejecting, and its output nowhere', () => {

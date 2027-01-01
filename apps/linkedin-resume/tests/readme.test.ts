@@ -7,6 +7,7 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import { UserConfigSchema } from '../src/userConfigFile'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const APP_PATH = await vi.hoisted(async () => {
   const { mkdtempSync } = await import('node:fs')
@@ -47,7 +48,7 @@ beforeAll(async () => {
 })
 afterAll(async () => {
   vi.restoreAllMocks()
-  await fs.remove(APP_PATH)
+  await removeWhenFree(APP_PATH)
 })
 
 describe('README.md', () => {
