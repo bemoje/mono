@@ -42,11 +42,11 @@ describe(Command.name, () => {
         .addOption('-v, --verbose', { description: 'verbose output' })
         .addOption('-f, --format <type>', { description: 'output format' })
 
-      const help = cmd.renderHelp({ noColor: true })
+      const help = cmd.renderHelp()
 
       expect(help).toContain('<input>')
       expect(help).toContain('[output]')
-      expect(help).toContain('-v, --[no-]verbose')
+      expect(help).toContain('-v, --verbose')
       expect(help).toContain('-f, --format')
     })
 
@@ -176,14 +176,14 @@ describe(Command.name, () => {
     it('should show an option added after a render, and a setting changed after it', () => {
       const cmd = new Command('f').addOption('-b, --beta').addOption('-a, --alpha')
       const first = cmd.renderHelp({ noColor: true })
-      expect(first.indexOf('alpha')).toBeLessThan(first.indexOf('beta'))
+      expect(first.indexOf('--alpha')).toBeLessThan(first.indexOf('--beta'))
       cmd.addOption('-c, --gamma', { description: 'added after the first render' })
       cmd.extendHelp((help) => {
         return (help.sortOptions = false)
       })
       const second = cmd.renderHelp({ noColor: true })
       expect(second).toContain('added after the first render')
-      expect(second.indexOf('beta')).toBeLessThan(second.indexOf('alpha'))
+      expect(second.indexOf('--beta')).toBeLessThan(second.indexOf('--alpha'))
     })
 
     it('should show a subcommand added after a render', () => {

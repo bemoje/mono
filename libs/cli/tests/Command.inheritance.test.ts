@@ -73,7 +73,7 @@ describe(`${Command.name} inheritance`, () => {
     it('should list the inherited options in the help of a subcommand', () => {
       const root = new Command('c').addOption('-v, --verbose')
       const sub = root.addCommand('sub').commands.sub
-      expect(sub.renderHelp({ noColor: true })).toContain('-v, --[no-]verbose')
+      expect(sub.renderHelp({ noColor: true })).toContain('-v, --verbose')
     })
   })
 

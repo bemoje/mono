@@ -241,11 +241,11 @@ const cmd = new Command('server')
   .addOption('-v, --verbose', { description: 'Verbose logging', group: 'Logging' })
 ```
 
-**Negation** - `--no-<name>` turns any flag off, and takes no value: `--color=false` is an error. A later word wins. The help shows `--[no-]<name>`, but not for `--help`, `--version` and a flag with an `action`:
+**Negation** - `--no-<name>` turns any flag off, and takes no value: `--color=false` is an error. A later word wins. The help says so after the description, but not for `--help`, `--version` and a flag with an `action`:
 
 ```ts
-const cmd = new Command('build').addOption('-c, --color')
-// help: -c, --[no-]color
+const cmd = new Command('build').addOption('-c, --color', { description: 'Color the output.' })
+// help: -c, --color  Color the output. (negate: --no-color)
 
 cmd.parseArgv(['--color', '--no-color'])
 // opts.color: false

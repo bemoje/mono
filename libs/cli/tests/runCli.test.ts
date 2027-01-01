@@ -114,7 +114,7 @@ describe(runCli.name, () => {
     fakeStdout(isTerminal)
     colors.enabled = true
     const help = await printHelp()
-    expect(help).toContain('debug')
+    expect(help).toContain('--debug')
     expect(help !== stripVTControlCharacters(help)).toBe(isColored)
   })
 

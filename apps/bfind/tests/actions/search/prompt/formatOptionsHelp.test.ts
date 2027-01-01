@@ -28,7 +28,7 @@ describe(formatOptionsHelp.name, () => {
   it('should list the options, each with its description in one column, and no names of presets', () => {
     expect(formatted({ width: 200 })).toEqual([
       '  -f, --filepath [globs...]  Globs that each must match the path, and none with !.',
-      '  -a, --[no-]absolute',
+      '  -a, --absolute             (negate: --no-absolute)',
       '  -p, --presets <names...>   Presets of the config.',
     ])
   })
@@ -48,7 +48,7 @@ describe(formatOptionsHelp.name, () => {
     expect(lines).toEqual([
       '  -f, --filepath [globs...]  Globs that each must match the',
       '                             path, and none with !.',
-      '  -a, --[no-]absolute',
+      '  -a, --absolute             (negate: --no-absolute)',
       '  -p, --presets <names...>   Presets of the config.',
       '  long                       -e ts tsx json md txt yaml toml',
       '                             xml html css',
@@ -59,7 +59,7 @@ describe(formatOptionsHelp.name, () => {
     const name = 'a-preset-with-a-name-longer-than-options'
     const lines = formatted({ width: 200, presets: { [name]: '-n' } })
     expect(lines.at(-1)).toBe(`  ${name}  -n`)
-    expect(lines[1]).toBe('  -a, --[no-]absolute')
+    expect(lines[1]).toMatch(/^ {2}-a, --absolute +\(negate: --no-absolute\)$/)
     expect(lines[2].indexOf('Presets')).toBe(lines.at(-1)?.lastIndexOf('-n'))
   })
 

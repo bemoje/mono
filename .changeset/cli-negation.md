@@ -2,7 +2,7 @@
 '@bemoje/cli': major
 ---
 
-`negate` is gone: `--no-<long>` turns any flag off, and the help shows `--[no-]<long>` for every flag but `--help`, `--version` and one with an `action`. A flag no longer gets an uppercase short flag that turns it off (`-I` of `-i, --interactive`), and `negatingShortOf` is gone: the letter is free for another option. `--no-<long>` of an option that takes a value is an error.
+`negate` is gone: `--no-<long>` turns any flag off, and the help writes it as `--<long>` and says `(negate: --no-<long>)` after its description, but not for `--help`, `--version` and a flag with an `action`. A flag no longer gets an uppercase short flag that turns it off (`-I` of `-i, --interactive`), and `negatingShortOf` is gone: the letter is free for another option. `--no-<long>` of an option that takes a value is an error.
 
 New:
 

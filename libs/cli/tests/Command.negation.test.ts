@@ -32,12 +32,9 @@ describe(`${Command.name} negation`, () => {
     expect(result.args).toEqual([['x']])
   })
 
-  it('should show [no-] for a flag, not for a builtin one, one with an action, or what takes a value', () => {
+  it('should say in the help how a flag is turned off, not of one that only does something or a value', () => {
     const help = search().setVersion('1.0.0').renderHelp({ noColor: true })
-    expect(help).toContain('-n, --[no-]line-numbers')
-    for (const term of ['-h, --help', '-V, --version', '-p, --print', '-e, --ext', '--name [x]']) {
-      expect(help).toContain(term)
-    }
+    expect(help.match(/negate: [^,)]+/g)).toEqual(['negate: --no-line-numbers'])
   })
 
   it('should take --no- of a value for a word that the command does not know', () => {

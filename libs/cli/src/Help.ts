@@ -32,9 +32,6 @@ const ALIAS_SEPARATOR = ' | '
 
 const ELLIPSIS = ' ...'
 
-// in the long flag of a flag: `--[no-]color`
-const NEGATION = '[no-]'
-
 // what an option takes, after its long flag: `<name>`, `[regexes...]`
 const OPTION_ARGUMENT = /(?<= )[<[].*$/
 
@@ -261,7 +258,7 @@ export class Help implements IHelp {
   }
 
   optionDescription(option: Option): string {
-    return describe(option)
+    return describe({ ...option, negation: negationOf(option, getCommandOptions(this.takingCommand())) })
   }
 
   argumentDescription(argument: Argument): string {
@@ -354,12 +351,10 @@ export class Help implements IHelp {
   }
 
   styleOptionTerm(str: string): string {
-    // Formed like `-i, --[no-]interactive` or `-t, --text [regexes...]`
-    const styled = str
-      .replace(OPTION_ARGUMENT, (argument) => {
-        return C.dim(argument)
-      })
-      .replace(NEGATION, C.dim(NEGATION))
+    // Formed like `-i, --interactive` or `-t, --text [regexes...]`
+    const styled = str.replace(OPTION_ARGUMENT, (argument) => {
+      return C.dim(argument)
+    })
     return this.styleOptionText(styled)
   }
 
@@ -483,14 +478,10 @@ export class Help implements IHelp {
   }
 }
 
-// the flags as the help writes them, split where the long flag starts
-function splitFlags(option: Option): { shorts: string; long: string } {
-  const longStart = option.flags.indexOf('--')
-  const shorts = option.flags.slice(0, longStart)
-  const long = option.flags.slice(longStart)
-  // every flag can be turned off, which says nothing of one that only does something
-  const showsNegation = option.type === 'boolean' && !option.builtin && !option.action
-  return { shorts, long: showsNegation ? long.replace('--', `--${NEGATION}`) : long }
+// split where the long flag starts
+function splitFlags({ flags }: Option): { shorts: string; long: string } {
+  const longStart = flags.indexOf('--')
+  return { shorts: flags.slice(0, longStart), long: flags.slice(longStart) }
 }
 
 function usageOf({ name, required, variadic }: Argument): string {
@@ -498,10 +489,21 @@ function usageOf({ name, required, variadic }: Argument): string {
   return required ? `<${name}${dots}>` : `[${name}${dots}]`
 }
 
+// what turns a flag off, which says nothing of one that only does something.
+// Another option can have that name, and is then what is read
+function negationOf({ type, long, builtin, action }: Option, options: readonly Option[]): string | undefined {
+  const isTaken = options.some((other) => {
+    return other.long === `no-${long}`
+  })
+  return type === 'boolean' && !builtin && !action && !isTaken ? `--no-${long}` : undefined
+}
+
 function describe(
-  item: Pick<Option, 'description' | 'choices' | 'defaultValue' | 'defaultValueDescription' | 'env'>
+  item: Pick<Option, 'description' | 'choices' | 'defaultValue' | 'defaultValueDescription' | 'env'> & {
+    negation?: string
+  }
 ): string {
-  const { description, choices, defaultValue, defaultValueDescription, env } = item
+  const { description, choices, defaultValue, defaultValueDescription, env, negation } = item
   const extras: string[] = []
   if (choices) {
     const shown = choices.length > MAX_CHOICES_SHOWN ? [...choices.slice(0, MAX_CHOICES_SHOWN), '...'] : choices
@@ -513,6 +515,9 @@ function describe(
   }
   if (env !== undefined) {
     extras.push(`env: ${env}`)
+  }
+  if (negation) {
+    extras.push(`negate: ${negation}`)
   }
   if (!extras.length) {
     return description ?? ''

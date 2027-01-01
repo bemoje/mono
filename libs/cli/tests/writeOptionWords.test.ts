@@ -63,7 +63,6 @@ describe(writeOptionWords.name, () => {
   it('should write a value that starts with a dash in one word with the long name', () => {
     expect(write(['--cwd=-d', '-c=-'])).toEqual(['--cwd=-d', '--cwd=-'])
     expect(write(['--text=-x', 'a'])).toEqual(['--text=-x', 'a'])
-
     expect(write(['-t', 'a', '-'])).toEqual(['-t', 'a', '--text=-'])
     expect(write(['--', '-a', 'b'])).toEqual(['--filepath=-a', 'b'])
   })

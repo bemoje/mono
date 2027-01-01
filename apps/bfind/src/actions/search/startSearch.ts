@@ -109,7 +109,7 @@ function promptTextOf(lastLine: string, typed: readonly GivenOption[]): string {
 function withImplicitValue(given: readonly GivenOption[]): GivenOption[] {
   const last = given.at(-1)
   const implicitValue = last?.option.implicitValue
-  return !last || last.isNegated || last.values.length || implicitValue === undefined
+  return !last || last.values.length || implicitValue === undefined
     ? [...given]
     : [...given.slice(0, -1), { ...last, values: [implicitValue] }]
 }

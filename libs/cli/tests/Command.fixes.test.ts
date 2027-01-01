@@ -286,7 +286,7 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(negatable().parseArgv(['-I']).errors).toEqual(['Unknown option -I'])
       const cmd = negatable().addOption('-I, --include')
       expect(cmd.parseArgv(['-I']).opts).toEqual({ include: true })
-      expect(negatable().renderHelp({ noColor: true })).toContain('-i, --[no-]use-prompt')
+      expect(negatable().renderHelp({ noColor: true })).toContain('(negate: --no-use-prompt)')
     })
 
     it('should leave -V to --version, whichever is added first', () => {
