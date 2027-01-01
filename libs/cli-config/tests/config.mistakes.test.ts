@@ -1,6 +1,5 @@
 import { Command } from '@bemoje/cli/Command'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
-import { Type } from '@sinclair/typebox'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { config } from '../src/config'
@@ -9,7 +8,6 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
-import { presets } from '../src/presets'
 import { randomUUID } from 'node:crypto'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
@@ -32,12 +30,11 @@ function create(kept?: unknown) {
   const cli = new Command('app')
     .setLogger({ log, info: log, warn: log, error: log, debug: log })
     .addOption('-D, --debug')
-    .use(config({ filepath, history: { dirpath: upath.join(dirpath, 'history') }, defaults: true }))
+    .use(config({ filepath, history: { dirpath: upath.join(dirpath, 'history') }, defaults: true, presets: true }))
     .addCommand('search', (cmd) => {
       return cmd
         .addOption('--depth <n>', { type: 'number', defaultValue: 1 })
         .addOption('--label <text>', { defaultValue: 'none' })
-        .use(presets())
         .setAction((opts) => {
           return opts
         })
@@ -146,27 +143,17 @@ describe(`${config.name}() with a mistake`, () => {
   })
 
   describe('in the presets', () => {
-    it('should stop the command that takes them, and no other', async () => {
-      const { run } = create({ presets: { a: 1 }, defaults: { 'app search': { depth: 9 } } })
-      await expect(run('search')).rejects.toThrow('Invalid config.\n  presets/a: Expected string, got 1')
-      await expect(run('presets')).rejects.toThrow('presets/a')
-      await expect(run('presets', 'set', 'b', '--depth', '2')).rejects.toThrow('presets/a')
-      await expect(run('shell', 'install')).resolves.toEqual({ installed: false })
-    })
-
-    it('should stop every command below it that declares an option of its own, which inherits --presets', async () => {
+    // find takes presets and has commands below it: files takes them, count declares nothing
+    function createTree(kept: object) {
       const dirpath = upath.join(testDir, String(++n))
       const filepath = upath.join(dirpath, 'config.json')
-      fs.outputJsonSync(filepath, {
-        presets: { deep: '--depth 5', bad: 1 },
-        defaults: { 'app find': { presets: ['deep'] } },
-      })
+      fs.outputJsonSync(filepath, kept)
+      const history = { dirpath: upath.join(dirpath, 'history') }
       const cli = new Command('app')
-        .use(config({ filepath, history: { dirpath: upath.join(dirpath, 'history') }, defaults: true }))
+        .use(config({ filepath, history, defaults: true, presets: true }))
         .addCommand('find', (cmd) => {
           return cmd
             .addOption('--depth <n>', { type: 'number', defaultValue: 1 })
-            .use(presets())
             .addCommand('files', (sub) => {
               return sub.addOption('--flat').setAction(() => {
                 return 'found'
@@ -178,10 +165,61 @@ describe(`${config.name}() with a mistake`, () => {
               })
             })
         })
-      await expect(cli.parseArgv(['find', 'files']).execute()).rejects.toThrow(
-        'Invalid config.\n  presets/bad: Expected string, got 1'
+        .addCommand('other', (cmd) => {
+          return cmd.addOption('--flat').setAction(() => {
+            return 'other'
+          })
+        })
+      const run = (...argv: string[]) => {
+        return cli.parseArgv(argv).execute()
+      }
+      return { cli, filepath, run }
+    }
+
+    it('should stop that command and each below it that takes presets, and none beside it', async () => {
+      const { run } = createTree({ presets: { 'app find': { bad: 1 } } })
+      await expect(run('find', 'files')).rejects.toThrow(
+        'Invalid config.\n  presets/app find/bad: Expected string, got 1'
       )
-      await expect(cli.parseArgv(['find', 'count']).execute()).resolves.toBe('counted')
+      await expect(run('find', 'count')).resolves.toBe('counted')
+      await expect(run('other')).resolves.toBe('other')
+    })
+
+    it('should stop no command above the one it is of', async () => {
+      const { run } = createTree({ presets: { 'app find files': { bad: 1 } } })
+      await expect(run('find', 'files')).rejects.toThrow('presets/app find files/bad')
+      await expect(run('other')).resolves.toBe('other')
+    })
+
+    it.each([
+      ['presets that are no object', { presets: [] }, 'presets: Expected object'],
+      ['a command that there is not', { presets: { 'app fnd': {} } }, 'presets/app fnd: Unexpected property'],
+      [
+        'a command that takes none',
+        { presets: { 'app find count': {} } },
+        'presets/app find count: Unexpected property',
+      ],
+    ])('should stop every command that takes presets, for %s', async (_what, kept, message) => {
+      const { run } = createTree(kept)
+      await expect(run('find', 'files')).rejects.toThrow(message)
+      await expect(run('other')).rejects.toThrow(message)
+      await expect(run('find', 'count')).resolves.toBe('counted')
+    })
+
+    it('should stop the command for a part that is no object', async () => {
+      const { run } = createTree({ presets: { 'app find': null } })
+      await expect(run('find', 'files')).rejects.toThrow('presets/app find: Expected object')
+      await expect(run('other')).resolves.toBe('other')
+    })
+
+    it('should stop the commands of the presets, which write nothing over it', async () => {
+      const kept = { presets: { 'app find': { bad: 1 } } }
+      const { run, filepath } = createTree(kept)
+      await expect(run('presets')).rejects.toThrow('presets/app find/bad')
+      await expect(run('presets', 'set', '-c', 'other', 'a', '--flat')).rejects.toThrow('presets/app find/bad')
+      await expect(run('presets', 'remove', '-c', 'other', 'a')).rejects.toThrow('presets/app find/bad')
+      await expect(run('other', '--flat', '-s', 'a')).rejects.toThrow('presets/app find/bad')
+      expect(fs.readJsonSync(filepath)).toEqual(kept)
     })
   })
 
@@ -232,7 +270,7 @@ describe(`${config.name}() with a mistake`, () => {
 
     it('should list each mistake in the order of the file, with the commands it stops, and exit with 1', async () => {
       const kept = {
-        presets: { a: 1 },
+        presets: { 'app search': { a: 1 } },
         defaults: {
           'app shell install': { yes: 'x' },
           'app serch': {},
@@ -245,7 +283,7 @@ describe(`${config.name}() with a mistake`, () => {
       await run('config', 'check')
       expect(process.exitCode).toBe(1)
       expect(output().split('\n')).toEqual([
-        'presets/a: Expected string, got 1 (stops app search, app presets, app presets set, app presets remove)',
+        'presets/app search/a: Expected string, got 1 (stops app search, app presets, app presets set, app presets remove)',
         'defaults/app shell install/yes: Expected boolean, got "x" (stops app shell install)',
         expect.stringMatching(new RegExp(`^defaults/app serch: .+ \\(stops ${ALL}\\)$`)),
         'defaults/app search/label: Expected string, got 3 (stops app search)',
@@ -266,7 +304,7 @@ describe(`${config.name}() with a mistake`, () => {
     })
 
     it('should name itself in the error of a preset that is named', async () => {
-      const { run } = create({ presets: { a: 1 } })
+      const { run } = create({ presets: { 'app search': { a: 1 } } })
       await expect(run('search', '-p', 'a')).rejects.toThrow('Every mistake: app config check')
       await expect(run('presets', 'set', 'b', '--depth', '2')).rejects.toThrow('Every mistake: app config check')
     })
@@ -382,15 +420,15 @@ describe(`${config.name}() with a mistake`, () => {
   })
 
   describe('a setting beside it', () => {
-    const KEPT = { presets: { a: '--depth 2' }, defaults: { 'app shell install': { yes: 'x' } } }
+    const KEPT = { presets: { 'app search': { a: '--depth 2' } }, defaults: { 'app shell install': { yes: 'x' } } }
 
     it('should be read, set and removed, and what is mistaken written back as it was', async () => {
       const { run, output, saved } = create(KEPT)
       await run('presets')
-      expect(output()).toBe('a  --depth 2')
-      await run('presets', 'set', 'b', '--depth', '3')
-      await run('presets', 'remove', 'a')
-      expect(saved()).toMatchObject({ presets: { b: '--depth 3' }, defaults: KEPT.defaults })
+      expect(output()).toBe('app search\n  a  --depth 2')
+      await run('presets', 'set', '-c', 'search', 'b', '--depth', '3')
+      await run('presets', 'remove', '-c', 'search', 'a')
+      expect(saved()).toMatchObject({ presets: { 'app search': { b: '--depth 3' } }, defaults: KEPT.defaults })
     })
 
     it('should not be written to a config of an earlier shape, which is moved whole or not at all', async () => {
@@ -404,6 +442,7 @@ describe(`${config.name}() with a mistake`, () => {
             filepath,
             history: { dirpath: upath.join(dirpath, 'history') },
             defaults: true,
+            presets: true,
             upgrade: (content, app) => {
               const { depth, ...rest } = content as { depth?: number }
               return depth === undefined
@@ -413,18 +452,15 @@ describe(`${config.name}() with a mistake`, () => {
           })
         )
         .addCommand('search', (cmd) => {
-          return cmd
-            .addOption('--depth <n>', { type: 'number' })
-            .use(presets())
-            .setAction(() => {})
+          return cmd.addOption('--depth <n>', { type: 'number' }).setAction(() => {})
         })
         .addCommand('install', (cmd) => {
           return cmd.addOption('-y, --yes').setAction(() => {})
         })
         .setLogger({ log: () => {}, info: () => {}, warn: () => {}, error: () => {}, debug: () => {} })
-      await expect(cli.parseArgv(['presets', 'set', 'a', '--depth', '3']).execute()).rejects.toThrow(
-        'defaults/app install/yes'
-      )
+      await expect(
+        cli.parseArgv(['presets', 'set', '-c', 'search', 'a', '--depth', '3']).execute()
+      ).rejects.toThrow('defaults/app install/yes')
       expect(fs.readFileSync(filepath, 'utf8')).toBe(text)
     })
 
@@ -432,40 +468,15 @@ describe(`${config.name}() with a mistake`, () => {
       const { cli } = create()
       cli.renderHelp()
       expect(() => {
-        return cli.plugins.config.file.restore('{"presets":{"a":1},"defaults":{"app":{"debug":1}}}')
+        return cli.plugins.config.file.restore('{"presets":{"app":{"a":1}},"defaults":{"app":{"debug":1}}}')
       }).toThrow(
-        'Invalid config.\n  presets/a: Expected string, got 1\n  defaults/app/debug: Expected boolean, got 1'
+        'Invalid config.\n  presets/app/a: Expected string, got 1\n  defaults/app/debug: Expected boolean, got 1'
       )
     })
   })
 
-  describe('the setting of a plugin', () => {
-    it('should be kept by the file, and read and updated by the plugin that added it', () => {
-      const { cli, saved } = create()
-      const schema = Type.Object({ count: Type.Number({ default: 0 }) }, { default: {} })
-      const setting = cli.plugins.config.addSetting<{ count: number }>('counter', schema, cli)
-      cli.renderHelp()
-      setting.update(({ count }) => {
-        return { count: count + 1 }
-      })
-      expect(setting.read()).toEqual({ count: 1 })
-      expect(saved().counter).toEqual({ count: 1 })
-    })
-
-    it('should throw for a name that is taken, naming both commands', () => {
-      const { cli } = create()
-      const add = (name: string) => {
-        return cli.plugins.config.addSetting(name, Type.Object({}), cli.commands.shell)
-      }
-      expect(() => {
-        return add('presets')
-      }).toThrow('The setting `presets` is of one command: not of both app search and app shell.')
-      expect(() => {
-        return add('defaults')
-      }).toThrow('The setting `defaults` is of one command: not of both app and app shell.')
-    })
-
-    it('should tell no error before the commands are complete, and have no file', () => {
+  describe('before the commands are complete', () => {
+    it('should tell no error, and have no file', () => {
       const { cli } = create('{')
       expect(cli.plugins.config.errorFor(cli.commands.search)).toBeUndefined()
       expect(() => {

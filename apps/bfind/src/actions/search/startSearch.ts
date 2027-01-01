@@ -3,7 +3,7 @@ import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { Option } from '@bemoje/cli/Option'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Options } from '@bemoje/cli/Options'
-import type { PresetsPlugin } from '@bemoje/cli-config/PresetsPlugin'
+import type { ConfigPlugin } from '@bemoje/cli-config/ConfigPlugin'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import type { SearchOptions } from './SearchOptions'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
@@ -25,7 +25,7 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 
 const DEFAULTS_NOTE = 'Set defaults of the options in the config: bfind config edit'
 
-type SearchCommand = RunContext<Arguments, Options, SubCommands, { presets: PresetsPlugin }>
+type SearchCommand = RunContext<Arguments, Options, SubCommands, { config: ConfigPlugin }>
 
 type SearchRunContext = Pick<SearchCommand, 'cmd' | 'argv' | 'logger'> & {
   opts: { interactive?: boolean; last?: boolean; debug?: boolean; reindexAfterMinutes: number }
@@ -54,15 +54,18 @@ export async function startSearch(
     return
   }
   assertSearchNumbers({ reindexAfterMinutes: ctx.opts.reindexAfterMinutes })
-  const { lines, ofLines } = ctx.cmd.plugins.presets
+  const { lines, ofLines } = ctx.cmd.plugins.config.presetsOf(ctx.cmd)
   // one reading of the file for all that follows
   const presets = ofLines(lines)
   // one that cannot be read fails here, named or not
   presets.assertValid()
   const options = promptOptionsOf(ctx.cmd)
   const given = readOptions(ctx.argv, getCommandOptions(ctx.cmd)).given
+  // by name: an option as a command has it may be a copy
   const typed = given.filter(({ option }) => {
-    return options.includes(option)
+    return options.some(({ long }) => {
+      return long === option.long
+    })
   })
   assertNoRegexMadePath(typed)
   const lastLine = ctx.opts.last ? lastSearched(presets.lines) : ''

@@ -1,7 +1,7 @@
 import type { ConfigMistake } from '../../types/ConfigMistake'
 import type { ConfigState } from '../file/ConfigState'
 import type { ICommand } from '@bemoje/cli/ICommand'
-import type { ListedMistake } from '../../types/ListedMistake'
+import type { ListedMistake } from './ListedMistake'
 import { commandsOfTree } from '../defaults/commandsOfTree'
 import { completedOf } from '../file/completedOf'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
@@ -30,10 +30,9 @@ export function mistakeLinesOf(cli: ICommand, state: ConfigState): string[] {
   const ofFile = state.mistakes.map((mistake): ListedMistake => {
     return { ...mistake, stops: stoppedBy(mistake) }
   })
-  const ofSettings = [...state.added].flatMap(([name, { check }]) => {
-    return check?.(isPlainObject(content) ? (content as Record<string, unknown>)[name] : undefined) ?? []
-  })
-  return inFileOrder([...ofFile, ...ofSettings], content).map((mistake) => {
+  const presets = isPlainObject(content) ? (content as { presets?: unknown }).presets : undefined
+  const ofPresets = state.presets?.mistakesOf(presets) ?? []
+  return inFileOrder([...ofFile, ...ofPresets], content).map((mistake) => {
     return lineOf(textOfMistake(mistake), mistake.stops)
   })
 }

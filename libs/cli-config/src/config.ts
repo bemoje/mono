@@ -7,6 +7,8 @@ import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Options } from '@bemoje/cli/Options'
 import type { Plugins } from '@bemoje/cli/Plugins'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
+import type { WithOption } from './internal/presets/WithOption'
+import { addPresets } from './internal/presets/addPresets'
 import { completedOf } from './internal/file/completedOf'
 import { configCommand } from './internal/command/configCommand'
 import { configPluginOf } from './internal/file/configPluginOf'
@@ -22,11 +24,18 @@ import type * as example from '../examples/config.example'
 // of a command that takes the config: the name is free
 type PluginsBefore = Plugins & { config?: never }
 
+// with the options of the presets, which every command inherits
+type WithPresetOptions<O> = WithOption<WithOption<O, 'presets', string[]>, 'savePreset', string>
+
 /**
  * The plugin of the root of a CLI with a config file: the command that tends to the file, and, when the app takes the
  * defaults of the options from it, the value source that gives them. The file is read before the first word is read,
  * and what loading changes is written when a command runs, never by the help or the version. It is used before a
  * command is added.
+ *
+ * When the app says so, each command that declares a configurable option takes presets of the config: `-p, --presets
+ * <names...>`, read where they are named, and `-s, --save-preset <name>`, which saves the options of the command line
+ * and runs nothing. It also adds the command of the presets to the root.
  *
  * A mistake in the config stops only the commands that it concerns, and never the help, the version or the config
  * commands, of which `config check` lists every one.
@@ -34,26 +43,37 @@ type PluginsBefore = Plugins & { config?: never }
  * @see {@link example}
  */
 export function config(
+  settings: ConfigSettings & { presets: NonNullable<ConfigSettings['presets']> }
+): <O extends Options, P extends PluginsBefore>(
+  cli: Command<[], O, SubCommands, P>
+) => Command<[], WithPresetOptions<O>, SubCommands, P & { config: ConfigPlugin }>
+export function config(
   settings: ConfigSettings
 ): <O extends Options, P extends PluginsBefore>(
   cli: Command<[], O, SubCommands, P>
-) => Command<[], O, SubCommands, P & { config: ConfigPlugin }> {
+) => Command<[], O, SubCommands, P & { config: ConfigPlugin }>
+export function config(settings: ConfigSettings): <O extends Options, P extends PluginsBefore>(
+  cli: Command<[], O, SubCommands, P>
+  // the options are those of the overload that the settings are of
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+) => Command<[], any, SubCommands, P & { config: ConfigPlugin }> {
   return <O extends Options, P extends PluginsBefore>(cli: Command<[], O, SubCommands, P>) => {
     const state = stateOf(settings, cli)
     const withConfig: Command<[], O, SubCommands, P & { config: ConfigPlugin }> = cli.addPlugin(
       'config',
-      configPluginOf(cli, state, () => {
-        return withConfig
-      })
+      configPluginOf(cli, state)
     )
     if (settings.defaults) {
       withConfig.addValueSource(configSourceOf(state))
     }
+    withConfig.beforeRead(() => {
+      cli.addCommand('config', state.command)
+    })
+    if (settings.presets) {
+      addPresets(cli, state)
+    }
     return (
       withConfig
-        .beforeRead(() => {
-          cli.addCommand('config', state.command)
-        })
         // after every command is there, also those that a plugin adds
         .whenComplete(() => {
           loadKeptConfig(withConfig, state)
@@ -108,7 +128,6 @@ function stateOf(settings: ConfigSettings, cli: ICommand): ConfigState {
     settings,
     history,
     command,
-    added: new Map(),
     mistakes: [],
   }
   return state

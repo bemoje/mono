@@ -1,17 +1,21 @@
-import type { ConfigSetting } from '../../types/ConfigSetting'
 import type { ICommand } from '@bemoje/cli/ICommand'
-import type { PresetsOfLines } from '../../types/PresetsOfLines'
+import type { PresetParts } from './PresetParts'
 import type { PresetsSettings } from '../../types/PresetsSettings'
 
-/** The presets of a CLI: the command that took them, their lines in the config, and what the app says of them. */
-export type KeptPresets = PresetsSettings & {
-  command: ICommand
-  /** the line of each preset by its name */
-  setting: ConfigSetting<Record<string, string>>
+/** The presets in the config of a CLI, and what the app says of them. */
+export type KeptPresets = {
+  settings: PresetsSettings
+  /** whether the command takes presets */
+  takes: (cmd: ICommand) => boolean
+  /** the commands that take presets, the root first */
+  takers: () => readonly ICommand[]
   /**
-   * the default of `--presets` in the config file, as it is written, of the part of the command and of each command
-   * below it, by the keys of those
+   * Those of every command, which writes nothing. Throws for a mistake in those that `cmd` has, in any without `cmd`,
+   * and for one of no command.
    */
-  writtenDefaults: () => { key: string; written: unknown }[]
-  ofLines: (lines: Readonly<Record<string, string>>) => PresetsOfLines
+  read: (cmd?: ICommand) => PresetParts
+  /** writes what `change` makes of them: not over such a mistake, nor while a config of an earlier shape has any */
+  update: (change: (parts: PresetParts) => PresetParts) => void
+  /** the default of `--presets` in the part of the command in the file, as it is written */
+  writtenDefaultOf: (cmd: ICommand) => unknown
 }

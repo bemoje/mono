@@ -82,7 +82,7 @@ function withSettingsMoved(kept: Content, cli: typeof bfind): Content {
   const ofIndex = withDefaultsOf(omit(kept, oldSettings), index, valuesIn(kept, INDEX_SETTINGS))
   const ofSearch = {
     ...valuesIn(kept, SEARCH_SETTINGS),
-    ...defaultPresetValuesIn(kept, search.plugins.presets.ofLines),
+    ...defaultPresetValuesIn(kept, cli.plugins.config.presetsOf(search).ofLines),
   }
   return withDefaultsOf(ofIndex, search, ofSearch)
 }

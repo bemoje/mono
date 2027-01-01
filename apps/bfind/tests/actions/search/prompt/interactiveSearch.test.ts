@@ -20,6 +20,7 @@ import { saveToSearchHistory } from '../../../../src/actions/search/prompt/searc
 import { stripVTControlCharacters } from 'node:util'
 import { testIndexCommand } from '../../../helpers/testIndexCommand'
 import { testRecipe } from '../../../helpers/testRecipe'
+import { searchPresets } from '../../../helpers/searchPresets'
 import { vi } from 'vitest'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { emptyWhenFree } from '../../../helpers/emptyWhenFree'
@@ -157,7 +158,7 @@ describe(interactiveSearch.name, () => {
     const cmd = searchCommand()
     const done = interactiveSearch(typed, {
       cmd,
-      presets: cmd.plugins.presets.ofLines(presets),
+      presets: searchPresets().ofLines(presets),
       options: promptOptionsOf(cmd),
       indexCommand: testIndexCommand(),
       reindexAfterMinutes: 10,

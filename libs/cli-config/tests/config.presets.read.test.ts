@@ -1,22 +1,23 @@
 import { afterAll } from 'vitest'
+import { config } from '../src/config'
 import { createApp } from './helpers/createApp'
+import { ofSearch } from './helpers/createApp'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
-import { presets } from '../src/presets'
 import { testDir } from './helpers/createApp'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
-describe(`${presets.name}() read`, () => {
+describe(`${config.name}() presets read`, () => {
   afterAll(() => {
     return removeWhenFree(testDir)
   })
 
   it('should give the options of a line, names of presets kept', () => {
-    const app = createApp({ presets: { ts: '-e ts' } })
+    const app = createApp({ presets: ofSearch({ ts: '-e ts' }) })
     app.parse()
-    expect(optionValuesOf(app.cmd.plugins.presets.read('The line', '-p ts -f a'))).toEqual({
+    expect(optionValuesOf(app.presets.read('The line', '-p ts -f a'))).toEqual({
       presets: ['ts'],
       filepath: ['a'],
     })
@@ -26,8 +27,8 @@ describe(`${presets.name}() read`, () => {
     const app = createApp()
     app.parse()
     expect(() => {
-      return app.cmd.plugins.presets.ofLines({}).read('The old line', 'src')
+      return app.presets.ofLines({}).read('The old line', 'src')
     }).toThrow('The old line has src')
-    expect(app.cmd.plugins.presets.ofLines({ a: '' }).read('The old line', '-p a')).toHaveLength(1)
+    expect(app.presets.ofLines({ a: '' }).read('The old line', '-p a')).toHaveLength(1)
   })
 })

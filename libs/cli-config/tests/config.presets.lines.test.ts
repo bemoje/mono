@@ -1,24 +1,25 @@
 import { afterAll } from 'vitest'
+import { config } from '../src/config'
 import { createApp } from './helpers/createApp'
+import { ofSearch } from './helpers/createApp'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
-import { presets } from '../src/presets'
 import { testDir } from './helpers/createApp'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
-describe(`${presets.name}() lines`, () => {
+describe(`${config.name}() presets lines`, () => {
   afterAll(() => {
     return removeWhenFree(testDir)
   })
 
   it('should have the line of each preset by its name, as the file has it at each call', () => {
-    const app = createApp({ presets: { a: '-n' } })
+    const app = createApp({ presets: ofSearch({ a: '-n' }) })
     app.parse()
-    const plugin = app.cmd.plugins.presets
+    const plugin = app.presets
     expect(plugin.lines).toEqual({ a: '-n' })
-    fs.writeJsonSync(app.filepath, { presets: { b: '-n' } })
+    fs.writeJsonSync(app.filepath, { presets: ofSearch({ b: '-n' }) })
     expect(plugin.lines).toEqual({ b: '-n' })
     expect(plugin.read('The line', '-p b')).toHaveLength(1)
     expect(() => {
@@ -27,9 +28,9 @@ describe(`${presets.name}() lines`, () => {
   })
 
   it('should keep the lines of one reading, and take those that it is handed without reading the file', () => {
-    const app = createApp({ presets: { a: '-n' } })
+    const app = createApp({ presets: ofSearch({ a: '-n' }) })
     app.parse()
-    const plugin = app.cmd.plugins.presets
+    const plugin = app.presets
     const ofNow = plugin.ofLines(plugin.lines)
     fs.writeFileSync(app.filepath, '{')
     expect(ofNow.lines).toEqual({ a: '-n' })
@@ -38,9 +39,9 @@ describe(`${presets.name}() lines`, () => {
   })
 
   it('should throw before the commands are complete', () => {
-    const { cmd } = createApp()
+    const app = createApp()
     expect(() => {
-      return cmd.plugins.presets.lines
+      return app.presets.lines
     }).toThrow('The config file of `app` is there once its commands are complete.')
   })
 })

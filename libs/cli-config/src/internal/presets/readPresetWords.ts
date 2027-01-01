@@ -1,7 +1,6 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { Option } from '@bemoje/cli/Option'
-import type { PresetsSettings } from '../../types/PresetsSettings'
-import { lineOptionsOf } from './lineOptionsOf'
+import { isNamingPresets } from './isNamingPresets'
 import { namesProblem } from './namesProblem'
 import { readOptions } from '@bemoje/cli/readOptions'
 
@@ -15,9 +14,10 @@ export function readPresetWords(
   {
     options,
     hintFor,
-  }: Pick<PresetsSettings, 'hintFor'> & {
-    /** those that a preset may hold: what they say of routing arguments is ignored */
+  }: {
+    /** those that a preset is read by */
     options: readonly Option[]
+    hintFor?: (word: string) => string | undefined
   },
   names: readonly string[]
 ): GivenOption[] {
@@ -25,7 +25,7 @@ export function readPresetWords(
     const hint = word === undefined ? undefined : hintFor?.(word)
     throw new Error([`${preset} ${problem}`, ...(hint ? [hint] : [])].join('\n'))
   }
-  const { given, unroutedArguments, errors } = readOptions(words, lineOptionsOf(options))
+  const { given, unroutedArguments, errors } = readOptions(words, options)
   const [error] = errors
   if (error) {
     fail(`cannot be read: ${error.message}`, error.word)
@@ -35,7 +35,7 @@ export function readPresetWords(
     fail(`has ${argument}, which is no option nor the value of one.`, argument)
   }
   for (const entry of given) {
-    const problem = entry.option.long === 'presets' ? namesProblem(entry, names) : undefined
+    const problem = isNamingPresets(entry) ? namesProblem(entry, names) : undefined
     if (problem) {
       fail(`cannot be read: ${problem}`)
     }

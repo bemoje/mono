@@ -43,6 +43,7 @@ vi.mock('../src/actions/shell/installShellWrapper', () => {
 const { cli } = await import('../src/cli')
 
 const CONFIG_FILEPATH = (await import('../src/constants')).CONFIG_FILEPATH
+const { indexDefaultsOf } = await import('../src/indexStore/indexDefaultsOf')
 
 /** What `bfind shell` prints for a shell: the wrapper, and the script that completes bfind. */
 const setupOf = (shell: Shell) => {
@@ -119,7 +120,7 @@ describe('bfind without a command', () => {
     const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
     started.searchOnce.mockClear()
     await printedBy(['foo', '-p', 'docs', '--no-interactive', '--no-line-numbers', '--save-preset', 'mine'])
-    expect(fs.readJsonSync(CONFIG_FILEPATH).presets.mine).toBe(
+    expect(fs.readJsonSync(CONFIG_FILEPATH).presets['bfind search'].mine).toBe(
       '--filepath foo --presets docs --no-interactive --no-line-numbers'
     )
     expect(started.searchOnce).not.toHaveBeenCalled()
@@ -160,13 +161,13 @@ describe('bfind presets', () => {
     }
     const listed = (await printedBy(['p'])).flat()
     fs.writeFileSync(CONFIG_FILEPATH, before)
-    expect(listed).toEqual(['ts  -e ts tsx -n', 'md  --ext .md'])
+    expect(listed).toEqual(['bfind search', '  ts  -e ts tsx -n', '  md  --ext .md'])
   })
 
   it('should save each extension with its dot', async () => {
     const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
     await printedBy(['-e', 'ts', '!json', '.md', '-s', 'mine'])
-    expect(fs.readJsonSync(CONFIG_FILEPATH).presets.mine).toBe('--ext .ts !.json .md')
+    expect(fs.readJsonSync(CONFIG_FILEPATH).presets['bfind search'].mine).toBe('--ext .ts !.json .md')
     fs.writeFileSync(CONFIG_FILEPATH, before)
   })
 
@@ -357,9 +358,49 @@ describe('bfind with a config', () => {
     expect(recipe.given).toEqual(['--rootdirs', ...rootdirs])
   })
 
-  it('should keep a preset out of reach of a build', async () => {
+  it('should save the options of a build as a preset of it, and build by them when it is named', async () => {
     const from = await withConfig({})
-    expect(from.parseArgv(['index', '-p', 'x']).errors).toContain('Unknown option -p')
+    await from
+      .parseArgv(['index', '--ignore', 'tmp/', '--no-rootdirs-include-path', '-s', 'nightly'])
+      .execute()
+    expect(fs.readJsonSync(CONFIG_FILEPATH).presets).toEqual({
+      'bfind index': { nightly: '--ignore tmp/ --no-rootdirs-include-path' },
+    })
+
+    const [recipe] = await builtBy(from, '-p', 'nightly')
+
+    expect(recipe.settings).toMatchObject({ rootdirsIncludePath: false })
+    expect(recipe.settings.ignore).toEqual(expect.arrayContaining(['node_modules/', 'tmp/']))
+    // what is named is in the words that a build anew is started with
+    expect(recipe.given).toEqual(['--ignore', 'tmp/', '--no-rootdirs-include-path'])
+    expect(recipe.defaults.rootdirsIncludePath).toBe(true)
+  })
+
+  it('should build by the default of --presets, which a build anew reads itself', async () => {
+    const presets = { 'bfind index': { mine: '--ignore tmp/ --rootdirs src' } }
+    const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['mine'] } } })
+
+    const [recipe] = await builtBy(from, '--ignore', 'other/')
+
+    expect(recipe.settings.ignore).toEqual(expect.arrayContaining(['node_modules/', 'tmp/', 'other/']))
+    expect(recipe.settings.rootdirs).toEqual([upath.resolve('src')])
+    expect(recipe.given).toEqual(['--ignore', 'other/'])
+    // an index of before the preset was changed is outdated by it
+    expect(recipe.defaults.ignore).toContain('tmp/')
+    expect(recipe.defaults).toEqual(indexDefaultsOf(from.commands.index))
+  })
+
+  it('should take the defaults of a build without those of presets that cannot be read', async () => {
+    const presets = { 'bfind index': { bad: '--gone' } }
+    const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['bad'] } } })
+
+    await expect(builtBy(from)).rejects.toThrow('Unknown option --gone')
+    expect(indexDefaultsOf(from.commands.index).ignore).toContain('node_modules/')
+  })
+
+  it('should keep a preset of the search out of reach of a build', async () => {
+    const from = await withConfig({})
+    expect(from.parseArgv(['index', '-p', 'x']).errors).toContain('There is no preset x: the config has none.')
   })
 
   it('should move a config of before, and build and search by what it said', async () => {
@@ -480,7 +521,7 @@ describe('bfind with a config', () => {
       'bfind completion bash',
       'bfind completion candidates',
     ])
-    expect(defaults['bfind shell install']).toEqual({ debug: false, yes: false })
+    expect(defaults['bfind shell install']).toEqual({ debug: false, presets: [], yes: false })
     expect(Object.keys(defaults['bfind index'])).toContain('ignore')
     expect(defaults['bfind search']).not.toHaveProperty('last')
     expect(defaults['bfind search']).toMatchObject({

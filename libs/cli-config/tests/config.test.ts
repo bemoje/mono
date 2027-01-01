@@ -10,7 +10,6 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
-import { presets } from '../src/presets'
 import { randomUUID } from 'node:crypto'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
@@ -49,6 +48,7 @@ function create({ kept, store, upgrade, check }: Settings = {}) {
         filepath,
         history: { dirpath: upath.join(dirpath, 'history') },
         defaults: true,
+        presets: true,
         store,
         upgrade,
         check,
@@ -84,7 +84,6 @@ function create({ kept, store, upgrade, check }: Settings = {}) {
         .addOption('--pipe')
         .addOption('--last', { hideFromConfig: true })
         .addOption('--wipe', { action: () => {} })
-        .use(presets())
         .setAction((query, opts) => {
           return { query, ...opts }
         })
@@ -219,7 +218,8 @@ describe(config.name, () => {
       const { run, saved, filepath } = create()
       await run('presets', 'set', 'md', '-e', 'md')
       const defaults = { 'app search': { dirs: ['src'] } }
-      expect(saved()).toEqual({ $schema: './config.schema.json', presets: { md: '--ext .md' }, defaults })
+      const presets = { 'app search': { md: '--ext .md' } }
+      expect(saved()).toEqual({ $schema: './config.schema.json', presets, defaults })
       expect(fs.existsSync(filepath.replace(/json$/, 'schema.json'))).toBe(true)
       expect(fs.readdirSync(upath.join(upath.dirname(filepath), 'history'))).toHaveLength(1)
     })
@@ -229,17 +229,17 @@ describe(config.name, () => {
     it('should each have its own state of plugins that both take', () => {
       const filepath = upath.join(testDir, String(++n), 'config.json')
       const history = { dirpath: upath.join(testDir, String(n), 'history') }
-      const [configPlugin, presetsPlugin] = [config({ filepath, history, defaults: true }), presets()]
+      const configPlugin = config({ filepath, history, defaults: true, presets: true })
       const readTree = (kept: object) => {
         fs.outputJsonSync(filepath, kept)
         const cli = new Command('app').use(configPlugin).addCommand('run', (cmd) => {
-          return cmd.addOption('--depth <n>', { type: 'number', defaultValue: 1 }).use(presetsPlugin)
+          return cmd.addOption('--depth <n>', { type: 'number', defaultValue: 1 })
         })
         cli.renderHelp()
         return cli
       }
       const one = readTree({ defaults: { 'app run': { depth: 7 } } })
-      const two = readTree({ presets: { deep: '--depth 9' } })
+      const two = readTree({ presets: { 'app run': { deep: '--depth 9' } } })
       expect(one.parseArgv(['run']).opts).toMatchObject({ depth: 7 })
       expect(two.parseArgv(['run']).opts).toMatchObject({ depth: 1 })
       expect(two.parseArgv(['run', '-p', 'deep']).opts).toMatchObject({ depth: 9 })
@@ -270,7 +270,7 @@ describe(config.name, () => {
     it('should be configurable as any other, and be held by a preset', async () => {
       const filepath = upath.join(testDir, String(++n), 'config.json')
       fs.outputJsonSync(filepath, {
-        presets: { deep: '--depth 5' },
+        presets: { 'app search': { deep: '--depth 5' } },
         defaults: { 'app search': { depth: 3 } },
       })
       const logged: string[] = []
@@ -279,11 +279,16 @@ describe(config.name, () => {
       }
       const cli = new Command('app')
         .setLogger({ log, info: log, warn: log, error: log, debug: log })
-        .use(config({ filepath, history: { dirpath: upath.join(testDir, String(n), 'history') }, defaults: true }))
+        .use(
+          config({
+            filepath,
+            history: { dirpath: upath.join(testDir, String(n), 'history') },
+            defaults: true,
+            presets: true,
+          })
+        )
         .addCommand('search', (cmd) => {
-          return cmd
-            .addOption('--depth <n>', { type: 'number', defaultValue: 1, hideFromHelp: true })
-            .use(presets())
+          return cmd.addOption('--depth <n>', { type: 'number', defaultValue: 1, hideFromHelp: true })
         })
       expect(cli.commands.search.renderHelp(HELP)).not.toContain('--depth')
       expect(cli.parseArgv(['search']).opts).toMatchObject({ depth: 3 })
@@ -332,6 +337,7 @@ describe(config.name, () => {
       const search = defaults.properties['app search'].properties
       expect(Object.keys(search)).toEqual([
         'debug',
+        'presets',
         'ext',
         'dirs',
         'open',
@@ -340,7 +346,6 @@ describe(config.name, () => {
         'sizes',
         'color',
         'pipe',
-        'presets',
       ])
       expect(search.ext).toMatchObject({ type: 'array', description: 'Extensions.', items: { type: 'string' } })
       expect(search.dirs.default).toEqual(['src'])
@@ -357,7 +362,7 @@ describe(config.name, () => {
       cli.renderHelp()
       expect(saved().defaults).toEqual({ 'app search': {} })
       file().update((current) => {
-        return { ...current, presets: { md: '' } }
+        return { ...current, presets: { 'app search': { md: '' } } }
       })
       expect(saved().defaults).toEqual({ 'app search': { dirs: ['src'] } })
       file().reset()
@@ -487,7 +492,7 @@ describe(config.name, () => {
 
     it('should name the presets that a run starts from', async () => {
       const { run } = create({
-        kept: { presets: { md: '-e md' }, defaults: { 'app search': { presets: ['md'] } } },
+        kept: { presets: { 'app search': { md: '-e md' } }, defaults: { 'app search': { presets: ['md'] } } },
       })
       expect((await run('search')).result).toMatchObject({ presets: ['md'], ext: ['.md'] })
     })
@@ -498,7 +503,7 @@ describe(config.name, () => {
       const { run } = create({ kept: { defaults: { 'app search': { clip: 'paths', ext: ['ts'] } } } })
       const inherited = { debug: false }
       expect(JSON.parse((await run('config', 'defaults')).output)).toEqual({
-        'app': inherited,
+        'app': { ...inherited, presets: [] },
         'app stats': inherited,
         'app shell': inherited,
         'app shell print': inherited,
@@ -516,13 +521,13 @@ describe(config.name, () => {
         'app presets remove': inherited,
         'app search': {
           ...inherited,
+          presets: [],
           ext: ['.ts'],
           dirs: ['src'],
           clip: 'paths',
           sizes: [],
           color: true,
           pipe: false,
-          presets: [],
         },
       })
     })
@@ -581,7 +586,7 @@ describe(config.name, () => {
     it('should keep the file by what wraps it', () => {
       const parse = vi.fn()
       const { cli, saved } = create({
-        kept: { presets: { md: '' } },
+        kept: { presets: { 'app search': { md: '' } } },
         store: (kept) => {
           return {
             read: () => {
@@ -599,7 +604,7 @@ describe(config.name, () => {
       })
       cli.renderHelp()
       expect(parse).toHaveBeenCalled()
-      expect(saved().presets).toEqual({ md: '' })
+      expect(saved().presets).toEqual({ 'app search': { md: '' } })
     })
 
     it('should save what upgrade makes of a config of before, with the app in its hands', async () => {
@@ -608,11 +613,11 @@ describe(config.name, () => {
         upgrade: (content, app) => {
           const { limit, ...rest } = content as { limit?: number }
           const defaults = { 'app search': { sizes: [limit] } }
-          return limit === undefined ? content : { ...rest, defaults, presets: { [app.cli.name]: '' } }
+          return limit === undefined ? content : { ...rest, defaults, presets: { [app.cli.name]: {} } }
         },
       })
       await run('config', 'path')
-      expect(saved()).toMatchObject({ defaults: { 'app search': { sizes: [4] } }, presets: { app: '' } })
+      expect(saved()).toMatchObject({ defaults: { 'app search': { sizes: [4] } }, presets: { app: {} } })
       expect(saved()).not.toHaveProperty('limit')
     })
 
@@ -643,19 +648,20 @@ describe(config.name, () => {
 
     it('should refuse a config that check finds something wrong with, also to write it', async () => {
       const check = vi.fn((content: object, { cli }: { cli: CliWithConfig }) => {
-        const { presets = {} } = content as { presets?: object }
-        return 'seven' in presets ? [{ place: ['presets', 'seven'], problem: `not in ${cli.name}` }] : []
+        const { presets = {} } = content as { presets?: { app?: object } }
+        const isSeven = presets.app && 'seven' in presets.app
+        return isSeven ? [{ place: ['presets', 'app', 'seven'], problem: `not in ${cli.name}` }] : []
       })
-      const { run, file, saved } = create({ kept: { presets: { seven: '' } }, check })
-      await expect(run('search')).rejects.toThrow('Invalid config.\n  presets/seven: not in app')
+      const { run, file, saved } = create({ kept: { presets: { app: { seven: '' } } }, check })
+      await expect(run('search')).rejects.toThrow('Invalid config.\n  presets/app/seven: not in app')
       expect((await run('config', 'path')).output).toContain('config.json')
-      expect(saved()).toEqual({ presets: { seven: '' } })
+      expect(saved()).toEqual({ presets: { app: { seven: '' } } })
       file().reset()
       expect(() => {
         return file().update((current) => {
-          return { ...current, presets: { seven: '' } }
+          return { ...current, presets: { app: { seven: '' } } }
         })
-      }).toThrow('presets/seven')
+      }).toThrow('presets/app/seven')
       expect(saved().presets).toEqual({})
     })
 

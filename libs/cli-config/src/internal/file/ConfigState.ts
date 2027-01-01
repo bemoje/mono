@@ -5,19 +5,8 @@ import type { ConfigSettings } from '../../types/ConfigSettings'
 import type { DefaultValues } from '../defaults/DefaultValues'
 import type { DirectoryHistory } from '@bemoje/config/DirectoryHistory'
 import type { ICommand } from '@bemoje/cli/ICommand'
-import type { ListedMistake } from '../../types/ListedMistake'
-import type { TSchema } from '@sinclair/typebox'
+import type { ListedMistake } from '../mistakes/ListedMistake'
 import type { configCommand } from '../command/configCommand'
-
-type AddedSetting = {
-  schema: TSchema
-  /** the command that took its plugin */
-  taker: ICommand
-  /** the commands that read it */
-  readers: ICommand[]
-  /** what is wrong with it as written, beside what its schema says */
-  check?: (written: unknown) => ListedMistake[]
-}
 
 /** The state of the plugin of a config, of one CLI. */
 export type ConfigState = {
@@ -25,8 +14,15 @@ export type ConfigState = {
   history: DirectoryHistory
   /** no mistake stops it, nor what is below it */
   command: ReturnType<typeof configCommand>
-  /** the settings of plugins, by name */
-  added: Map<string, AddedSetting>
+  /** of an app that takes presets: there once the commands are added */
+  presets?: {
+    /** the command of the presets, which reads them all */
+    command: ICommand
+    /** what is wrong with the presets as written, beside what their schema says */
+    mistakesOf: (written: unknown) => ListedMistake[]
+  }
+  /** the commands that take presets, by key: there once the file is loaded */
+  presetTakers?: ReadonlyMap<string, ICommand>
   /** what the defaults of the config set, without what has a mistake: there once the file is loaded */
   defaults?: DefaultValues
   /** what is wrong with the config as it was last loaded, in the order of the file */

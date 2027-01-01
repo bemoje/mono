@@ -13,6 +13,7 @@ import { Type } from '@sinclair/typebox'
 import { TypeBoxValidator } from '@bemoje/config/TypeBoxValidator'
 import { defaultMistakesOf } from '../defaults/defaultMistakesOf'
 import { defaultsSchemaOf } from '../defaults/defaultsSchemaOf'
+import { presetsSchemaOf } from '../presets/presetsSchemaOf'
 import { soundPartOf } from '../mistakes/soundPartOf'
 import { withContentChecked } from './withContentChecked'
 
@@ -28,7 +29,7 @@ type Kind = {
   withMore?: (content: object) => object
 }
 
-/** The config file of the CLI, of what its commands, its plugins and the app say of it. */
+/** The config file of the CLI, of what its commands and the app say of it. */
 export function configFileOf(
   cli: CliWithConfig,
   state: ConfigState,
@@ -67,15 +68,12 @@ export function configFileOf(
 
 // without either, no option has a default, so none is ever written
 function schemaOf(
-  { added }: ConfigState,
+  { presetTakers }: ConfigState,
   commands: ReadonlyMap<string, CommandWithDefaults> | undefined,
   says?: { showsDefaults?: boolean }
 ): TObject {
-  const ofPlugins = [...added].map(([name, { schema }]) => {
-    return [name, schema]
-  })
   const properties = {
-    ...Object.fromEntries(ofPlugins),
+    ...(presetTakers && { presets: presetsSchemaOf(presetTakers) }),
     ...(commands && { defaults: defaultsSchemaOf(commands, says) }),
   }
   return Type.Object(properties, { default: {} })

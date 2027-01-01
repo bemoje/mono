@@ -1,47 +1,25 @@
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { ICommand } from '@bemoje/cli/ICommand'
 import type { KeptPresets } from './KeptPresets'
-import type { Option } from '@bemoje/cli/Option'
+import { defaultsKeyOf } from '../../defaultsKeyOf'
+import { namersOfPreset } from './namersOfPreset'
 import { omit } from 'es-toolkit/object/omit'
-import { presetNamesIn } from './presetNamesIn'
-import { presetOptionsOf } from './presetOptionsOf'
 
-/** Removes the preset of the name, and says so. Throws when there is none, and while something names it. */
-export function removePreset(
-  { command, setting, writtenDefaults }: KeptPresets,
-  name: string,
-  logger: ConsoleLike
-): void {
-  const lines = setting.read()
-  if (!Object.hasOwn(lines, name)) {
-    throw new Error(`There is no preset ${name}.`)
+/** Removes the preset of the name of the command, and says so. Throws when there is none, and while something names it. */
+export function removePreset(kept: KeptPresets, cmd: ICommand, name: string, logger: ConsoleLike): void {
+  const parts = kept.read()
+  const key = defaultsKeyOf(cmd)
+  if (!Object.hasOwn(parts[key] ?? {}, name)) {
+    throw new Error(`There is no preset ${name} of "${key}".`)
   }
-  const isOfDefault = writtenDefaults().some(({ written }) => {
-    return [written].flat().includes(name)
-  })
-  const namers = [
-    ...(isOfDefault ? ['the default of --presets'] : []),
-    ...presetsNaming(name, lines, presetOptionsOf(command)),
-  ]
+  const namers = namersOfPreset(kept, parts, cmd, name)
   if (namers.length) {
     throw new Error(`The preset ${name} is named by ${namers.join(' and ')}: change that first.`)
   }
-  setting.update((current) => {
-    return omit(current, [name])
+  kept.update((current) => {
+    const rest = omit(current[key], [name])
+    // a command with no preset has no key
+    return Object.keys(rest).length ? { ...current, [key]: rest } : omit(current, [key])
   })
   logger.log(`Removed the preset ${name}.`)
-}
-
-// the others that name it
-function presetsNaming(
-  name: string,
-  lines: Readonly<Record<string, string>>,
-  options: readonly Option[]
-): string[] {
-  return Object.entries(lines)
-    .filter(([other, line]) => {
-      return other !== name && presetNamesIn(line, options).includes(name)
-    })
-    .map(([other]) => {
-      return `the preset ${other}`
-    })
 }

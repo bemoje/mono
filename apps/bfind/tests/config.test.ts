@@ -62,6 +62,29 @@ describe('config', () => {
     return vi.restoreAllMocks()
   })
 
+  it('should move the one list of presets under the search, and keep the one before', async () => {
+    const before = { presets: { ts: '-e ts' }, defaults: { 'bfind search': { presets: ['ts'] } } }
+    const cli = await withConfig(before)
+
+    expect(written().presets).toEqual({ 'bfind search': { ts: '-e ts' } })
+    const kept = copies().map((text) => {
+      return JSON.parse(text)
+    })
+    expect(kept).toContainEqual(before)
+    expect(cli.parseArgv(['src']).opts).toMatchObject({ presets: ['ts'], ext: ['.ts'] })
+  })
+
+  it('should not move the presets of a config with a mistake elsewhere, which a search still reads', async () => {
+    const before = { presets: { ts: '-e ts' }, defaults: { 'bfind index': { rootdirs: ['rel'] } } }
+    fs.outputJsonSync(CONFIG_FILEPATH, before)
+    vi.resetModules()
+    const { cli } = await import('../src/cli')
+
+    expect(cli.parseArgv(['src', '-p', 'ts']).opts).toMatchObject({ ext: ['.ts'] })
+    await expect(cli.parseArgv(['presets', 'set', 'md', '-e', 'md']).execute()).rejects.toThrow('rootdirs')
+    expect(written()).toEqual(before)
+  })
+
   it('should be in the app data of bfind, and keep a history beside it', async () => {
     await withConfig({})
     expect(CONFIG_FILEPATH.startsWith(appData)).toBe(true)
@@ -107,7 +130,9 @@ describe('config', () => {
     expect(process.exitCode).toBe(1)
     process.exitCode = undefined
     const printed = String(vi.mocked(console.log).mock.calls.at(-1)![0])
-    expect(printed).toContain('presets/bad: Expected string, got 1 (stops bfind search, bfind presets, ')
+    expect(printed).toContain(
+      'presets/bfind search/bad: Expected string, got 1 (stops bfind search, bfind presets, '
+    )
     expect(printed).toContain('defaults/bfind index/rootdirs: Got `rel`.')
     expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(before)
     expect(fs.readdirSync(appData)).toEqual([upath.basename(CONFIG_FILEPATH)])
@@ -156,7 +181,7 @@ describe('config', () => {
     process.exitCode = undefined
     const printed = String(vi.mocked(console.log).mock.calls.at(-1)![0])
     expect(printed).toContain(
-      'presets/old: The preset old cannot be read: Unknown option -R (stops bfind search)\n'
+      'presets/bfind search/old: The preset old cannot be read: Unknown option -R (stops bfind search)\n'
     )
     expect(printed).toContain('Remove -R: ')
     await expect(cli.parseArgv(['src']).execute()).rejects.toThrow('The preset old cannot be read')
@@ -169,7 +194,7 @@ describe('config', () => {
     process.exitCode = undefined
     const message = '--max-prompt-results takes no number below zero: Got `-1`.'
     expect(String(vi.mocked(console.log).mock.calls.at(-1)![0])).toBe(
-      `presets/bad: ${message} (stops only a command line that names it)`
+      `presets/bfind search/bad: ${message} (stops only a command line that names it)`
     )
     await expect(cli.parseArgv(['src', '-p', 'bad']).execute()).rejects.toThrow(message)
   })
