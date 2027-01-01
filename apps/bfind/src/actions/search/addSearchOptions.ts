@@ -33,6 +33,7 @@ export function addSearchOptions<T extends Command<any, any, any, any>>(cmd: T):
       group: 'Filepath',
       description: 'Ignore the case in the globs of -f and -b.',
       defaultValue: !!isWindows(),
+      defaultValueDescription: 'true on Windows',
     })
 
     // content

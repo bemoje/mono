@@ -10,6 +10,7 @@ import { getRootPackageJson } from '../../../src/repo/workspaces/getRootPackageJ
 import { getWorkspaces } from '../../../src/repo/workspaces/getWorkspaces'
 import { it } from 'vitest'
 import { readmePartTags } from '../../../src/lib/readme/readmePartTags'
+import { renderAppCommands } from '../../../src/lib/readme/renderAppCommands'
 import { renderReadmes } from '../../../src/lib/readme/renderReadmes'
 import { vi } from 'vitest'
 
@@ -25,6 +26,7 @@ vi.mock('fs-extra', () => {
   }
 })
 vi.mock('../../../src/lib/readme/getLibsExportsTsDoc')
+vi.mock('../../../src/lib/readme/renderAppCommands')
 vi.mock('../../../src/lib/report/getReportedWorkspaces')
 vi.mock('../../../src/repo/workspaces/getLibWorkspaces')
 vi.mock('../../../src/repo/workspaces/getRootPackageJson')
@@ -102,6 +104,20 @@ describe(renderReadmes.name, () => {
 
     expect([...readmes.keys()]).toEqual(['README.md', 'libs/a/README.md'])
     expect(partOf(readmes.get('libs/a/README.md')!, 'EXPORTS')).toBe('- [**one**](./src/one.ts): Gives one.')
+  })
+
+  it('should render the readme of each app on @bemoje/cli with the help of its commands, and of no other app', async () => {
+    const onCli = workspaceOf('apps/tool', 'app')
+    onCli.packageJson.devDependencies = { '@bemoje/cli': 'workspace:^' }
+    vi.mocked(getWorkspaces).mockReturnValue([onCli, workspaceOf('apps/other', 'app')])
+    files.set('apps/tool/README.md', `# tool\n\n${blockOf('COMMANDS')}\n`)
+    vi.mocked(renderAppCommands).mockResolvedValue('the help')
+
+    const readmes = await renderReadmes('')
+
+    expect([...readmes.keys()]).toEqual(['README.md', 'libs/a/README.md', 'apps/tool/README.md'])
+    expect(partOf(readmes.get('apps/tool/README.md')!, 'COMMANDS')).toBe('the help')
+    expect(renderAppCommands).toHaveBeenCalledExactlyOnceWith('apps/tool')
   })
 
   it('should write no file', async () => {

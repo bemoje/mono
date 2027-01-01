@@ -58,17 +58,17 @@ describe('the gates of scripts/', () => {
     const cleaning = ['cleanup', 'missing-dependencies', 'constraints']
     const fixing = ['eslint', 'prettier']
     const checking = ['changeset check', 'typecheck']
-    const further = ['knip', 'dead-files', 'platform-check', 'todo-tests']
+    const further = ['readme --check', 'knip', 'dead-files', 'platform-check', 'todo-tests']
     expect(partsOf('precommit')).toMatchObject({
       writing: [...cleaning, ...fixing],
       checking: [...checking, 'vitest precommit'],
     })
     expect(partsOf('prepush')).toMatchObject({
-      writing: ['install', ...cleaning, 'run-examples --since-push', 'readme', ...fixing],
+      writing: ['install', ...cleaning, 'run-examples --since-push', ...fixing],
       checking: [...checking, ...further, 'vitest prepush'],
     })
     expect(partsOf('prepublish')).toMatchObject({
-      writing: ['install --check-cache', 'clear-caches', ...cleaning, 'run-examples', 'readme', ...fixing],
+      writing: ['install --check-cache', 'clear-caches', ...cleaning, 'run-examples', ...fixing],
       checking: [...checking, ...further, 'vitest prepublish'],
     })
     for (const gate of GATES) {
