@@ -32,6 +32,7 @@
     "./noDataInterface": "./src/noDataInterface.ts",
     "./noIndexImports": "./src/noIndexImports.ts",
     "./noPositionalBoolean": "./src/noPositionalBoolean.ts",
+    "./noRemovalWithoutWaiting": "./src/noRemovalWithoutWaiting.ts",
     "./noSelfImports": "./src/noSelfImports.ts",
     "./noTemplateDisable": "./src/noTemplateDisable.ts",
     "./noTestWithoutAssertion": "./src/noTestWithoutAssertion.ts",

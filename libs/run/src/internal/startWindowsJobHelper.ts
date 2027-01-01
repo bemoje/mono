@@ -47,7 +47,12 @@ export function startWindowsJobHelper(
   )
   // Also when no status is read after it was written
   process.once('exit', () => {
-    return fs.rmSync(statusFile, { force: true })
+    try {
+      fs.rmSync(statusFile, { force: true })
+    } catch {
+      // Held by the helper that still writes it. An exit handler must not
+      // throw, and no wait is worth it: the file stays in the temp directory
+    }
   })
   let status: Status = 'starting'
   let isCtrlCTaken = false

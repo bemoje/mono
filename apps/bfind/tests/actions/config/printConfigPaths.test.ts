@@ -7,6 +7,7 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import { printConfigPaths } from '../../../src/actions/config/printConfigPaths'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -36,8 +37,8 @@ describe(printConfigPaths.name, () => {
     return line?.trim().split(/\s{2,}/)
   }
 
-  it('should print the directory, then what bfind makes there, each said to be not there before it is', () => {
-    fs.removeSync(appData)
+  it('should print the directory, then what bfind makes there, each said to be not there before it is', async () => {
+    await removeWhenFree(appData)
     printConfigPaths()
     expect(printed[0]).toBe(appData)
     expect(

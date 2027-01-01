@@ -472,6 +472,16 @@ export default defineConfig([
   },
 
   {
+    // On Windows a removal of node does not wait for a child process that still
+    // holds a file, and the test then fails by its cleanup
+    name: 'mono/tests-removal',
+    files: codeIn(filesOf('testsDirectory'), TS_FILES),
+    rules: {
+      'bemoje/no-removal-without-waiting': 'error',
+    },
+  },
+
+  {
     // A chain of command definitions does nothing: its length measures nothing
     name: 'mono/devkit-cli',
     files: [`${repo.root.devkitWorkspace}/${repo.workspace.src}/cli.ts`],

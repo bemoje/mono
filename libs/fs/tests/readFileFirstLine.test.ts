@@ -22,7 +22,7 @@ describe(readFileFirstLine.name, () => {
       const line = await readFileFirstLine(tmpFile)
       expect(line).toBe('')
     } finally {
-      await fs.remove(tmpFile)
+      await fs.rm(tmpFile, { force: true })
     }
   })
 
@@ -33,7 +33,7 @@ describe(readFileFirstLine.name, () => {
       const line = await readFileFirstLine(tmpFile)
       expect(line).toBe('hello world')
     } finally {
-      await fs.remove(tmpFile)
+      await fs.rm(tmpFile, { force: true })
     }
   })
 
@@ -44,7 +44,7 @@ describe(readFileFirstLine.name, () => {
       const line = await readFileFirstLine(tmpFile)
       expect(line).toBe('first')
     } finally {
-      await fs.remove(tmpFile)
+      await fs.rm(tmpFile, { force: true })
     }
   })
 })

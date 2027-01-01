@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import { onTestFinished } from 'vitest'
 import path from 'node:path'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { treeWatcher } from '../../src/server/treeWatch'
 import { useTempRepo } from '../helpers/tempRepo'
 import { vi } from 'vitest'
@@ -72,7 +73,7 @@ describe(treeWatcher.name, () => {
       const changed = await trees.stampOf(directory)
       expect(changed).not.toBe(atFirst)
 
-      fs.rmSync(directory, { recursive: true })
+      await removeWhenFree(directory)
       fs.mkdirSync(directory)
       const again = await trees.stampOf(directory)
       expect(again).toBeDefined()
@@ -93,7 +94,7 @@ describe(treeWatcher.name, () => {
       const { trees, heard, onChange, waitFor } = watching()
       await trees.stampOf(removed!)
 
-      fs.rmSync(removed!, { recursive: true })
+      await removeWhenFree(removed!)
       await waitFor(() => {
         return onChange.mock.calls.length > 0
       })

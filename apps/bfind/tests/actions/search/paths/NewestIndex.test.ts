@@ -159,7 +159,7 @@ describe(NewestIndex.name, () => {
     expect(index.status()).toBe(BUILDING)
 
     await saveIndex(testRecipe(), Date.now(), [INDEX])
-    fs.removeSync(INDEX_LOCK_FILEPATH)
+    fs.rmSync(INDEX_LOCK_FILEPATH)
     poll()
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(index.search({ cwd: '/' })).toEqual([INDEX])

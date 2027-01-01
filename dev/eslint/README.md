@@ -343,6 +343,34 @@ print(paths, { json: true })
 - A callback whose type comes from where it is given needs no type on its parameters, and passes without one.
 - A method marked `override` passes: the class above decides its parameters. A function type, an overload and a `declare`, which have no body, are not looked at.
 
+### no-removal-without-waiting
+
+Refuses a call of `fs`, `fs/promises` (with `node:` or not) or `fs-extra` that removes a directory without waiting for a process that holds something of it, as a child process of Windows does for a moment after it ran. `removeWhenFree` of `@bemoje/fs` waits. This repository has it on for the tests. Not auto-fixable.
+
+**Incorrect:**
+
+```ts
+import fs from 'fs-extra'
+
+fs.rmSync(dirpath, { recursive: true, force: true })
+await fs.promises.rm(dirpath, options)
+fs.removeSync(dirpath)
+```
+
+**Correct:**
+
+```ts
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
+
+await removeWhenFree(dirpath)
+fs.rmSync(filepath, { force: true })
+```
+
+- `rm` and `rmSync` are reported when their options may be recursive: written with `recursive` other than `false`, or not written out. Without it they remove a file only.
+- `remove` and `removeSync` of `fs-extra` are always reported: they take a directory as they take a file, and which the path is cannot be seen.
+- A function of fs is known by its import, whatever the file calls it. One that is handed on without a call is not seen.
+- Not followed: `require()`, `import()` and a member of a computed name (`fs[name]`).
+
 ### no-self-imports
 
 Requires a file to import the files of its own package by a relative path, not by the package's name or a subpath of it. Auto-fixable where the package's `exports` name the file.

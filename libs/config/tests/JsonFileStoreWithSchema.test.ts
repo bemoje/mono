@@ -100,7 +100,7 @@ describe(JsonFileStoreWithSchema.name, () => {
     it('should save the schema when the file was not read, and only once', () => {
       const store = create<{ name: string }>()
       store.write({ name: 'x' })
-      fs.removeSync(schemaPath)
+      fs.rmSync(schemaPath)
       store.write({ name: 'y' })
       expect(fs.existsSync(schemaPath)).toBe(false)
     })

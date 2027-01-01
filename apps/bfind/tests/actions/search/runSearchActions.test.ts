@@ -3,10 +3,10 @@ import { afterAll } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'fs-extra'
 import { forgetVariables } from '../../helpers/forgetVariables'
 import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { runSearchActions } from '../../../src/actions/search/runSearchActions'
 import { stripVTControlCharacters } from 'node:util'
 import { vi } from 'vitest'
@@ -111,7 +111,7 @@ describe(runSearchActions.name, () => {
     done.isWindows = true
     await run({ clip: 'command' }, [], ['-f', `it's`])
     // Left over from a run that has ended
-    fs.removeSync(root)
+    await removeWhenFree(root)
     await run({ clip: 'command' }, [], ['-f', `it's`])
     vi.unstubAllEnvs()
     expect(

@@ -325,6 +325,24 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, { timeout: 4 * EVENT_LIMIT
     }
   })
 
+  it('should not throw as the process exits while the status file cannot be removed', () => {
+    const once = vi.spyOn(process, 'once')
+    startWindowsJobHelper('exit 0')
+    const atExit = once.mock.calls.find(([event]) => {
+      return event === 'exit'
+    })![1] as () => void
+    once.mockRestore()
+    const remove = vi.spyOn(fs, 'rmSync').mockImplementation(() => {
+      throw new Error('EPERM: operation not permitted')
+    })
+    try {
+      expect(atExit).not.toThrow()
+      expect(remove).toHaveBeenCalled()
+    } finally {
+      remove.mockRestore()
+    }
+  })
+
   it('should find Windows PowerShell without SystemRoot', () => {
     const { SystemRoot } = process.env
     delete process.env.SystemRoot

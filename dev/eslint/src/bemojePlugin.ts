@@ -13,6 +13,7 @@ import { noCodeNamesInComments } from './noCodeNamesInComments'
 import { noDataInterface } from './noDataInterface'
 import { noIndexImports } from './noIndexImports'
 import { noPositionalBoolean } from './noPositionalBoolean'
+import { noRemovalWithoutWaiting } from './noRemovalWithoutWaiting'
 import { noSelfImports } from './noSelfImports'
 import { noTemplateDisable } from './noTemplateDisable'
 import { noTestWithoutAssertion } from './noTestWithoutAssertion'
@@ -39,6 +40,7 @@ const rules = {
   'no-data-interface': noDataInterface,
   'no-index-imports': noIndexImports,
   'no-positional-boolean': noPositionalBoolean,
+  'no-removal-without-waiting': noRemovalWithoutWaiting,
   'no-self-imports': noSelfImports,
   'no-template-disable': noTemplateDisable,
   'no-test-without-assertion': noTestWithoutAssertion,

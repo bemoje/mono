@@ -2,6 +2,7 @@ import { onTestFinished } from 'vitest'
 import type { IndexBuild } from '../../../src/actions/buildIndex/IndexBuild'
 import { PathFilter } from '../../../src/actions/buildIndex/PathFilter'
 import { afterAll } from 'vitest'
+import { beforeAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { failFsCall } from '../../helpers/failFsCall'
@@ -119,7 +120,6 @@ describe(walkDirectory.name, () => {
     // Links to directories that any user may make on Windows too: the type is ignored elsewhere
     fs.symlinkSync(`${linked}/target`, `${linked}/link.dir`, 'junction')
     fs.symlinkSync(`${linked}/gone`, `${linked}/link.nowhere`, 'junction')
-    fs.rmSync(`${linked}/gone`, { recursive: true })
     const canLinkToFile = (() => {
       try {
         fs.symlinkSync(`${linked}/y.ts`, `${linked}/link.md`, 'file')
@@ -128,6 +128,9 @@ describe(walkDirectory.name, () => {
         return false
       }
     })()
+    beforeAll(() => {
+      return removeWhenFree(`${linked}/gone`)
+    })
     afterAll(() => {
       return removeWhenFree(linked)
     })

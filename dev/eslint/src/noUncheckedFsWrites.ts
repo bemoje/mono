@@ -2,15 +2,12 @@ import { AST_NODE_TYPES } from '@typescript-eslint/utils'
 import { ASTUtils } from '@typescript-eslint/utils'
 import type { TSESLint } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/utils'
+import { callOf } from './internal/callOf'
 import { createRule } from './createRule'
-import { moduleExportName } from './internal/moduleExportName'
+import type { FsUse } from './internal/fsUsesOf'
+import { fsUsesOf } from './internal/fsUsesOf'
 
 type Options = { write?: string[]; remove?: string[] }
-
-const FS_MODULES = new Set(['fs', 'fs/promises', 'fs-extra', 'node:fs', 'node:fs/promises'])
-
-// What a module of fs holds that is itself such a module
-const WHOLE_MODULES = new Set(['default', 'promises'])
 
 const FIRST = [0] as const
 const SECOND = [1] as const
@@ -87,59 +84,16 @@ export const noUncheckedFsWrites = createRule<[Options], 'handed-on' | 'unchecke
 
     return {
       ImportDeclaration(node) {
-        if (!FS_MODULES.has(node.source.value)) {
-          return
-        }
-        for (const specifier of node.specifiers) {
-          for (const { references } of sourceCode.getDeclaredVariables(specifier)) {
-            references
-              .flatMap(({ identifier }) => {
-                return usesOf(identifier, importedName(specifier))
-              })
-              .forEach(reportUnchecked)
-          }
-        }
+        fsUsesOf(sourceCode, node).forEach(reportUnchecked)
       },
     }
   },
 })
 
-// Where a function of fs stands in the code, and its name in fs
-type FsUse = { node: TSESTree.Node; name: string }
-
 function named(paths: readonly number[], names: readonly string[]): [string, readonly number[]][] {
   return names.map((name) => {
     return [name, paths]
   })
-}
-
-function importedName(specifier: TSESTree.ImportClause): string {
-  return specifier.type === AST_NODE_TYPES.ImportSpecifier ? moduleExportName(specifier.imported) : 'default'
-}
-
-// What is used of fs where a name of the file stands for it: the function
-// itself, a member of the module, or the members it is taken apart into
-function usesOf(node: TSESTree.Node, name: string): FsUse[] {
-  if (!WHOLE_MODULES.has(name)) {
-    return [{ node, name }]
-  }
-  const { parent } = node
-  if (parent?.type === AST_NODE_TYPES.MemberExpression && parent.object === node) {
-    const member = ASTUtils.getPropertyName(parent)
-    return member === null ? [] : usesOf(parent, member)
-  }
-  if (parent?.type === AST_NODE_TYPES.VariableDeclarator && parent.id.type === AST_NODE_TYPES.ObjectPattern) {
-    return parent.id.properties.flatMap((property) => {
-      const member = property.type === AST_NODE_TYPES.Property ? ASTUtils.getPropertyName(property) : null
-      return member === null ? [] : [{ node: property, name: member }]
-    })
-  }
-  return []
-}
-
-function callOf(node: TSESTree.Node): TSESTree.CallExpression | undefined {
-  const { parent } = node
-  return parent?.type === AST_NODE_TYPES.CallExpression && parent.callee === node ? parent : undefined
 }
 
 // Whether a path is what one of the functions gave, in place or in a `const`

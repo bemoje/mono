@@ -12,7 +12,7 @@ describe('bemojePlugin', () => {
     expect(bemojePlugin.meta.version).toBe(pkg.version)
   })
 
-  it('has the twenty-three rules', () => {
+  it('has the twenty-four rules', () => {
     expect(Object.keys(bemojePlugin.rules)).toEqual([
       'boolean-option-off-by-default',
       'describe-by-name',
@@ -26,6 +26,7 @@ describe('bemojePlugin', () => {
       'no-data-interface',
       'no-index-imports',
       'no-positional-boolean',
+      'no-removal-without-waiting',
       'no-self-imports',
       'no-template-disable',
       'no-test-without-assertion',

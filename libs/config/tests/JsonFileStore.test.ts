@@ -135,7 +135,7 @@ describe(JsonFileStore.name, () => {
     it('should write anew when the file is gone since it was read', () => {
       const store = new JsonFileStore<{ a: number }>(filepath)
       store.write({ a: 1 })
-      fs.removeSync(filepath)
+      fs.rmSync(filepath)
       store.read()
       store.write({ a: 1 })
       expect(fs.readJsonSync(filepath)).toEqual({ a: 1 })

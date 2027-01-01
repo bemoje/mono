@@ -83,14 +83,14 @@ describe(addFilesOfPATH.name, () => {
     expect(add(['bin1', 'bin2'], {}, found).fileExtensions).toEqual({ '.exe': 1, '.sh': 1 })
   })
 
-  it('should not add a link to a directory, nor one to nothing', () => {
+  it('should not add a link to a directory, nor one to nothing', async () => {
     const linked = makeTempDir('addFilesOfPATH-link', { 'bin/tool': '', 'target/x': '', 'gone/y': '' })
     onTestFinished(() => {
       return removeWhenFree(linked)
     })
     fs.symlinkSync(`${linked}/target`, `${linked}/bin/link.dir`, 'junction')
     fs.symlinkSync(`${linked}/gone`, `${linked}/bin/link.nowhere`, 'junction')
-    fs.rmSync(`${linked}/gone`, { recursive: true })
+    await removeWhenFree(`${linked}/gone`)
     vi.stubEnv('PATH', `${linked}/bin`)
     const settings = testSettings()
     const build: IndexBuild = { settings, filter: new PathFilter(settings, () => {}), log: () => {}, fspaths: [] }

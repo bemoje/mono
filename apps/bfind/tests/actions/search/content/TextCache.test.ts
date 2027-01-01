@@ -1,13 +1,18 @@
+import { afterAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs/promises'
 import { it } from 'vitest'
 import { makeTempDir } from '../../../helpers/makeTempDir'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { TextCache } from '../../../../src/actions/search/content/TextCache'
 import upath from 'upath'
 import { vi } from 'vitest'
 
 const dirpath = makeTempDir('text-cache', { 'a.txt': 'text' })
+afterAll(() => {
+  return removeWhenFree(dirpath)
+})
 
 describe(TextCache.name, () => {
   describe(TextCache.prototype.read.name, () => {

@@ -137,7 +137,7 @@ describe(DirectoryHistory.name, () => {
       const history = new DirectoryHistory(dirpath)
       history.add('a', at('10:00:00'))
       const [entry] = history.entries()
-      fs.removeSync(upath.join(dirpath, entry.id))
+      fs.rmSync(upath.join(dirpath, entry.id))
       expect(() => {
         return entry.read()
       }).toThrow('ENOENT')
