@@ -6,6 +6,7 @@ import type { RunContext } from '@bemoje/cli/RunContext'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { indexDefaultsOf } from '../../indexStore/indexDefaultsOf'
 import { indexOptionsOf } from '../../indexStore/indexOptionsOf'
+import { isAbsoluteGlob } from '../../util/isAbsoluteGlob'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { readOptions } from '@bemoje/cli/readOptions'
 import upath from 'upath'
@@ -40,7 +41,7 @@ function withAbsoluteRootdirs(given: GivenOption): GivenOption {
     return given
   }
   const values = given.values.map((dirpath) => {
-    return upath.isAbsolute(dirpath) ? dirpath : upath.resolve(asGlob(process.cwd()), dirpath)
+    return isAbsoluteGlob(dirpath) ? dirpath : upath.resolve(asGlob(process.cwd()), dirpath)
   })
   return { ...given, values }
 }

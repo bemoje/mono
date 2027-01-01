@@ -57,23 +57,20 @@ export function configCommand({
       )
     })
     .addCommand('r | restore', (sub) => {
-      return (
-        sub
-          .setSummary(
-            'Replace the config with a file, such as a copy in the history. The current one is kept as a copy.'
-          )
-          .addArgument('<file>', { description: 'The path of the file, or the name of a copy in the history.' })
-          // the config does not set its own commands
-          .addOption('-y, --yes', { description: 'Do not ask before replacing the config.', hideFromConfig: true })
-          .setAction((source, opts, ctx) => {
-            return restoreConfig(file(), kept, source, ctx.logger, { yes: opts.yes })
-          })
-      )
+      return sub
+        .setSummary(
+          'Replace the config with a file, such as a copy in the history. The current one is kept as a copy.'
+        )
+        .addArgument('<file>', { description: 'The path of the file, or the name of a copy in the history.' })
+        .addOption('-y, --yes', { description: 'Do not ask before replacing the config.' })
+        .setAction((source, opts, ctx) => {
+          return restoreConfig(file(), kept, source, ctx.logger, { yes: opts.yes })
+        })
     })
     .addCommand('R | reset', (sub) => {
       return sub
         .setSummary('Reset the config to the defaults. The current one is kept as a copy.')
-        .addOption('-y, --yes', { description: 'Do not ask before resetting the config.', hideFromConfig: true })
+        .addOption('-y, --yes', { description: 'Do not ask before resetting the config.' })
         .setAction((opts, ctx) => {
           return resetConfig(file(), historyDirpath, ctx.logger, { yes: opts.yes })
         })

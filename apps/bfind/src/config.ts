@@ -7,6 +7,7 @@ import { Type } from '@sinclair/typebox'
 import { isWindows } from '@bemoje/os/isWindows'
 import { assertNoRegexMadePath } from './actions/search/assertNoRegexMadePath'
 import { hintForRemoved } from './actions/search/removedOptions'
+import { relativeRootdirsIn } from './relativeRootdirsIn'
 import { upgradeConfig } from './upgradeConfig'
 
 /** bfind's own settings of the config. */
@@ -42,6 +43,7 @@ export const config = new CliConfig({
     return new BfindConfigStore(kept)
   },
   upgrade: upgradeConfig,
+  check: relativeRootdirsIn,
 })
 
 export type Config = ReturnType<typeof config.file.load>

@@ -159,7 +159,7 @@ export const cli = new Command('bfind')
               description: 'The profile, when it is not the default one.',
               required: false,
             })
-            .addOption('-y, --yes', { description: 'Add it without asking.', hideFromConfig: true })
+            .addOption('-y, --yes', { description: 'Add it without asking.' })
             .setAction(async (shell, opts) => {
               await installShellWrapper(shell as Shell, opts)
             })

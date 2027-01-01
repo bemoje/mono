@@ -543,7 +543,8 @@ function defaultText(value: unknown): string {
   if (value === '') {
     return '""'
   }
-  return JSON.stringify(Array.isArray(value) ? cutShort(value) : value).replaceAll('"', '')
+  // as it is written: no backslash twice, as of a path or a regex
+  return Array.isArray(value) ? `[${cutShort(value).join(',')}]` : String(value)
 }
 
 // the line broken at whitespace into lines of at most `width`: one that goes on

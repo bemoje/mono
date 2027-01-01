@@ -301,7 +301,7 @@ describe('bfind with a config', () => {
 
   it('should replace the root directories by those given, made absolute', async () => {
     const [recipe] = await builtBy(await withConfig({}), '--rootdirs', 'src', '/b')
-    const rootdirs = [upath.resolve('src'), '/b']
+    const rootdirs = [upath.resolve('src'), upath.resolve('/b')]
     expect(recipe.settings.rootdirs).toEqual(rootdirs)
     expect(recipe.given).toEqual(['--rootdirs', ...rootdirs])
   })
@@ -312,15 +312,16 @@ describe('bfind with a config', () => {
   })
 
   it('should move a config of before, and build and search by what it said', async () => {
+    const rootdirs = [upath.resolve('/a')]
     const from = await withConfig({
-      rootdirs: ['/a'],
+      rootdirs,
       rootdirsIncludePATH: false,
       ignoreFilenamesGlob: ['*.log'],
       defaultPreset: '--interactive',
     })
     const [recipe] = await builtBy(from)
     expect(recipe.defaults).toMatchObject({
-      rootdirs: ['/a'],
+      rootdirs,
       rootdirsIncludePath: false,
       ignoreFilenamesGlob: ['*.log'],
     })
@@ -334,12 +335,29 @@ describe('bfind with a config', () => {
     expect(await printedBy(['shell', 'powershell'], from)).toEqual([[SHELL_SETUPS.powershell.wrapper]])
   })
 
-  it('should set no default of what answers a confirmation, nor of the config commands', async () => {
+  it('should refuse a root directory of the config that is not absolute, naming it', async () => {
+    for (const config of [{ defaults: { 'bfind index': { rootdirs: ['src/*'] } } }, { rootdirs: ['src/*'] }]) {
+      const from = await withConfig(config)
+      await expect(from.parseArgv(['index']).execute()).rejects.toThrow(
+        'defaults/bfind index/rootdirs: Got `src/*`. Write it absolute'
+      )
+      expect(fs.readJsonSync(CONFIG_FILEPATH)).toEqual(config)
+    }
+  })
+
+  it('should take a default of what answers a confirmation, and none of --last', async () => {
     const from = await withConfig({})
     const printed = await printedBy(['config', 'defaults'], from)
     const defaults = JSON.parse(String(printed[0][0]))
-    expect(Object.keys(defaults)).toEqual(['bfind', 'bfind search', 'bfind index', 'bfind shell install'])
-    expect(defaults['bfind shell install']).toEqual({})
+    expect(Object.keys(defaults)).toEqual([
+      'bfind',
+      'bfind search',
+      'bfind index',
+      'bfind shell install',
+      'bfind config restore',
+      'bfind config reset',
+    ])
+    expect(defaults['bfind shell install']).toEqual({ yes: false })
     expect(Object.keys(defaults['bfind index'])).toContain('ignoreDirnamesGlob')
     expect(defaults['bfind search']).not.toHaveProperty('last')
   })

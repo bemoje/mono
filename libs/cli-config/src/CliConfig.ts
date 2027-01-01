@@ -18,6 +18,7 @@ import { Type } from '@sinclair/typebox'
 import { TypeBoxValidator } from '@bemoje/config/TypeBoxValidator'
 import { configCommand } from './internal/configCommand'
 import { configurableCommandsOf } from './internal/configurableCommandsOf'
+import { defaultProblemsOf } from './internal/defaultProblemsOf'
 import { defaultValuesOf } from './internal/defaultValuesOf'
 import { defaultsSchemaOf } from './internal/defaultsSchemaOf'
 import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
@@ -27,7 +28,7 @@ import { presetsCommand } from './internal/presetsCommand'
 import { readDefaultValues } from './internal/readDefaultValues'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
-import { withDefaultsChecked } from './internal/withDefaultsChecked'
+import { withContentChecked } from './internal/withContentChecked'
 import type * as example from '../examples/CliConfig.example'
 
 type Features = {
@@ -39,8 +40,8 @@ type Features = {
 
 type Settings<S extends TProperties> = {
   filepath: string
-  /** the properties of the app's own settings, each with its default */
-  settings: S
+  /** the app's own, each with its default: for what the config holds that is no option of a command */
+  settings?: S
   history: { dirpath: string; max?: number }
   /** wraps how the file is kept */
   store?: (kept: ConfigStore<object>) => ConfigStore<object>
@@ -49,6 +50,8 @@ type Settings<S extends TProperties> = {
    * the presets the config to read by
    */
   upgrade?: (content: unknown, app: { cli: ICommand; presets?: Presets }) => unknown
+  /** what is wrong with a config that the schema allows, each with where it is: `'defaults/app search/dirs: ...'` */
+  check?: (config: { defaults?: DefaultValues }, app: { cli: ICommand }) => string[]
 }
 
 // the settings are inferred as constants, and what is loaded is not one
@@ -66,7 +69,7 @@ type ConfigOf<S extends TProperties, F> = Static<TObject<{ -readonly [K in keyof
  *
  * @see {@link example}
  */
-export class CliConfig<S extends TProperties, const F extends Features = {}> {
+export class CliConfig<S extends TProperties = {}, const F extends Features = {}> {
   /** nothing for an app that takes none */
   readonly presets: F extends { presets: PresetsSettings } ? Presets : undefined
   readonly #settings: Settings<S> & Features
@@ -92,7 +95,7 @@ export class CliConfig<S extends TProperties, const F extends Features = {}> {
   readonly addOn = <O extends Options, Subs extends SubCommands>(
     cli: Command<[], O, Subs>
   ): Command<[], O, (SubCommands extends Subs ? {} : Subs) & { config: ReturnType<typeof configCommand> }> => {
-    const { filepath, history, defaults, presets, upgrade } = this.#settings
+    const { filepath, history, defaults, presets } = this.#settings
     const config = configCommand({
       file: () => {
         return this.file
@@ -108,7 +111,7 @@ export class CliConfig<S extends TProperties, const F extends Features = {}> {
     })
     this.worksWithoutConfig(config)
     // without any, nothing is read before a command asks for it
-    if (defaults || presets || upgrade) {
+    if (this.#isMadeOfCommands() || presets) {
       cli
         .beforeRead(() => {
           this.#loadFor(cli)
@@ -140,12 +143,12 @@ export class CliConfig<S extends TProperties, const F extends Features = {}> {
   }
 
   /**
-   * The config file. For an app that takes defaults or upgrades its config, it is made of the commands, so it is there
-   * once they are complete: in an action, or after the help is rendered.
+   * The config file. For an app that takes defaults, or upgrades or checks its config, it is made of the commands, so
+   * it is there once they are complete: in an action, or after the help is rendered.
    */
   get file(): ConfigFile<ConfigOf<S, F>> {
     if (!this.#file) {
-      if (this.#settings.defaults || this.#settings.upgrade) {
+      if (this.#isMadeOfCommands()) {
         throw new Error(
           `The config ${this.#settings.filepath} is read by the commands of the app: it is there once they are ` +
             'complete, in an action or after the help is rendered.'
@@ -154,6 +157,11 @@ export class CliConfig<S extends TProperties, const F extends Features = {}> {
       this.#file = this.#makeFile()
     }
     return this.#file
+  }
+
+  #isMadeOfCommands(): boolean {
+    const { defaults, upgrade, check } = this.#settings
+    return !!(defaults || upgrade || check)
   }
 
   // the feature says that the config has them
@@ -174,6 +182,8 @@ export class CliConfig<S extends TProperties, const F extends Features = {}> {
       // in place: on the options that the commands read by
       for (const { option, value } of readDefaultValues(commands, defaults!)) {
         option.defaultValue = value
+        // it describes the default of the app
+        option.defaultValueDescription = undefined
       }
     }
     this.#setPresetNames(Object.keys(presets))
@@ -202,18 +212,24 @@ export class CliConfig<S extends TProperties, const F extends Features = {}> {
     }
   }
 
-  // `cli` is there for an app with defaults or upgrade, and `commands` for one
-  // with defaults
+  // `cli` is there for a file that is made of the commands, and `commands` for
+  // an app with defaults
   #makeFile(cli?: ICommand, commands?: ReturnType<typeof configurableCommandsOf>): ConfigFile<ConfigOf<S, F>> {
-    const { filepath, store, upgrade } = this.#settings
+    const { filepath, store, upgrade, check } = this.#settings
     const kept = new JsonFileStoreWithSchema(
       new JsonFileStore<object>(filepath),
       this.#schemaOf(commands, { showsDefaults: true })
     )
-    const checked = new TypeBoxValidator(this.#schemaOf(commands))
+    const problemsOf = (content: object) => {
+      const { defaults } = content as { defaults?: DefaultValues }
+      return [
+        ...(commands && defaults ? defaultProblemsOf(commands, defaults) : []),
+        ...(check?.(content, { cli: cli! }) ?? []),
+      ]
+    }
     const file = new ConfigFile<object>({
       store: store?.(kept) ?? kept,
-      validator: commands ? withDefaultsChecked(checked, commands) : checked,
+      validator: withContentChecked<object>(new TypeBoxValidator(this.#schemaOf(commands)), problemsOf),
       history: this.#history,
       upgrade:
         upgrade &&

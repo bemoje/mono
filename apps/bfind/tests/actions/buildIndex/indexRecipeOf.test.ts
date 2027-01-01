@@ -4,6 +4,7 @@ import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { indexRecipeOf } from '../../../src/actions/buildIndex/indexRecipeOf'
+import { isWindows } from '@bemoje/os/isWindows'
 import { it } from 'vitest'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -24,8 +25,9 @@ describe(indexRecipeOf.name, () => {
 
   it('should make a relative root directory absolute, and leave an absolute one as it is written', () => {
     vi.spyOn(process, 'cwd').mockReturnValue(upath.resolve('/here'))
-    const { given, settings } = recipeOf('--rootdirs', 'a/*', '../b', '/c/')
-    expect(settings.rootdirs).toEqual([upath.resolve('/here/a/*'), upath.resolve('/b'), '/c/'])
+    const absolute = isWindows() ? '{C,D}:/c/' : '/c/'
+    const { given, settings } = recipeOf('--rootdirs', 'a/*', '../b', absolute)
+    expect(settings.rootdirs).toEqual([upath.resolve('/here/a/*'), upath.resolve('/b'), absolute])
     expect(given).toEqual(['--rootdirs', ...settings.rootdirs])
   })
 

@@ -2,49 +2,82 @@ import type { Config } from '../../../config'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { Option } from '@bemoje/cli/Option'
 import { config as appConfig } from '../../../config'
+import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { joinWords } from '@bemoje/cli-config/joinWords'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { resolveGivenOptions } from '@bemoje/cli/resolveGivenOptions'
-import { uniq } from 'es-toolkit/array/uniq'
 import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 
 /**
  * The fewest words that search as those given do. What the presets hold is in them, so their names are not. But while
- * `--presets` has a default, which is read when a line names none, the names typed are written first, and the other
- * options as they are said after what the presets hold.
+ * `--presets` has a default, which is read when a line names none, the names typed stay, where they are among the
+ * lists, and the other options come after them.
  */
 export function thisSearchLine(given: readonly GivenOption[], config: Config, options: readonly Option[]): string {
   const presetsOption = options.find(isNamingPresets)
   const namedByDefault = presetsOption?.defaultValue as string[] | undefined
-  const ofSearch = options.filter((option) => {
-    return !isNamingPresets(option)
-  })
   if (!presetsOption || !namedByDefault?.length) {
-    return lineOf(appConfig.presets.expand(given, config), ofSearch)
-  }
-  const typedNames = uniq(
-    given.flatMap(({ option, values }) => {
-      return isNamingPresets(option) ? values : []
-    })
-  )
-  const names = typedNames.length ? typedNames : namedByDefault
-  const naming = { option: presetsOption, rawName: '--presets', isNegated: false, values: names }
-  const ofPresets = optionValuesOf(appConfig.presets.expand([naming], config), { defaultsOf: ofSearch })
-  const afterPresets = ofSearch.map((option) => {
-    return { ...option, defaultValue: ofPresets[option.name] }
-  })
-  const line = lineOf(
-    given.filter(({ option }) => {
+    const ofSearch = options.filter((option) => {
       return !isNamingPresets(option)
+    })
+    return lineOf(resolveGivenOptions(appConfig.presets.expand(given, config), ofSearch))
+  }
+  const naming = { option: presetsOption, rawName: '--presets', isNegated: false, values: namedByDefault }
+  const expand = (entries: readonly GivenOption[]) => {
+    return appConfig.presets.expand(entries.some(isNaming) ? entries : [naming, ...entries], config)
+  }
+  const lists = fewestLists(
+    given.filter(({ option }) => {
+      return option.variadic
     }),
-    afterPresets
+    options
   )
-  const named = typedNames.length ? joinWords(['--presets', ...typedNames]) : ''
-  return [named, line].filter(Boolean).join(' ')
+  const single = options.filter(({ variadic }) => {
+    return !variadic
+  })
+  const ofLists = optionValuesOf(expand(lists), { defaultsOf: single })
+  return lineOf([...lists, ...changesAfter(ofLists, expand(given), single)])
 }
 
-function lineOf(given: readonly GivenOption[], options: readonly Option[]): string {
-  return joinWords(writeOptionWords(resolveGivenOptions(given, options), { longNames: true }))
+// The presets that are named in a row are named at once. A list before one
+// stays before it: the first regex is the one that is placed
+function fewestLists(lists: readonly GivenOption[], options: readonly Option[]): GivenOption[] {
+  const parts: GivenOption[][] = [[]]
+  for (const [i, entry] of lists.entries()) {
+    if (i && isNaming(entry) && !isNaming(lists[i - 1])) {
+      parts.push([])
+    }
+    parts.at(-1)!.push(entry)
+  }
+  const presetsFirst = [...options].sort((a, b) => {
+    return Number(isNamingPresets(b)) - Number(isNamingPresets(a))
+  })
+  return parts.flatMap((part) => {
+    return resolveGivenOptions(part, presetsFirst)
+  })
+}
+
+// What those given say other than the values, which hold without them
+function changesAfter(
+  values: ReturnType<typeof optionValuesOf>,
+  given: readonly GivenOption[],
+  options: readonly Option[]
+): GivenOption[] {
+  const ends = optionValuesOf(given)
+  const afterValues = options.map((option) => {
+    return { ...option, defaultValue: values[option.name] }
+  })
+  return resolveGivenOptions(given, afterValues).filter(({ option }) => {
+    return !isEqual(ends[option.name], values[option.name])
+  })
+}
+
+function lineOf(given: readonly GivenOption[]): string {
+  return joinWords(writeOptionWords(given, { longNames: true }))
+}
+
+function isNaming({ option }: GivenOption): boolean {
+  return isNamingPresets(option)
 }
 
 function isNamingPresets({ long }: Option): boolean {

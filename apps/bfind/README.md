@@ -100,6 +100,7 @@ The command line comes first, then the config, then bfind. A list in the config 
 | `--ignore-file-extensions-regex`, `-glob`             | File extensions to leave out, without the dot.                                  |
 | `--print-scan-errors`, `--print-scan-ignored`         | Tell of what cannot be read, and of what is left out.                           |
 
+- A root directory in the config is absolute, on Windows with its drive, as a search in any directory builds the index by it: one that is not is an error. One after `--rootdirs` may be relative to the current directory, and is kept absolute.
 - What is given to an ignore option adds to its default. `!pattern` says that what it matches is not ignored after all: `--ignore-dirnames-glob '!AppData'`. What is below an ignored directory stays out.
 - The index keeps the options given: a search that builds it anew uses them. `bfind index` without them builds with the defaults again.
 - It is out of date when it is older than `reindexAfterMinutes`, or when a default of `bfind index` or `caseInsensitive` is no longer what it was when it was built.

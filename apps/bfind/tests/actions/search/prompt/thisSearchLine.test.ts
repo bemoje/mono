@@ -12,7 +12,9 @@ await vi.hoisted(async () => {
 })
 
 describe(thisSearchLine.name, () => {
-  const config = testConfig({ presets: { docs: '-f docs --open code -n', md: '-e md' } })
+  const config = testConfig({
+    presets: { docs: '-f docs --open code -n', md: '-e md', off: '--no-line-numbers -t z' },
+  })
 
   /** The line of what is typed, with the defaults of the options as a config sets them. */
   const lineOf = (typed: string, defaults: Record<string, string | boolean | string[]> = {}) => {
@@ -37,9 +39,20 @@ describe(thisSearchLine.name, () => {
       expect(lineOf('', { presets })).toBe('')
     })
 
-    it('should write the names typed first, and what is typed after what they hold', () => {
-      expect(lineOf('a -p md --no-open', { presets })).toBe('--presets md --filepath a')
-      expect(lineOf('-p md -p docs --no-open', { presets })).toBe('--presets md docs --no-open')
+    it('should keep the names typed, and say after them only what they do not', () => {
+      expect(lineOf('a -p md --no-open', { presets })).toBe('--filepath a --presets md')
+      expect(lineOf('-p md -p docs --no-open -n', { presets })).toBe('--presets md docs --no-open')
+    })
+
+    it('should leave out what a preset named after it changes', () => {
+      expect(lineOf('-n -p off', { presets })).toBe('--presets off')
+      expect(lineOf('--no-open -p docs --open vi -p docs', { presets })).toBe('--presets docs')
+      expect(lineOf('-p off -n', { presets })).toBe('--presets off --line-numbers')
+    })
+
+    it('should keep a regex before the preset it is typed before, as the first is placed', () => {
+      expect(lineOf('-t a -p off -t b', { presets })).toBe('--text a --presets off --text b')
+      expect(lineOf('-p md -t a -p off', { presets })).toBe('--presets md --text a --presets off')
     })
 
     it('should say what is off of a default of the config that no preset changes', () => {

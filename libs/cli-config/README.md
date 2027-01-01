@@ -24,6 +24,16 @@ Types:
 
 ## In an app
 
+The smallest use: the user sets the defaults of the options of the app, and the app has the `config` command.
+
+```ts
+const config = new CliConfig({ filepath, history: { dirpath: historyDirpath }, defaults: true })
+
+const cli = new Command('app').addOption('--color').use(config.addOn)
+```
+
+With settings of its own, for what is no option of a command, and presets:
+
 ```ts
 const config = new CliConfig({
   filepath,
@@ -38,10 +48,11 @@ const cli = new Command('app')
   .use(config.addOn) // the commands config and presets, and the defaults
 ```
 
-`config.file.load()` is typed: the settings, and `defaults` and `presets` when the app takes them. With `defaults` or `upgrade`, the file is there once the commands are complete: in an action, or after the help is rendered. A whole CLI: [CliConfig.example.ts](./examples/CliConfig.example.ts).
+`config.file.load()` is typed: the settings, and `defaults` and `presets` when the app takes them. With `defaults`, `upgrade` or `check`, the file is there once the commands are complete: in an action, or after the help is rendered. A whole CLI: [CliConfig.example.ts](./examples/CliConfig.example.ts).
 
 - **`store(kept)`:** wraps how the file is kept, a `ConfigStore` of [`@bemoje/config`](../config/README.md).
 - **`upgrade(content, { cli, presets })`:** makes a config of an earlier shape into that of now. It runs while the config loads, so it hands `presets` the config to read by.
+- **`check(config, { cli })`:** what is wrong with a config that the schema allows, a line each with where it is. Any makes the config invalid.
 - **An invalid config:** the help, the version and the `config` commands work, on the defaults of the app. Every other command fails with what is wrong.
 - **A command that needs no config,** such as one that a shell profile runs, takes `cmd.use(config.worksWithoutConfig)`: it and those below it work too.
 - **Commands of your own:** `cli.use((cmd) => { cmd.commands.config.addCommand(...); return cmd })`.
@@ -59,7 +70,7 @@ With `defaults: true` the user sets the default of any option of any command:
 ```
 
 - **Keys:** a command as it is typed from the root, never an alias (`defaultsKeyOf(cmd)`), then its options by the name `opts` has them under.
-- **Configurable:** every option but a builtin one, one with an `action` and one with `hideFromConfig`, as one that answers a confirmation in advance should have. An argument never is.
+- **Configurable:** every option but a builtin one, one with an `action`, one with `hideFromConfig`, and one named as a property that every object has (`--to-string`). An argument never is.
 - **Checked** as if typed: an unknown command or option, a value that is none of the choices, or one the option refuses, is an invalid config.
 - **Order:** command line, then environment, then config, then the app's default. The help shows what holds.
 - **Only what the user sets is in the file.** `config defaults` prints every default that holds now, to paste from. The schema beside the file has the app's defaults, for the editor.
@@ -73,7 +84,7 @@ A preset is options of one command with their values, saved by name:
 ```
 
 - **Names:** no whitespace, no `-` first, and not `__proto__`.
-- **`-p, --presets <names...>`:** a preset is read where it is named, as if its words were typed there. So the later one wins, a list only grows, and `--no-<long>` turns off a flag that a preset turned on.
+- **`-p, --presets <names...>`:** a preset is read where it is named, as if its words were typed there. So the later one wins, a list only grows, and `--no-<long>` turns off what a preset turned on.
 - **The default of `--presets`:** with `defaults`, the names that a run starts from when none is named.
 - **`-s, --save-preset <name>`:** saves the options of the command line, and runs nothing. An option that a preset may not hold is left out when it is of a command above, as `--debug`, and refused otherwise.
 - **Nesting:** a preset may name others with `--presets`. One that names itself is an error that says the chain.

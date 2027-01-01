@@ -12,6 +12,8 @@ export function unindexedNotice(index: LiveIndex, { cwd }: SearchOptions): strin
     return undefined
   }
   const searched = upath.resolve(cwd ?? '.')
-  const rootdirs = index.rootdirs().join(', ')
-  return `Nothing is indexed in ${searched}. Search another directory with -c <dir>, in the rootdirs of the index: ${rootdirs}`
+  const rootdirs = index.rootdirs()
+  // an index of an earlier shape does not say them
+  const where = rootdirs.length ? `, in the rootdirs of the index: ${rootdirs.join(', ')}` : '.'
+  return `Nothing is indexed in ${searched}. Search another directory with -c <dir>${where}`
 }

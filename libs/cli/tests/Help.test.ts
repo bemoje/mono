@@ -638,6 +638,15 @@ describe(Help.name, () => {
       expect(result).toContain('default: 3000')
     })
 
+    it('should write a backslash of a default as it is, as of a path and a regex', () => {
+      const help = new Command('x')
+        .addOption('--dir <dir>', { defaultValue: 'C:\\a', required: false })
+        .addOption('--ignore [regexes...]', { defaultValue: ['\\.tmp$', 'b'] })
+        .renderHelp({ noColor: true })
+      expect(help).toContain('default: C:\\a')
+      expect(help).toContain('default: [\\.tmp$,b]')
+    })
+
     it('should use defaultValueDescription when provided', () => {
       const cmd = mockCmd()
       const help = new Help(cmd)
