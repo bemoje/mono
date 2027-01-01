@@ -1,5 +1,7 @@
+import { APPDATA_DIRPATH } from '../../../constants'
 import { SEARCH_HISTORY_FILEPATH } from '../../../constants'
-import fs from 'fs-extra'
+import { ensureDirectory } from '../../../util/ensureDirectory'
+import fs from 'node:fs'
 import { hasRemovedWord } from '../removedOptions'
 
 const MAX_ENTRIES = 1000
@@ -33,5 +35,8 @@ export function saveToSearchHistory(input: string): void {
     }),
     searched,
   ].slice(-MAX_ENTRIES)
-  fs.outputFileSync(SEARCH_HISTORY_FILEPATH, `${history.join('\n')}\n`)
+  if (!fs.existsSync(APPDATA_DIRPATH)) {
+    ensureDirectory(APPDATA_DIRPATH)
+  }
+  fs.writeFileSync(SEARCH_HISTORY_FILEPATH, `${history.join('\n')}\n`)
 }

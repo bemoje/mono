@@ -9,6 +9,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findIndexes } from '../src/indexStore/findIndexes'
 import fs from 'fs-extra'
+import nodeFs from 'node:fs'
 import { isIndexBeingBuilt } from '../src/indexStore/isIndexBeingBuilt'
 import { isIndexOutdated } from '../src/indexStore/isIndexOutdated'
 import { it } from 'vitest'
@@ -221,7 +222,7 @@ describe(isIndexBeingBuilt.name, () => {
 
   it('should throw for a lock that fails to be read by other than the file system', () => {
     lockOf(String(process.pid))
-    vi.spyOn(fs, 'readFileSync').mockImplementation(() => {
+    vi.spyOn(nodeFs, 'readFileSync').mockImplementation(() => {
       throw new TypeError('broken')
     })
     expect(() => {

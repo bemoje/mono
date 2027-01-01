@@ -1,7 +1,7 @@
 import { INDEX_CONFIG_FILENAME } from '../constants'
 import { INDEX_DATA_DIRPATH } from '../constants'
 import { INDEX_DIRNAME } from '../constants'
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import upath from 'upath'
 
 /**

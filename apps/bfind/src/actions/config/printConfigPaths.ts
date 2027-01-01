@@ -5,9 +5,10 @@ import { INDEXES_KEPT } from '../../constants'
 import { INDEX_DATA_DIRPATH } from '../../constants'
 import { INDEX_LOCK_FILEPATH } from '../../constants'
 import { INDEX_LOG_FILEPATH } from '../../constants'
+import type { Stats } from 'node:fs'
 import colors from 'ansi-colors'
 import { countOf } from '../../util/countOf'
-import fs from 'fs-extra'
+import fs from 'node:fs'
 import upath from 'upath'
 
 const DESCRIPTIONS_OF_OWN_PATHS: Readonly<Record<string, string>> = {
@@ -55,7 +56,7 @@ function listedFilepaths(): string[] {
   return [...new Set([...Object.keys(DESCRIPTIONS_OF_OWN_PATHS), ...present])].sort()
 }
 
-function sizeOf(filepath: string, stat: fs.Stats): string {
+function sizeOf(filepath: string, stat: Stats): string {
   if (!stat.isDirectory()) {
     return formatBytes(stat.size)
   }
