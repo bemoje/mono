@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net'
 import type { Browser } from 'playwright-core'
 import type { BrowserContext } from 'playwright-core'
+import type { BrowserServer } from 'playwright-core'
 import { LAW_BOOK } from './fixtures'
 import { LAW_BOOK_FILE } from '../../src/laws/lawBookFile'
 import type { Page } from 'playwright-core'
@@ -70,6 +71,8 @@ const LOOPBACK = '127.0.0.1'
 const WAIT_MS = 20_000
 // Shorter than the hook that starts it, for the same reason
 const LAUNCH_MS = 20_000
+// Shorter than a hook too: what has not closed by then hangs
+const CLOSE_MS = 10_000
 const DOWNLOAD_COMMAND = 'yarn workspace @bemoje/work download-browser'
 // A 304 is no failure: the page has the file already
 const FIRST_ERROR_STATUS = 400
@@ -88,7 +91,8 @@ export type BrowserSite = {
   readonly open: (address: string) => Promise<void>
 }
 
-type Served = { readonly checkout: string; readonly url: string; readonly browser: Browser }
+type Chromium = { readonly server: BrowserServer; readonly browser: Browser }
+type Served = { readonly checkout: string; readonly url: string; readonly chromium: Chromium }
 type Visit = { readonly context: BrowserContext; readonly page: Page; readonly faults: string[] }
 type Closer = () => unknown
 
@@ -109,12 +113,16 @@ export function useBrowserSite(): BrowserSite {
     served = await starting
   })
   beforeEach(async () => {
-    visit = await visitWith(requireThere(served).browser)
+    visit = await visitWith(requireThere(served).chromium.browser)
   })
   afterEach(async () => {
     const over = visit
     visit = undefined
-    await over?.context.close()
+    if (over) {
+      await closeOrKill(requireThere(served).chromium.server, () => {
+        return over.context.close()
+      })
+    }
   })
   afterAll(async () => {
     served = undefined
@@ -156,11 +164,14 @@ async function serveSeededSite(closers: Closer[]): Promise<Served> {
   // A cache of its own: the one in the repo is of the site the owner may be running
   const site = await startSiteOf(checkout, path.join(directory, 'vite'))
   closers.push(site.stop)
-  const browser = await launchChromium()
+  const server = await launchChromium()
   closers.push(() => {
-    return browser.close()
+    return closeOrKill(server, () => {
+      return server.close()
+    })
   })
-  return { checkout, url: site.url, browser }
+  const browser = await chromium.connect(server.wsEndpoint(), { timeout: LAUNCH_MS })
+  return { checkout, url: site.url, chromium: { server, browser } }
 }
 
 async function startSiteOf(checkout: string, viteCache: string): ReturnType<typeof startSiteServer> {
@@ -195,12 +206,33 @@ async function closeAll(closers: Closer[]): Promise<void> {
   }
 }
 
-async function launchChromium(): Promise<Browser> {
+// A server of its own, not a plain launch: only a server can be killed
+async function launchChromium(): Promise<BrowserServer> {
   try {
-    return await chromium.launch({ headless: true, timeout: LAUNCH_MS })
+    return await chromium.launchServer({ headless: true, host: LOOPBACK, timeout: LAUNCH_MS })
   } catch (error) {
     const advice = `if it is not there, run this, not what Playwright says: ${DOWNLOAD_COMMAND}`
     throw new Error(`the Chromium of Playwright did not start; ${advice}`, { cause: error })
+  }
+}
+
+// Playwright sets no limit to the close of a context, and kills a Chromium that does not exit only after 30 s, when the
+// hook that waits for it has failed
+async function closeOrKill(server: BrowserServer, close: () => Promise<void>): Promise<void> {
+  let isKilled = false
+  const killing = setTimeout(() => {
+    isKilled = true
+    void server.kill()
+  }, CLOSE_MS)
+  try {
+    await close()
+  } catch (error) {
+    // The close of what was killed may fail
+    if (!isKilled) {
+      throw toError(error)
+    }
+  } finally {
+    clearTimeout(killing)
   }
 }
 
