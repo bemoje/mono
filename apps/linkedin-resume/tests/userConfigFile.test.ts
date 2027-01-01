@@ -5,6 +5,7 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import { userConfigFile } from '../src/userConfigFile'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const APP_PATH = await vi.hoisted(async () => {
   const { mkdtempSync } = await import('node:fs')
@@ -26,7 +27,7 @@ vi.mock('../src/constants', () => {
 })
 
 afterAll(async () => {
-  await fs.remove(APP_PATH)
+  await removeWhenFree(APP_PATH)
 })
 
 describe('userConfigFile', () => {

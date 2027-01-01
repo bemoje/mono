@@ -8,6 +8,7 @@ import { getHeadersFromCsvFile } from '../src/getHeadersFromCsvFile'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
+import { removeWhenFree } from '../src/removeWhenFree'
 
 describe(getHeadersFromCsvFile.name, () => {
   let dirpath: string
@@ -19,7 +20,7 @@ describe(getHeadersFromCsvFile.name, () => {
   })
 
   afterEach(async () => {
-    await fs.remove(dirpath)
+    await removeWhenFree(dirpath)
   })
 
   it('should return the parsed headers from the first line of a CSV file', async () => {

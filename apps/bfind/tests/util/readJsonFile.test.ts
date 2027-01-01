@@ -6,6 +6,7 @@ import { it } from 'vitest'
 import os from 'node:os'
 import { readJsonFile } from '../../src/util/readJsonFile'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const base = upath.toUnix(fs.mkdtempSync(upath.join(os.tmpdir(), 'readJsonFile-')))
 
@@ -17,7 +18,7 @@ function fileOf(text: string): string {
 
 describe(readJsonFile.name, () => {
   afterAll(() => {
-    fs.rmSync(base, { recursive: true, force: true })
+    return removeWhenFree(base)
   })
 
   it('should read what the JSON says, also after a byte order mark', () => {

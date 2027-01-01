@@ -1,12 +1,11 @@
 import fs from 'node:fs'
+import { WINDOWS_HELD_CODES } from './internal/WINDOWS_HELD_CODES'
 import { hasErrorCode } from './internal/hasErrorCode'
 import { setTimeout } from 'node:timers/promises'
 import { toError } from '@bemoje/fn/toError'
 
 const HELD_CODES = ['EBUSY', 'ENOTEMPTY'] as const
-// Windows also says of a held file that the right to it is missing, which
-// elsewhere does not pass with time
-const HELD_CODES_ON_WINDOWS = [...HELD_CODES, 'EACCES', 'EPERM'] as const
+const HELD_CODES_ON_WINDOWS = [...WINDOWS_HELD_CODES, 'ENOTEMPTY'] as const
 const PAUSE_MS = 100
 
 /**

@@ -8,6 +8,7 @@ import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
 import upath from 'upath'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 describe(JsonFileStore.name, () => {
   const testDir = getTempDataPath('JsonFileStore')
@@ -18,7 +19,7 @@ describe(JsonFileStore.name, () => {
   })
 
   afterEach(async () => {
-    await fs.remove(testDir)
+    await removeWhenFree(testDir)
   })
 
   const textOnDisk = () => {

@@ -5,7 +5,7 @@ import type { IndexRecipe } from '../../indexStore/IndexRecipe'
 import { ensureDirectory } from '../../util/ensureDirectory'
 import fs from 'node:fs'
 import { pruneIndexes } from '../../indexStore/pruneIndexes'
-import { renameWhenFree } from './renameWhenFree'
+import { renameWhenFree } from '@bemoje/fs/renameWhenFree'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 

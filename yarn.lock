@@ -532,6 +532,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/spreadsheet@workspace:libs/spreadsheet"
   dependencies:
+    "@bemoje/fs": "workspace:^"
     "@bemoje/regex": "workspace:^"
     "@types/fs-extra": "npm:^11.0.4"
     csv-parser: "npm:^3.2.1"
@@ -565,6 +566,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/table@workspace:libs/table"
   dependencies:
+    "@bemoje/fs": "workspace:^"
     "@bemoje/spreadsheet": "workspace:^"
     date-fns: "npm:^4.4.0"
     es-toolkit: "npm:^1.53.2"
@@ -6024,6 +6026,7 @@ __metadata:
   dependencies:
     "@bemoje/config": "workspace:^"
     "@bemoje/fn": "workspace:^"
+    "@bemoje/fs": "workspace:^"
     "@bemoje/iter": "workspace:^"
     "@bemoje/node": "workspace:^"
     "@bemoje/object": "workspace:^"

@@ -2,4 +2,4 @@
 '@bemoje/fs': minor
 ---
 
-`removeWhenFree` removes a file or directory, waiting while another process holds something of it.
+`removeWhenFree` removes a file or directory and `renameWhenFree` renames a file, each waiting while another process holds it.

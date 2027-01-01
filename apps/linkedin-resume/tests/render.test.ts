@@ -9,6 +9,7 @@ import { renderResumeHtml } from '../src/renderResumeHtml'
 import { renderResumeJson } from '../src/renderResumeJson'
 import { renderResumeMd } from '../src/renderResumeMd'
 import { vi } from 'vitest'
+import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const APP_PATH = await vi.hoisted(async () => {
   const { mkdtempSync } = await import('node:fs')
@@ -45,7 +46,7 @@ beforeEach(async () => {
   await fs.emptyDir(APP_PATH)
 })
 afterAll(async () => {
-  await fs.remove(APP_PATH)
+  await removeWhenFree(APP_PATH)
 })
 
 function writeScraped(section: string, data: unknown): Promise<void> {

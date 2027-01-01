@@ -47,6 +47,7 @@
     "./readFileFirstLine": "./src/readFileFirstLine.ts",
     "./removeDataUrlSchemePrefix": "./src/removeDataUrlSchemePrefix.ts",
     "./removeWhenFree": "./src/removeWhenFree.ts",
+    "./renameWhenFree": "./src/renameWhenFree.ts",
     "./resolveDirpathGlobs": "./src/resolveDirpathGlobs.ts",
     "./updateFile": "./src/updateFile.ts",
     "./updateFileLines": "./src/updateFileLines.ts",
