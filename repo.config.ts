@@ -36,6 +36,8 @@ const workspace = {
   /** In src of a lib: the exported types. */
   types: 'types',
   entry: { lib: 'index.ts', app: 'main.ts', dev: 'main.ts' },
+  /** In src of an app with a command line of the repo's own lib: the module that makes it. */
+  commandTree: 'cli.ts',
 } as const
 
 // In the build directory of a lib: its index. The other entries are beside it.

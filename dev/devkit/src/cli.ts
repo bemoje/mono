@@ -151,7 +151,10 @@ export const cli = new Command('devkit')
     return cmd
       .setGroup('Gate')
       .setSummary('Write each part of a README that is out of date.')
-      .setDescription('Each part of a README between its generated tags is written from the repo.')
+      .setDescription(
+        'Each part of a README between its generated tags is written from the repo. That of an app on @bemoje/cli is the help of its commands, made with no config or data of the machine.'
+      )
+      .addOption('-c, --check', { description: 'Write nothing, and fail while a README is out of date.' })
       .setAction((ctx): Promise<void> => actions.readme(ctx), { onlyCtx: true })
   })
 

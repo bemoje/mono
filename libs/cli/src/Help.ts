@@ -18,6 +18,9 @@ const DEFAULT_HELP_WIDTH = 80
 
 const ITEM_INDENT = 2
 
+// the order of the lists is not that of the machine
+const SORT_LOCALE = 'en'
+
 // between a term and its description
 const SPACER_WIDTH = 2
 
@@ -81,8 +84,8 @@ export class Help implements IHelp {
       visible.sort((a: ICommand, b: ICommand) => {
         return (
           Number(!!a.group) - Number(!!b.group) ||
-          this.commandGroup(a).localeCompare(this.commandGroup(b)) ||
-          a.name.localeCompare(b.name)
+          this.commandGroup(a).localeCompare(this.commandGroup(b), SORT_LOCALE) ||
+          a.name.localeCompare(b.name, SORT_LOCALE)
         )
       })
     }
@@ -135,7 +138,7 @@ export class Help implements IHelp {
       return option.short ? option.short.replace(/^-/, '') : option.long.replace(/^--/, '')
     }
 
-    return sortKey(a).localeCompare(sortKey(b))
+    return sortKey(a).localeCompare(sortKey(b), SORT_LOCALE)
   }
 
   visibleOptions(): Option[] {
@@ -515,8 +518,11 @@ function describe(
     extras.push(`choices: ${cutShort(choices).join(', ')}`)
   }
   const isEmptyList = Array.isArray(defaultValue) && defaultValue.length === 0
-  if (defaultValue !== undefined && defaultValue !== false && !isEmptyList) {
-    extras.push(`default: ${defaultValueDescription || defaultText(defaultValue)}`)
+  // also where the value is none here, as a default of another platform
+  if (defaultValueDescription) {
+    extras.push(`default: ${defaultValueDescription}`)
+  } else if (defaultValue !== undefined && defaultValue !== false && !isEmptyList) {
+    extras.push(`default: ${defaultText(defaultValue)}`)
   }
   if (addsToDefault) {
     extras.push('adds to the default')

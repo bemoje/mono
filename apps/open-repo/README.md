@@ -42,3 +42,170 @@ Set the globs of your repo directories first, with `orepo config edit`, as the d
 - `--ide-launch-command <command>` (`ideLaunchCommand`): the command that opens a repo, `code` by default. The directory is its last argument. Quote a path with spaces: `"\"C:/Program Files/x/x.exe\" -n"`. It is started without a shell.
 
 `orepo config defaults` prints those that hold now. A config of an earlier version is moved to this shape as it loads, and kept in the history. A mistake in the config stops `open`, with an error that names the entry; `orepo config edit` still runs.
+
+## Commands
+
+<!-- COMMANDS_START generated, overwritten -->
+
+### `open-repo`
+
+```text
+Usage open-repo [cmd] [opts]
+
+Finds a local repo by a few letters of its name and opens it in the editor.
+
+The repos are the directories that the --repo-globs of open match, set in the config: open-repo config edit.
+The word open may be left out: "orepo mono" is "orepo open mono".
+
+Options
+  -D, --debug             Show the stack trace of an error. (negate: --no-debug)
+  -h, --help              Display help information
+  -v, --version           Display semver version
+
+Commands
+  c | config [opts]       The config file: edit it, see where it is, go back to an earlier one.
+    | open [opts] [name]  Open a repo in the editor: at once when the name picks one, else in a prompt.
+```
+
+### `open-repo open`
+
+```text
+Usage open-repo open [opts] [name]
+
+Open a repo in the editor: at once when the name picks one, else in a prompt.
+
+Arguments
+  [name]                              The name of the repo, or a part of it.
+
+Options
+  -D, --debug                         Show the stack trace of an error. (negate: --no-debug)
+  -h, --help                          Display help information
+      --ide-launch-command <command>  The command that opens a repo, which gets the directory as its last argument. It
+                                      may have arguments (code -n), and quotes around a path with spaces. (default:
+                                      code)
+      --repo-globs <globs...>         Globs of the repo directories, such as ~/repos/*: every directory they match is a
+                                      repo. ~ at the start is the home directory. It takes every word after it: write it
+                                      last.
+  -v, --version                       Display semver version
+```
+
+### `open-repo config`
+
+```text
+Usage open-repo config [cmd] [opts]
+
+Aliases: c
+
+The config file: edit it, see where it is, go back to an earlier one.
+
+Options
+  -D, --debug                Show the stack trace of an error. (negate: --no-debug)
+  -h, --help                 Display help information
+  -v, --version              Display semver version
+
+Commands
+  d | defaults [opts]        Print the defaults of the options that hold now, as the config writes them.
+  e | edit [opts]            Edit the config file in a text editor.
+  h | history [opts]         Print where the copies of earlier configs are, and the newest of them.
+  p | path [opts]            Print the path of the config file.
+  R | reset [opts]           Reset the config to the defaults. The current one is kept as a copy.
+  r | restore [opts] <file>  Replace the config with a file, such as a copy in the history. The current one is kept as a
+                             copy.
+```
+
+### `open-repo config edit`
+
+```text
+Usage open-repo config edit [opts]
+
+Aliases: e
+
+Edit the config file in a text editor.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `open-repo config path`
+
+```text
+Usage open-repo config path [opts]
+
+Aliases: p
+
+Print the path of the config file.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `open-repo config history`
+
+```text
+Usage open-repo config history [opts]
+
+Aliases: h
+
+Print where the copies of earlier configs are, and the newest of them.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `open-repo config restore`
+
+```text
+Usage open-repo config restore [opts] <file>
+
+Aliases: r
+
+Replace the config with a file, such as a copy in the history. The current one is kept as a copy.
+
+Arguments
+  <file>         The path of the file, or the name of a copy in the history.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+  -y, --yes      Do not ask before replacing the config. (negate: --no-yes)
+```
+
+### `open-repo config reset`
+
+```text
+Usage open-repo config reset [opts]
+
+Aliases: R
+
+Reset the config to the defaults. The current one is kept as a copy.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+  -y, --yes      Do not ask before resetting the config. (negate: --no-yes)
+```
+
+### `open-repo config defaults`
+
+```text
+Usage open-repo config defaults [opts]
+
+Aliases: d
+
+Print the defaults of the options that hold now, as the config writes them.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+<!-- COMMANDS_END -->

@@ -59,12 +59,7 @@ The later option wins, also over a preset, but the lists (`-f`, `-b`, `-e`, `-t`
 
 ## Actions
 
-| Option                    | Does                                                                                                                           |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `--open [launch]`         | Opens each file with the app of the OS for its type (3 at most), or with the launch command (`code`, `"code -n"`; 25 at most). |
-| `--pipe`                  | Prints the paths.                                                                                                              |
-| `--clip [paths\|command]` | Copies the paths, as when given alone, or the command of the search, to the clipboard.                                         |
-
+- `--open [launch]` opens each file with the app of the OS for its type (3 at most), or with the launch command (`code`, `"code -n"`; 25 at most).
 - The word after `--open` is the launch command: `bfind --open src` starts `src`. It is cut at spaces and started without a shell, once a file, and not waited for. `code` opens at the line and column when there is one.
 - Without the prompt, the actions are done with all the files found. Without any, their paths are printed. With more files than `--open` takes, nothing is done. The exit code is 1 when nothing is found, and nothing is done then.
 - In the prompt, `Enter` does the actions with the files selected. Without any, it asks what to do with them, as `Ctrl + O` always does.
@@ -91,21 +86,10 @@ A mistake in the config stops only what it concerns, with an error that names th
 
 ## The index
 
-`bfind index` builds it, and has the options of what is indexed:
-
-| Option                                                | Says                                                                            |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `--rootdirs [globs...]`                               | The directories to index, your home directory by default. Replaces the default. |
-| `--rootdirs-include-path`                             | Also the files directly in the directories of `PATH`. On by default.            |
-| `--ignore-dirpaths-regex`, `--ignore-dirpaths-glob`   | Directory paths to leave out.                                                   |
-| `--ignore-dirnames-regex`, `--ignore-dirnames-glob`   | Directory names to leave out, as `node_modules`.                                |
-| `--ignore-filepaths-regex`, `--ignore-filepaths-glob` | File paths to leave out.                                                        |
-| `--ignore-filenames-regex`, `--ignore-filenames-glob` | File names to leave out.                                                        |
-| `--ignore-file-extensions-regex`, `-glob`             | File extensions to leave out, without the dot.                                  |
-| `--print-scan-errors`, `--print-scan-ignored`         | Tell of what cannot be read, and of what is left out.                           |
+`bfind index` builds it, and has the options of what is indexed ([`bfind index`](#bfind-index)).
 
 - A root directory in the config is absolute, on Windows with its drive, as a search in any directory builds the index by it: one that is not is an error. One after `--rootdirs` may be relative to the current directory, and is kept absolute.
-- What is given to an ignore option adds to its default. `!pattern` says that what it matches is not ignored after all: `--ignore-dirnames-glob '!AppData'`. What is below an ignored directory stays out.
+- `--rootdirs` replaces the default, your home directory. What is given to an ignore option adds to its default. `!pattern` says that what it matches is not ignored after all: `--ignore-dirnames-glob '!AppData'`. What is below an ignored directory stays out.
 - The index keeps the options given: a search that builds it anew uses them. `bfind index` without them builds with the defaults again.
 - It is out of date when it is older than the `--reindex-after-minutes <n>` of the search (10; zero: at every search; in the prompt, a preset can say it), or when a default of `bfind index` is no longer what it was when it was built.
 - The ignore patterns match the case as the platform does: in any case on Windows alone. File extensions are ignored in any case.
@@ -163,3 +147,435 @@ The line makes `bfind` a function that runs the program and then adds the search
 - A search with a line break or another control character in it is not added, nor in PowerShell one with a word that is `~` or starts with `~/`, or, where `bfind` is a `.cmd` and no `.ps1`, one with any of `&|<>^%"()`.
 - In PowerShell on Linux and macOS, `bfind` gets a wildcard as it is typed, also without quotes.
 - In PowerShell, `$LASTEXITCODE` is that of bfind, but `$?`, `&&` and `||` see a function that succeeded.
+
+## Commands
+
+<!-- COMMANDS_START generated, overwritten -->
+
+### `bfind`
+
+```text
+Usage bfind [cmd] [opts]
+
+Fast search of file paths and contents, printed or in an interactive prompt.
+
+The paths of the files are indexed, not their contents: those are searched as they are read.
+A search keeps the index up to date: it builds it anew in the background when it is outdated.
+What is indexed and ignored is said by the options of bfind index. Their defaults, as those of any option,
+are set in the config file: bfind config edit.
+
+Search files: a word without an option is a glob of the path. With -i, in a prompt that searches as you type.
+
+Path globs (-f, or words with no option before them), each of which must match:
+A plain word matches anywhere in the path. !glob excludes, quoted in bash.
+One with wildcards (src/*.ts) matches to its end, at any depth unless absolute.
+-b: the same for the file name.
+
+-e: with or without the dot: ts tsx .json. !json excludes.
+-c: search this directory. Without it, the cwd is searched.
+Paths are relative to the cwd, and absolute outside it: all with -a.
+
+Content regexes (-t), each of which must match. !foo: no file that has foo.
+A plain one matches the case. /regex/flags has flags: /x/i ignores case,
+typed \/x/i in Git Bash. ^ and $ are the ends of a line; \s for a space.
+-n: path:line:column, of the first match of the first -t term.
+
+Without -i, a path a line, for a pipe. Exit code 1 when none is found.
+--open, --pipe and --clip say what is done with the files found; --clip
+alone copies the paths. A later option wins, also over a preset, but a list
+only grows. --no-<long> turns off a flag, --open, --clip or --cwd, also what
+a default or a preset turned on.
+
+Defaults of the options: bfind config edit. bfind config defaults prints them.
+
+Presets of the config are named by -p, which takes every word after it: write
+it last.
+
+bfind shell: have what you type in the prompt in the history of your shell.
+
+Options
+  -D, --debug                            Show the stack trace of an error. (negate: --no-debug)
+  -h, --help                             Display help information
+  -l, --last                             Start with the last search. (negate: --no-last)
+  -p, --presets <names...>               Presets of the config: their options are read where they are named.
+      --reindex-after-minutes <n>        Build an index older than this anew, in the background. Zero: at every search.
+                                         (default: 10)
+  -s, --save-preset <name>               Save the command line as a preset, and run nothing.
+  -v, --version                          Display semver version
+
+Filepath Options
+  -b, --basename [globs...]              Basename globs. !glob excludes.
+  -c, --cwd [dir]                        Search from a different root directory. (negate: --no-cwd)
+      --case-insensitive                 Ignore the case in the globs of -f and -b. (default: true on Windows, negate:
+                                         --no-case-insensitive)
+  -e, --ext [exts...]                    Extname globs. !ext excludes.
+  -f, --filepath [globs...]              Filepath globs. !glob excludes.
+
+Content Options
+      --content-search-max-size-mb <n>   Do not search the content of a larger file. (default: 1)
+  -n, --line-numbers                     Add :line:column of the first -t match. (negate: --no-line-numbers)
+  -t, --text [regexes...]                Content regexes. !regex excludes.
+
+Output Options
+  -a, --absolute                         Output absolute paths. (negate: --no-absolute)
+      --clip [paths|command]             Copy the paths, as when given alone, or the command of the search. (choices:
+                                         paths, command, negate: --no-clip)
+  -i, --interactive                      Search in the prompt. (negate: --no-interactive)
+      --max-prompt-results <n>           Limit the results that the prompt shows. Zero: all. (default: 0)
+      --open [launch]                    Open file with `<launch> file` command or omit to let OS choose app. (negate:
+                                         --no-open)
+      --pipe                             Print the paths. (negate: --no-pipe)
+
+Commands
+  i    | index [opts]                    Build the search index anew, now: scan the root directories. A search does so
+                                         by itself.
+       | shell [opts]                    Have a search typed in the prompt in the history of PowerShell or bash.
+       |   powershell [opts]             Print what the line in the profile of PowerShell loads.
+       |   bash [opts]                   Print what the line in the profile of bash loads.
+       |   install [opts] <shell>        Add the line to the profile of the shell, after asking.
+  c    | config [opts]                   The config file: edit it, see where it is, go back to an earlier one.
+  c e  |   edit [opts]                   Edit the config file in a text editor.
+  c p  |   path [opts]                   Print the path of the config file.
+  c h  |   history [opts]                Print where the copies of earlier configs are, and the newest of them.
+  c r  |   restore [opts] <file>         Replace the config with a file, such as a copy in the history. The current one
+                                         is kept as a copy.
+  c R  |   reset [opts]                  Reset the config to the defaults. The current one is kept as a copy.
+  c d  |   defaults [opts]               Print the defaults of the options that hold now, as the config writes them.
+  c ps |   paths [opts]                  Print what is in the directory of the config file: what each is, its size and
+                                         when it changed.
+  p    | presets [opts]                  The presets: list, set or remove them.
+  p s  |   set [opts] <name> <words...>  Save options as a preset, in place of one of that name.
+  p r  |   remove [opts] <name>          Remove a preset.
+
+Examples
+  bfind src index.ts                        Both words anywhere in the path.
+  bfind 'src/**/*.ts'                       Wildcards: matched to the path end.
+  bfind src '!test'                         No 'test' in the path.
+  bfind -t useEffect '/usememo/i'           Both in the content; /i: any case.
+  bfind -i                                  Search in the prompt.
+  bfind -t foo -n --open code               Open the files in VS Code at foo.
+  bfind -t foo -p docs                      With the options of preset docs.
+  bfind '**/*.test.ts' --save-preset tests  Save it as preset tests.
+```
+
+### `bfind index`
+
+```text
+Usage bfind index [opts]
+
+Aliases: i
+
+Build the search index anew, now: scan the root directories. A search does so by itself.
+
+What one of the ignore options matches is left out. Their values add to the
+default, and !pattern says that what it matches is not ignored after all.
+
+The index keeps the options given: a search that builds it anew uses them.
+Without them, the defaults again.
+
+Defaults: bfind config edit, as "defaults": { "bfind index": ... }. A list
+there replaces that of bfind.
+
+Options
+  -c, --counts                                     Also print how many files there are of each extension. Takes longer.
+                                                   (negate: --no-counts)
+  -D, --debug                                      Show the stack trace of an error. (negate: --no-debug)
+  -h, --help                                       Display help information
+  -J, --json                                       Print what it did as JSON, and nothing else to stdout: how far it is
+                                                   goes to stderr. (negate: --no-json)
+  -v, --version                                    Display semver version
+
+Scan Options
+      --print-scan-errors                          Tell of files and directories that cannot be read, as by lack of
+                                                   rights. (negate: --no-print-scan-errors)
+      --print-scan-ignored                         Tell of the files and directories that are ignored. (negate:
+                                                   --no-print-scan-ignored)
+      --rootdirs [globs...]                        The directories to index, as globs: a path is one too, unless its
+                                                   name has glob syntax, as `[1]`. (default: your home directory)
+      --rootdirs-include-path                      Also the files directly in the directories of PATH, not those below
+                                                   them. (default: true, negate: --no-rootdirs-include-path)
+
+Ignore Options
+      --ignore-dirnames-glob [globs...]            Globs of directory names. (default:
+                                                   [.git,node_modules,{.,}coverage,{.,}cache,{.,}dist,...], adds to the
+                                                   default)
+      --ignore-dirnames-regex [regexes...]         Regexes of directory names. (adds to the default)
+      --ignore-dirpaths-glob [globs...]            Globs of directory paths. (default:
+                                                   [?:/$Recycle.Bin,?:/ProgramData,?:/System Volume
+                                                   Information,?:/Recovery] on Windows, adds to the default)
+      --ignore-dirpaths-regex [regexes...]         Regexes of directory paths. (adds to the default)
+      --ignore-file-extensions-glob [globs...]     Globs of file extensions, without the dot. (adds to the default)
+      --ignore-file-extensions-regex [regexes...]  Regexes of file extensions, without the dot. (adds to the default)
+      --ignore-filenames-glob [globs...]           Globs of file names. (adds to the default)
+      --ignore-filenames-regex [regexes...]        Regexes of file names. (adds to the default)
+      --ignore-filepaths-glob [globs...]           Globs of file paths. (adds to the default)
+      --ignore-filepaths-regex [regexes...]        Regexes of file paths. (adds to the default)
+```
+
+### `bfind shell`
+
+```text
+Usage bfind shell [cmd] [opts]
+
+Have a search typed in the prompt in the history of PowerShell or bash.
+
+A search typed in the prompt is a command of the history of your shell: up-arrow
+gives bfind --interactive --ext .txt, not bfind -i. The profile of the shell
+has a line for it.
+
+PowerShell:
+if (Get-Command bfind -ErrorAction SilentlyContinue) { bfind shell powershell | Out-String | Invoke-Expression }
+
+bash:
+command -v bfind >/dev/null && eval "$(bfind shell bash)"
+
+bfind shell install <powershell|bash> adds it.
+
+Options
+  -D, --debug             Show the stack trace of an error. (negate: --no-debug)
+  -h, --help              Display help information
+  -v, --version           Display semver version
+
+Commands
+  powershell [opts]       Print what the line in the profile of PowerShell loads.
+  bash [opts]             Print what the line in the profile of bash loads.
+  install [opts] <shell>  Add the line to the profile of the shell, after asking.
+```
+
+### `bfind shell powershell`
+
+```text
+Usage bfind shell powershell [opts]
+
+Print what the line in the profile of PowerShell loads.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `bfind shell bash`
+
+```text
+Usage bfind shell bash [opts]
+
+Print what the line in the profile of bash loads.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `bfind shell install`
+
+```text
+Usage bfind shell install [opts] <shell>
+
+Add the line to the profile of the shell, after asking.
+
+Arguments
+  <shell>               The shell. (choices: powershell, bash)
+
+Options
+  -D, --debug           Show the stack trace of an error. (negate: --no-debug)
+  -h, --help            Display help information
+      --profile <file>  The profile, when it is not the default one.
+  -v, --version         Display semver version
+  -y, --yes             Add it without asking. (negate: --no-yes)
+```
+
+### `bfind config`
+
+```text
+Usage bfind config [cmd] [opts]
+
+Aliases: c
+
+The config file: edit it, see where it is, go back to an earlier one.
+
+Options
+  -D, --debug                 Show the stack trace of an error. (negate: --no-debug)
+  -h, --help                  Display help information
+  -v, --version               Display semver version
+
+Commands
+  e  | edit [opts]            Edit the config file in a text editor.
+  p  | path [opts]            Print the path of the config file.
+  h  | history [opts]         Print where the copies of earlier configs are, and the newest of them.
+  r  | restore [opts] <file>  Replace the config with a file, such as a copy in the history. The current one is kept as
+                              a copy.
+  R  | reset [opts]           Reset the config to the defaults. The current one is kept as a copy.
+  d  | defaults [opts]        Print the defaults of the options that hold now, as the config writes them.
+  ps | paths [opts]           Print what is in the directory of the config file: what each is, its size and when it
+                              changed.
+```
+
+### `bfind config edit`
+
+```text
+Usage bfind config edit [opts]
+
+Aliases: e
+
+Edit the config file in a text editor.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `bfind config path`
+
+```text
+Usage bfind config path [opts]
+
+Aliases: p
+
+Print the path of the config file.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `bfind config history`
+
+```text
+Usage bfind config history [opts]
+
+Aliases: h
+
+Print where the copies of earlier configs are, and the newest of them.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `bfind config restore`
+
+```text
+Usage bfind config restore [opts] <file>
+
+Aliases: r
+
+Replace the config with a file, such as a copy in the history. The current one is kept as a copy.
+
+Arguments
+  <file>         The path of the file, or the name of a copy in the history.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+  -y, --yes      Do not ask before replacing the config. (negate: --no-yes)
+```
+
+### `bfind config reset`
+
+```text
+Usage bfind config reset [opts]
+
+Aliases: R
+
+Reset the config to the defaults. The current one is kept as a copy.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+  -y, --yes      Do not ask before resetting the config. (negate: --no-yes)
+```
+
+### `bfind config defaults`
+
+```text
+Usage bfind config defaults [opts]
+
+Aliases: d
+
+Print the defaults of the options that hold now, as the config writes them.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `bfind config paths`
+
+```text
+Usage bfind config paths [opts]
+
+Aliases: ps
+
+Print what is in the directory of the config file: what each is, its size and when it changed.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `bfind presets`
+
+```text
+Usage bfind presets [cmd] [opts]
+
+Aliases: p
+
+The presets: list, set or remove them.
+
+Options
+  -D, --debug                       Show the stack trace of an error. (negate: --no-debug)
+  -h, --help                        Display help information
+  -v, --version                     Display semver version
+
+Commands
+  s | set [opts] <name> <words...>  Save options as a preset, in place of one of that name.
+  r | remove [opts] <name>          Remove a preset.
+```
+
+### `bfind presets set`
+
+```text
+Usage bfind presets set [opts] <name> <words...>
+
+Aliases: s
+
+Save options as a preset, in place of one of that name.
+
+Arguments
+  <name>         What it is named by, after -p.
+  <words...>     Options and their values, as they are typed.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `bfind presets remove`
+
+```text
+Usage bfind presets remove [opts] <name>
+
+Aliases: r
+
+Remove a preset.
+
+Arguments
+  <name>         The name of the preset.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+<!-- COMMANDS_END -->

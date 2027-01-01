@@ -11,7 +11,6 @@ yarn dk run $debug \
   missing-dependencies \
   constraints \
   run-examples \
-  readme \
   eslint \
   prettier
 # The checks are of this tree: every step that rewrites is above, every step that only checks below
@@ -20,6 +19,7 @@ yarn work gate-rewrote "$before" "$tree"
 yarn dk run $debug \
   'changeset check' \
   typecheck \
+  'readme --check' \
   knip \
   dead-files \
   platform-check \

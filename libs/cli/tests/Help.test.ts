@@ -565,6 +565,14 @@ describe(Help.name, () => {
       expect(result).not.toContain('default:')
     })
 
+    it('should say defaultValueDescription also of a value that shows nothing', () => {
+      const help = new Help(mockCmd())
+      for (const defaultValue of [false, [], undefined]) {
+        const option = mockOption({ type: 'string', defaultValue, defaultValueDescription: 'on Windows' })
+        expect(help.optionDescription(option)).toBe('Enable verbose mode (default: on Windows)')
+      }
+    })
+
     it('should include env', () => {
       const cmd = mockCmd()
       const help = new Help(cmd)

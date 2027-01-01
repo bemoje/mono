@@ -3,6 +3,13 @@ import { getHomeDirectory } from '@bemoje/os/getHomeDirectory'
 import { isWindows } from '@bemoje/os/isWindows'
 import upath from 'upath'
 
+const WINDOWS_SYSTEM_GLOBS = [
+  '?:/$Recycle.Bin',
+  '?:/ProgramData',
+  '?:/System Volume Information',
+  '?:/Recovery',
+] as const
+
 /**
  * Adds the options of a build of the index: where it walks, what it leaves out, and what it tells of. Their defaults
  * are those of bfind, which the config replaces.
@@ -15,6 +22,7 @@ export function addIndexOptions<T extends Command<any, any, any, any>>(cmd: T): 
       description:
         'The directories to index, as globs: a path is one too, unless its name has glob syntax, as `[1]`.',
       defaultValue: [upath.normalizeSafe(getHomeDirectory())],
+      defaultValueDescription: 'your home directory',
     })
     .addOption('--rootdirs-include-path', {
       group: 'Scan',
@@ -31,9 +39,8 @@ export function addIndexOptions<T extends Command<any, any, any, any>>(cmd: T): 
       group: 'Ignore',
       description: 'Globs of directory paths.',
       addsToDefault: true,
-      defaultValue: isWindows()
-        ? ['?:/$Recycle.Bin', '?:/ProgramData', '?:/System Volume Information', '?:/Recovery']
-        : [],
+      defaultValue: isWindows() ? [...WINDOWS_SYSTEM_GLOBS] : [],
+      defaultValueDescription: `[${WINDOWS_SYSTEM_GLOBS.join(',')}] on Windows`,
     })
     .addOption('--ignore-dirnames-regex [regexes...]', {
       group: 'Ignore',

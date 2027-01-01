@@ -1,4 +1,4 @@
-# Before a push: precommit with the install, the examples, the READMEs, knip, the dead files, the platform check and the unwritten tests.
+# Before a push: precommit with the install, the examples, the check of the READMEs, knip, the dead files, the platform check and the unwritten tests.
 set -euo pipefail
 source "$(dirname "$0")/flags.sh" "$@"
 
@@ -10,7 +10,6 @@ yarn dk run $debug \
   missing-dependencies \
   constraints \
   'run-examples --since-push' \
-  readme \
   eslint \
   prettier
 # The checks are of this tree: every step that rewrites is above, every step that only checks below
@@ -19,6 +18,7 @@ yarn work gate-rewrote "$before" "$tree"
 yarn dk run $debug \
   'changeset check' \
   typecheck \
+  'readme --check' \
   knip \
   dead-files \
   platform-check \
