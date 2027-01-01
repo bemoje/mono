@@ -237,6 +237,7 @@ Commands
   c    | config [opts]                   The config file: edit it, see where it is, go back to an earlier one.
   c e  |   edit [opts]                   Edit the config file in a text editor.
   c p  |   path [opts]                   Print the path of the config file.
+  c c  |   check [opts]                  List every mistake of the config file, and the commands that each stops.
   c h  |   history [opts]                Print where the copies of earlier configs are, and the newest of them.
   c r  |   restore [opts] <file>         Replace the config with a file, such as a copy in the history. The current one
                                          is kept as a copy.
@@ -404,6 +405,7 @@ Options
 Commands
   e  | edit [opts]            Edit the config file in a text editor.
   p  | path [opts]            Print the path of the config file.
+  c  | check [opts]           List every mistake of the config file, and the commands that each stops.
   h  | history [opts]         Print where the copies of earlier configs are, and the newest of them.
   r  | restore [opts] <file>  Replace the config with a file, such as a copy in the history. The current one is kept as
                               a copy.
@@ -436,6 +438,21 @@ Usage bfind config path [opts]
 Aliases: p
 
 Print the path of the config file.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `bfind config check`
+
+```text
+Usage bfind config check [opts]
+
+Aliases: c
+
+List every mistake of the config file, and the commands that each stops.
 
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)

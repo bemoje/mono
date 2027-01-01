@@ -105,6 +105,7 @@ Options
   -v, --version              Display semver version
 
 Commands
+  c | check [opts]           List every mistake of the config file, and the commands that each stops.
   d | defaults [opts]        Print the defaults of the options that hold now, as the config writes them.
   e | edit [opts]            Edit the config file in a text editor.
   h | history [opts]         Print where the copies of earlier configs are, and the newest of them.
@@ -137,6 +138,21 @@ Usage open-repo config path [opts]
 Aliases: p
 
 Print the path of the config file.
+
+Options
+  -D, --debug    Show the stack trace of an error. (negate: --no-debug)
+  -h, --help     Display help information
+  -v, --version  Display semver version
+```
+
+### `open-repo config check`
+
+```text
+Usage open-repo config check [opts]
+
+Aliases: c
+
+List every mistake of the config file, and the commands that each stops.
 
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
