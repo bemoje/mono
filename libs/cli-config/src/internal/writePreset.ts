@@ -1,0 +1,31 @@
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { GivenOption } from '@bemoje/cli/GivenOption'
+import { PRESET_NAME_PATTERN } from './PRESET_NAME_PATTERN'
+import type { Presets } from '../Presets'
+import { namesOptionOf } from './namesOptionOf'
+import { savedLineOf } from './savedLineOf'
+
+/**
+ * Saves the options as the preset of the name, in place of one of that name, and says so. Throws for a name that a
+ * preset cannot have, and for options that cannot be read with what they name: the rest of the config is not checked,
+ * so that a preset that cannot be read can be replaced.
+ */
+export function writePreset(
+  presets: Presets,
+  name: string,
+  given: readonly GivenOption[],
+  logger: ConsoleLike
+): void {
+  if (!new RegExp(PRESET_NAME_PATTERN).test(name)) {
+    throw new Error(`The name of a preset has no whitespace and does not start with -: ${JSON.stringify(name)}`)
+  }
+  presets.settings.assertSavable?.(given)
+  const line = savedLineOf(given)
+  const saved = { ...presets.configFile.load().presets, [name]: line }
+  const naming = { option: namesOptionOf([]), rawName: '--presets', isNegated: false, values: [name] }
+  presets.expand([naming], { defaultPreset: '', presets: saved })
+  presets.configFile.update((config) => {
+    return { ...config, presets: { ...config.presets, [name]: line } }
+  })
+  logger.log(`Saved the preset ${name}: ${line}`)
+}

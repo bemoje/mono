@@ -1,13 +1,14 @@
 {
   "name": "@bemoje/cli-config",
   "version": "0.0.6",
-  "description": "The config command of a CLI: edit the config file, see where it is, list its history, restore a copy and reset it.",
+  "description": "The config command of a CLI, and presets of the options of its commands, kept in its config file.",
   "keywords": [
     "cli",
     "config",
     "command",
     "subcommand",
     "history",
+    "preset",
     "typescript"
   ],
   "packageManager": "yarn@4.19.0",
@@ -23,7 +24,16 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./configCommand": "./src/configCommand.ts"
+    "./Presets": "./src/Presets.ts",
+    "./addPresetOptions": "./src/addPresetOptions.ts",
+    "./configCommand": "./src/configCommand.ts",
+    "./joinWords": "./src/joinWords.ts",
+    "./presetSettings": "./src/presetSettings.ts",
+    "./presetsCommand": "./src/presetsCommand.ts",
+    "./splitWords": "./src/splitWords.ts",
+    "./writtenWordsOf": "./src/writtenWordsOf.ts",
+    "./PresetsConfig": "./src/types/PresetsConfig.ts",
+    "./PresetsConfigFile": "./src/types/PresetsConfigFile.ts"
   },
   "devkit": {
     "platform": "node"
@@ -37,6 +47,7 @@
     "@clack/prompts": "^1.9.0",
     "@sinclair/typebox": "^0.34.52",
     "ansi-colors": "^4.1.3",
+    "es-toolkit": "^1.53.2",
     "fs-extra": "^11.4.1",
     "upath": "^3.0.8"
   }

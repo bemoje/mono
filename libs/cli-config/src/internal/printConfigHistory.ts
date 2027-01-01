@@ -5,6 +5,7 @@ import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { TSchema } from '@sinclair/typebox'
 import colors from 'ansi-colors'
 import fs from 'fs-extra'
+import { isOfTheConfig } from './isOfTheConfig'
 
 const SHOWN = 15
 
@@ -43,9 +44,4 @@ export function printConfigHistory(
       ...(filepaths.length > SHOWN ? [colors.dim(`  and ${filepaths.length - SHOWN} older`)] : []),
     ].join('\n')
   )
-}
-
-// Not JSON, not as the schema says, or a failure of the file system
-function isOfTheConfig(error: Error): boolean {
-  return error.cause instanceof SyntaxError || error.name === 'SchemaValidationError' || 'syscall' in error
 }
