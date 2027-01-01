@@ -17,4 +17,4 @@ The config sets the default of any option of any command, as `"defaults": { "bfi
 - A mistake in the config stops only what it concerns: one in the defaults of `bfind index` leaves a search to the index there is, and `bfind shell powershell` and `bfind shell bash` run with any config.
 - A preset with a number that its option does not take is not saved.
 - No config file is written before something is saved to it, or `bfind config edit` opens it.
-- `bfind config check` lists every mistake of the config with the commands that each stops, and exits with 1 when there is one. The error of a stopped command ends with it. It also lists each preset that cannot be read.
+- `bfind config check` lists every mistake of the config with the commands that each stops, and exits with 1 when there is one. The error of a stopped command ends with it. It also lists each preset that cannot be read, and each with a number that a search refuses.

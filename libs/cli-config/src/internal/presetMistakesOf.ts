@@ -13,9 +13,12 @@ import { readLineOfPreset } from './readLineOfPreset'
 import { toError } from '@bemoje/fn/toError'
 import { uniqBy } from 'es-toolkit/array/uniqBy'
 
+type Problem = [name: string, problem: string]
+
 /**
- * Each preset that cannot be read with what it names, and a default of `--presets` that names none, with what each
- * stops: what names it, and every run of a command that reads them all.
+ * Each preset that cannot be read with what it names or holds a value that the command refuses, and a default of
+ * `--presets` that names none, with what each stops: what names it, and for one that cannot be read every run of a
+ * command that reads them all.
  */
 export function presetMistakesOf(kept: KeptPresets, written: unknown): ListedMistake[] {
   // a line that is no text is a mistake of the file: its name stays
@@ -27,19 +30,30 @@ export function presetMistakesOf(kept: KeptPresets, written: unknown): ListedMis
   const byDefault = Array.isArray(writtenDefault) ? writtenDefault.map(String) : []
   const readByDefault = namedThrough(presets, byDefault)
   const taker = defaultsKeyOf(kept.command)
-  const ofLines = unreadableOf(presets).map(([name, problem]): ListedMistake => {
-    const named = readByDefault.has(name)
+  const namedStops = (name: string): string => {
+    return readByDefault.has(name)
       ? `${taker} when no preset is named, and a command line that names it`
       : 'only a command line that names it'
-    return { place: ['presets', name], problem, stops: kept.readsEveryPreset ? taker : named }
+  }
+  const unread = unreadOf(presets)
+  const unreadable = uniqBy([...unread, ...circlesOf(presets)], ([, problem]) => {
+    return problem
   })
+  const mistakes = [
+    ...unreadable.map(([name, problem]): ListedMistake => {
+      return { place: ['presets', name], problem, stops: kept.readsEveryPreset ? taker : namedStops(name) }
+    }),
+    ...refusedOf(presets, unread, kept.assertValues).map(([name, problem]): ListedMistake => {
+      return { place: ['presets', name], problem, stops: namedStops(name) }
+    }),
+  ]
   const naming = { option: namesOptionOf([]), rawName: '--presets', isNegated: false, values: byDefault }
   const problem = defaultNamesProblem(naming, Object.keys(lines))
   if (!problem) {
-    return ofLines
+    return mistakes
   }
   const stops = kept.readsEveryPreset ? taker : `${taker} when no preset is named`
-  return [...ofLines, { place: ['defaults', taker, 'presets'], problem, stops }]
+  return [...mistakes, { place: ['defaults', taker, 'presets'], problem, stops }]
 }
 
 // the names and all that their lines name, and so on
@@ -55,17 +69,19 @@ function namedThrough({ command, lines }: PresetsByLines, names: readonly string
   return named
 }
 
-// the lines that cannot be read, then those that name themselves, each problem
-// once
-function unreadableOf(presets: PresetsByLines): [name: string, problem: string][] {
-  const entries = Object.entries(presets.lines)
-  const ofOwnLine = entries.flatMap(([name, line]) => {
+// the lines that cannot be read
+function unreadOf(presets: PresetsByLines): Problem[] {
+  return Object.entries(presets.lines).flatMap(([name, line]) => {
     return problemOf(name, () => {
       return readLineOfPreset(presets, `The preset ${name}`, line)
     })
   })
+}
+
+// of the presets that name themselves
+function circlesOf(presets: PresetsByLines): Problem[] {
   const options = presetOptionsOf(presets.command)
-  const ofItself = entries
+  return Object.entries(presets.lines)
     .filter(([name, line]) => {
       return namedThrough(presets, presetNamesIn(line, options)).has(name)
     })
@@ -74,12 +90,31 @@ function unreadableOf(presets: PresetsByLines): [name: string, problem: string][
         return optionsOfPreset(presets, name)
       })
     })
-  return uniqBy([...ofOwnLine, ...ofItself], ([, problem]) => {
-    return problem
-  })
 }
 
-function problemOf(name: string, read: () => unknown): [name: string, problem: string][] {
+// of the lines that can be read, by what the app refuses
+function refusedOf(
+  presets: PresetsByLines,
+  unread: readonly Problem[],
+  assertValues: KeptPresets['assertValues']
+): Problem[] {
+  const unreadNames = new Set(
+    unread.map(([name]) => {
+      return name
+    })
+  )
+  return Object.entries(presets.lines)
+    .filter(([name]) => {
+      return !unreadNames.has(name)
+    })
+    .flatMap(([name, line]) => {
+      return problemOf(name, () => {
+        assertValues?.(readLineOfPreset(presets, `The preset ${name}`, line))
+      })
+    })
+}
+
+function problemOf(name: string, read: () => unknown): Problem[] {
   try {
     read()
     return []

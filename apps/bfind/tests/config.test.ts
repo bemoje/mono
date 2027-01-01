@@ -132,6 +132,18 @@ describe('config', () => {
     await expect(cli.parseArgv(['src']).execute()).rejects.toThrow('The preset old cannot be read')
   })
 
+  it('should list a preset with a number that a search refuses, which stops what names it', async () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { presets: { bad: '--max-prompt-results -1' } })
+    const { cli } = await import('../src/cli')
+    await cli.parseArgv(['config', 'check']).execute()
+    process.exitCode = undefined
+    const message = '--max-prompt-results takes no number below zero: Got `-1`.'
+    expect(String(vi.mocked(console.log).mock.calls.at(-1)![0])).toBe(
+      `presets/bad: ${message} (stops only a command line that names it)`
+    )
+    await expect(cli.parseArgv(['src', '-p', 'bad']).execute()).rejects.toThrow(message)
+  })
+
   it('should save a config of before in the new shape, and keep the one of before in the history', async () => {
     const before = JSON.stringify({ rootdirs: ['C:/repos'], defaultPreset: '-n', maxResults: 3 })
     fs.outputFileSync(CONFIG_FILEPATH, before)

@@ -11,11 +11,13 @@ import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
 import { presets } from '../src/presets'
+import { randomUUID } from 'node:crypto'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-const testDir = getTempDataPath('cli-config-defaults')
+// of its own for each run: checkouts run side by side
+const testDir = getTempDataPath(`cli-config-defaults-${randomUUID()}`)
 let n = 0
 
 type Settings = {

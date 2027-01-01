@@ -10,6 +10,7 @@ import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { CONFIG_HISTORY_MAX } from './constants'
 import { BfindConfigStore } from './BfindConfigStore'
+import { assertGivenSearchNumbers } from './actions/search/assertGivenSearchNumbers'
 import { assertSavableSearch } from './actions/search/assertSavableSearch'
 import { config } from '@bemoje/cli-config/config'
 import { hintForRemoved } from './actions/search/removedOptions'
@@ -127,7 +128,14 @@ export const cli = new Command('bfind')
           defaultValue: 10,
         })
         // a search reads every preset before it searches
-        .use(presets({ hintFor: hintForRemoved, assertSavable: assertSavableSearch, readsEveryPreset: true }))
+        .use(
+          presets({
+            hintFor: hintForRemoved,
+            assertSavable: assertSavableSearch,
+            assertValues: assertGivenSearchNumbers,
+            readsEveryPreset: true,
+          })
+        )
         .setAction(
           (ctx) => {
             return startSearch(ctx, helpOfBfind, indexOptionsOfBfind)

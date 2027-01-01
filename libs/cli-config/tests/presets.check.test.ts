@@ -1,3 +1,4 @@
+import type { GivenOption } from '@bemoje/cli/GivenOption'
 import { Type } from '@sinclair/typebox'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
@@ -9,6 +10,7 @@ import { it } from 'vitest'
 import { presets } from '../src/presets'
 import { testDir } from './helpers/createApp'
 import upath from 'upath'
+import { vi } from 'vitest'
 
 const NAMED = 'only a command line that names it'
 const BY_DEFAULT = 'app search when no preset is named, and a command line that names it'
@@ -99,6 +101,38 @@ describe(`${presets.name}() in config check`, () => {
       return line.split(':')[0]
     })
     expect(places).toEqual(['presets/first', 'presets/second', 'defaults/app search/presets'])
+  })
+
+  it('should list a preset with a value that the app refuses, which stops only what names it', async () => {
+    const assertValues = vi.fn((given: readonly GivenOption[]) => {
+      if (
+        given.some(({ values }) => {
+          return values.includes('no')
+        })
+      ) {
+        throw new Error('Not that.')
+      }
+    })
+    const content = {
+      presets: {
+        bad: '-e no',
+        docs: '--presets bad',
+        apart: '-e no',
+        gone: '--nonsense',
+        self: '--presets self -e no',
+      },
+      defaults: { 'app search': { presets: ['docs'] } },
+    }
+    const lines = await linesOf(content, { assertValues, readsEveryPreset: true })
+    expect(lines).toEqual([
+      'presets/bad: Not that. (stops app search when no preset is named, and a command line that names it)',
+      'presets/apart: Not that. (stops only a command line that names it)',
+      `presets/gone: The preset gone ${UNKNOWN} (stops app search)`,
+      expect.stringMatching(/^presets\/self: The preset self names itself: .+ \(stops app search\)$/),
+      'presets/self: Not that. (stops only a command line that names it)',
+    ])
+    // not for a line that cannot be read
+    expect(assertValues).toHaveBeenCalledTimes(4)
   })
 
   it('should find no preset where there is none to read, beside a setting that has no check of its own', async () => {

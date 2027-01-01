@@ -12,6 +12,7 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
+import { randomUUID } from 'node:crypto'
 import { runProgram } from '@bemoje/run/runProgram'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
@@ -42,7 +43,8 @@ vi.mock('@clack/prompts', () => {
 })
 
 const Schema = Type.Object({ name: Type.String({ default: 'x' }) })
-const testDir = getTempDataPath('cli-config')
+// of its own for each run: checkouts run side by side
+const testDir = getTempDataPath(`cli-config-${randomUUID()}`)
 let n = 0
 
 /** A config file of its own, with a history, and the command of it: `run` gives what it logged, without colors. */

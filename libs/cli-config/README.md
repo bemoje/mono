@@ -79,7 +79,7 @@ The help, the version and the `config` commands always run. The error of `Invali
 
 `config edit`, `path`, `check`, `history`, `restore <file>` and `reset`, and with `defaults`, `config defaults`. `restore` takes the path of a file, or the name of a copy as `history` lists it.
 
-`check` lists every mistake of the file as it is, in its order, each with what it stops, and exits with 1 when there is one. It writes nothing: a config of an earlier shape is checked as it would be after its move. It also lists each preset that cannot be read, and a default of `--presets` that names none: a preset stops what names it.
+`check` lists every mistake of the file as it is, in its order, each with what it stops, and exits with 1 when there is one. It writes nothing: a config of an earlier shape is checked as it would be after its move. It also lists each preset that cannot be read or holds a value that the app refuses, and a default of `--presets` that names none: a preset stops what names it.
 
 ```
 defaults/app search/ext: Expected array, got 5 (stops app search)
@@ -117,10 +117,11 @@ A preset is options of one command with their values, saved by name:
 - **Lines:** a saved line names each option by its long flag. A word with whitespace is in quotes, and a backslash is a character as any other. A preset holds the configurable options of its command and their values: anything else is an error that names the preset.
 - **The `presets` command:** lists them. `set <name> <words...>` saves one, `remove <name>` removes one that nothing else names.
 
-The app says what more holds: `presets({ hintFor, assertSavable, readsEveryPreset })`.
+The app says what more holds: `presets({ hintFor, assertSavable, assertValues, readsEveryPreset })`.
 
 - **`hintFor(word)`:** what to write in place of a word of a preset that cannot be read, such as an option that is gone.
 - **`assertSavable(given)`:** throws for what the app will not save.
+- **`assertValues(given)`:** throws for a value of a preset that the command refuses as it runs: `config check` lists the preset.
 - **`readsEveryPreset`:** the command reads every preset as it runs, as by `assertValid`: `config check` then says that one that cannot be read stops the command.
 
 `cmd.plugins.presets` gives the presets to the app, once the commands are complete. Each member reads the file at each call; `ofLines(lines)` gives the same by lines that are handed in, for one reading of them, as a prompt needs.
