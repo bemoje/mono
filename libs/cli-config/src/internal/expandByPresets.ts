@@ -1,5 +1,6 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { PresetsByLines } from './PresetsByLines'
+import { defaultOf } from '@bemoje/cli/defaultOf'
 import { defaultNamesProblem } from './defaultNamesProblem'
 import { isNamingPresets } from './isNamingPresets'
 import { namesProblem } from './namesProblem'
@@ -18,7 +19,8 @@ function namedByDefault({ command, lines }: PresetsByLines): GivenOption[] {
   const option = presetOptionsOf(command).find(({ long }) => {
     return long === 'presets'
   })
-  const names = option?.defaultValue as string[] | undefined
+  // the schema of a config and the reading of a variable give a list
+  const names = option && (defaultOf(option, command).value as string[] | undefined)
   if (!option || !names?.length) {
     return []
   }

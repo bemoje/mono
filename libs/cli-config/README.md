@@ -8,7 +8,7 @@ The config file of a CLI, as plugins: the config command, defaults of the option
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**config**](./src/config.ts): The plugin of the root of a CLI with a config file: the command that tends to the file, and the defaults of the options when the app takes them. The file is read before the first word is read, and what loading changes is written when a command runs, never by the help or the version. It is used before a command is added. A mistake in the config stops only the commands that it concerns, and never the help, the version or the config commands, of which `config check` lists every one.
+- [**config**](./src/config.ts): The plugin of the root of a CLI with a config file: the command that tends to the file, and, when the app takes the defaults of the options from it, the value source that gives them. The file is read before the first word is read, and what loading changes is written when a command runs, never by the help or the version. It is used before a command is added. A mistake in the config stops only the commands that it concerns, and never the help, the version or the config commands, of which `config check` lists every one.
 - [**defaultsKeyOf**](./src/defaultsKeyOf.ts): What names a command among the defaults of a config: the names from the root, never an alias, as `'app index'`.
 - [**joinWords**](./src/joinWords.ts): The words as one line, which is cut into the same words again: a word is in quotes where it has to be. Throws for a word that neither quote can hold.
 - [**presets**](./src/presets.ts): The plugin of the command whose options the presets hold: `-p, --presets <names...>`, whose presets are read where they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. A preset may name others, and the default of `--presets` names those that a run starts from when none is named. It also adds the command of the presets to the root. It needs the config, and one command of a CLI takes it.
@@ -98,8 +98,10 @@ With `defaults: true` the user sets the default of any option of any command:
 - **Configurable:** every option but a builtin one, one with an `action`, one with `hideFromConfig`, and one named as a property that every object has (`--to-string`). An argument never is.
 - **A setting that the command line is not to show** is an option with `hideFromHelp: true`: left out of the help, and configurable as any other.
 - **Checked** as if typed: an unknown command or option, a value that is none of the choices, or one the option refuses, is an invalid config.
-- **Order:** command line, then environment, then config, then the app's default. The help shows what holds.
-- **Only what the user sets is in the file.** `config defaults` prints every default that holds now, to paste from. The schema beside the file has the app's defaults, for the editor.
+- **Order:** the config is the value source `config` of [`@bemoje/cli`](../cli/README.md): what is typed goes first, then the sources added before it, then the config, then the app's default. The help shows what holds, and says `from config`.
+- **Variables:** an app that uses `env` of `@bemoje/cli/env` before `config` has one for each configurable option, which goes before the config. A comma always parts a list in a variable.
+- **A list that adds to its default** (`addsToDefault`) is whole in the config: add a line to add to it, delete one to take it out. So that one entry does not wipe the app's list unseen, the config holds each such list: where it is not set, it is written with the app's list when the config is written anyway (made new, `config reset`, a command that keeps it filled in) and before `config edit` opens it, never by the help, the version or `config check`. `[]` stays empty. What a later version of the app adds does not reach a list that is written.
+- **Only what the user sets is in the file, and those lists.** `config defaults` prints every default that holds without the variables, to paste from. The schema beside the file has the app's defaults, for the editor.
 
 ## Presets
 

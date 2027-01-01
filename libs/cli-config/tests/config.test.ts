@@ -217,7 +217,8 @@ describe(config.name, () => {
     it('should make it once something is saved, with the schema beside it and one copy', async () => {
       const { run, saved, filepath } = create()
       await run('presets', 'set', 'md', '-e', 'md')
-      expect(saved()).toEqual({ $schema: './config.schema.json', presets: { md: '--ext .md' }, defaults: {} })
+      const defaults = { 'app search': { dirs: ['src'] } }
+      expect(saved()).toEqual({ $schema: './config.schema.json', presets: { md: '--ext .md' }, defaults })
       expect(fs.existsSync(filepath.replace(/json$/, 'schema.json'))).toBe(true)
       expect(fs.readdirSync(upath.join(upath.dirname(filepath), 'history'))).toHaveLength(1)
     })
@@ -335,16 +336,16 @@ describe(config.name, () => {
       expect(search.sizes.items).toEqual({ type: 'number' })
     })
 
-    it('should write no default of an option into the file, also when the config is changed or reset', () => {
+    it('should write no default but of the lists that add, also when the config is changed or reset', () => {
       const { file, cli, saved } = create({ kept: { defaults: { 'app search': {} } } })
       cli.renderHelp()
       expect(saved().defaults).toEqual({ 'app search': {} })
       file().update((current) => {
         return { ...current, presets: { md: '' } }
       })
-      expect(saved().defaults).toEqual({ 'app search': {} })
+      expect(saved().defaults).toEqual({ 'app search': { dirs: ['src'] } })
       file().reset()
-      expect(saved().defaults).toEqual({})
+      expect(saved().defaults).toEqual({ 'app search': { dirs: ['src'] } })
     })
 
     it.each([
@@ -534,7 +535,7 @@ describe(config.name, () => {
     it('should be mended by config reset', async () => {
       const { run, saved } = create({ kept: '{' })
       await run('config', 'reset', '-y')
-      expect(saved().defaults).toEqual({})
+      expect(saved().defaults).toEqual({ 'app search': { dirs: ['src'] } })
     })
 
     it('should keep what is written as it is, and refuse it', async () => {

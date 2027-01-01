@@ -12,7 +12,7 @@ const WINDOWS_SYSTEM_GLOBS = [
 
 /**
  * Adds the options of a build of the index: where it walks, what it leaves out, and what it tells of. Their defaults
- * are those of bfind, which the config replaces.
+ * are those of bfind, which a variable and the config go before.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- whatever the command has already
 export function addIndexOptions<T extends Command<any, any, any, any>>(cmd: T): T {

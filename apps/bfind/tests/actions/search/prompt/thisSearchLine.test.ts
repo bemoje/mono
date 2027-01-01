@@ -1,3 +1,4 @@
+import { afterEach } from 'vitest'
 import { beforeAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -26,6 +27,10 @@ describe(thisSearchLine.name, () => {
     })
   })
 
+  afterEach(() => {
+    return vi.unstubAllEnvs()
+  })
+
   /** The line of what is typed, with the defaults of the options as a config sets them. */
   const lineOf = (typed: string, defaults: typeof configured = {}) => {
     configured = defaults
@@ -43,6 +48,19 @@ describe(thisSearchLine.name, () => {
   it('should say that the case counts only where it would else not', () => {
     expect(lineOf('a --no-case-insensitive', { caseInsensitive: true })).toBe('--filepath a --no-case-insensitive')
     expect(lineOf('a --no-case-insensitive', { caseInsensitive: false })).toBe('--filepath a')
+  })
+
+  it.each([
+    ['', {}],
+    [', also beside a default of --presets', { presets: ['docs'] }],
+  ])('should keep what is typed in place of a variable that cannot be used%s', (_with, defaults) => {
+    vi.stubEnv('BFIND_SEARCH_MAX_PROMPT_RESULTS', 'abc')
+    vi.stubEnv('BFIND_SEARCH_CLIP', 'both')
+
+    // the first is the default of bfind, and still has to be said
+    const typed = 'a --max-prompt-results 0 --no-clip'
+
+    expect(lineOf(typed, defaults)).toBe('--filepath a --max-prompt-results 0 --no-clip')
   })
 
   describe('with a default of --presets', () => {

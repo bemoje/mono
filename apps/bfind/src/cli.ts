@@ -13,6 +13,7 @@ import { assertGivenSearchNumbers } from './actions/search/assertGivenSearchNumb
 import { assertSavableSearch } from './actions/search/assertSavableSearch'
 import { completion } from '@bemoje/cli/completion'
 import { config } from '@bemoje/cli-config/config'
+import { env } from '@bemoje/cli/env'
 import { hintForRemoved } from './actions/search/removedOptions'
 import { presets } from '@bemoje/cli-config/presets'
 import { relativeRootdirsIn } from './relativeRootdirsIn'
@@ -47,6 +48,8 @@ export const cli = new Command('bfind')
     description: 'Show the stack trace of an error.',
   })
 
+  // A variable of each option: before the config, so that it is asked first
+  .use(env({ prefix: 'BFIND' }))
   // The command config, and what the presets of the search need
   .use(
     config({

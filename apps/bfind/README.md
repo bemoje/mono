@@ -81,9 +81,21 @@ The default of any option of any command is set in the config file (`bfind confi
 }
 ```
 
-The command line comes first, then the config, then bfind. A list in the config replaces that of bfind.
+The command line comes first, then the [variables](#environment-variables), then the config, then bfind. A list in the config replaces that of bfind.
+
+The ignore lists of `bfind index` add to that of bfind, and the config holds them whole: add a line to ignore more, delete one to ignore less, and `[]` stays empty. bfind writes each list that the config does not have, with its own, when it writes the config anyway (made new, `config reset`, a command that runs by it) and before `config edit` opens it. What a later version of bfind ignores besides does not reach a list that is written.
 
 A mistake in the config stops only what it concerns, with an error that names the entry: a wrong default of `bfind search` or a preset that is no text stops the search, and one of `bfind index` stops the build, while a search goes on with the index there is. One of `bfind`, as `debug`, stops what has options of its own below it. A file that is no JSON stops every command that has options. `bfind config`, `--help` and `--version` always run. `bfind config check` lists every mistake and what each stops, writes nothing, and exits with 1 when there is one. A preset that cannot be read stops every search, and one with a number that a search refuses stops what names it. A number that a search refuses, as `"maxPromptResults": -1`, is a mistake of the config.
+
+## Environment variables
+
+Every option that the config can set has a variable too: `BFIND_`, the command that has the option, and its long name, in upper case with `_`: `BFIND_DEBUG`, `BFIND_SEARCH_LINE_NUMBERS`, `BFIND_INDEX_IGNORE_DIRNAMES_GLOB`.
+
+- A flag is on for `true`, `t`, `yes`, `y` and `1`, in any case, and off for anything else.
+- A comma always parts a list, so a glob with one, as `{.,}cache`, is for the config or the command line.
+- An ignore list of a variable adds to that of the config, or else to that of bfind.
+- A root directory in `BFIND_INDEX_ROOTDIRS` is absolute, as one in the config.
+- The help says `from environment`, never the value.
 
 ## The index
 
@@ -92,7 +104,7 @@ A mistake in the config stops only what it concerns, with an error that names th
 - A root directory in the config is absolute, on Windows with its drive, as a search in any directory builds the index by it: one that is not is an error. One after `--rootdirs` may be relative to the current directory, and is kept absolute.
 - `--rootdirs` replaces the default, your home directory. What is given to an ignore option adds to its default. `!pattern` says that what it matches is not ignored after all: `--ignore-dirnames-glob '!AppData'`. What is below an ignored directory stays out.
 - The index keeps the options given: a search that builds it anew uses them. `bfind index` without them builds with the defaults again.
-- It is out of date when it is older than the `--reindex-after-minutes <n>` of the search (10; zero: at every search; in the prompt, a preset can say it), or when a default of `bfind index` is no longer what it was when it was built.
+- It is out of date when it is older than the `--reindex-after-minutes <n>` of the search (10; zero: at every search; in the prompt, a preset can say it), or when a default of `bfind index`, as the config or a variable says it, is no longer what it was when it was built.
 - The ignore patterns match the case as the platform does: in any case on Windows alone. File extensions are ignored in any case.
 - A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. A pattern that starts with `!` in one of its ignore lists now says what is not ignored.
 
@@ -269,6 +281,8 @@ Examples
   bfind -t foo -n --open code               Open the files in VS Code at foo.
   bfind -t foo -p docs                      With the options of preset docs.
   bfind '**/*.test.ts' --save-preset tests  Save it as preset tests.
+
+An option has an environment variable too: --absolute is BFIND_SEARCH_ABSOLUTE.
 ```
 
 ### `bfind index`
@@ -323,6 +337,8 @@ Ignore Options
       --ignore-filenames-regex [regexes...]        Regexes of file names. (adds to the default)
       --ignore-filepaths-glob [globs...]           Globs of file paths. (adds to the default)
       --ignore-filepaths-regex [regexes...]        Regexes of file paths. (adds to the default)
+
+An option has an environment variable too: --counts is BFIND_INDEX_COUNTS.
 ```
 
 ### `bfind shell`
@@ -355,6 +371,8 @@ Commands
   powershell [opts]       Print what the line in the profile of PowerShell loads.
   bash [opts]             Print what the line in the profile of bash loads.
   install [opts] <shell>  Add the line to the profile of the shell, after asking.
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind shell powershell`
@@ -368,6 +386,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind shell bash`
@@ -381,6 +401,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind shell install`
@@ -399,6 +421,8 @@ Options
       --profile <file>  The profile, when it is not the default one.
   -v, --version         Display semver version
   -y, --yes             Add it without asking. (negate: --no-yes)
+
+An option has an environment variable too: --profile is BFIND_SHELL_INSTALL_PROFILE.
 ```
 
 ### `bfind config`
@@ -426,6 +450,8 @@ Commands
   d  | defaults [opts]        Print the defaults of the options that hold now, as the config writes them.
   ps | paths [opts]           Print what is in the directory of the config file: what each is, its size and when it
                               changed.
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind config edit`
@@ -441,6 +467,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind config path`
@@ -456,6 +484,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind config check`
@@ -471,6 +501,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind config history`
@@ -486,6 +518,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind config restore`
@@ -505,6 +539,8 @@ Options
   -h, --help     Display help information
   -v, --version  Display semver version
   -y, --yes      Do not ask before replacing the config. (negate: --no-yes)
+
+An option has an environment variable too: --yes is BFIND_CONFIG_RESTORE_YES.
 ```
 
 ### `bfind config reset`
@@ -521,6 +557,8 @@ Options
   -h, --help     Display help information
   -v, --version  Display semver version
   -y, --yes      Do not ask before resetting the config. (negate: --no-yes)
+
+An option has an environment variable too: --yes is BFIND_CONFIG_RESET_YES.
 ```
 
 ### `bfind config defaults`
@@ -536,6 +574,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind config paths`
@@ -551,6 +591,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind presets`
@@ -570,6 +612,8 @@ Options
 Commands
   s | set [opts] <name> <words...>  Save options as a preset, in place of one of that name.
   r | remove [opts] <name>          Remove a preset.
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind presets set`
@@ -589,6 +633,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind presets remove`
@@ -607,6 +653,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind completion`
@@ -624,6 +672,8 @@ Options
 Commands
   powershell [opts]  Print the script that completes bfind in PowerShell.
   bash [opts]        Print the script that completes bfind in bash.
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind completion powershell`
@@ -641,6 +691,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind completion bash`
@@ -658,6 +710,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 <!-- COMMANDS_END -->

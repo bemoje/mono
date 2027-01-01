@@ -6,6 +6,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
+import { testIndexOptions } from './helpers/testIndexOptions'
 import upath from 'upath'
 import { vi } from 'vitest'
 
@@ -36,6 +37,18 @@ const copies = () => {
   })
 }
 
+/** The lists of `bfind index` that add to their default, each with that of bfind on this platform. */
+const listsOfBfind = () => {
+  const lists = testIndexOptions().filter(({ addsToDefault }) => {
+    return addsToDefault
+  })
+  return Object.fromEntries(
+    lists.map(({ name, defaultValue }) => {
+      return [name, defaultValue]
+    })
+  )
+}
+
 describe('config', () => {
   beforeEach(() => {
     fs.emptyDirSync(appData)
@@ -61,11 +74,24 @@ describe('config', () => {
     expect(fs.readdirSync(appData)).toEqual([])
   })
 
-  it('should leave a config of the shape of now as it is written', async () => {
-    const text = '{"defaults":{"bfind search":{"maxPromptResults":3}},"presets":{}}'
+  it('should leave a config of the shape of now that holds the lists as it is written', async () => {
+    const index = { ...listsOfBfind(), ignoreDirnamesGlob: ['mine'] }
+    const text = JSON.stringify({ defaults: { 'bfind index': index }, presets: {} })
     fs.outputFileSync(CONFIG_FILEPATH, text)
     await loaded()
     expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(text)
+  })
+
+  it('should write the lists that add where they are not set, by which the same is indexed', async () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { defaults: { 'bfind index': { ignoreDirnamesGlob: ['mine'] } } })
+    vi.resetModules()
+    const { cli } = await import('../src/cli')
+    const before = cli.parseArgv(['index']).opts
+
+    await cli.parseArgv(['config', 'path']).execute()
+
+    expect(written().defaults).toEqual({ 'bfind index': { ...listsOfBfind(), ignoreDirnamesGlob: ['mine'] } })
+    expect(cli.parseArgv(['index']).opts).toEqual(before)
   })
 
   it('should list the mistakes of a config of before, and leave the file as it is', async () => {
@@ -167,7 +193,7 @@ describe('config', () => {
     const cli = await loaded()
     await cli.parseArgv(['config', 'restore', source, '--yes']).execute()
     expect(written().defaults).toEqual({
-      'bfind index': { printScanErrors: true },
+      'bfind index': { ...listsOfBfind(), printScanErrors: true },
       'bfind search': { reindexAfterMinutes: 3 },
     })
   })

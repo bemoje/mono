@@ -1,5 +1,6 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { Option } from '@bemoje/cli/Option'
+import type { Options } from '@bemoje/cli/Options'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { defaultOf } from '@bemoje/cli/defaultOf'
 import type { PresetsOfLines } from '@bemoje/cli-config/PresetsOfLines'
@@ -24,9 +25,7 @@ export function thisSearchLine(
     const ofSearch = options.filter((option) => {
       return !isNamingPresets(option)
     })
-    return lineOf(
-      resolveGivenOptions(expand(given), ofSearch, optionValuesOf([], { defaultsOf: { cmd, options: ofSearch } }))
-    )
+    return lineOf(resolveGivenOptions(expand(given), ofSearch, valuesNotTyped(ofSearch, cmd)))
   }
   const naming = { option: presetsOption, rawName: '--presets', isNegated: false, values: namedByDefault }
   const expandAfterDefault = (entries: readonly GivenOption[]) => {
@@ -41,8 +40,20 @@ export function thisSearchLine(
   const single = options.filter(({ variadic }) => {
     return !variadic
   })
-  const ofLists = optionValuesOf(expandAfterDefault(lists), { defaultsOf: { cmd, options: single } })
+  const ofLists = { ...valuesNotTyped(single, cmd), ...optionValuesOf(expandAfterDefault(lists)) }
   return lineOf([...lists, ...changesAfter(ofLists, expandAfterDefault(given), single)])
+}
+
+// Of each option when nothing is typed. One that cannot be used, as by a wrong
+// variable, is on and like no value that is typed: what is typed in its place
+// stays in the line
+function valuesNotTyped(options: readonly Option[], cmd: ICommand): Options {
+  return Object.fromEntries(
+    options.map((option) => {
+      const { value, problem } = defaultOf(option, cmd)
+      return [option.name, problem ?? value]
+    })
+  )
 }
 
 // The presets that are named in a row are named at once. A list before one
@@ -64,11 +75,7 @@ function fewestLists(lists: readonly GivenOption[], options: readonly Option[]):
 }
 
 // What those given say other than the values, which hold without them
-function changesAfter(
-  values: ReturnType<typeof optionValuesOf>,
-  given: readonly GivenOption[],
-  options: readonly Option[]
-): GivenOption[] {
+function changesAfter(values: Options, given: readonly GivenOption[], options: readonly Option[]): GivenOption[] {
   const ends = optionValuesOf(given)
   return resolveGivenOptions(given, options, values).filter(({ option }) => {
     return !isEqual(ends[option.name], values[option.name])

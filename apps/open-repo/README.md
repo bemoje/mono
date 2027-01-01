@@ -58,7 +58,9 @@ Set the globs of your repo directories first, with `orepo config edit`, as the d
 - `--repo-globs <globs...>` (`repoGlobs`): every directory they match is a repo, with or without a `.git`; a directory inside another one that matched is not listed. `~` at the start is the home directory. They are read at each start. The option takes every word after it, so write it last: `orepo mono --repo-globs '~/repos/*'`.
 - `--ide-launch-command <command>` (`ideLaunchCommand`): the command that opens a repo, `code` by default. The directory is its last argument. Quote a path with spaces: `"\"C:/Program Files/x/x.exe\" -n"`. It is started without a shell.
 
-`orepo config defaults` prints those that hold now. A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. A mistake in the config stops `open`, with an error that names the entry; `orepo config` still runs, and `orepo config check` lists every mistake.
+Each option has a variable too, as `OPEN_REPO_OPEN_IDE_LAUNCH_COMMAND` and `OPEN_REPO_OPEN_REPO_GLOBS`, which goes before the config: the command line comes first, then the variable, then the config, then open-repo. A comma always parts a list in a variable, so a glob with one is for the config or the command line.
+
+`orepo config defaults` prints those that the config and open-repo say. A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. A mistake in the config stops `open`, with an error that names the entry; `orepo config` still runs, and `orepo config check` lists every mistake.
 
 ## Commands
 
@@ -96,6 +98,8 @@ Commands
     | completion [opts]               Have Tab complete open-repo in PowerShell or bash.
   c | config [opts]                   The config file: edit it, see where it is, go back to an earlier one.
     | open [opts] [name]              Open a repo in the editor: at once when the name picks one, else in a prompt.
+
+An option has an environment variable too: --ide-launch-command is OPEN_REPO_OPEN_IDE_LAUNCH_COMMAND.
 ```
 
 ### `open-repo open`
@@ -118,6 +122,8 @@ Options
                                       repo. ~ at the start is the home directory. It takes every word after it: write it
                                       last.
   -v, --version                       Display semver version
+
+An option has an environment variable too: --ide-launch-command is OPEN_REPO_OPEN_IDE_LAUNCH_COMMAND.
 ```
 
 ### `open-repo config`
@@ -143,6 +149,8 @@ Commands
   R | reset [opts]           Reset the config to the defaults. The current one is kept as a copy.
   r | restore [opts] <file>  Replace the config with a file, such as a copy in the history. The current one is kept as a
                              copy.
+
+An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo config edit`
@@ -158,6 +166,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo config path`
@@ -173,6 +183,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo config check`
@@ -188,6 +200,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo config history`
@@ -203,6 +217,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo config restore`
@@ -222,6 +238,8 @@ Options
   -h, --help     Display help information
   -v, --version  Display semver version
   -y, --yes      Do not ask before replacing the config. (negate: --no-yes)
+
+An option has an environment variable too: --yes is OPEN_REPO_CONFIG_RESTORE_YES.
 ```
 
 ### `open-repo config reset`
@@ -238,6 +256,8 @@ Options
   -h, --help     Display help information
   -v, --version  Display semver version
   -y, --yes      Do not ask before resetting the config. (negate: --no-yes)
+
+An option has an environment variable too: --yes is OPEN_REPO_CONFIG_RESET_YES.
 ```
 
 ### `open-repo config defaults`
@@ -253,6 +273,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo completion`
@@ -270,6 +292,8 @@ Options
 Commands
   bash [opts]        Print the script that completes open-repo in bash.
   powershell [opts]  Print the script that completes open-repo in PowerShell.
+
+An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo completion powershell`
@@ -287,6 +311,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo completion bash`
@@ -304,6 +330,8 @@ Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
   -v, --version  Display semver version
+
+An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
 ```
 
 <!-- COMMANDS_END -->

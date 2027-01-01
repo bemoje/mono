@@ -26,7 +26,7 @@ const app = () => {
 }
 
 const moved = (content: Record<string, unknown>, values: Record<string, unknown>) => {
-  return withDefaultsOf(content, app().commands.run, values, new Map())
+  return withDefaultsOf(content, app().commands.run, values)
 }
 
 describe(withDefaultsOf.name, () => {
@@ -65,7 +65,7 @@ describe(withDefaultsOf.name, () => {
     expect(moved(content, { depth: 3 })).toEqual(content)
   })
 
-  it('should know the default of the app after the config has set another', () => {
+  it('should know the default of the app while the config sets another', () => {
     fs.outputJsonSync(upath.join(testDir, 'config.json'), { defaults: { 'app run': { depth: 9 } } })
     const cli = app()
     cli.renderHelp()

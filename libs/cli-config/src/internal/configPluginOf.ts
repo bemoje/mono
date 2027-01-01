@@ -58,8 +58,6 @@ export function configPluginOf(
       // without them the file may still say some, which nothing reads
       return kept.settings.defaults ? writtenDefaultOf(cmd, name, reader()) : undefined
     },
-    withDefaultsOf: (content, cmd, values) => {
-      return withDefaultsOf(content, cmd, values, kept.replacedDefaults)
-    },
+    withDefaultsOf,
   }
 }

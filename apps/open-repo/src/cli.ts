@@ -4,6 +4,7 @@ import { CONFIG_HISTORY_MAX } from './constants'
 import { Command } from '@bemoje/cli/Command'
 import { completion } from '@bemoje/cli/completion'
 import { config } from '@bemoje/cli-config/config'
+import { env } from '@bemoje/cli/env'
 import pkg from '../package.json' with { type: 'json' }
 import { upgradeConfig } from './upgradeConfig'
 
@@ -20,6 +21,8 @@ export const cli = new Command('open-repo')
   .addOption('-D, --debug', {
     description: 'Show the stack trace of an error.',
   })
+  // A variable of each option: before the config, so that it is asked first
+  .use(env({ prefix: 'OPEN_REPO' }))
   .use(
     config({
       filepath: CONFIG_FILEPATH,

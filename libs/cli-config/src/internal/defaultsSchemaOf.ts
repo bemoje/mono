@@ -5,17 +5,29 @@ import { Type } from '@sinclair/typebox'
 
 /**
  * The schema of the defaults that a config sets, every property of which may be left out. With `showsDefaults` it says
- * the default of each option, for an editor. Without, it says none, so that filling in the defaults writes none.
+ * the default of each option, for an editor. With `writesLists` it says that of each list that adds to its default, and
+ * no other, so that filling in the defaults writes those lists: a config holds each whole.
  */
 export function defaultsSchemaOf(
   commands: ReadonlyMap<string, readonly Option[]>,
-  { showsDefaults }: { showsDefaults?: boolean } = {}
+  { showsDefaults, writesLists }: { showsDefaults?: boolean; writesLists?: boolean } = {}
 ): TObject {
   const properties = [...commands].map(([key, options]) => {
     const values = options.map((option) => {
-      return [option.name, Type.Optional(valueSchemaOf(option, showsDefaults ? option.defaultValue : undefined))]
+      const isSaid = showsDefaults || (writesLists && option.addsToDefault)
+      return [option.name, Type.Optional(valueSchemaOf(option, isSaid ? option.defaultValue : undefined))]
     })
-    return [key, Type.Optional(Type.Object(Object.fromEntries(values), { additionalProperties: false }))]
+    const hasLists =
+      writesLists &&
+      options.some((option) => {
+        return option.addsToDefault
+      })
+    const part = Type.Object(Object.fromEntries(values), {
+      additionalProperties: false,
+      // a part that is not there is made, to hold them
+      ...(hasLists && { default: {} }),
+    })
+    return [key, Type.Optional(part)]
   })
   return Type.Object(Object.fromEntries(properties), {
     description:

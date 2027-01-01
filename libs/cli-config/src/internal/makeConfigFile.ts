@@ -34,7 +34,8 @@ export function makeConfigFile(
   const isRefused = (mistake: ConfigMistake): boolean => {
     return setting === undefined || isMoved || isOfSettingOrNoCommand(mistake, setting, kept)
   }
-  const validator = new TypeBoxValidator(schemaOf(kept))
+  // what is only read holds no list that the file does not
+  const validator = new TypeBoxValidator(schemaOf(kept, { writesLists: !isReadOnly }))
   return new ConfigFile<object>({
     store: store?.(keptStore) ?? keptStore,
     validator: withContentChecked<object>(validator, furtherMistakesOf(cli, kept), isRefused),
@@ -78,14 +79,17 @@ function furtherMistakesOf(cli: CliWithConfig, { settings, commands }: KeptConfi
   }
 }
 
-// without `showsDefaults` no option has one, so none is ever written
-function schemaOf({ added, commands }: KeptConfig, { showsDefaults }: { showsDefaults?: boolean } = {}): TObject {
+// without either, no option has a default, so none is ever written
+function schemaOf(
+  { added, commands }: KeptConfig,
+  says: { showsDefaults?: boolean; writesLists?: boolean }
+): TObject {
   const ofPlugins = [...added].map(([name, { schema }]) => {
     return [name, schema]
   })
   const properties = {
     ...Object.fromEntries(ofPlugins),
-    ...(commands && { defaults: defaultsSchemaOf(commands, { showsDefaults }) }),
+    ...(commands && { defaults: defaultsSchemaOf(commands, says) }),
   }
   return Type.Object(properties, { default: {} })
 }

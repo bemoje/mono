@@ -9,12 +9,12 @@ import type { Plugins } from '@bemoje/cli/Plugins'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
 import { configCommand } from './internal/configCommand'
 import { configPluginOf } from './internal/configPluginOf'
+import { configSourceOf } from './internal/configSourceOf'
 import { defaultValuesOf } from './internal/defaultValuesOf'
 import { errorFor } from './internal/errorFor'
 import { loadAsFarAsValid } from './internal/loadAsFarAsValid'
 import { loadKeptConfig } from './internal/loadKeptConfig'
 import { mistakeLinesOf } from './internal/mistakeLinesOf'
-import { optionAsShown } from './internal/optionAsShown'
 import upath from 'upath'
 import type * as example from '../examples/config.example'
 
@@ -22,9 +22,10 @@ import type * as example from '../examples/config.example'
 type PluginsBefore = Plugins & { config?: never }
 
 /**
- * The plugin of the root of a CLI with a config file: the command that tends to the file, and the defaults of the
- * options when the app takes them. The file is read before the first word is read, and what loading changes is written
- * when a command runs, never by the help or the version. It is used before a command is added.
+ * The plugin of the root of a CLI with a config file: the command that tends to the file, and, when the app takes the
+ * defaults of the options from it, the value source that gives them. The file is read before the first word is read,
+ * and what loading changes is written when a command runs, never by the help or the version. It is used before a
+ * command is added.
  *
  * A mistake in the config stops only the commands that it concerns, and never the help, the version or the config
  * commands, of which `config check` lists every one.
@@ -44,13 +45,10 @@ export function config(
         return withConfig
       })
     )
+    if (settings.defaults) {
+      withConfig.addValueSource(configSourceOf(kept))
+    }
     return withConfig
-      .extendHelp((help) => {
-        const asShown = help.optionAsShown.bind(help)
-        help.optionAsShown = (option) => {
-          return optionAsShown(asShown(option), option, kept.replacedDefaults)
-        }
-      })
       .beforeRead(() => {
         cli.addCommand('config', kept.command)
         loadKeptConfig(withConfig, kept)
@@ -96,7 +94,7 @@ function keep(settings: ConfigSettings, cli: ICommand): KeptConfig {
     },
     defaults: settings.defaults
       ? () => {
-          return defaultValuesOf(kept.commands!)
+          return defaultValuesOf(kept.commands!, kept.defaults)
         }
       : undefined,
   })
@@ -105,7 +103,6 @@ function keep(settings: ConfigSettings, cli: ICommand): KeptConfig {
     history,
     command,
     added: new Map(),
-    replacedDefaults: new Map(),
     mistakes: [],
   }
   return kept

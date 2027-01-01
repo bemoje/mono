@@ -1,6 +1,7 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConfigMistake } from '../types/ConfigMistake'
 import type { ConfigSettings } from '../types/ConfigSettings'
+import type { DefaultValues } from './DefaultValues'
 import type { DirectoryHistory } from '@bemoje/config/DirectoryHistory'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { ListedMistake } from '../types/ListedMistake'
@@ -26,8 +27,8 @@ export type KeptConfig = {
   command: ReturnType<typeof configCommand>
   /** the settings of plugins, by name */
   added: Map<string, AddedSetting>
-  /** the default of the app, of each option whose default the config replaced */
-  replacedDefaults: Map<Option, Option['defaultValue']>
+  /** what the defaults of the config set, without what has a mistake: there once the file is loaded */
+  defaults?: DefaultValues
   /** what is wrong with the config as it was last loaded, in the order of the file */
   mistakes: readonly ConfigMistake[]
   /** why the config could not be read */
