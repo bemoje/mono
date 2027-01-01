@@ -309,14 +309,29 @@ describe(config.name, () => {
       await run('config', 'path')
       const schema = fs.readJsonSync(filepath.replace(/json$/, 'schema.json'))
       const { defaults } = schema.properties
+      // each command, as every one has --debug of the root
       expect(Object.keys(defaults.properties)).toEqual([
         'app',
         'app search',
+        'app stats',
+        'app shell',
+        'app shell print',
+        'app config',
+        'app config edit',
+        'app config path',
+        'app config check',
+        'app config history',
         'app config restore',
         'app config reset',
+        'app config defaults',
+        'app config where',
+        'app presets',
+        'app presets set',
+        'app presets remove',
       ])
       const search = defaults.properties['app search'].properties
       expect(Object.keys(search)).toEqual([
+        'debug',
         'ext',
         'dirs',
         'open',
@@ -355,7 +370,7 @@ describe(config.name, () => {
       [{ 'app search': { wipe: true } }, 'defaults/app search/wipe: Unexpected property'],
       [{ 'app search': { query: 'a' } }, 'defaults/app search/query: Unexpected property'],
       [{ 'app search': { pipe: 'yes' } }, 'defaults/app search/pipe'],
-      [{ 'app stats': {} }, 'defaults/app stats: Unexpected property'],
+      [{ app: { depth: 1 } }, 'defaults/app/depth: Unexpected property'],
     ])('should refuse %j, naming what is wrong', async (defaults, message) => {
       const { run } = create({ kept: { defaults } })
       await expect(run('search')).rejects.toThrow(message)
@@ -481,11 +496,26 @@ describe(config.name, () => {
   describe('config defaults', () => {
     it('should print the default that holds now of every configurable option', async () => {
       const { run } = create({ kept: { defaults: { 'app search': { clip: 'paths', ext: ['ts'] } } } })
+      const inherited = { debug: false }
       expect(JSON.parse((await run('config', 'defaults')).output)).toEqual({
-        'app': { debug: false },
-        'app config restore': { yes: false },
-        'app config reset': { yes: false },
+        'app': inherited,
+        'app stats': inherited,
+        'app shell': inherited,
+        'app shell print': inherited,
+        'app config': inherited,
+        'app config edit': inherited,
+        'app config path': inherited,
+        'app config check': inherited,
+        'app config history': inherited,
+        'app config restore': { ...inherited, yes: false },
+        'app config reset': { ...inherited, yes: false },
+        'app config defaults': inherited,
+        'app config where': inherited,
+        'app presets': inherited,
+        'app presets set': inherited,
+        'app presets remove': inherited,
         'app search': {
+          ...inherited,
           ext: ['.ts'],
           dirs: ['src'],
           clip: 'paths',

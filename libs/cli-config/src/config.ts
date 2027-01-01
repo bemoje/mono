@@ -48,19 +48,24 @@ export function config(
     if (settings.defaults) {
       withConfig.addValueSource(configSourceOf(kept))
     }
-    return withConfig
-      .beforeRead(() => {
-        cli.addCommand('config', kept.command)
-        loadKeptConfig(withConfig, kept)
-      })
-      .addMiddleware((ctx, next) => {
-        writeLoadedChanges(ctx, kept)
-        const error = errorFor(ctx.cmd, kept)
-        if (error) {
-          throw error
-        }
-        return next()
-      })
+    return (
+      withConfig
+        .beforeRead(() => {
+          cli.addCommand('config', kept.command)
+        })
+        // after every command is there, also those that a plugin adds
+        .whenComplete(() => {
+          loadKeptConfig(withConfig, kept)
+        })
+        .addMiddleware((ctx, next) => {
+          writeLoadedChanges(ctx, kept)
+          const error = errorFor(ctx.cmd, kept)
+          if (error) {
+            throw error
+          }
+          return next()
+        })
+    )
   }
 }
 

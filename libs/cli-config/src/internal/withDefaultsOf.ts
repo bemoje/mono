@@ -7,8 +7,8 @@ import { pickBy } from 'es-toolkit/object/pickBy'
 import { valueWithoutDefault } from './valueWithoutDefault'
 
 /**
- * The content of a config with the values as defaults of the options of the command. A value that is undefined or the
- * default of the app is left out, and one that the content has already wins.
+ * The content of a config with the values as defaults of the options of the command. A value that is undefined is left
+ * out, as is the default of the app of an option that the command declares, and one that the content has already wins.
  */
 export function withDefaultsOf(
   content: Record<string, unknown>,

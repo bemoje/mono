@@ -5,8 +5,8 @@ import { findDeclaringCommand } from './findDeclaringCommand'
 import { isConfigurable } from './isConfigurable'
 
 /**
- * The command that a config or an environment variable sets the option of the command by: the one that declared it.
- * Undefined when the option may not be set for good, as it holds there or on the command.
+ * The command that declared the option of the command, which names its environment variable. Undefined when the option
+ * may not be set for good, as it holds there or on the command.
  */
 export function findConfigurableCommand(
   option: Pick<Option, 'long' | 'builtin'>,

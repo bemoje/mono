@@ -29,13 +29,11 @@ export function expandByPresets(
 }
 
 function namedByDefault({ command, lines }: PresetsByLines, taking: ICommand): GivenOption[] {
-  // also one that no config sets: the app's own default names presets too
+  // also one that no config sets: the app's own default names presets too.
+  // There is one: the command took the presets
   const option = getOwnOptions(command).find(({ long }) => {
     return long === 'presets'
-  })
-  if (!option) {
-    return []
-  }
+  })!
   const { value, sources } = defaultOf(option, taking)
   // the schema of a config and the reading of a variable give a list
   const naming = { option, rawName: '--presets', isNegated: false, values: [...((value as string[]) ?? [])] }

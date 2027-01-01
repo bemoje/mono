@@ -9,8 +9,9 @@ export type OptionChanges<Value = Option['defaultValue']> = Pick<
   'description' | 'group' | 'defaultValueDescription' | 'hideFromHelp'
 > & {
   /**
-   * the option has no config and no environment variable here and below. `false` brings back what a command above hides,
-   * but not where the command that declared the option hides it: then there is nothing to bring back
+   * the option has no config and no environment variable here and below. `false` brings back what a command above hides.
+   * Where the command that declared the option hides it, that brings back the config here and below, not a variable:
+   * one is named by the declaring command
    */
   hideFromConfig?: boolean
   defaultValue?: Value

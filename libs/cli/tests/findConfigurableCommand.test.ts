@@ -28,7 +28,7 @@ describe(findConfigurableCommand.name, () => {
     expect(ownerAt()).toEqual(['app', undefined, 'app', 'app'])
   })
 
-  it('should give none anywhere for an option that the declaring command hides', () => {
+  it('should give none, also where a command below shows it, for an option that the declaring command hides', () => {
     expect(ownerAt(true)).toEqual([undefined, undefined, undefined, undefined])
     const overridden = app()
     overridden.overrideOption('debug', { hideFromConfig: true })

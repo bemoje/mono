@@ -1,11 +1,11 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConfigMistake } from '../types/ConfigMistake'
 import type { ConfigSettings } from '../types/ConfigSettings'
+import type { ConfigurableCommand } from './ConfigurableCommand'
 import type { DefaultValues } from './DefaultValues'
 import type { DirectoryHistory } from '@bemoje/config/DirectoryHistory'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { ListedMistake } from '../types/ListedMistake'
-import type { Option } from '@bemoje/cli/Option'
 import type { TSchema } from '@sinclair/typebox'
 import type { configCommand } from './configCommand'
 
@@ -37,6 +37,6 @@ export type KeptConfig = {
   file?: ConfigFile<object>
   /** reads the same file and writes nothing, there with it */
   reader?: ConfigFile<object>
-  /** the configurable options by command, there with defaults once the commands are complete */
-  commands?: ReadonlyMap<string, readonly Option[]>
+  /** the commands with configurable options by key, there with defaults once the commands are complete */
+  commands?: ReadonlyMap<string, ConfigurableCommand>
 }

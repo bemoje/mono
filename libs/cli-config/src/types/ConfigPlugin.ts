@@ -22,9 +22,9 @@ export type ConfigPlugin = {
   writtenDefaultOf: (cmd: ICommand, name: string) => unknown
   /**
    * The content of a config with the values as defaults of the options of the command, as a setting of an earlier shape
-   * is moved to the option that took its place. A value that is undefined or the default of the app is left out, and one
-   * that the content has already wins. A wrong value is moved as it is, and defaults that are no object are left: the
-   * check of the config tells of both.
+   * is moved to the option that took its place. A value that is undefined is left out, as is the default of the app of
+   * an option that the command declares, and one that the content has already wins. A wrong value is moved as it is, and
+   * defaults that are no object are left: the check of the config tells of both.
    */
   withDefaultsOf: (
     content: Record<string, unknown>,
