@@ -346,7 +346,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 
 <!-- APPS_START generated, overwritten -->
 
-- [bfind](/apps/bfind/README.md) - Fast file path and content search in interactive prompt.
+- [bfind](/apps/bfind/README.md) - Fast search of file paths and contents, printed or in an interactive prompt.
 - [linkedin-resume](/apps/linkedin-resume/README.md) - A CLI tool to generate a LinkedIn resume in PDF, HTML, and Markdown formats.
 - [open-repo](/apps/open-repo/README.md) - Finds a local repo by a few letters of its name and opens it in the editor.
 - [pkg-runner](/apps/pkg-runner/README.md) - A CLI tool to run npm/yarn scripts with an interactive prompt to select which script(s) to run.

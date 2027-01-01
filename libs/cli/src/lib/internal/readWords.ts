@@ -112,10 +112,12 @@ function findNegated(options: readonly Option[], written: string): Option | unde
   return written.startsWith('no-') ? findLong(options, written.slice(3)) : undefined
 }
 
+// a long name of one letter is read after one dash too
 function findShort(options: readonly Option[], letter: string): Option | undefined {
-  return options.find((option) => {
+  const byShort = options.find((option) => {
     return option.short === letter
   })
+  return byShort ?? findLong(options, letter)
 }
 
 function readLong(word: string, place: Place): OptionWord {

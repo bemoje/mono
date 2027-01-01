@@ -19,7 +19,7 @@ describe('presetSettings', () => {
   })
 
   it('should refuse any other name', () => {
-    for (const name of ['', 'a b', '-a', 'a\n']) {
+    for (const name of ['', 'a b', '-a', 'a\n', '__proto__']) {
       expect(Value.Check(Schema, { presets: { [name]: '' }, defaultPreset: '' }), name).toBe(false)
     }
   })

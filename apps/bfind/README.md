@@ -18,7 +18,7 @@ npm install -g @bemoje/bfind
 ```sh
 bfind                              # print the help
 bfind src index.ts -t foo          # the files with 'src' and 'index.ts' in the path and 'foo' in the content
-bfind -i src -t foo                # the same in the prompt, with '-i src -t foo' typed in it
+bfind -i src -t foo                # the same in the prompt, with those words typed in it
 bfind src -t '^export\sclass'      # ... with a line in the content that the regex matches
 bfind src -t '/usememo/i'          # ... with 'useMemo' in any case
 bfind 'src/**/*.ts' '!test'        # files whose path matches the glob, and has no 'test' in it
@@ -46,7 +46,7 @@ bfind index                        # build the index anew now, without waiting f
 
 A word without an option before it is a glob of the path, as after `-f`: `bfind foo bar` is `bfind -f foo bar`. Wherever bfind writes such words again, in a preset saved by `--save-preset`, in the history of your shell and in the command of `--clip command`, it writes them after `--filepath`. A first word that names a command is that command: `bfind index` builds the index, and `bfind -f index` searches for it.
 
-The later option wins, and `--no-<long>` undoes what is given before it, also by a preset: `--no-cwd`, `--no-open`, `--no-line-numbers`. `--no-ext ts` takes `ts` out of the extensions and `--no-ext` all of them, and so for `-f`, `-b` and `-t`. A value is compared as it is written: `--no-ext .ts` does not undo `-e ts`.
+The later option wins, and `--no-<long>` undoes what is given before it, also by a preset: `--no-cwd`, `--no-open`, `--no-line-numbers`. `--no-ext ts` takes `ts` out of the extensions and `--no-ext` all of them, and so for `-f`, `-b` and `-t`. A value is compared as it is written: `--no-ext .ts` does not undo `-e ts`, nor `--no-text '\/x/i'` a `/x/i`.
 
 - **Globs** (`-f`, `-b` for the name of the file alone): each must match. One without wildcards is found anywhere; one with them (`src/*.ts`) must match the path to its end, at any depth unless it is absolute. With `!` before it, it must not match (`'!test'`, quoted for bash). One with `|` matches when any part does (`'.ts|.mjs'`). A `[` in a path is written `[[]`. They are matched in the part of a path below the directory searched; an absolute one in all of it.
 - **Regexes of the content** (`-t`): each must match. `/export\s+class/i` has flags; in Git Bash, which makes a word that starts with `/` a path, `'\/export\s+class/i'`. `^` and `$` are the ends of a line, and `\s` is a space. With `!` before it, the files it matches are left out (`-t foo '!bar'`), and `\!==` searches for `!==`. A file in which a regex takes longer than 200 ms is skipped, and counted.
@@ -76,6 +76,7 @@ A preset is options with their values, saved by name in the config file, and nam
 
 - `-p` takes every word up to the next option, so write it last: `bfind foo -p docs`, not `bfind -p docs foo`.
 - A preset may name others with `-p`, but not itself, also through them. It holds only options and their values: a glob is written after `-f`.
+- A preset may hold `--open`, which starts any program it names: read one that is not yours before you use it, `defaultPreset` above all.
 - `-s, --save-preset <name>` saves the command line as typed, and searches nothing.
 - `bfind presets set <name> <words...>` saves the words as your shell reads them, with no JSON to write by hand. `bfind presets default <words...>` sets the default preset, `--clear` empties it, and without either it prints it. `bfind presets`, the `?` help of the prompt and `bfind --help` show it.
 - A preset, the text of the prompt and the history are each one line, cut into words at whitespace. A word that starts with `'` or `"` runs to the next same quote that is followed by whitespace or the end of the line, and has all between them as it is; a quote elsewhere is a character like any other, and a backslash is never special. In `config.json`, which is JSON, each backslash is written twice:

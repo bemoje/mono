@@ -40,6 +40,7 @@ describe('presets', () => {
     ['-I', 'Write --no-interactive for -I.'],
     ['-N', 'Write --no-line-numbers for -N.'],
     ['--action print', 'Write --open, --pipe or --clip <paths|command> for --action.'],
+    ['-a=copyPaths', '-a is --absolute now: --open, --pipe and --clip <paths|command> are the actions.'],
     ['-a openInEditor', '-a is --absolute now: write --open code, or your editor for -a openInEditor.'],
     ['-t x -a copyPaths', '-a is --absolute now: write --clip paths for -a copyPaths.'],
     ['+docs', 'Write -p docs for +docs.'],

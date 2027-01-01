@@ -17,6 +17,7 @@ const OPTIONS: readonly Option[] = [
   createOption('--out-dir <dir>'),
   createOption('-n, --line-numbers'),
   createOption('-p, --plain'),
+  createOption('--x <value>'),
 ]
 
 const read = (line: string, wholeWords = false) => {
@@ -54,6 +55,10 @@ describe(readOptions.name, () => {
         'flags'
       )
     }).not.toThrow()
+  })
+
+  it('should read a long name of one letter after one dash too', () => {
+    expect(given('-x 1 -nx 2')).toEqual([['-x', '1'], ['-n'], ['-x', '2']])
   })
 
   it('should give nothing of no words', () => {

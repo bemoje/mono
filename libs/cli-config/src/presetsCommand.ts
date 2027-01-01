@@ -31,7 +31,7 @@ export function presetsCommand(presets: Presets): Command {
           .setFirstArgumentEndsOptions()
           .setAction((name, words, _opts, ctx) => {
             // a preset may name itself only to be told that it does
-            const names = [...namesNow(), name]
+            const names = [...new Set([...namesNow(), name])]
             const given = readPresetWords(`The preset ${name}`, words, presets.settings, names)
             writePreset(presets, name, given, ctx.logger)
           })

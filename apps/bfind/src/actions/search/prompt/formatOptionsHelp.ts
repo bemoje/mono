@@ -50,7 +50,7 @@ export function formatOptionsHelp(
       return help.formatItem(term, termWidth, description)
     }),
     ...names.map((name) => {
-      return help.formatItem(name, termWidth, presets[name]).replace(name, atFullStrength(name))
+      return help.formatItem(name, termWidth, presets[name]).replace(name, atFullStrength)
     }),
   ].join('\n')
 }

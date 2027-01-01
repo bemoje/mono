@@ -9,15 +9,19 @@ import { writePreset } from './writePreset'
 
 /**
  * Saves the command line of a run as the preset of the name, its options as they are typed: without the option that
- * saves it and those of the commands above. Throws for a command line that cannot be read, and for a word or an option
- * that a preset cannot hold.
+ * saves it and those of the commands above. Throws for a command line that cannot be read, for one without
+ * options, and for a word or an option that a preset cannot hold.
  */
 export function saveCommandLine(
   presets: Presets,
   name: string,
   { cmd, argv, logger }: Pick<RunContext, 'cmd' | 'argv' | 'logger'>
 ): void {
-  writePreset(presets, name, typedOptions(presets, cmd, argv), logger)
+  const given = typedOptions(presets, cmd, argv)
+  if (!given.length) {
+    throw new CommandLineError([`There is nothing to save as the preset ${name}: type its options too.`])
+  }
+  writePreset(presets, name, given, logger)
 }
 
 // what a preset may hold is kept, also of a command above, as --debug is not

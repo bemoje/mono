@@ -3,7 +3,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { openWithCommand } from '../../../src/actions/search/openWithCommand'
-import upath from 'upath'
+import path from 'node:path'
 import { vi } from 'vitest'
 
 const os = vi.hoisted(() => {
@@ -17,9 +17,9 @@ vi.mock('@bemoje/run/runProgram', () => {
 
 const OPTIONS = { background: true, reject: false } as const
 
-// As a program is given a path: absolute, with a drive on Windows
+// As a program is given a path: absolute, with a drive and backslashes on Windows
 const abs = (fspath: string) => {
-  return upath.resolve(fspath)
+  return path.resolve(fspath)
 }
 
 describe(openWithCommand.name, () => {
@@ -60,6 +60,14 @@ describe(openWithCommand.name, () => {
     openWithCommand(['code'], ['-r.ts', '--wait', 'src/a.ts'], new Map([['-r.ts', '2:3']]))
     expect(argsStarted()).toEqual([['-g', `${abs('-r.ts')}:2:3`], [abs('--wait')], [abs('src/a.ts')]])
   })
+
+  it.runIf(process.platform === 'win32')(
+    'should give a path with backslashes on Windows, where a slash starts an option',
+    () => {
+      openWithCommand(['explorer'], ['//server/share/a.ts', 'C:/a/b.ts'], new Map())
+      expect(argsStarted()).toEqual([['\\\\server\\share\\a.ts'], ['C:\\a\\b.ts']])
+    }
+  )
 
   it('should give VS Code no place for a path that it would split at a colon', () => {
     const fspaths = ['/a/notes:7', '/a/b:2:c.ts', '/a/b:']

@@ -8,8 +8,8 @@ const OWN_VALUE = /^(--[a-z]+(?:-[a-z]+)*)=(.*)$/s
 
 const REGEX_OPTIONS: ReadonlySet<string> = new Set(['-t', '--text', '--no-text'])
 
-// A command to start, which a backslash would change
-const COMMAND_OPTIONS: ReadonlySet<string> = new Set(['--open'])
+// A command to start and the names of presets, which a backslash would change
+const EXACT_OPTIONS: ReadonlySet<string> = new Set(['--open', '-p', '--presets'])
 
 // Git Bash leaves it as it is, slashes and all
 const NO_PATH_OF_GIT_BASH = /^[a-z\d.*][\w./*-]*$/i
@@ -38,13 +38,13 @@ function wordsForGitBash(words: readonly string[]): string[] {
       option = word
       return word
     }
-    return option ? valueForGitBash(word, option) : word
+    return valueForGitBash(word, option)
   })
 }
 
 // A glob and a directory mean the same with backslashes
 function valueForGitBash(value: string, option: string): string {
-  if (COMMAND_OPTIONS.has(option) || NO_PATH_OF_GIT_BASH.test(value)) {
+  if (EXACT_OPTIONS.has(option) || NO_PATH_OF_GIT_BASH.test(value)) {
     return value
   }
   return REGEX_OPTIONS.has(option) ? termForGitBash(value) : value.replaceAll('/', '\\')

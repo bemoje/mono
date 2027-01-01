@@ -59,6 +59,12 @@ describe(commandLineForShell.name, () => {
       )
     })
 
+    it('should leave the names of presets as they are', () => {
+      expect(commandLineForShell(['-p', '@a/b', 'c/d', '--presets=@a/b'], 'bash')).toBe(
+        'bfind -p @a/b c/d --presets=@a/b'
+      )
+    })
+
     it('should quote each word that a shell would run, of any option', () => {
       expect(commandLineForShell(['--open', '$(x)', '--clip', 'command', '--filepath', `a;b`], 'bash')).toBe(
         `bfind --open '$(x)' --clip command --filepath 'a;b'`
@@ -67,8 +73,8 @@ describe(commandLineForShell.name, () => {
     })
 
     it('should leave a word that it leaves, and all for PowerShell', () => {
-      expect(commandLineForShell(['+a/b', '-f', 'src/a.ts', './b', '-t', 'a/b', '^a'], 'bash')).toBe(
-        `bfind +a/b -f src/a.ts ./b -t a/b '^a'`
+      expect(commandLineForShell(['-f', 'src/a.ts', './b', '-t', 'a/b', '^a'], 'bash')).toBe(
+        `bfind -f src/a.ts ./b -t a/b '^a'`
       )
       expect(commandLineForShell(['-t', '/a/i'], 'powershell')).toBe('bfind -t /a/i')
     })

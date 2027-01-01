@@ -36,7 +36,7 @@ A preset is options of a command with their values, saved by name in the config 
 { "presets": { "ts": "-e ts tsx", "docs": "-p ts -f docs" }, "defaultPreset": "-n" }
 ```
 
-- **Config keys:** `presets`, a line by name (no whitespace, and no `-` first), and `defaultPreset`, a line.
+- **Config keys:** `presets`, a line by name (no whitespace, no `-` first, and not `__proto__`), and `defaultPreset`, a line.
 - **`-p, --presets <names...>`:** a preset is read where it is named, as if its words were typed there. The default preset is read first. So the later one wins, and a `--no-<long>` of an option with `negate` undoes what a preset gave.
 - **`-s, --save-preset <name>`:** saves the command line as typed, and runs nothing. An option that a preset may not hold is left out when it is of a command above, as `--debug`, and refused otherwise.
 - **Nesting:** a preset, and the default preset, may name others with `--presets`. One that names itself, directly or through others, is an error that says the chain.

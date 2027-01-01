@@ -17,7 +17,9 @@ export function writePreset(
   logger: ConsoleLike
 ): void {
   if (!new RegExp(PRESET_NAME_PATTERN).test(name)) {
-    throw new Error(`The name of a preset has no whitespace and does not start with -: ${JSON.stringify(name)}`)
+    throw new Error(
+      `The name of a preset has no whitespace, does not start with - and is not __proto__: ${JSON.stringify(name)}`
+    )
   }
   presets.settings.assertSavable?.(given)
   const line = savedLineOf(given)

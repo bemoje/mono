@@ -112,7 +112,8 @@ export const cli = new Command('bfind')
       .setSummary('Have a search typed in the prompt in the history of PowerShell or bash.')
       .setDescription(
         'A search typed in the prompt is a command of the history of your shell: up-arrow',
-        'gives bfind -e .txt, not bfind. The profile of the shell has a line for it.',
+        'gives bfind -i -e .txt, not bfind -i. The profile of the shell has a line for',
+        'it.',
         '',
         'PowerShell:',
         SHELL_SETUPS.powershell.profileLine,

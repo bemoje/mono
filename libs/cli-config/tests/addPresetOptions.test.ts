@@ -103,9 +103,23 @@ describe(addPresetOptions.name, () => {
     })
 
     it('should refuse a name that a preset cannot have', async () => {
-      for (const name of ['a b', '-x']) {
-        await expect(createApp().run(`--save-preset=${name}`), name).rejects.toThrow('no whitespace')
+      for (const name of ['a b', '-x', '__proto__']) {
+        await expect(createApp().run('-n', `--save-preset=${name}`), name).rejects.toThrow('no whitespace')
       }
+    })
+
+    it('should refuse a command line without options, and keep the preset of the name', async () => {
+      const app = createApp({ presets: { mine: '-n' } })
+      for (const words of [[], ['-D']]) {
+        await expect(app.run(...words, '-s', 'mine')).rejects.toThrow('nothing to save as the preset mine')
+      }
+      expect(app.saved().presets).toEqual({ mine: '-n' })
+    })
+
+    it('should save a name that every object has as a property', async () => {
+      const app = createApp()
+      await app.run('-n', '-s', 'constructor')
+      expect(app.saved().presets).toEqual({ constructor: '-n' })
     })
 
     it('should refuse what the app will not save', async () => {

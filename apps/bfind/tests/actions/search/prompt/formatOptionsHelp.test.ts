@@ -74,6 +74,11 @@ describe(formatOptionsHelp.name, () => {
     expect(dimmed).toBe('\u001B[2m  \u001B[22;35mts\u001B[39m    -e ts tsx -n\u001B[22m')
   })
 
+  it('should show a name with a $ as it is', () => {
+    const shown = formatOptionsHelp(command, [], { width: 200, presets: { '$&$$': '-n' } })
+    expect(colors.stripColor(shown)).toBe('  $&$$  -n')
+  })
+
   it('should leave the names plain where colors are off', () => {
     const { enabled } = colors
     colors.enabled = false

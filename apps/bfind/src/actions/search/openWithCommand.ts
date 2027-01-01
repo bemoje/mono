@@ -1,6 +1,6 @@
+import path from 'node:path'
 import { pathWithPlace } from './content/places'
 import { runProgram } from '@bemoje/run/runProgram'
-import upath from 'upath'
 
 /**
  * Starts the command, a program and its arguments, once for each file with its path after them, without waiting for
@@ -23,8 +23,9 @@ export function openWithCommand(
 // such a part gets no place: another file would be opened
 function fileWordsOf(program: string, fspath: string, place: string | undefined): string[] {
   // Absolute: it reads as no option, and names the same file for a program that
-  // is started elsewhere, as by cmd.exe in a UNC cwd
-  const operand = upath.resolve(fspath)
+  // is started elsewhere, as by cmd.exe in a UNC cwd. With the separators of
+  // the OS: on Windows a slash starts an option, as in //server/a
+  const operand = path.resolve(fspath)
   const isReadWhole = operand.split(':').every((part) => {
     return Number.isNaN(Number(part))
   })

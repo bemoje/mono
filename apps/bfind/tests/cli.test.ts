@@ -160,7 +160,7 @@ describe('bfind shell', () => {
     const shell = cli.parseArgv(['shell'])
     expect(shell.errors).toBeUndefined()
     const help = shell.cmd.renderHelp({ noColor: true }).replaceAll(/\s+/g, ' ')
-    expect(help).toContain('up-arrow gives bfind -e .txt, not bfind.')
+    expect(help).toContain('up-arrow gives bfind -i -e .txt, not bfind -i.')
     expect(help).toContain(SHELL_SETUPS.powershell.profileLine)
     expect(help).toContain(SHELL_SETUPS.bash.profileLine)
     expect(help).toContain('bfind shell install <powershell|bash>')
