@@ -189,6 +189,18 @@ describe(createPathSearch.name, () => {
     expect(search({ glob: ['[ai]+(n|p)*.ts'] })).toEqual(['src/App.test.ts', 'src/app.ts', 'src/index.ts'])
   })
 
+  it('should find by a glob a path without a text of it, where the library reads that as no text', () => {
+    const fspaths = [`${ROOT}/ab$`, `${ROOT}/c`]
+    const dirpath = makeTempDir('createPathSearch', { [FILE_LIST_FILENAME]: JSON.stringify(fspaths) })
+    onTestFinished(() => {
+      return removeWhenFree(dirpath)
+    })
+    const find = createPathSearch(dirpath)
+    // the second `$` is the end, and all of the other is one set
+    expect(find({ glob: ['a*$$'] })).toEqual(['ab$'])
+    expect(find({ glob: ['[]b*[c]'] })).toEqual(['c'])
+  })
+
   it('should find by a directory glob with a slash in it the files below such directories', () => {
     expect(search({ glob: ['src/components/'] })).toHaveLength(2)
     expect(search({ glob: ['src/components/Button.tsx/'] })).toEqual([])

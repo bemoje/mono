@@ -26,15 +26,17 @@ type Term = (i: number) => boolean
 // Of the terms of the prompt: those used last
 const MAX_KEPT_TERMS = 50
 
-// A set in brackets, which is one character
-const SET = /\[[^[\]]*\]/g
+// What a kept term says of a path: zero until it is asked
+const YES = 1
+const NO = 2
 
-// Left of these, what is written may be no text that every match has
-const UNSURE = /[[\]{}()|"]/
+// In a glob with one of these, what is written may be no text that every match
+// has. The library reads `+`, `$` or `^`, when doubled, as an operator too
+const SYNTAX_BESIDE_WILDCARDS = /[[\]{}()|"+$^]/
 
-// `+` too: after a set it says how often the set is
-const BETWEEN_TEXTS = /[*?+/]/
+const WILDCARDS_AND_SLASHES = /[*?/]/
 
+// Or nothing. The library leaves out a `./` at the start
 const ONLY_DOTS = /^\.*$/
 
 const ASCII = /^[\x20-\x7e]*$/
@@ -67,25 +69,28 @@ export function createPathSearch(
     const cased = (text: string) => {
       return caseInsensitive ? text.toLowerCase() : text
     }
-    const casedPaths = caseInsensitive ? (lowerCasedPaths ??= fspaths.map(cased)) : fspaths
+    const casedPath = (i: number) => {
+      return caseInsensitive ? (lowerCasedPaths ??= fspaths.map(cased))[i] : fspaths[i]
+    }
     const dirpath = writtenAsIndexed(upath.resolve(options.cwd ?? '.'))
     const belowSearched = belowDirectory(dirpath)
+    // a root, as `C:/`, ends with the slash already
+    const startOfBelow = cased(dirpath.replace(/\/?$/, '/')).length
     // empty for a path that is not searched, which is left out anyway
     const below = (fspath: string) => {
       return belowSearched(fspath) ?? ''
     }
-    // The same term, of which the result is kept. The key is all it depends on
+    // The same term, asked once for each path. The key is all it depends on
     const keptAs = (term: Term, ...key: string[]): Term => {
       if (!kept) {
         return term
       }
-      const result = kept(JSON.stringify([...key, dirpath, caseInsensitive]), () => {
-        return new Uint8Array(fspaths.length).map((_, i) => {
-          return Number(term(i))
-        })
+      const answers = kept(JSON.stringify([...key, dirpath, caseInsensitive]), () => {
+        return new Uint8Array(fspaths.length)
       })
       return (i) => {
-        return result[i] === 1
+        answers[i] ||= term(i) ? YES : NO
+        return answers[i] === YES
       }
     }
 
@@ -93,16 +98,12 @@ export function createPathSearch(
     // one at the start of the whole path
     const termOfText = (text: string): Term => {
       const word = cased(text)
-      // Without a slash, and not in the path of the directory: where a searched
-      // path has it, it is below. That saves cutting and casing each path
-      const isOnlyBelow = !word.includes('/') && !dirpath.toLowerCase().includes(word.toLowerCase())
       const term: Term = isAbsoluteGlob(word)
         ? (i) => {
-            return casedPaths[i].startsWith(word)
+            return casedPath(i).startsWith(word)
           }
         : (i) => {
-            // all of the path first: that is quick
-            return casedPaths[i].includes(word) && (isOnlyBelow || cased(below(fspaths[i])).includes(word))
+            return casedPath(i).includes(word, startOfBelow)
           }
       return keptAs(term, 'text', text)
     }
@@ -112,7 +113,7 @@ export function createPathSearch(
       return keptAs(
         (i) => {
           const hasTexts = texts.every((text) => {
-            return casedPaths[i].includes(text)
+            return casedPath(i).includes(text)
           })
           return hasTexts && isOf(fspaths[i])
         },
@@ -235,11 +236,10 @@ function matcherOfDirectoryGlob({ exact, isAbsolute, expression, isOf }: PathGlo
 // A path that lacks one of these is not of the glob, which is quicker to see
 // than by its expression. None when that is not sure
 function textsEveryMatchHas(pattern: string, { caseInsensitive }: { caseInsensitive?: boolean }): string[] {
-  const plain = pattern.replaceAll(SET, '/')
-  if (UNSURE.test(plain)) {
+  if (SYNTAX_BESIDE_WILDCARDS.test(pattern)) {
     return []
   }
-  const texts = plain.split(BETWEEN_TEXTS).filter((text) => {
+  const texts = pattern.split(WILDCARDS_AND_SLASHES).filter((text) => {
     return !ONLY_DOTS.test(text)
   })
   if (!caseInsensitive) {
