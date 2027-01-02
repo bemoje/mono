@@ -174,6 +174,19 @@ describe('config', () => {
     ])
   })
 
+  it('should name a value of before that cannot be moved, which stops the search, and write nothing', async () => {
+    const before = JSON.stringify({ presets: { bad: '/|a', old: '-b /|a' } })
+    fs.outputFileSync(CONFIG_FILEPATH, before)
+    const { cli } = await import('../src/cli')
+    await cli.parseArgv(['config', 'check']).execute()
+    process.exitCode = undefined
+    expect(String(vi.mocked(console.log).mock.calls.at(-1)![0])).toContain(
+      'presets/bfind search/old: It has /|a, which cannot be moved'
+    )
+    await expect(cli.parseArgv(['src']).execute()).rejects.toThrow('It has /|a')
+    expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(before)
+  })
+
   it('should say that a preset that cannot be read stops every search, which it does', async () => {
     fs.outputJsonSync(CONFIG_FILEPATH, { presets: { old: '-R' } })
     const { cli } = await import('../src/cli')

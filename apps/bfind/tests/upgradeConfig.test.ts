@@ -208,11 +208,24 @@ describe(upgradeConfig.name, () => {
     it('should move once, and of the presets kept by command only a line with an option that is gone', () => {
       const moved = upgrade({ presets: { a: '-f *.ts', b: '-f src' } }) as { presets: object }
       expect(upgrade(moved)).toEqual(moved)
-      // literals, as of a preset that is saved now
+      // globs of the argument, as of a preset that is saved now
       const ofNow = { a: '*.ts', c: '+a src', d: '*.ts -- -f' }
       const kept = { presets: { 'bfind search': { ...ofNow, b: '-f *.ts' }, 'bfind index': { c: '-f' } } }
       expect(upgrade(kept)).toEqual({
         presets: { 'bfind search': { ...ofNow, b: '--glob *.ts' }, 'bfind index': { c: '-f' } },
+      })
+    })
+
+    it('should leave a value that cannot be moved, and keep where it is for the check to tell of', () => {
+      const presets = { bad: '-f C:/(b+', good: '-f *.ts' }
+      expect(upgrade({ presets })).toEqual({
+        presets: { bad: '-f C:/(b+', good: '--glob *.ts' },
+        unmovedSearchValues: [{ place: ['presets', 'bfind search', 'bad'], value: 'C:/(b+' }],
+      })
+      const defaults = { 'bfind search': { filepath: ['src'], basename: ['/|a'] } }
+      expect(upgrade({ defaults })).toEqual({
+        defaults,
+        unmovedSearchValues: [{ place: ['defaults', 'bfind search', 'basename'], value: '/|a' }],
       })
     })
 
@@ -320,7 +333,7 @@ describe(upgradeConfig.name, () => {
       }).toThrow(message)
     })
 
-    it('should make globs of what was said of the path and of the name, as a default holds no literal', () => {
+    it('should make globs of what was said of the path and of the name, as a default holds options only', () => {
       const line = `--filepath src '*.ts' '!a|b' -f c/d -b test '*.md' --text x`
       expect(searchDefaultsOf(line)).toEqual({
         glob: ['*src*{,/**}', '*.ts', '!*a*{,/**}|*b*{,/**}', '*c/d*{,/**}', '*test*', '*.md'],
@@ -328,12 +341,18 @@ describe(upgradeConfig.name, () => {
       })
     })
 
+    it.each(['-f C:/(b+', '-b /|a'])('should fail for %j, which cannot be moved', (defaultPreset) => {
+      expect(() => {
+        return upgrade({ defaultPreset })
+      }).toThrow(/^The defaultPreset has .*, which cannot be moved/)
+    })
+
     it('should find a share at the start alone, which no path below a directory has', () => {
       const [glob] = (searchDefaultsOf('-f //server/a') as { glob: string[] }).glob
       expect(glob).toBe('//server/a*{,/**}')
     })
 
-    it('should make globs of the literals of a preset that is read in', () => {
+    it('should make globs of --glob of those without an option of a preset that is read in', () => {
       expect(searchDefaultsOf('-p n -f x', { n: 'mono -n' })).toEqual({ presets: ['n'], glob: ['*x*{,/**}'] })
       const readIn = searchDefaultsOf('-p n -f x', { n: 'mono -g y' }) as { glob: string[] }
       expect(readIn).not.toHaveProperty('presets')

@@ -1,6 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { givenOptions } from '../../helpers/givenOptions'
+import { commandWithSearchOptions } from '../../helpers/searchOptions'
 import { isWindows } from '@bemoje/os/isWindows'
 import { it } from 'vitest'
 import { promptOptionsOf } from '../../../src/actions/search/promptOptionsOf'
@@ -24,7 +25,7 @@ describe(searchOptionsOf.name, () => {
     return readSearchLine(line, { cmd, options: promptOptionsOf(cmd) })
   }
   const expected = {
-    literal: ['foo', 'docs'],
+    anywhereGlobs: ['foo', 'docs'],
     presets: ['docs'],
     ext: ['.ts', '.tsx'],
     lineNumbers: false,
@@ -39,6 +40,33 @@ describe(searchOptionsOf.name, () => {
   it('should read each preset where it is named, and let --no- turn a flag off', () => {
     const given = typedLine('foo -p docs --no-line-numbers')
     expect(searchOptionsOf(given, from)).toEqual(expected)
+  })
+
+  it('should read a glob without an option that has * or ? as --glob does, typed or of a preset', () => {
+    const presets = fromLines({ wild: 'a?p !*.md' })
+    expect(searchOptionsOf(typedLine('*.ts src -p wild -g x'), presets)).toMatchObject({
+      glob: ['x', '*.ts', 'a?p', '!*.md'],
+      anywhereGlobs: ['src'],
+    })
+    expect(searchOptionsOf(givenOptions('*.ts'), from)).toEqual(searchOptionsOf(givenOptions('-g', '*.ts'), from))
+  })
+
+  it('should read no other character of a glob without an option as a wildcard', () => {
+    const words = ['[id]', '{a,b}', 'Files (x86)', '!(a)', 'a|b']
+    const options = searchOptionsOf(givenOptions(...words), from)
+    expect(options).toMatchObject({ anywhereGlobs: words, glob: [] })
+  })
+
+  it('should keep a default of --glob beside a glob without an option that has a wildcard', () => {
+    const configured = commandWithSearchOptions().addValueSource({
+      name: 'config',
+      replacesDefault: true,
+      valueOf: ({ name }) => {
+        return name === 'glob' ? ['!dist/'] : undefined
+      },
+    })
+    const options = searchOptionsOf(givenOptions('*.ts'), { ...from, cmd: configured })
+    expect(options.glob).toEqual(['!dist/', '*.ts'])
   })
 
   it('should say the same for the words of the command line as for those typed in the prompt', () => {

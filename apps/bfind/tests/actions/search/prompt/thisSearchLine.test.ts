@@ -46,6 +46,10 @@ describe(thisSearchLine.name, () => {
     expect(lineOf('a --no-open', { open: 'code' })).toBe('a --no-open')
   })
 
+  it('should keep a glob without an option that has a wildcard as it is given', () => {
+    expect(lineOf('*.ts a?p')).toBe('*.ts a?p')
+  })
+
   it('should say that the case counts only where it would else not', () => {
     expect(lineOf('a --no-case-insensitive', { caseInsensitive: true })).toBe('a --no-case-insensitive')
     expect(lineOf('a --no-case-insensitive', { caseInsensitive: false })).toBe('a')

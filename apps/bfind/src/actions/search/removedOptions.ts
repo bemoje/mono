@@ -3,7 +3,7 @@ import { writtenWordsOf } from '@bemoje/cli-config/writtenWordsOf'
 
 const RELATIVE_IS_DEFAULT = 'paths are relative to the current working directory, which is searched, by default.'
 
-const GLOB_FOR_FILEPATH = 'write the word alone, or -g for one with wildcards'
+const GLOB_FOR_FILEPATH = 'write the word alone, or -g for one with | [ ] or { }'
 
 const GLOB_FOR_BASENAME = "write -g, where a glob with no / is of the name: '*word*' is a name with the word."
 

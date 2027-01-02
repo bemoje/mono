@@ -3,7 +3,7 @@ import type { Option } from '@bemoje/cli/Option'
 import { addRemovedOptions } from '../../src/actions/search/removedOptions'
 import { addSearchOptions } from '../../src/actions/search/addSearchOptions'
 
-/** A command with the literals and the options of a search, and those that are gone. */
+/** A command with the argument and the options of a search, and those that are gone. */
 export function commandWithSearchOptions(): Command {
   return addRemovedOptions(addSearchOptions(new Command('search')))
 }

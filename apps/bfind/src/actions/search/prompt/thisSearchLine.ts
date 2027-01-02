@@ -23,11 +23,12 @@ export function thisSearchLine(
     cmd,
     presets: { expand },
   } = settings
-  // the literals too, which are no option of the prompt, also those of a preset
-  const literals = expand(given).find(({ option }) => {
+  // the globs without an option too, which the prompt has no option for, also
+  // those of a preset
+  const argument = expand(given).find(({ option }) => {
     return option.isArgument
   })?.option
-  const options = literals ? [literals, ...settings.options] : settings.options
+  const options = argument ? [argument, ...settings.options] : settings.options
   const presetsOption = options.find(isNamingPresets)
   const namedByDefault = presetsOption && (defaultOf(presetsOption, cmd).value as string[] | undefined)
   if (!presetsOption || !namedByDefault?.length) {

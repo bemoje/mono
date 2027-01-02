@@ -20,6 +20,7 @@ import { hintForRemoved } from './actions/search/removedOptions'
 import { relativeRootdirsIn } from './relativeRootdirsIn'
 import { refusedSearchNumbersIn } from './refusedSearchNumbersIn'
 import { unmovedIgnoreListsIn } from './unmovedIgnoreListsIn'
+import { unmovedSearchValuesIn } from './unmovedSearchValuesIn'
 import { upgradeConfig } from './upgradeConfig'
 import { isHelpOnlySearch } from './actions/search/isHelpOnlySearch'
 import pkg from '../package.json' with { type: 'json' }
@@ -86,6 +87,7 @@ export const cli = new Command('bfind')
           ...relativeRootdirsIn(content, app),
           ...refusedSearchNumbersIn(content, app),
           ...unmovedIgnoreListsIn(content, app),
+          ...unmovedSearchValuesIn(content),
         ]
       },
     })
@@ -112,13 +114,14 @@ export const cli = new Command('bfind')
       .addAliases('f', 'files')
       .setHideFromHelp(true)
       .setSummary(
-        'Search files: a word without an option is a text of the path. With -i, in a prompt that searches as you type.'
+        'Search files: a word without an option is a glob of the path. With -i, in a prompt that searches as you type.'
       )
       .setDescription(
-        'Literals, the words with no option before them: the path has each of them.',
-        'Nothing in one is a wildcard. !text excludes, quoted in bash.',
-        'Globs (-g), each of which must match: *.ts is a name, src/** a path, docs/ a',
-        'directory. a|b is either. Regexes (-r) of the path, each of which must match.',
+        'Globs, the words with no option before them: the path matches each. One',
+        'without * or ? is found anywhere in it. !glob excludes. Quote * ? ! in bash.',
+        '-g: globs too, but one without wildcards is the exact name or path: *.ts is a',
+        'name, src/** a path, docs/ a directory. a|b is either.',
+        '-r: regexes of the path, each of which must match.',
         '',
         '-e: with or without the dot: ts tsx .json. !json excludes.',
         '-c: search this directory. Without it, the cwd is searched.',

@@ -7,7 +7,7 @@ import { readOptions } from '@bemoje/cli/readOptions'
 import { splitWords } from '@bemoje/cli-config/splitWords'
 
 /**
- * The literals and the options given in a line typed in the prompt of a search, where an option is only a word of its
+ * The globs without an option and the options given in a line typed in the prompt of a search, where an option is only a word of its
  * own or one with its value. Throws for a quote that is not closed, for an option that is wrong and for one that is
  * gone, saying what to write.
  */
