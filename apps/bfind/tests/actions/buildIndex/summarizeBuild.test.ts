@@ -56,6 +56,11 @@ describe(summarizeBuild.name, () => {
     ])
   })
 
+  it('should say the counts that are equal by the extension, in whatever order they were found', async () => {
+    const summary = await summarize(['/a/x'], { '.ts': 2, '.md': 1, '': 1, '.json': 2, '.a': 1 })
+    expect(Object.keys(summary.fileExtensions as object)).toEqual(['.json', '.ts', '', '.a', '.md'])
+  })
+
   it('should say the counts of a build that counted and found nothing', async () => {
     expect(await summarize([], {})).toMatchObject({ fileExtensions: {}, filesIndexed: 0 })
   })
