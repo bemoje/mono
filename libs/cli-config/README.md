@@ -106,7 +106,7 @@ With `presets`, a preset is options with their values, saved by name under the c
 { "presets": { "app search": { "ts": "--ext ts tsx", "docs": "--presets ts --filepath docs" } } }
 ```
 
-- **Commands:** each that declares a configurable option itself takes presets, but not `config` and those below it. When another plugin adds the only such option of a command, use that plugin before `config`, or the command does not get `-p` and `-s`. `-p` and `-s` are options of each of them that has no subcommands; anywhere else they are unknown options.
+- **Commands:** each that declares a configurable option itself takes presets, but not `config` and those below it. An option that another plugin adds counts too, unless it is added from a callback inside that plugin's own `onCommandsAdded`. `-p` and `-s` are options of each of them that has no subcommands; anywhere else they are unknown options.
 - **Keys:** those of `defaults`. A command has its own presets and those of each command above it, as it has their options. Of one name the nearest wins.
 - **Names:** no whitespace, no `-` first, and not `__proto__`.
 - **`-p, --presets <names...>`:** a preset is read where it is named, as if its words were typed on the command that names it. So the later one wins, a list only grows, and `--no-<long>` turns off what a preset turned on. One from above is read with the options of the command below: a word that command does not take is an error that names the preset.

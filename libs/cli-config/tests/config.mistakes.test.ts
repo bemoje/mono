@@ -481,7 +481,7 @@ describe(`${config.name}() with a mistake`, () => {
       expect(cli.plugins.config.errorFor(cli.commands.search)).toBeUndefined()
       expect(() => {
         return cli.plugins.config.file as ConfigFile<object>
-      }).toThrow('The config file of `app` is there once its commands are complete.')
+      }).toThrow('The config file of `app` is there once the app is ready, with all its commands and options.')
     })
   })
 })

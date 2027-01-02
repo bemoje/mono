@@ -7,7 +7,9 @@ import type { PluginBuilder } from '../src/types/PluginBuilder'
 import type { Plugins } from '../src/types/Plugins'
 import type { RunContextOf } from '../src/types/RunContextOf'
 import type { SubCommands } from '../src/types/SubCommands'
+import type { ValueSource } from '../src/types/ValueSource'
 import { describe } from 'vitest'
+import { env } from '../src/env'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -56,6 +58,63 @@ describe(Command.prototype.use.name, () => {
     })
     expect(cmd.use(plugin)).toBe(other)
     expect(plugin).toHaveBeenCalledWith(cmd, expect.objectContaining({ mount: expect.any(Function) }))
+  })
+
+  describe('of a plugin that throws', () => {
+    const calls: string[] = []
+    const note = (name: string) => {
+      return () => {
+        calls.push(name)
+      }
+    }
+    const source: ValueSource = {
+      name: 'shared',
+      valueOf: () => {
+        return undefined
+      },
+    }
+    const everything = (cmd: Command, pluginBuilder: PluginBuilder<[], Options, SubCommands, {}>): Command => {
+      pluginBuilder.mount('failed', {})
+      pluginBuilder
+        .addValueSource(source)
+        .transformInput((given) => {
+          note('transform')()
+          return [...given]
+        })
+        .onSetup(note('setup'))
+        .onCommandsAdded(note('commandsAdded'))
+        .onReady(note('ready'))
+      cmd.addOption('--own')
+      throw new Error('No plugin')
+    }
+
+    it('should take out again all that the plugin builder gave, but not what the command was given itself', () => {
+      const cmd = new Command('x').use((own, pluginBuilder) => {
+        pluginBuilder.addValueSource(source).onSetup(note('of another'))
+        return pluginBuilder.mount('kept', {})
+      })
+      expect(() => {
+        return cmd.use(everything as never)
+      }).toThrow('No plugin')
+      expect(Object.keys(cmd.plugins)).toEqual(['kept'])
+      expect(cmd.valueSources).toEqual([source])
+      expect(cmd.parseArgv(['--own']).opts).toEqual({ own: true })
+      expect(calls).toEqual(['of another'])
+    })
+
+    it('should do so too once the app has parsed a command line, and give the name free', () => {
+      const cmd = new Command('x').addOption('--port [n]')
+      cmd.parseArgv([])
+      expect(() => {
+        return cmd.use(env({ prefix: 'ZZ_CLI_PLUGINS' }))
+      }).toThrow('Cannot add a callback of onReady to "x"')
+      expect(Object.keys(cmd.plugins)).toEqual([])
+      expect(cmd.valueSources).toEqual([])
+      cmd.use((_, { mount }) => {
+        return mount('env', {})
+      })
+      expect(Object.keys(cmd.plugins)).toEqual(['env'])
+    })
   })
 
   it('should keep the types of the command, with those of what the plugin added', async () => {

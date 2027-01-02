@@ -384,6 +384,34 @@ describe(config.name, () => {
     })
   })
 
+  describe('the presets', () => {
+    it('should be of a command whose only option another plugin adds, used before the config or after it', () => {
+      type Builder = { onCommandsAdded: (callback: () => void) => unknown }
+      const late = <C extends Command<[], any, any, any>>(cmd: C, pluginBuilder: Builder): C => {
+        pluginBuilder.onCommandsAdded(() => {
+          cmd.commands.run.addOption('--late')
+        })
+        return cmd
+      }
+      const dirpath = upath.join(testDir, 'order')
+      const kept = config({
+        filepath: upath.join(dirpath, 'config.json'),
+        history: { dirpath: upath.join(dirpath, 'history') },
+        presets: true,
+      })
+      const before = new Command('app').use(late).use(kept).addCommand('run')
+      const after = new Command('app').use(kept).use(late).addCommand('run')
+      for (const cli of [before, after]) {
+        cli.parseArgv([])
+        expect(
+          cli.commands.run.options.map(({ long }) => {
+            return long
+          })
+        ).toEqual(['late', 'presets', 'save-preset'])
+      }
+    })
+  })
+
   describe('the defaults', () => {
     it('should be taken by an option that is added once every command is', () => {
       const filepath = upath.join(testDir, 'late', 'config.json')

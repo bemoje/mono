@@ -1,4 +1,5 @@
 import type { ICommand } from '../../types/ICommand'
+import { addRemovable } from './addRemovable'
 import { commandsFromRoot } from './commandsFromRoot'
 import { commandsWithin } from './commandsWithin'
 
@@ -38,14 +39,14 @@ export class CommandMoments {
     this.#momentsOf = momentsOf
   }
 
-  /** Adds a callback, and throws for a moment that has ended. */
-  add(moment: Moment, callback: () => unknown): void {
+  /** Adds a callback, and gives what takes it out again. Throws for a moment that has ended. */
+  add(moment: Moment, callback: () => unknown): () => void {
     if (this.#ofRoot().#hasEnded(moment)) {
       throw new Error(
         `Cannot add a callback of ${moment} to "${this.#cmd.name}": that moment has ended, so it would never run.`
       )
     }
-    this.#callbacks.push({ moment, callback })
+    return addRemovable(this.#callbacks, { moment, callback })
   }
 
   /** Runs the callbacks of the whole app that did not run yet. Called by one of them, it does nothing. */

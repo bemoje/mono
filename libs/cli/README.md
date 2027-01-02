@@ -549,7 +549,7 @@ new Command('tool').use(verbose).setAction((opts) => {
 })
 ```
 
-**Use the plugin builder** for what only a plugin does. `use` passes it as the second parameter, of the type `PluginBuilder`. Each member but `mount` returns the plugin builder, so the calls chain.
+**Use the plugin builder** for what only a plugin does. `use` passes it as the second parameter, of the type `PluginBuilder`. Each member but `mount` returns the plugin builder, so the calls chain. When the plugin throws, `use` takes out again what the plugin added with the plugin builder, but not what it added with the methods of the command.
 
 | To                                    | Call                        | It runs                                     |
 | ------------------------------------- | --------------------------- | ------------------------------------------- |

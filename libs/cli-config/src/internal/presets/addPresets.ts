@@ -42,10 +42,14 @@ export function addPresets(cli: AnyCommand, pluginBuilder: AnyPluginBuilder, sta
       }
     })
     .onCommandsAdded(() => {
-      for (const cmd of commandsOfTree(cli).filter(kept.hasOptions)) {
-        // only a command is in the tree
-        addOptions(cmd as AnyCommand, state, kept)
-      }
+      // added now, it runs after the others: an option that another plugin adds
+      // says too which commands take presets
+      pluginBuilder.onCommandsAdded(() => {
+        for (const cmd of commandsOfTree(cli).filter(kept.hasOptions)) {
+          // only a command is in the tree
+          addOptions(cmd as AnyCommand, state, kept)
+        }
+      })
     })
   showPresetNames(cli, kept)
 }

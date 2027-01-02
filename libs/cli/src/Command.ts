@@ -49,6 +49,7 @@ import type { Simplify } from 'type-fest'
 import type { SubCommands } from './types/SubCommands'
 import type { SubcommandNameOf } from './internal/commands/SubcommandNameOf'
 import type { ValueSource } from './types/ValueSource'
+import { addRemovable } from './internal/commands/addRemovable'
 import { assertAliasesAreFree } from './internal/commands/assertAliasesAreFree'
 import { assertArgumentCanFollow } from './internal/commands/assertArgumentCanFollow'
 import { assertCanAddSubcommand } from './internal/commands/assertCanAddSubcommand'
@@ -338,37 +339,52 @@ export class Command<
    * ```
    *
    * The `plugin` runs at once. This method returns what the plugin returns, so the types include what the plugin added.
+   *
+   * When the plugin throws, everything that it added with the plugin builder is taken out again, and the error is thrown
+   * on. What the plugin added with the methods of this command, such as an option or a subcommand, stays.
    */
   use<Result extends ICommand>(
     plugin: (cmd: this, pluginBuilder: PluginBuilder<A, O, Subs, P>) => Result
   ): Result {
-    return plugin(this, this.createPluginBuilder())
+    const removals: (() => void)[] = []
+    const pluginBuilder = this.createPluginBuilder((remove) => {
+      removals.unshift(remove)
+    })
+    try {
+      return plugin(this, pluginBuilder)
+    } catch (error) {
+      for (const remove of removals) {
+        remove()
+      }
+      throw toError(error)
+    }
   }
 
-  private createPluginBuilder(): PluginBuilder<A, O, Subs, P> {
+  // each thing that is added hands over what takes it out again
+  private createPluginBuilder(onAdded: (remove: () => void) => void): PluginBuilder<A, O, Subs, P> {
     const pluginBuilder: PluginBuilder<A, O, Subs, P> = {
       mount: (name, api) => {
-        mountPlugin(this, name, api)
+        onAdded(mountPlugin(this, name, api))
         return this as never
       },
       onSetup: (callback) => {
-        this.#moments.add('onSetup', callback)
+        onAdded(this.#moments.add('onSetup', callback))
         return pluginBuilder
       },
       onCommandsAdded: (callback) => {
-        this.#moments.add('onCommandsAdded', callback)
+        onAdded(this.#moments.add('onCommandsAdded', callback))
         return pluginBuilder
       },
       onReady: (callback) => {
-        this.#moments.add('onReady', callback)
+        onAdded(this.#moments.add('onReady', callback))
         return pluginBuilder
       },
       transformInput: (transform) => {
-        this.#inputTransforms.push(transform)
+        onAdded(addRemovable(this.#inputTransforms, transform))
         return pluginBuilder
       },
       addValueSource: (source) => {
-        this.#valueSources.push(source)
+        onAdded(addRemovable(this.#valueSources, source))
         return pluginBuilder
       },
     }
