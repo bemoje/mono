@@ -87,9 +87,9 @@ export const BASH_COMPLETION: Readonly<CompletionSetup> = {
     return path.join(process.env.HOME || os.homedir(), '.bashrc')
   },
   profileLines: (name, command) => {
-    const word = PLAIN_NAME.test(name) ? name : quote(name)
-    const bare = `eval "$(${word} ${command})"`
-    return [`command -v ${word} >/dev/null && ${bare}`, bare]
+    const program = PLAIN_NAME.test(name) ? name : quote(name)
+    const bare = `eval "$(${program} ${command})"`
+    return [`command -v ${program} >/dev/null && ${bare}`, bare]
   },
   spans: SPANS,
   unfinished: /(?:\\|(?:\||&&|[({]|(?:^|[\s;])(?:then|do|else|if|elif|while|until))[ \t]*)$/,
@@ -107,7 +107,7 @@ export const BASH_COMPLETION: Readonly<CompletionSetup> = {
       return parts[part]
     })
   },
-  wordsOf: (handed) => {
+  argvOf: (handed) => {
     // after the --
     return handed.slice(1).map(unquoteBashWord)
   },

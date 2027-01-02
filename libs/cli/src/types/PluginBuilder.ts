@@ -2,7 +2,7 @@ import type { Arguments } from './Arguments'
 import type { Command } from '../Command'
 import type { InputTransform } from './InputTransform'
 import type { Options } from './Options'
-import type { Plugins } from './Plugins'
+import type { PluginApis } from './PluginApis'
 import type { SubCommands } from './SubCommands'
 import type { ValueSource } from './ValueSource'
 
@@ -11,7 +11,7 @@ import type { ValueSource } from './ValueSource'
  * change the options and the arguments that the user typed, and look up the options that the user did not type. A plugin
  * gets it as its second parameter, beside the command that uses the plugin.
  */
-export type PluginBuilder<A extends Arguments, O extends Options, S extends SubCommands, P extends Plugins> = {
+export type PluginBuilder<A extends Arguments, O extends Options, S extends SubCommands, P extends PluginApis> = {
   /**
    * Offer an object to other code, such as an action of the app or another plugin.
    *

@@ -23,7 +23,7 @@ describe(thisSearchLine.name, () => {
       pluginBuilder.addValueSource({
         name: 'config',
         replacesDefault: true,
-        valueOf: ({ name }) => {
+        valueFor: ({ name }) => {
           return configured[name]
         },
       })

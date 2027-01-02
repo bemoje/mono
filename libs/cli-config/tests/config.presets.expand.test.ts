@@ -6,7 +6,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
-import { readOptions } from '@bemoje/cli/readOptions'
+import { parseOptions } from '@bemoje/cli/parseOptions'
 import { testDir } from './helpers/createApp'
 import { vi } from 'vitest'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
@@ -16,7 +16,7 @@ type App = ReturnType<typeof createApp>
 const CONFIG = { presets: ofSearch({ ts: '-e ts tsx -n', docs: '-p ts -e md -f docs' }) } as const
 
 function inputOf(app: App, ...words: string[]) {
-  const { options, args } = readOptions(words, app.options)
+  const { options, args } = parseOptions(words, app.options)
   return { options, args }
 }
 
@@ -73,7 +73,7 @@ describe(`${config.name}() presets expand`, () => {
 
   it('should say that the default names a preset that there is not, also on the command line', () => {
     const app = byDefault(['gone'], { a: '-n' })
-    const message = 'The default of --presets cannot be read: Invalid option value -p, --presets <names...>'
+    const message = 'The default of --presets cannot be parsed: Invalid option value -p, --presets <names...>'
     expect(() => {
       return valuesOf(app)
     }).toThrow(message)
@@ -115,14 +115,17 @@ describe(`${config.name}() presets expand`, () => {
 
   it('should throw for a preset that cannot be read, naming it', () => {
     const cases: [string, string][] = [
-      ['--nosuch', 'The preset bad cannot be read: Unknown option --nosuch'],
-      ['--no-line-numbers=y', 'The preset bad cannot be read: Option --no-line-numbers does not take a value'],
-      ['--no-ext ts', 'The preset bad cannot be read: Option --ext takes a value and cannot be negated: --no-ext'],
-      ["-e 'x", "The preset bad cannot be read: The quote that starts 'x is not closed."],
-      ['-e \b', 'The preset bad cannot be read: it has the control character "\\b".'],
-      ['src', 'The preset bad has src, which is no option nor the value of one.'],
-      ['-p nope', 'The preset bad cannot be read: Invalid option value -p, --presets <names...>: Got `nope`.'],
-      ['--last', 'The preset bad cannot be read: Unknown option --last'],
+      ['--nosuch', 'The preset bad cannot be parsed: Unknown option --nosuch'],
+      ['--no-line-numbers=y', 'The preset bad cannot be parsed: Option --no-line-numbers does not take a value'],
+      [
+        '--no-ext ts',
+        'The preset bad cannot be parsed: Option --ext takes a value and cannot be negated: --no-ext',
+      ],
+      ["-e 'x", "The preset bad cannot be parsed: The quote that starts 'x is not closed."],
+      ['-e \b', 'The preset bad cannot be parsed: it has the control character "\\b".'],
+      ['src', 'The preset bad has an argument too many: src'],
+      ['-p nope', 'The preset bad cannot be parsed: Invalid option value -p, --presets <names...>: Got `nope`.'],
+      ['--last', 'The preset bad cannot be parsed: Unknown option --last'],
     ]
     for (const [line, message] of cases) {
       const app = createApp({ presets: ofSearch({ bad: line }) })
@@ -154,9 +157,9 @@ describe(`${config.name}() presets expand`, () => {
     }).toThrow(/Unknown option -A\nWrite -A anew\.$/)
     expect(() => {
       return valuesOf(app, '-p', 'b')
-    }).toThrow(/nor the value of one\.\nWrite src anew\.$/)
+    }).toThrow(/has an argument too many: src\nWrite src anew\.$/)
     expect(() => {
       return valuesOf(app, '-p', 'c')
-    }).toThrow(/nor the value of one\.$/)
+    }).toThrow(/has an argument too many: none$/)
   })
 })

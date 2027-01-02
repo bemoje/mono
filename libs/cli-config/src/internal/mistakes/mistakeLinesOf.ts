@@ -2,8 +2,8 @@ import type { ConfigMistake } from '../../types/ConfigMistake'
 import type { ConfigState } from '../file/ConfigState'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { ListedMistake } from './ListedMistake'
-import { commandsOfTree } from '../defaults/commandsOfTree'
-import { completedOf } from '../file/completedOf'
+import { commandsWithin } from '../defaults/commandsWithin'
+import { readyStateOf } from '../file/readyStateOf'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { inFileOrder } from './inFileOrder'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
@@ -16,8 +16,8 @@ import { textOfMistake } from './textOfMistake'
  * written.
  */
 export function mistakeLinesOf(cli: ICommand, state: ConfigState): string[] {
-  const content = loadAsFarAsValid(state, completedOf(cli, state).reader)
-  const commands = commandsOfTree(cli)
+  const content = loadAsFarAsValid(state, readyStateOf(cli, state).reader)
+  const commands = commandsWithin(cli)
   const stoppedBy = (mistake?: ConfigMistake): string => {
     const stopped = commands.filter((cmd) => {
       return isStoppedBy(cmd, mistake, state)

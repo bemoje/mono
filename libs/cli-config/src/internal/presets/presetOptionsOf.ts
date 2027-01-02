@@ -11,8 +11,8 @@ import { isConfigurable } from '@bemoje/cli/isConfigurable'
  */
 export function presetOptionsOf(cmd: ICommand): Option[] {
   const configurable = new Set(
-    getCommandAndAncestors(cmd).flatMap((holder) => {
-      return getCommandOptions(holder)
+    getCommandAndAncestors(cmd).flatMap((command) => {
+      return getCommandOptions(command)
         .filter(isConfigurable)
         .map(({ long }) => {
           return long

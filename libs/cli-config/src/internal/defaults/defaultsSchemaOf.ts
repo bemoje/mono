@@ -34,11 +34,13 @@ function valueSchemaOf(option: Option, shownDefault: Option['defaultValue']): TS
   if (option.type === 'boolean') {
     return Type.Boolean(described)
   }
-  return option.variadic ? Type.Array(wordSchemaOf(option), described) : wordSchemaOf(option, described)
+  return option.variadic
+    ? Type.Array(singleValueSchemaOf(option), described)
+    : singleValueSchemaOf(option, described)
 }
 
 // of one value. What is normalized is not yet so where it is written
-function wordSchemaOf({ type, choices, normalizeValue }: Option, described: object = {}): TSchema {
+function singleValueSchemaOf({ type, choices, normalizeValue }: Option, described: object = {}): TSchema {
   if (choices && !normalizeValue) {
     const literals = choices.map((choice) => {
       return Type.Literal(choice)

@@ -32,7 +32,7 @@ describe(defaultOf.name, () => {
 
   it('should be the default of the developer, from no source, when none answers', () => {
     const cmd = cli().use(asPlugin(recordSource('config', {})))
-    expect(defaultOf(optionOf(cmd, 'out'), cmd)).toEqual({ value: 'dist', sources: [], problem: undefined })
+    expect(defaultOf(optionOf(cmd, 'out'), cmd)).toEqual({ value: 'dist', sources: [], error: undefined })
   })
 
   it('should be nothing for an option with neither', () => {
@@ -132,7 +132,7 @@ describe(defaultOf.name, () => {
       [{ type: 'number', variadic: true }, [1, Infinity], 'Got `1,Infinity`. Expected a list of number.'],
       [{ choices: ['a', 'b'] }, 'c', 'Got `c`. Accepted values: [`a`,`b`]'],
     ])('should be checked as a typed value is: %j given %j', (option, answer, why) => {
-      expect(answered(option, answer)).toMatchObject({ value: answer, problem: wrong(why) })
+      expect(answered(option, answer)).toMatchObject({ value: answer, error: wrong(why) })
     })
 
     it('should be normalized as a typed value is', () => {
@@ -144,24 +144,22 @@ describe(defaultOf.name, () => {
     })
 
     it('should not normalize what is no text, which is the wrong type', () => {
-      expect(answered({ normalizeValue: String }, 1).problem).toBe(wrong('Got `1`. Expected a string.'))
+      expect(answered({ normalizeValue: String }, 1).error).toBe(wrong('Got `1`. Expected a string.'))
     })
 
     it('should name a value that cannot be normalized', () => {
       const refuse = () => {
         throw new Error('It is bad.')
       }
-      expect(answered({ normalizeValue: refuse, variadic: true }, ['a']).problem).toBe(
-        wrong('Got `a`. It is bad.')
-      )
+      expect(answered({ normalizeValue: refuse, variadic: true }, ['a']).error).toBe(wrong('Got `a`. It is bad.'))
     })
 
-    it('should give what a source throws as the problem, and what is below it as the value', () => {
+    it('should give what a source throws as the error, and what is below it as the value', () => {
       const cmd = cli()
         .use(
           asPlugin({
             name: 'file',
-            valueOf: () => {
+            valueFor: () => {
               throw new Error('It cannot be read.')
             },
           })
@@ -170,7 +168,7 @@ describe(defaultOf.name, () => {
       expect(defaultOf(optionOf(cmd, 'out'), cmd)).toMatchObject({
         value: 'lib',
         sources: [{ name: 'config' }],
-        problem: 'Invalid option value --out [dir] from file: It cannot be read.',
+        error: 'Invalid option value --out [dir] from file: It cannot be read.',
       })
     })
   })

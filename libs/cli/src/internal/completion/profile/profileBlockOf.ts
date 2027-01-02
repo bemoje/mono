@@ -19,9 +19,9 @@ export function profileBlockOf({ names, formerName }: CompletionApp, shell: Comp
     line: profileLines(name, `completion print ${shell}`)[0],
     end,
     endAfterAdded: `${end} `,
-    looseLines: names.flatMap((word) => {
+    looseLines: names.flatMap((program) => {
       return commands.flatMap((command) => {
-        return profileLines(word, `${command} ${shell}`)
+        return profileLines(program, `${command} ${shell}`)
       })
     }),
     syntax: { spans, unfinished },

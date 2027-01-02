@@ -3,7 +3,7 @@ import type { Command } from '../Command'
 import type { ConsoleLike } from './ConsoleLike'
 import type { ICommand } from './ICommand'
 import type { Options } from './Options'
-import type { Plugins } from './Plugins'
+import type { PluginApis } from './PluginApis'
 import type { SubCommands } from './SubCommands'
 
 /**
@@ -15,7 +15,7 @@ export type RunContext<
   A extends Arguments = Arguments,
   O extends Options = Options,
   Subs extends SubCommands = SubCommands,
-  P extends Plugins = {},
+  P extends PluginApis = {},
 > = {
   /** the names of the ancestors of the command, the root first */
   path: string[]

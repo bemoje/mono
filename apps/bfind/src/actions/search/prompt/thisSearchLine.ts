@@ -4,13 +4,13 @@ import type { Option } from '@bemoje/cli/Option'
 import type { Options } from '@bemoje/cli/Options'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { defaultOf } from '@bemoje/cli/defaultOf'
-import type { PresetsOfLines } from '@bemoje/cli-config/PresetsOfLines'
+import type { PresetParser } from '@bemoje/cli-config/PresetParser'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { joinWords } from '@bemoje/cli-config/joinWords'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
-import { resolveGivenOptions } from '@bemoje/cli/resolveGivenOptions'
+import { simplifyOptions } from '@bemoje/cli/simplifyOptions'
 import { uniq } from 'es-toolkit/array/uniq'
-import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
+import { toArgv } from '@bemoje/cli/toArgv'
 
 /**
  * The fewest words that search as those given do. What the presets hold is in them, so their names are not. But while
@@ -19,7 +19,7 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
  */
 export function thisSearchLine(
   input: ParsedInput,
-  { cmd, presets: { expand }, options }: { cmd: ICommand; presets: PresetsOfLines; options: readonly Option[] }
+  { cmd, presets: { expand }, options }: { cmd: ICommand; presets: PresetParser; options: readonly Option[] }
 ): string {
   // first, as it says which default of `--presets` cannot be read
   const expanded = expand(input)
@@ -30,7 +30,7 @@ export function thisSearchLine(
       return !isNamingPresets(option)
     })
     return lineOf({
-      options: resolveGivenOptions(expanded.options, ofSearch, valuesNotTyped(ofSearch, cmd)),
+      options: simplifyOptions(expanded.options, ofSearch, valuesNotTyped(ofSearch, cmd)),
       args: uniq(expanded.args),
     })
   }
@@ -60,7 +60,7 @@ export function thisSearchLine(
 function valuesNotTyped(options: readonly Option[], cmd: ICommand): Options {
   return Object.fromEntries(
     options.map((option) => {
-      const { value, problem } = defaultOf(option, cmd)
+      const { value, error: problem } = defaultOf(option, cmd)
       return [option.name, problem ?? value]
     })
   )
@@ -80,7 +80,7 @@ function fewestLists(lists: readonly ParsedOption[], options: readonly Option[])
     return Number(isNamingPresets(b)) - Number(isNamingPresets(a))
   })
   return parts.flatMap((part) => {
-    return resolveGivenOptions(part, presetsFirst, {})
+    return simplifyOptions(part, presetsFirst, {})
   })
 }
 
@@ -91,13 +91,13 @@ function changesAfter(
   options: readonly Option[]
 ): ParsedOption[] {
   const ends = optionValuesOf(given)
-  return resolveGivenOptions(given, options, values).filter(({ option }) => {
+  return simplifyOptions(given, options, values).filter(({ option }) => {
     return !isEqual(ends[option.name], values[option.name])
   })
 }
 
 function lineOf(input: ParsedInput): string {
-  return joinWords(writeOptionWords(input, { longNames: true }))
+  return joinWords(toArgv(input, { longNames: true }))
 }
 
 function isNaming({ option }: ParsedOption): boolean {

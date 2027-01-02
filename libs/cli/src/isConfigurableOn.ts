@@ -16,7 +16,7 @@ export function isConfigurableOn(option: Pick<Option, 'long' | 'builtin'>, cmd: 
   if (!declaring || !declared) {
     return false
   }
-  return [declaring, cmd].every((holder) => {
-    return isConfigurable(applyOverrides(declared, holder))
+  return [declaring, cmd].every((command) => {
+    return isConfigurable(applyOverrides(declared, command))
   })
 }

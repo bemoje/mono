@@ -73,7 +73,7 @@ export const cli = new Command('bfind')
         assertSavable: assertSavableSearch,
         assertValues: assertGivenSearchNumbers,
         // before it searches
-        readsEveryPreset: isSearch,
+        parsesEveryPreset: isSearch,
       },
       store: (kept) => {
         return new BfindConfigStore(kept)

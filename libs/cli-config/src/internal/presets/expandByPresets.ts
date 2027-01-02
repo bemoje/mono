@@ -1,13 +1,13 @@
 import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import type { PresetsByLines } from './PresetsByLines'
-import { defaultNamesProblem } from './defaultNamesProblem'
+import { defaultNamesError } from './defaultNamesError'
 import { defaultOf } from '@bemoje/cli/defaultOf'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { isConfigurable } from '@bemoje/cli/isConfigurable'
 import { isNamingPresets } from './isNamingPresets'
 import { joinInputs } from './joinInputs'
-import { namesProblem } from './namesProblem'
+import { presetNamesError } from './presetNamesError'
 import { optionsOfPreset } from './optionsOfPreset'
 import { partition } from 'es-toolkit/array/partition'
 import { presetsOptionOf } from './presetsOptionOf'
@@ -40,9 +40,9 @@ function namedByDefault({ command, lines }: PresetsByLines): ParsedOption[] {
   const other = sources.find(({ name }) => {
     return name !== 'config'
   })
-  const problem = defaultNamesProblem(naming, Object.keys(lines), other?.name)
-  if (problem) {
-    throw new Error(problem)
+  const message = defaultNamesError(naming, Object.keys(lines), other?.name)
+  if (message) {
+    throw new Error(message)
   }
   return [naming]
 }
@@ -53,13 +53,13 @@ function optionsNamedBy(
   named: ParsedOption,
   { isByDefault }: { isByDefault: boolean }
 ): ParsedInput[] {
-  const problem = namesProblem(named, Object.keys(presets.lines))
-  if (problem) {
-    throw new Error(problem)
+  const message = presetNamesError(named, Object.keys(presets.lines))
+  if (message) {
+    throw new Error(message)
   }
   return named.values.map((name) => {
     const { options, args } = optionsOfPreset(presets, name)
-    const [taken, [hidden]] = partition(options, ({ option }) => {
+    const [configurable, [hidden]] = partition(options, ({ option }) => {
       return isConfigurable(option)
     })
     if (hidden && !isByDefault) {
@@ -67,6 +67,6 @@ function optionsNamedBy(
         `The preset ${name} cannot be used by "${defaultsKeyOf(presets.command)}": it holds --${hidden.option.long}, which is hidden from the config there.`
       )
     }
-    return { options: taken, args }
+    return { options: configurable, args }
   })
 }

@@ -13,7 +13,7 @@ type Value = Options[string]
  * unless it is among those of `defaultsOf`.
  */
 export function optionValuesOf(
-  given: readonly ParsedOption[],
+  parsed: readonly ParsedOption[],
   {
     defaultsOf,
   }: {
@@ -25,7 +25,7 @@ export function optionValuesOf(
   } = {}
 ): Options {
   const values = new Map<string, Value>()
-  for (const entry of given) {
+  for (const entry of parsed) {
     const { option, isNegated } = entry
     const value = valueAfter(entry, values.get(option.name))
     const isOff = isNegated && option.type !== 'boolean'
@@ -44,10 +44,10 @@ function valueAfter({ option, isNegated, values }: ParsedOption, before: Value):
   if (isNegated) {
     return undefined
   }
-  const read = option.type === 'number' ? values.map(Number) : values
+  const converted = option.type === 'number' ? values.map(Number) : values
   return option.variadic
-    ? ([...((before ?? []) as (string | number)[]), ...read] as string[] | number[])
-    : (read[0] ?? option.implicitValue)
+    ? ([...((before ?? []) as (string | number)[]), ...converted] as string[] | number[])
+    : (converted[0] ?? option.implicitValue)
 }
 
 function withDefaults(
@@ -60,9 +60,9 @@ function withDefaults(
     if (filled.has(name) && !addsToDefault) {
       continue
     }
-    const { value, problem } = defaultOf(option, cmd)
-    if (problem) {
-      throw new Error(problem)
+    const { value, error } = defaultOf(option, cmd)
+    if (error) {
+      throw new Error(error)
     }
     const ends = filled.has(name) ? addedTo(value, filled.get(name)) : value
     if (ends !== undefined) {

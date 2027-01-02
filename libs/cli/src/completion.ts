@@ -1,11 +1,11 @@
 import type { AnyCommand } from './internal/commands/AnyCommand'
 import type { Command } from './Command'
-import type { CompletionPlugin } from './types/CompletionPlugin'
+import type { CompletionApi } from './types/CompletionApi'
 import type { CompletionSettings } from './types/CompletionSettings'
 import type { CompletionShell } from './types/CompletionShell'
 import type { Options } from './types/Options'
 import type { PluginBuilder } from './types/PluginBuilder'
-import type { Plugins } from './types/Plugins'
+import type { PluginApis } from './types/PluginApis'
 import type { SubCommands } from './types/SubCommands'
 import { COMPLETION_SETUPS } from './internal/completion/COMPLETION_SETUPS'
 import { findCompletionCandidates } from './internal/completion/findCompletionCandidates'
@@ -15,7 +15,7 @@ import type { ProfileRequest } from './internal/completion/profile/ProfileReques
 import { uninstallBlock } from './internal/completion/profile/uninstallBlock'
 
 // the name that the plugin takes is free
-type PluginsBefore = Plugins & { completion?: never }
+type PluginApisBefore = PluginApis & { completion?: never }
 
 const SHELLS = ['bash', 'powershell'] as const satisfies readonly CompletionShell[]
 
@@ -27,55 +27,55 @@ const SHELLS = ['bash', 'powershell'] as const satisfies readonly CompletionShel
  */
 export function completion(
   settings: CompletionSettings = {}
-): <O extends Options, S extends SubCommands, P extends PluginsBefore>(
+): <O extends Options, S extends SubCommands, P extends PluginApisBefore>(
   cli: Command<[], O, S, P>,
   pluginBuilder: PluginBuilder<[], O, S, P>
-) => Command<[], O, S, P & { completion: CompletionPlugin }> {
-  return <O extends Options, S extends SubCommands, P extends PluginsBefore>(
+) => Command<[], O, S, P & { completion: CompletionApi }> {
+  return <O extends Options, S extends SubCommands, P extends PluginApisBefore>(
     cli: Command<[], O, S, P>,
     pluginBuilder: PluginBuilder<[], O, S, P>
   ) => {
-    const plugin: CompletionPlugin = {
-      candidates: (words) => {
-        return findCompletionCandidates(cli, words)
+    const api: CompletionApi = {
+      candidates: (argv) => {
+        return findCompletionCandidates(cli, argv)
       },
       script: (shell) => {
         const completing = COMPLETION_SETUPS[shell].script([cli.name, ...cli.aliases])
         return settings.addedScript ? `${settings.addedScript(shell)}\n${completing}` : completing
       },
     }
-    const withCompletion = pluginBuilder.mount('completion', plugin)
+    const withCompletion = pluginBuilder.mount('completion', api)
     pluginBuilder.onSetup(() => {
-      addCompletionCommands(cli, plugin, settings)
+      addCompletionCommands(cli, api, settings)
     })
     return withCompletion
   }
 }
 
-function addCompletionCommands(cli: AnyCommand, plugin: CompletionPlugin, settings: CompletionSettings): void {
+function addCompletionCommands(cli: AnyCommand, api: CompletionApi, settings: CompletionSettings): void {
   const { formerName, description = [] } = settings
   const { summary = `Have Tab complete ${cli.name} in PowerShell or bash.` } = settings
   cli.addCommand('completion', (cmd) => {
     cmd.setSummary(summary).setDescription(...description)
-    addPrintCommand(cmd, cli.name, plugin)
+    addPrintCommand(cmd, cli.name, api)
     addInstallCommand(cmd, cli, formerName)
     addUninstallCommand(cmd, cli, formerName)
-    addShellCommands(cmd, plugin)
-    addCandidatesCommand(cmd, plugin)
+    addShellCommands(cmd, api)
+    addCandidatesCommand(cmd, api)
     return cmd
   })
   if (formerName !== undefined) {
     // a line of a profile runs it at every start of a shell
     cli.addCommand(formerName, (cmd) => {
       cmd.setHideFromHelp().setSummary('The name that completion had before.')
-      addShellCommands(cmd, plugin)
+      addShellCommands(cmd, api)
       addInstallCommand(cmd, cli, formerName)
       return cmd
     })
   }
 }
 
-function addPrintCommand(cmd: AnyCommand, name: string, plugin: CompletionPlugin): void {
+function addPrintCommand(cmd: AnyCommand, name: string, api: CompletionApi): void {
   const profiles = SHELLS.flatMap((shell) => {
     const { title, profile, profileLines } = COMPLETION_SETUPS[shell]
     return ['', `${title}, ${profile}:`, profileLines(name, `completion print ${shell}`)[0]]
@@ -89,14 +89,14 @@ function addPrintCommand(cmd: AnyCommand, name: string, plugin: CompletionPlugin
         .setHelpSettings({ minWidthToWrap: Number.POSITIVE_INFINITY })
         .addArgument('<shell>', { description: 'The shell.', choices: [...SHELLS] })
         .setAction((shell, _opts, ctx) => {
-          ctx.logger.log(plugin.script(shell as CompletionShell))
+          ctx.logger.log(api.script(shell as CompletionShell))
         })
     )
   })
 }
 
 // print by the words of before
-function addShellCommands(cmd: AnyCommand, plugin: CompletionPlugin): void {
+function addShellCommands(cmd: AnyCommand, api: CompletionApi): void {
   for (const shell of SHELLS) {
     cmd.addCommand(shell, (sub) => {
       return sub
@@ -104,7 +104,7 @@ function addShellCommands(cmd: AnyCommand, plugin: CompletionPlugin): void {
         .setSummary(`Print what the line in the profile of ${COMPLETION_SETUPS[shell].title} loads.`)
         .setAction(
           (ctx) => {
-            ctx.logger.log(plugin.script(shell))
+            ctx.logger.log(api.script(shell))
           },
           { onlyCtx: true }
         )
@@ -164,7 +164,7 @@ function addProfileCommand(
 
 // what the scripts call. It does its work as the action of an option, which no
 // middleware runs around and which also runs for a command line that is wrong
-function addCandidatesCommand(cmd: AnyCommand, plugin: CompletionPlugin): void {
+function addCandidatesCommand(cmd: AnyCommand, api: CompletionApi): void {
   cmd.addCommand('candidates', (sub) => {
     return (
       sub
@@ -184,7 +184,7 @@ function addCandidatesCommand(cmd: AnyCommand, plugin: CompletionPlugin): void {
             const menuWidth = ctx.opts.menuWidth as number | undefined
             // the words follow the shell, and the width where one is given
             const handed = ctx.argv.slice(menuWidth === undefined ? 2 : 4)
-            printCandidates(plugin, ctx.argv[1] as CompletionShell, handed, menuWidth)
+            printCandidates(api, ctx.argv[1] as CompletionShell, handed, menuWidth)
           },
         })
     )
@@ -194,13 +194,13 @@ function addCandidatesCommand(cmd: AnyCommand, plugin: CompletionPlugin): void {
 // one a line, its fields percent-encoded, a tab between: the text, the
 // description, and what a menu shows where its width is given
 function printCandidates(
-  plugin: CompletionPlugin,
+  api: CompletionApi,
   shell: CompletionShell,
   handed: readonly string[],
   menuWidth: number | undefined
 ): void {
   try {
-    const candidates = plugin.candidates(COMPLETION_SETUPS[shell].wordsOf(handed))
+    const candidates = api.candidates(COMPLETION_SETUPS[shell].argvOf(handed))
     const listTexts = menuWidth === undefined ? [] : listTextsOf(candidates, menuWidth)
     const lines = candidates.map(({ text, description }, index) => {
       const oneLine = description.replaceAll(/\s+/g, ' ')

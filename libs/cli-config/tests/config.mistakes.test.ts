@@ -341,9 +341,9 @@ describe(`${config.name}() with a mistake`, () => {
           history: { dirpath: upath.join(testDir, String(n), 'history') },
           check: () => {
             return [
-              { place: ['gone'], problem: 'Second.' },
-              { place: ['gone', 'far'], problem: 'Third.\nMore of it.' },
-              { place: [], problem: 'First.' },
+              { place: ['gone'], message: 'Second.' },
+              { place: ['gone', 'far'], message: 'Third.\nMore of it.' },
+              { place: [], message: 'First.' },
             ]
           },
         })

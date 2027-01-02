@@ -1,8 +1,8 @@
 import type { ICommand } from '@bemoje/cli/ICommand'
-import type { KeptPresets } from './KeptPresets'
+import type { PresetStore } from './PresetStore'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import { CommandLineError } from '@bemoje/cli/CommandLineError'
-import { typedOptionsOf } from './typedOptionsOf'
+import { typedInputOf } from './typedInputOf'
 import { writePreset } from './writePreset'
 
 /**
@@ -11,14 +11,14 @@ import { writePreset } from './writePreset'
  * cannot hold.
  */
 export function saveCommandLine(
-  kept: KeptPresets,
+  presetStore: PresetStore,
   cmd: ICommand,
   name: string,
   { argv, logger }: Pick<RunContext, 'argv' | 'logger'>
 ): void {
-  const input = typedOptionsOf(kept, cmd, argv)
+  const input = typedInputOf(presetStore, cmd, argv)
   if (!input.options.length && !input.args.length) {
     throw new CommandLineError([`There is nothing to save as the preset ${name}: type its options too.`])
   }
-  writePreset(kept, cmd, name, input, logger)
+  writePreset(presetStore, cmd, name, input, logger)
 }

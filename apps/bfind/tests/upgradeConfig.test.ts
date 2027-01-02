@@ -319,10 +319,10 @@ describe(upgradeConfig.name, () => {
     )
 
     it.each([
-      ['--nosuch', 'The defaultPreset cannot be read: Unknown option --nosuch'],
+      ['--nosuch', 'The defaultPreset cannot be parsed: Unknown option --nosuch'],
       ['docs', 'The defaultPreset has docs, which is no option nor the value of one.'],
       ['-A', 'Write -a for -A.'],
-      ['-p gone', 'The defaultPreset cannot be read'],
+      ['-p gone', 'The defaultPreset cannot be parsed'],
       [3, 'The defaultPreset is no text.'],
     ])('should fail for %j, naming it, as an error of what the config holds', (defaultPreset, message) => {
       expect(() => {
@@ -366,7 +366,7 @@ describe(upgradeConfig.name, () => {
     it('should fail for a preset that it names which cannot be read, naming both', () => {
       expect(() => {
         return searchDefaultsOf('-p bad', { bad: '--nosuch' })
-      }).toThrow('The defaultPreset cannot be read: The preset bad cannot be read')
+      }).toThrow('The defaultPreset cannot be read: The preset bad cannot be parsed')
     })
   })
 })

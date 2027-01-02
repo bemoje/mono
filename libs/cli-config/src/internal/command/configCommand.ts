@@ -1,7 +1,7 @@
 import { Command } from '@bemoje/cli/Command'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { DefaultValues } from '../defaults/DefaultValues'
-import type { KeptHistory } from './KeptHistory'
+import type { SavedHistory } from './SavedHistory'
 import { editConfig } from './editConfig'
 import { printConfigHistory } from './printConfigHistory'
 import { printMistakes } from './printMistakes'
@@ -27,7 +27,7 @@ export function configCommand({
   historyDirpath,
   mistakeLines,
   defaults,
-}: KeptHistory & {
+}: SavedHistory & {
   /** there once the commands are complete */
   file: () => ConfigFile<unknown>
   filepath: string
@@ -36,7 +36,7 @@ export function configCommand({
   /** the default that holds now of every configurable option */
   defaults?: () => DefaultValues | undefined
 }): Command<[], { help?: boolean }, Subcommands> {
-  const kept = { history, historyDirpath }
+  const savedHistory = { history, historyDirpath }
   const command = new Command('config')
     .addAliases('c')
     .setSummary('The config file: edit it, see where it is, go back to an earlier one.')
@@ -67,7 +67,7 @@ export function configCommand({
           .setSummary('Print where the copies of earlier configs are, and the newest of them.')
           // The command that restores one, as the user writes it
           .setAction((_opts, ctx) => {
-            printConfigHistory(file(), kept, `${ctx.path.join(' ')} restore <file>`, ctx.logger)
+            printConfigHistory(file(), savedHistory, `${ctx.path.join(' ')} restore <file>`, ctx.logger)
           })
       )
     })
@@ -79,7 +79,7 @@ export function configCommand({
         .addArgument('<file>', { description: 'The path of the file, or the name of a copy in the history.' })
         .addOption('-y, --yes', { description: 'Do not ask before replacing the config.' })
         .setAction((source, opts, ctx) => {
-          return restoreConfig(file(), kept, source, ctx.logger, { yes: opts.yes })
+          return restoreConfig(file(), savedHistory, source, ctx.logger, { yes: opts.yes })
         })
     })
     .addCommand('R | reset', (sub) => {

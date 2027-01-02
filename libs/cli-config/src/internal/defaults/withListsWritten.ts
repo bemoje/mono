@@ -3,7 +3,7 @@ import type { DefaultValues } from './DefaultValues'
 import type { Option } from '@bemoje/cli/Option'
 import { configuredValueOf } from './configuredValueOf'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
-import { holdersOf } from './holdersOf'
+import { commandsUpToDeclaring } from './commandsUpToDeclaring'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 
@@ -20,24 +20,24 @@ export function withListsWritten<T extends object>(content: T, commands: Command
   if (!isPlainObject(defaults)) {
     return content
   }
-  const parts = [...commands].flatMap(([key, { cmd, options }]) => {
-    const { [key]: part = {} } = defaults
+  const sections = [...commands].flatMap(([key, { cmd, options }]) => {
+    const { [key]: section = {} } = defaults
     const lists = options.filter((option) => {
       const isSet = configuredValueOf(option, cmd, defaults) !== undefined
       return !isSet && hasListToWrite(option, cmd, commands)
     })
-    return lists.length && isPlainObject(part) ? [[key, { ...part, ...defaultsOf(lists) }]] : []
+    return lists.length && isPlainObject(section) ? [[key, { ...section, ...defaultsOf(lists) }]] : []
   })
-  return { ...content, defaults: { ...defaults, ...Object.fromEntries(parts) } }
+  return { ...content, defaults: { ...defaults, ...Object.fromEntries(sections) } }
 }
 
 function hasListToWrite(option: Option, cmd: CommandWithDefaults['cmd'], commands: Commands): boolean {
   const { addsToDefault, defaultValue, name } = option
-  const [, ...above] = holdersOf(option, cmd)
+  const [, ...commandsAbove] = commandsUpToDeclaring(option, cmd)
   // as it holds on the nearest command above whose part may hold it
-  const optionAbove = above
-    .map((holder) => {
-      return commands.get(defaultsKeyOf(holder))?.options.find((one) => {
+  const optionAbove = commandsAbove
+    .map((command) => {
+      return commands.get(defaultsKeyOf(command))?.options.find((one) => {
         return one.name === name
       })
     })

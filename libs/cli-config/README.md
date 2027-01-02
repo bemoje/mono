@@ -17,11 +17,11 @@ The config file of a CLI, as plugins: the config command, defaults of the option
 Types:
 
 - [**CliWithConfig**](./src/types/CliWithConfig.ts): The root command of a CLI that took the config.
+- [**CommandPresets**](./src/types/CommandPresets.ts): The presets of a command as the config file has them, read at each call.
+- [**ConfigApi**](./src/types/ConfigApi.ts): What the plugin of a config puts on the root.
 - [**ConfigMistake**](./src/types/ConfigMistake.ts): Something wrong in the content of a config, and where it is.
-- [**ConfigPlugin**](./src/types/ConfigPlugin.ts): What the plugin of a config puts on the root.
 - [**ConfigSettings**](./src/types/ConfigSettings.ts): What an app says of its config.
-- [**PresetsOfLines**](./src/types/PresetsOfLines.ts): The presets of a command, by their lines. A preset is read where it is named, as if its words were typed on the command, and may name others.
-- [**PresetsPlugin**](./src/types/PresetsPlugin.ts): The presets of a command as the config file has them, read at each call.
+- [**PresetParser**](./src/types/PresetParser.ts): The presets of a command, by their lines. A preset is read where it is named, as if its words were typed on the command, and may name others.
 - [**PresetsSettings**](./src/types/PresetsSettings.ts): What an app says of its presets, each time of those of one command.
 
 <!-- EXPORTS_END -->
@@ -53,7 +53,7 @@ The file holds `defaults` and `presets`, nothing else: what a user sets is an op
 - **`isHelpOnly({ cmd, argv, opts })`:** whether the action of a run only prints help, for which nothing is written.
 - **`store(kept)`:** wraps how the file is kept, a `ConfigStore` of [`@bemoje/config`](../config/README.md).
 - **`upgrade(content, { cli })`:** makes a config of an earlier shape into that of now. `cli.plugins.config.withDefaultsOf(content, cmd, values)` moves values to the defaults of the options of a command.
-- **`check(config, { cli })`:** what is wrong with what the schema allows, each a `{ place, problem }`, as `{ place: ['defaults', 'app search', 'dirs'], problem: 'Not that.' }`. It is handed only what has no mistake yet.
+- **`check(config, { cli })`:** what is wrong with what the schema allows, each a `{ place, message }`, as `{ place: ['defaults', 'app search', 'dirs'], message: 'Not that.' }`. It is handed only what has no mistake yet.
 - **Commands of your own:** `cli.use(config(...)).use((cmd) => { cmd.plugins.config.command.addCommand(...); return cmd })`.
 
 ## A mistake in the config
@@ -76,7 +76,7 @@ The help, the version and the `config` commands always run. The error of `Invali
 
 ```
 defaults/app search/ext: Expected array, got 5 (stops app search)
-presets/app search/old: The preset old cannot be read: Unknown option --gone (stops only a command line that names it)
+presets/app search/old: The preset old cannot be parsed: Unknown option --gone (stops only a command line that names it)
 ```
 
 ## Defaults
@@ -117,18 +117,18 @@ With `presets`, a preset is options with their values, saved by name under the c
 - **Lines:** a saved line names each option by its long flag. A word with whitespace is in quotes, and a backslash is a character as any other. A preset holds the configurable options of a command and their values, and words that the command takes as arguments, which come after those typed: anything else is an error that names the preset.
 - **The `presets` command:** lists them, by command. `set <name> <words...>` saves one and `remove <name>` removes one that nothing of its command or below it names. Both take `-c, --command <name>`, one word: the names of the command below the root, as `-c "db migrate"`, or the name of the root. It goes before or after the name of `remove`, and before that of `set`. Left out, it is the default command of the root, else the root.
 
-The app says what more holds, each time of the presets of one command: `presets: { hintFor, assertSavable, assertValues, readsEveryPreset }`.
+The app says what more holds, each time of the presets of one command: `presets: { hintFor, assertSavable, assertValues, parsesEveryPreset }`.
 
-- **`hintFor(word, cmd)`:** what to write in place of a word of a preset that cannot be read, such as an option that is gone.
+- **`hintFor(item, cmd)`:** what to write in place of a word of a preset that cannot be read, such as an option that is gone.
 - **`assertSavable(input, cmd)`:** throws for options and arguments that the app will not save.
 - **`assertValues(input, cmd)`:** throws for a value of a preset that the command refuses as it runs: `config check` lists the preset.
-- **`readsEveryPreset(cmd)`:** whether the command reads every preset as it runs, as by `assertValid`: `config check` then says that one that cannot be read stops it.
+- **`parsesEveryPreset(cmd)`:** whether the command reads every preset as it runs, as by `assertValid`: `config check` then says that one that cannot be read stops it.
 
 `ctx.cmd.plugins.config.presetsOf(cmd)` gives the presets of a command to the app, once the app has all its commands and options. Each member reads the file at each call; `ofLines(lines)` gives the same by lines that are handed in, for one reading of them, as a prompt needs.
 
 - **`lines`:** the line of each preset that the command has, by its name.
 - **`assertValid()`:** checks every preset of the command, for an app that fails at its start.
-- **`expand(input)`:** for an app that reads words itself, such as in a prompt: reads the presets into the options and arguments that `readOptions(splitWords(text), options, { wholeWords: true })` gave. The arguments of the presets come after those typed.
-- **`read(what, line)`:** reads a line as that of a preset.
+- **`expand(input)`:** for an app that reads words itself, such as in a prompt: reads the presets into the options and arguments that `parseOptions(splitWords(text), options, { wholeFlags: true })` gave. The arguments of the presets come after those typed.
+- **`parse(what, line)`:** reads a line as that of a preset.
 
 A config whose presets are one list by name, of one command, is moved as it loads where `upgrade` says of which: `cli.plugins.config.withPresetsOf(content, cli.commands.search)`.

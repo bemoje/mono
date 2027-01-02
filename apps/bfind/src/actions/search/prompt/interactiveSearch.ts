@@ -4,7 +4,7 @@ import type { ICommand } from '@bemoje/cli/ICommand'
 import { NewestIndex } from '../paths/NewestIndex'
 import type { Option } from '@bemoje/cli/Option'
 import type { ParsedInput } from '@bemoje/cli/ParsedInput'
-import type { PresetsOfLines } from '@bemoje/cli-config/PresetsOfLines'
+import type { PresetParser } from '@bemoje/cli-config/PresetParser'
 import { Search } from '../Search'
 import type { SearchActions } from '../searchActions'
 import type { SearchOptions } from '../SearchOptions'
@@ -42,7 +42,7 @@ type PromptSettings = {
   /** the search command */
   cmd: ICommand
   /** as they were when the prompt started */
-  presets: PresetsOfLines
+  presets: PresetParser
   /** those that what is typed is read by */
   options: readonly Option[]
   /** `bfind index`, whose options decide what the index holds */

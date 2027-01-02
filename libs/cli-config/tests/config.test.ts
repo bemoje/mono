@@ -697,7 +697,7 @@ describe(config.name, () => {
       const check = vi.fn((content: object, { cli }: { cli: CliWithConfig }) => {
         const { presets = {} } = content as { presets?: { app?: object } }
         const isSeven = presets.app && 'seven' in presets.app
-        return isSeven ? [{ place: ['presets', 'app', 'seven'], problem: `not in ${cli.name}` }] : []
+        return isSeven ? [{ place: ['presets', 'app', 'seven'], message: `not in ${cli.name}` }] : []
       })
       const { run, file, saved } = create({ kept: { presets: { app: { seven: '' } } }, check })
       await expect(run('search')).rejects.toThrow('Invalid config.\n  presets/app/seven: not in app')

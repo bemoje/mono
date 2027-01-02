@@ -1,12 +1,12 @@
 import type { Option } from '../../types/Option'
 import type { OptionOptions } from './OptionOptions'
 import type { OptionUsage } from '../../types/OptionUsage'
-import type { Plugins } from '../../types/Plugins'
+import type { PluginApis } from '../../types/PluginApis'
 import { filter } from '@bemoje/iter/filter'
 import { parseOptionFlags } from '../../parseOptionFlags'
 
 /** Create an option descriptor from its flags (`[-s, ]--long [<value>|[value]|<value...>|[value...]]`) and options */
-export function createOption<Long extends string, P extends Plugins>(
+export function createOption<Long extends string, P extends PluginApis>(
   flags: OptionUsage<Long>,
   opts: Partial<OptionOptions<P>> = {}
 ): Option {

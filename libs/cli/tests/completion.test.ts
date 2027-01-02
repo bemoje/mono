@@ -1,6 +1,6 @@
 import { AWKWARD_CHOICES } from './helpers/completionApp'
 import { Command } from '../src/Command'
-import type { CompletionPlugin } from '../src/types/CompletionPlugin'
+import type { CompletionApi } from '../src/types/CompletionApi'
 import { afterEach } from 'vitest'
 import assert from 'node:assert'
 import { completion } from '../src/completion'
@@ -11,7 +11,7 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 
 /** The texts of the candidates for a command line after the name of the app, the last word the one at the cursor. */
-function offered(line: string, cli: { plugins: { completion: CompletionPlugin } } = app()) {
+function offered(line: string, cli: { plugins: { completion: CompletionApi } } = app()) {
   return cli.plugins.completion.candidates(line.split(' ')).map(({ text }) => {
     return text
   })
@@ -241,7 +241,7 @@ describe(completion.name, () => {
 
   describe('the commands', () => {
     /** What a command line of the app logs. */
-    const loggedBy = async (cli: Command<[], {}, {}, { completion: CompletionPlugin }>, words: string) => {
+    const loggedBy = async (cli: Command<[], {}, {}, { completion: CompletionApi }>, words: string) => {
       const log = vi.fn()
       await cli
         .setLogger({ ...console, log })

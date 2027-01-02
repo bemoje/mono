@@ -11,7 +11,7 @@ export function schemaMistakesOf({ errors, value }: SchemaValidationError): Conf
     // with no message of its own, the error of one violation is its line
     const line = new SchemaValidationError([error], value, '').message.slice('\n'.length)
     const place = error.path.split('/').slice(1).map(unescapeKey)
-    return { place, problem: line.slice(`  ${error.path.slice(1) || 'the value'}: `.length) }
+    return { place, message: line.slice(`  ${error.path.slice(1) || 'the value'}: `.length) }
   })
 }
 

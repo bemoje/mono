@@ -12,7 +12,7 @@ export function sectionLinesOf(help: Help, cmd: ICommand, termWidth: number): st
   return [
     ...descriptionLines(help),
     ...argumentLines(help, termWidth),
-    ...optionLines(help, help.takingCommand(), termWidth),
+    ...optionLines(help, help.effectiveCommand(), termWidth),
     ...commandLines(help, cmd, termWidth),
     ...exampleLines(help),
   ]

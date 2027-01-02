@@ -4,7 +4,7 @@ import type { InferActionArgs } from '../src/types/InferActionArgs'
 import type { InferActionOptions } from '../src/types/InferActionOptions'
 import type { Options } from '../src/types/Options'
 import type { PluginBuilder } from '../src/types/PluginBuilder'
-import type { Plugins } from '../src/types/Plugins'
+import type { PluginApis } from '../src/types/PluginApis'
 import type { RunContextOf } from '../src/types/RunContextOf'
 import type { SubCommands } from '../src/types/SubCommands'
 import type { ValueSource } from '../src/types/ValueSource'
@@ -15,7 +15,7 @@ import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-function verbose<A extends Arguments, O extends Options, S extends SubCommands, P extends Plugins>(
+function verbose<A extends Arguments, O extends Options, S extends SubCommands, P extends PluginApis>(
   cmd: Command<A, O, S, P>
 ) {
   return cmd.addOption('-v, --verbose')
@@ -28,7 +28,7 @@ function greeter<
   A extends Arguments,
   O extends Options,
   S extends SubCommands,
-  P extends Plugins & { greeter?: never },
+  P extends PluginApis & { greeter?: never },
 >(cmd: Command<A, O, S, P>, pluginBuilder: PluginBuilder<A, O, S, P>) {
   return pluginBuilder.mount('greeter', {
     greet: () => {
@@ -69,7 +69,7 @@ describe(Command.prototype.use.name, () => {
     }
     const source: ValueSource = {
       name: 'shared',
-      valueOf: () => {
+      valueFor: () => {
         return undefined
       },
     }
@@ -311,7 +311,7 @@ describe('mount', () => {
           return mount('root', {})
         })
         .addCommand('made', made)
-      const deep = cli.commands.made.commands.deep.plugins as Plugins
+      const deep = cli.commands.made.commands.deep.plugins as PluginApis
       expect(deep.greeter).toBe(own)
       expect(deep.root).toBe(cli.plugins.root)
       // @ts-expect-error made elsewhere: there at run time, and not typed
@@ -321,7 +321,7 @@ describe('mount', () => {
     it('should give it what the new parent takes later', () => {
       const made = new Command('made')
       const cli = new Command('x').addCommand('made', made).use(greeter)
-      expect((made.plugins as Plugins).greeter).toBe(cli.plugins.greeter)
+      expect((made.plugins as PluginApis).greeter).toBe(cli.plugins.greeter)
     })
   })
 

@@ -1,4 +1,4 @@
-import type { KeptPresets } from './KeptPresets'
+import type { PresetStore } from './PresetStore'
 import type { ListedMistake } from '../mistakes/ListedMistake'
 import type { PresetView } from './PresetView'
 import { groupBy } from 'es-toolkit/array/groupBy'
@@ -6,16 +6,16 @@ import { namedThrough } from './namedThrough'
 import { optionsOfPreset } from './optionsOfPreset'
 import { presetNamesIn } from './presetNamesIn'
 import { presetOptionsOf } from './presetOptionsOf'
-import { readLineOfPreset } from './readLineOfPreset'
+import { parsePresetLine } from './parsePresetLine'
 import { toError } from '@bemoje/fn/toError'
 import { uniqBy } from 'es-toolkit/array/uniqBy'
 
 // a preset of one command, with each command that has it
-type Preset = { holder: string; name: string; readers: PresetView[] }
+type Preset = { commandKey: string; name: string; views: PresetView[] }
 
-type Failure = { view: PresetView; problem: string }
+type Failure = { view: PresetView; message: string }
 
-type ProblemOf = (view: PresetView, name: string) => string | undefined
+type ErrorOf = (view: PresetView, name: string) => string | undefined
 
 const ONLY_NAMED = 'only a command line that names it'
 
@@ -23,45 +23,45 @@ const ONLY_NAMED = 'only a command line that names it'
  * Each preset that cannot be read with what it names, and each with a value that a command refuses, with what each
  * stops.
  */
-export function lineMistakesOf({ settings }: KeptPresets, views: readonly PresetView[]): ListedMistake[] {
+export function lineMistakesOf({ settings }: PresetStore, views: readonly PresetView[]): ListedMistake[] {
   const presets = presetsIn(views)
-  const unreadable = [lineProblemOf, circleProblemOf].flatMap((problemOf) => {
+  const unparsable = [lineErrorOf, circleErrorOf].flatMap((errorOf) => {
     return presets.flatMap((preset) => {
-      return unreadableMistakesOf(preset, problemOf)
+      return unparsableMistakesOf(preset, errorOf)
     })
   })
-  const refused = presets.flatMap((preset) => {
-    return refusedMistakesOf(preset, settings.assertValues)
+  const ofInvalidValues = presets.flatMap((preset) => {
+    return invalidValueMistakesOf(preset, settings.assertValues)
   })
   // a circle through a preset that cannot be read meets that one first
-  const once = uniqBy(unreadable, ({ place: [, holder], problem }) => {
-    return `${holder}\n${problem}`
+  const once = uniqBy(unparsable, ({ place: [, commandKey], message }) => {
+    return `${commandKey}\n${message}`
   })
-  return [...once, ...refused]
+  return [...once, ...ofInvalidValues]
 }
 
 function presetsIn(views: readonly PresetView[]): Preset[] {
   const presets = new Map<string, Preset>()
   for (const view of views) {
     for (const name of Object.keys(view.lines)) {
-      const holder = view.holders[name]
-      const id = `${holder}\n${name}`
-      const preset = presets.get(id) ?? { holder, name, readers: [] }
-      preset.readers.push(view)
+      const commandKey = view.commandKeys[name]
+      const id = `${commandKey}\n${name}`
+      const preset = presets.get(id) ?? { commandKey, name, views: [] }
+      preset.views.push(view)
       presets.set(id, preset)
     }
   }
   return [...presets.values()]
 }
 
-function lineProblemOf(view: PresetView, name: string): string | undefined {
+function lineErrorOf(view: PresetView, name: string): string | undefined {
   return thrownBy(() => {
-    readLineOfPreset(view, `The preset ${name}`, view.lines[name])
+    parsePresetLine(view, `The preset ${name}`, view.lines[name])
   })
 }
 
 // of one that names itself
-function circleProblemOf(view: PresetView, name: string): string | undefined {
+function circleErrorOf(view: PresetView, name: string): string | undefined {
   const named = presetNamesIn(view.lines[name], presetOptionsOf(view.command))
   return namedThrough(view, named).has(name)
     ? thrownBy(() => {
@@ -72,41 +72,41 @@ function circleProblemOf(view: PresetView, name: string): string | undefined {
 
 // A preset that some command cannot read is no mistake where another can and
 // none is stopped by it: it is the error it is when typed
-function unreadableMistakesOf({ holder, name, readers }: Preset, problemOf: ProblemOf): ListedMistake[] {
-  const failures = failuresOf(readers, (view) => {
-    return problemOf(view, name)
+function unparsableMistakesOf({ commandKey, name, views }: Preset, errorOf: ErrorOf): ListedMistake[] {
+  const failures = failuresOf(views, (view) => {
+    return errorOf(view, name)
   })
   const stopped = failures.filter(({ view }) => {
-    return view.isReadingAll || isNamedByDefault(view, name)
+    return view.isParsingAll || isNamedByDefault(view, name)
   })
-  if (!stopped.length && failures.length < readers.length) {
+  if (!stopped.length && failures.length < views.length) {
     return []
   }
   const listed = stopped.length ? stopped : failures.slice(0, 1)
-  return byProblem(listed).map(([problem, ofProblem]) => {
-    const stops = stopped.length ? stopsByReading(ofProblem) : ONLY_NAMED
-    return { place: ['presets', holder, name], problem, stops }
+  return byMessage(listed).map(([message, ofMessage]) => {
+    const stops = stopped.length ? stopsByParsing(ofMessage) : ONLY_NAMED
+    return { place: ['presets', commandKey, name], message, stops }
   })
 }
 
 // of the commands that can read the line, by what the app refuses
-function refusedMistakesOf(
-  { holder, name, readers }: Preset,
-  assertValues: KeptPresets['settings']['assertValues']
+function invalidValueMistakesOf(
+  { commandKey, name, views }: Preset,
+  assertValues: PresetStore['settings']['assertValues']
 ): ListedMistake[] {
-  const failures = failuresOf(readers, (view) => {
-    return lineProblemOf(view, name) === undefined
+  const failures = failuresOf(views, (view) => {
+    return lineErrorOf(view, name) === undefined
       ? thrownBy(() => {
-          assertValues?.(readLineOfPreset(view, `The preset ${name}`, view.lines[name]), view.command)
+          assertValues?.(parsePresetLine(view, `The preset ${name}`, view.lines[name]), view.command)
         })
       : undefined
   })
-  return byProblem(failures).map(([problem, ofProblem]) => {
-    const named = ofProblem.filter(({ view }) => {
+  return byMessage(failures).map(([message, ofMessage]) => {
+    const named = ofMessage.filter(({ view }) => {
       return isNamedByDefault(view, name)
     })
     const stops = named.length ? `${stopsByDefault(named)}, and a command line that names it` : ONLY_NAMED
-    return { place: ['presets', holder, name], problem, stops }
+    return { place: ['presets', commandKey, name], message, stops }
   })
 }
 
@@ -115,12 +115,12 @@ function isNamedByDefault(view: PresetView, name: string): boolean {
   return namedThrough(view, view.namesByDefault).has(name)
 }
 
-function stopsByReading(failures: readonly Failure[]): string {
+function stopsByParsing(failures: readonly Failure[]): string {
   const everyRun = failures.filter(({ view }) => {
-    return view.isReadingAll
+    return view.isParsingAll
   })
   const unnamed = failures.filter(({ view }) => {
-    return !view.isReadingAll
+    return !view.isParsingAll
   })
   if (!everyRun.length) {
     return `${stopsByDefault(unnamed)}, and a command line that names it`
@@ -140,24 +140,24 @@ function keysOf(failures: readonly Failure[]): string {
     .join(', ')
 }
 
-function failuresOf(views: readonly PresetView[], problemOf: (view: PresetView) => string | undefined): Failure[] {
+function failuresOf(views: readonly PresetView[], errorOf: (view: PresetView) => string | undefined): Failure[] {
   return views.flatMap((view) => {
-    const problem = problemOf(view)
-    return problem === undefined ? [] : [{ view, problem }]
+    const message = errorOf(view)
+    return message === undefined ? [] : [{ view, message }]
   })
 }
 
-function byProblem(failures: readonly Failure[]): [string, Failure[]][] {
+function byMessage(failures: readonly Failure[]): [string, Failure[]][] {
   return Object.entries(
-    groupBy(failures, ({ problem }) => {
-      return problem
+    groupBy(failures, ({ message }) => {
+      return message
     })
   )
 }
 
-function thrownBy(read: () => unknown): string | undefined {
+function thrownBy(parse: () => unknown): string | undefined {
   try {
-    read()
+    parse()
     return undefined
   } catch (error) {
     return toError(error).message

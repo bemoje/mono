@@ -1,29 +1,29 @@
 import type { Command } from '@bemoje/cli/Command'
-import type { ConfigPlugin } from './types/ConfigPlugin'
+import type { ConfigApi } from './types/ConfigApi'
 import type { ConfigSettings } from './types/ConfigSettings'
 import type { ConfigState } from './internal/file/ConfigState'
 import { DirectoryHistory } from '@bemoje/config/DirectoryHistory'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Options } from '@bemoje/cli/Options'
 import type { PluginBuilder } from '@bemoje/cli/PluginBuilder'
-import type { Plugins } from '@bemoje/cli/Plugins'
+import type { PluginApis } from '@bemoje/cli/PluginApis'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
 import type { WithOption } from './internal/presets/WithOption'
 import { addPresets } from './internal/presets/addPresets'
-import { completedOf } from './internal/file/completedOf'
+import { readyStateOf } from './internal/file/readyStateOf'
 import { configCommand } from './internal/command/configCommand'
-import { configPluginOf } from './internal/file/configPluginOf'
+import { createConfigApi } from './internal/file/createConfigApi'
 import { configSourceOf } from './internal/defaults/configSourceOf'
 import { defaultValuesOf } from './internal/defaults/defaultValuesOf'
 import { errorFor } from './internal/mistakes/errorFor'
 import { loadAsFarAsValid } from './internal/file/loadAsFarAsValid'
-import { loadKeptConfig } from './internal/file/loadKeptConfig'
+import { loadConfig } from './internal/file/loadConfig'
 import { mistakeLinesOf } from './internal/mistakes/mistakeLinesOf'
 import upath from 'upath'
 import type * as example from '../examples/config.example'
 
 // of a command that takes the config: the name is free
-type PluginsBefore = Plugins & { config?: never }
+type PluginApisBefore = PluginApis & { config?: never }
 
 // typed on the root, so that the opts of every command have them: only one that
 // takes presets is given any
@@ -46,28 +46,28 @@ type WithPresetOptions<O> = WithOption<WithOption<O, 'presets', string[]>, 'save
  */
 export function config(
   settings: ConfigSettings & { presets: NonNullable<ConfigSettings['presets']> }
-): <O extends Options, P extends PluginsBefore>(
+): <O extends Options, P extends PluginApisBefore>(
   cli: Command<[], O, SubCommands, P>,
   pluginBuilder: PluginBuilder<[], O, SubCommands, P>
-) => Command<[], WithPresetOptions<O>, SubCommands, P & { config: ConfigPlugin }>
+) => Command<[], WithPresetOptions<O>, SubCommands, P & { config: ConfigApi }>
 export function config(
   settings: ConfigSettings
-): <O extends Options, P extends PluginsBefore>(
+): <O extends Options, P extends PluginApisBefore>(
   cli: Command<[], O, SubCommands, P>,
   pluginBuilder: PluginBuilder<[], O, SubCommands, P>
-) => Command<[], O, SubCommands, P & { config: ConfigPlugin }>
-export function config(settings: ConfigSettings): <O extends Options, P extends PluginsBefore>(
+) => Command<[], O, SubCommands, P & { config: ConfigApi }>
+export function config(settings: ConfigSettings): <O extends Options, P extends PluginApisBefore>(
   cli: Command<[], O, SubCommands, P>,
   pluginBuilder: PluginBuilder<[], O, SubCommands, P>
   // the options are those of the overload that the settings are of
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-) => Command<[], any, SubCommands, P & { config: ConfigPlugin }> {
-  return <O extends Options, P extends PluginsBefore>(
+) => Command<[], any, SubCommands, P & { config: ConfigApi }> {
+  return <O extends Options, P extends PluginApisBefore>(
     cli: Command<[], O, SubCommands, P>,
     pluginBuilder: PluginBuilder<[], O, SubCommands, P>
   ) => {
     const state = stateOf(settings, cli)
-    const withConfig = pluginBuilder.mount('config', configPluginOf(cli, state))
+    const withConfig = pluginBuilder.mount('config', createConfigApi(cli, state))
     if (settings.defaults) {
       pluginBuilder.addValueSource(configSourceOf(state))
     }
@@ -76,7 +76,7 @@ export function config(settings: ConfigSettings): <O extends Options, P extends 
         cli.addCommand('config', state.command)
       })
       .onReady(() => {
-        loadKeptConfig(withConfig, state)
+        loadConfig(withConfig, state)
       })
     if (settings.presets) {
       addPresets(cli, pluginBuilder, state)
@@ -101,7 +101,7 @@ function writeLoadedChanges(
 ): void {
   const { cmd } = run
   if (cmd.action && cmd !== state.command.commands.check && !state.settings.isHelpOnly?.(run)) {
-    loadAsFarAsValid(state, completedOf(cli, state).file)
+    loadAsFarAsValid(state, readyStateOf(cli, state).file)
   }
 }
 
@@ -111,7 +111,7 @@ function stateOf(settings: ConfigSettings, cli: ICommand): ConfigState {
   const history = new DirectoryHistory(dirpath, { max, extension: upath.extname(settings.filepath) })
   const command = configCommand({
     file: () => {
-      return completedOf(cli, state).file
+      return readyStateOf(cli, state).file
     },
     filepath: settings.filepath,
     history,
@@ -121,7 +121,7 @@ function stateOf(settings: ConfigSettings, cli: ICommand): ConfigState {
     },
     defaults: settings.defaults
       ? () => {
-          const { commands } = completedOf(cli, state)
+          const { commands } = readyStateOf(cli, state)
           return commands && defaultValuesOf(commands, state.defaults)
         }
       : undefined,

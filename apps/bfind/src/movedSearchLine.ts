@@ -2,10 +2,10 @@ import type { ICommand } from '@bemoje/cli/ICommand'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { joinWords } from '@bemoje/cli-config/joinWords'
 import { movedSearchGiven } from './movedSearchGiven'
-import { readOptions } from '@bemoje/cli/readOptions'
+import { parseOptions } from '@bemoje/cli/parseOptions'
 import { splitWords } from '@bemoje/cli-config/splitWords'
 import { toError } from '@bemoje/fn/toError'
-import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
+import { toArgv } from '@bemoje/cli/toArgv'
 
 // What an action was given to, which is a flag now: a word after it would be
 // read as a glob
@@ -37,7 +37,7 @@ export function movedSearchLine(
   }
   const words = withoutOldWords(written, presetNames)
   const rewritten = words.join('\n') === written.join('\n') ? line : joinWords(words)
-  const { options, args, errors } = readOptions(words, getCommandOptions(search))
+  const { options, args, errors } = parseOptions(words, getCommandOptions(search))
   if (errors.length) {
     return { line: rewritten, unwritable: [] }
   }
@@ -49,7 +49,7 @@ export function movedSearchLine(
     return { line, unwritable }
   }
   const [was, is] = [{ options, args }, isDefault ? { ...moved, args } : moved].map((input) => {
-    return joinWords(writeOptionWords(input, { longNames: true }))
+    return joinWords(toArgv(input, { longNames: true }))
   })
   return { line: was === is ? rewritten : is, unwritable }
 }

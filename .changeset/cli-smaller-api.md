@@ -8,3 +8,5 @@
 - `ArgumentOptions`, `OptionalArgumentOptions`, `OptionalArgumentOptionsWithDefaultValue`, `OptionalVariadicArgumentOptions`, `RequiredArgumentOptions`, `RequiredVariadicArgumentOptions`
 - `ArgumentUsage`, `OptionalArgumentUsage`, `OptionalVariadicArgumentUsage`, `RequiredArgumentUsage`, `RequiredVariadicArgumentUsage`, `AllowedArgumentUsage`
 - `AllowedSubcommandName`, `SubcommandNameOf`, `InferAddOptionResult`, `InferAddedArgumentType`
+
+`takingCommand()` of `Help` is `effectiveCommand()`.

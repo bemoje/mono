@@ -1,6 +1,6 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
-import type { KeptHistory } from './KeptHistory'
+import type { SavedHistory } from './SavedHistory'
 import { confirmOrYes } from './confirmOrYes'
 import fs from 'node:fs'
 import { toError } from '@bemoje/fn/toError'
@@ -9,7 +9,7 @@ import upath from 'upath'
 /** Replaces the config with a file, a path or the name of a copy in the history, once the user agrees or with `yes`. */
 export async function restoreConfig(
   configFile: ConfigFile<unknown>,
-  { history, historyDirpath }: KeptHistory,
+  { history, historyDirpath }: SavedHistory,
   file: string,
   logger: ConsoleLike,
   { yes }: { yes: boolean | undefined }
@@ -29,7 +29,7 @@ export async function restoreConfig(
 
 // A file of the name goes before a copy. The name of a copy is only compared,
 // never read as a path
-function sourceOf(file: string, history: KeptHistory['history']): { name: string; read: () => string } {
+function sourceOf(file: string, history: SavedHistory['history']): { name: string; read: () => string } {
   const filepath = upath.resolve(file)
   if (fs.existsSync(file)) {
     const read = () => {

@@ -1,14 +1,14 @@
 import type { Option } from '@bemoje/cli/Option'
 import { readIndexRecipe } from './readIndexRecipe'
-import { readOptions } from '@bemoje/cli/readOptions'
-import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
+import { parseOptions } from '@bemoje/cli/parseOptions'
+import { toArgv } from '@bemoje/cli/toArgv'
 
 /**
  * The options that the index in `dirpath` was given, as words. Those that the options of now cannot read are dropped:
  * a build with them would fail for ever.
  */
 export function wordsToBuildAnew(dirpath: string, options: readonly Option[]): string[] {
-  const { options: given } = readOptions(readIndexRecipe(dirpath).given ?? [], options)
+  const { options: given } = parseOptions(readIndexRecipe(dirpath).given ?? [], options)
   // a build takes no arguments
-  return writeOptionWords({ options: given, args: [] }, { longNames: true })
+  return toArgv({ options: given, args: [] }, { longNames: true })
 }

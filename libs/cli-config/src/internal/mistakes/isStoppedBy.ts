@@ -17,16 +17,21 @@ export function isStoppedBy(cmd: ICommand, mistake: ConfigMistake | undefined, s
   const line = getCommandAndAncestors(cmd)
   return line.includes(state.command)
     ? false
-    : isStoppedByParts(line, mistake, state) || isStoppedAsPresetsCommand(line, mistake, state)
+    : isStoppedBySection(line, mistake, state) || isStoppedAsPresetsCommand(line, mistake, state)
 }
 
 // by what is in the part of a command, or in that of none
-function isStoppedByParts([cmd, ...above]: Line, mistake: ConfigMistake | undefined, state: ConfigState): boolean {
+function isStoppedBySection(
+  [cmd, ...commandsAbove]: Line,
+  mistake: ConfigMistake | undefined,
+  state: ConfigState
+): boolean {
   const key = mistake && commandKeyOf(mistake, state)
   // one with options of its own inherits the options and presets of those above
   return (
     key === defaultsKeyOf(cmd) ||
-    (declaresConfigurableOption(cmd, state) && (key === undefined || above.map(defaultsKeyOf).includes(key)))
+    (declaresConfigurableOption(cmd, state) &&
+      (key === undefined || commandsAbove.map(defaultsKeyOf).includes(key)))
   )
 }
 

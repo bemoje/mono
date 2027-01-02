@@ -24,7 +24,7 @@ export interface IHelp {
   /**
    * Get the command whose arguments and options the command takes: its default subcommand, else itself.
    */
-  takingCommand(): ICommand
+  effectiveCommand(): ICommand
   /**
    * Get an array of the visible subcommands.
    */

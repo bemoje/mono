@@ -1,5 +1,5 @@
 import type { ICommand } from '@bemoje/cli/ICommand'
-import { commandsOfTree } from '../defaults/commandsOfTree'
+import { commandsWithin } from '../defaults/commandsWithin'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
@@ -22,13 +22,13 @@ export function withPresetsOf(content: unknown, cmd: ICommand): unknown {
 // named as the root, and no other key of a command is a name
 function isOneList(presets: Readonly<Record<string, unknown>>, cmd: ICommand): boolean {
   const root = getCommandAndAncestors(cmd).at(-1)!
-  const keys = new Set(commandsOfTree(root).map(defaultsKeyOf))
+  const keys = new Set(commandsWithin(root).map(defaultsKeyOf))
   const entries = Object.entries(presets)
-  const hasPart = entries.some(([key, value]) => {
+  const hasSection = entries.some(([key, value]) => {
     return keys.has(key) && (key !== defaultsKeyOf(root) || isPlainObject(value))
   })
   const hasLine = entries.some(([, value]) => {
     return !isPlainObject(value)
   })
-  return hasLine && !hasPart
+  return hasLine && !hasSection
 }

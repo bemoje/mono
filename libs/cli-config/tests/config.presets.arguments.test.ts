@@ -7,7 +7,7 @@ import { Command } from '@bemoje/cli/Command'
 import { config } from '../src/config'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { randomUUID } from 'node:crypto'
-import { readOptions } from '@bemoje/cli/readOptions'
+import { parseOptions } from '@bemoje/cli/parseOptions'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
@@ -74,7 +74,7 @@ describe(`${config.name}() presets with arguments`, () => {
     const app = createApp({ 'app find': { a: 'one', b: 'two -p a' } })
     const presets = app.cli.plugins.config.presetsOf(app.cli.commands.find)
     app.cli.renderHelp()
-    const { options, args } = presets.expand(readOptions(['-p', 'b'], getCommandOptions(app.cli.commands.find)))
+    const { options, args } = presets.expand(parseOptions(['-p', 'b'], getCommandOptions(app.cli.commands.find)))
     expect([optionValuesOf(options), args]).toEqual([{ presets: ['b'] }, ['two', 'one']])
   })
 
@@ -90,7 +90,7 @@ describe(`${config.name}() presets with arguments`, () => {
     await app.run('presets', 'set', '-c', 'copy', '--', 'two', 'a', 'b', '-f')
     expect(app.saved()['app copy'].two).toBe('a b --force')
     await expect(app.run('presets', 'set', '-c', 'copy', '--', 'three', 'a', 'b', 'c')).rejects.toThrow(
-      'The preset three has c, which is no option nor the value of one.'
+      'The preset three has an argument too many: c'
     )
     await expect(app.run('copy', 'a', 'b', 'c', '-s', 'more')).rejects.toThrow('A preset cannot hold c')
   })

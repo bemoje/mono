@@ -7,7 +7,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
-import { readOptions } from '../src/readOptions'
+import { parseOptions } from '../src/parseOptions'
 
 /** The plugin that adds the transforms, in their order. */
 function transforming(...transforms: InputTransform[]) {
@@ -49,7 +49,7 @@ describe('transformInput', () => {
           const declared = cmd.options.map((option) => {
             return { ...option, choices: undefined }
           })
-          return [entry, ...readOptions(line.split(' '), declared).options]
+          return [entry, ...parseOptions(line.split(' '), declared).options]
         })
         return { options: expanded, args }
       })
@@ -163,7 +163,7 @@ describe('transformInput', () => {
     const add = (name: string) => {
       return (input: ParsedInput): ParsedInput => {
         calls.push(name)
-        return { ...input, options: [...input.options, ...readOptions(['-e', name], options).options] }
+        return { ...input, options: [...input.options, ...parseOptions(['-e', name], options).options] }
       }
     }
     const root = new Command('x')

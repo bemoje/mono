@@ -2,7 +2,7 @@ import type { ExtendAddOptionOptionsBase } from './ExtendAddOptionOptionsBase'
 import type { Option } from '../../types/Option'
 import type { OptionValueOf } from '../../types/OptionValueOf'
 import type { OptionValueType } from '../../types/OptionValueType'
-import type { Plugins } from '../../types/Plugins'
+import type { PluginApis } from '../../types/PluginApis'
 
 /**
  * Option with an optional value. Usage: `-o, --output [path]`. With a default value of `'dist'` and an implicit value
@@ -11,7 +11,7 @@ import type { Plugins } from '../../types/Plugins'
  */
 export type OptionalOptionOptions<
   T extends OptionValueType = 'string',
-  P extends Plugins = {},
+  P extends PluginApis = {},
 > = ExtendAddOptionOptionsBase<
   Pick<Option, 'normalizeValue'> & {
     /** `'number'`: the values are numbers */

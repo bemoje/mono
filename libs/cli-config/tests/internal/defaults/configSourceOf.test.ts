@@ -25,7 +25,7 @@ function create(defaults: object, earlier: Options = {}) {
     .use((cmd, pluginBuilder) => {
       pluginBuilder.addValueSource({
         name: 'earlier',
-        valueOf: ({ name }) => {
+        valueFor: ({ name }) => {
           return earlier[name]
         },
       })

@@ -2,5 +2,5 @@
 export type ConfigMistake = {
   /** the keys that lead to it, as `['defaults', 'app search', 'dirs']` */
   place: readonly string[]
-  problem: string
+  message: string
 }

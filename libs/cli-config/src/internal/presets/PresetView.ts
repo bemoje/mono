@@ -4,9 +4,9 @@ import type { PresetsByLines } from './PresetsByLines'
 export type PresetView = PresetsByLines & {
   key: string
   /** the key of the command that each preset is of, by its name */
-  holders: Readonly<Record<string, string>>
+  commandKeys: Readonly<Record<string, string>>
   /** the names of the default of `--presets` that the part of the command sets */
   namesByDefault: readonly string[]
   /** whether the command reads every preset as it runs */
-  isReadingAll: boolean
+  isParsingAll: boolean
 }

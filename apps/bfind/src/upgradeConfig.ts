@@ -2,7 +2,7 @@ import type { ICommand } from '@bemoje/cli/ICommand'
 import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import { IGNORE_LISTS_OF_BEFORE } from './IGNORE_LISTS_OF_BEFORE'
-import type { PresetsPlugin } from '@bemoje/cli-config/PresetsPlugin'
+import type { CommandPresets } from '@bemoje/cli-config/CommandPresets'
 import type { cli as bfind } from './cli'
 import { defaultsKeyOf } from '@bemoje/cli-config/defaultsKeyOf'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
@@ -20,7 +20,7 @@ import { omit } from 'es-toolkit/object/omit'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { pick } from 'es-toolkit/object/pick'
 import { pickBy } from 'es-toolkit/object/pickBy'
-import { readOptions } from '@bemoje/cli/readOptions'
+import { parseOptions } from '@bemoje/cli/parseOptions'
 import { toError } from '@bemoje/fn/toError'
 import { union } from 'es-toolkit/array/union'
 import { writtenWordsOf } from '@bemoje/cli-config/writtenWordsOf'
@@ -127,7 +127,7 @@ function withUnmoved(content: Content, unmoved: readonly UnmovedSearchValue[]): 
 
 function givesOptionOfBefore(line: string, search: ICommand): boolean {
   const names: readonly string[] = OPTIONS_OF_BEFORE
-  return readOptions(writtenWordsOf(line), getCommandOptions(search)).options.some(({ option }) => {
+  return parseOptions(writtenWordsOf(line), getCommandOptions(search)).options.some(({ option }) => {
     return names.includes(option.name)
   })
 }
@@ -260,7 +260,7 @@ function valuesIn(content: Content, names: readonly string[]): Content {
 // those of the presets read in become ones of --glob: a default holds options
 function defaultPresetValuesIn(
   content: Content,
-  { search, ofLines }: { search: ICommand; ofLines: PresetsPlugin['ofLines'] }
+  { search, ofLines }: { search: ICommand; ofLines: CommandPresets['ofLines'] }
 ): Content {
   const { defaultPreset: written, presets } = content
   if (written === undefined || written === '') {
@@ -299,7 +299,7 @@ function assertNoneUnwritable([value]: readonly string[]): void {
 function readDefaultPreset(
   line: unknown,
   { presets: lines }: Content,
-  ofLines: PresetsPlugin['ofLines']
+  ofLines: CommandPresets['ofLines']
 ): ParsedInput {
   if (typeof line !== 'string') {
     throw new TypeError('The defaultPreset is no text.')
@@ -309,7 +309,7 @@ function readDefaultPreset(
         return typeof preset === 'string'
       }) as Record<string, string>)
     : {}
-  const { read, expand } = ofLines(presetLines)
+  const { parse: read, expand } = ofLines(presetLines)
   const input = read('The defaultPreset', line)
   const [word] = input.args
   if (word !== undefined) {

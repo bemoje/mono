@@ -13,6 +13,6 @@ describe(unmovedSearchValuesIn.name, () => {
     const [mistake, ...others] = unmovedSearchValuesIn({ unmovedSearchValues: [{ place, value: 'C:/(b+' }] })
     expect(others).toEqual([])
     expect(mistake.place).toEqual(place)
-    expect(mistake.problem).toContain('C:/(b+, which cannot be moved')
+    expect(mistake.message).toContain('C:/(b+, which cannot be moved')
   })
 })

@@ -22,7 +22,7 @@ export type ConfigState = {
     mistakesOf: (written: unknown) => ListedMistake[]
   }
   /** the commands that take presets, by key: there once the file is loaded */
-  presetTakers?: ReadonlyMap<string, ICommand>
+  commandsAcceptingPresets?: ReadonlyMap<string, ICommand>
   /** what the defaults of the config set, without what has a mistake: there once the file is loaded */
   defaults?: DefaultValues
   /** what is wrong with the config as it was last loaded, in the order of the file */
@@ -30,7 +30,7 @@ export type ConfigState = {
   /** why the config could not be read */
   failure?: Error
   /** there once the commands are complete */
-  completed?: {
+  ready?: {
     file: ConfigFile<object>
     /** reads the same file and writes nothing */
     reader: ConfigFile<object>

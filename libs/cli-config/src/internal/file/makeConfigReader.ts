@@ -14,7 +14,7 @@ export function makeConfigReader(
   state: ConfigState,
   commands: ReadonlyMap<string, CommandWithDefaults> | undefined
 ): ConfigFile<object> {
-  return configFileOf(cli, state, commands, { keptBy: readOnlyStoreOf })
+  return configFileOf(cli, state, commands, { storedBy: readOnlyStoreOf })
 }
 
 // the schema store parses, and only it writes the schema when it reads

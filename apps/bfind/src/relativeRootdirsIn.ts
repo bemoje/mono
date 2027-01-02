@@ -13,6 +13,6 @@ export function relativeRootdirsIn(
   // the schema has checked that it is a list of texts
   const rootdirs = (defaults[key]?.rootdirs ?? []) as string[]
   return relativeRootdirProblems(rootdirs).map((problem) => {
-    return { place: ['defaults', key, 'rootdirs'], problem }
+    return { place: ['defaults', key, 'rootdirs'], message: problem }
   })
 }

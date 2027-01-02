@@ -2,7 +2,7 @@ import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
 import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import { hintForRemoved } from '../removedOptions'
-import { readOptions } from '@bemoje/cli/readOptions'
+import { parseOptions } from '@bemoje/cli/parseOptions'
 import { splitWords } from '@bemoje/cli-config/splitWords'
 
 /**
@@ -22,7 +22,7 @@ export function readSearchLine(
     options: parsed,
     args,
     errors,
-  } = readOptions(splitWords(line), [...options, ...gone], { wholeWords: true })
+  } = parseOptions(splitWords(line), [...options, ...gone], { wholeFlags: true })
   const problems = [
     ...errors.map(({ message }) => {
       return message

@@ -16,8 +16,8 @@ const OF_A_GROUP: Readonly<Option> = {
 
 /** `--presets` as the command has it. */
 export function presetsOptionOf(cmd: ICommand): Option {
-  const own = getCommandOptions(cmd).find(({ long }) => {
+  const declared = getCommandOptions(cmd).find(({ long }) => {
     return long === 'presets'
   })
-  return own ?? OF_A_GROUP
+  return declared ?? OF_A_GROUP
 }

@@ -8,8 +8,8 @@ export function assertOverridesNameOptions(cmd: AnyCommand): void {
   for (const command of commandsWithin(cmd)) {
     for (const { name } of command.optionOverrides) {
       // by its name alone: an override that says a flag changes nothing
-      const option = getCommandOptions(command).find((own) => {
-        return own.name === name
+      const option = getCommandOptions(command).find((candidate) => {
+        return candidate.name === name
       })
       if (!option || option.builtin) {
         const why = option ? 'it is built in' : 'it has no such option'

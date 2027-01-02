@@ -2,7 +2,7 @@ import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Options } from '@bemoje/cli/Options'
 import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import type { SearchOptions } from './SearchOptions'
-import type { PresetsOfLines } from '@bemoje/cli-config/PresetsOfLines'
+import type { PresetParser } from '@bemoje/cli-config/PresetParser'
 import { assertSearchNumbers } from './assertSearchNumbers'
 import { hasStarOrQuestionMark } from '../../util/hasStarOrQuestionMark'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
@@ -17,7 +17,7 @@ import { promptOptionsOf } from './promptOptionsOf'
 export function searchOptionsOf(
   input: ParsedInput,
   /** the search command, and the presets */
-  { cmd, presets }: { cmd: ICommand; presets: PresetsOfLines }
+  { cmd, presets }: { cmd: ICommand; presets: PresetParser }
 ): SearchOptions {
   const { options, args } = presets.expand(input)
   const values = optionValuesOf(options, { defaultsOf: { cmd, options: promptOptionsOf(cmd) } })

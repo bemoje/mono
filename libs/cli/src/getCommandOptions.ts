@@ -1,7 +1,7 @@
 import type { ICommand } from './types/ICommand'
 import type { Option } from './types/Option'
 import { applyOverrides } from './internal/options/applyOverrides'
-import { commandsFromRoot } from './internal/commands/commandsFromRoot'
+import { collectFromRoot } from './internal/commands/collectFromRoot'
 import { withAddedOption } from './internal/options/withAddedOption'
 import { withBuiltinOption } from './internal/options/withBuiltinOption'
 
@@ -13,7 +13,7 @@ import { withBuiltinOption } from './internal/options/withBuiltinOption'
  * those above it leave it.
  */
 export function getCommandOptions(cmd: ICommand): Option[] {
-  const added = commandsFromRoot(cmd).flatMap(({ options }) => {
+  const added = collectFromRoot(cmd, ({ options }) => {
     return options
   })
   const applying = added.reduce<Option[]>((options, option) => {

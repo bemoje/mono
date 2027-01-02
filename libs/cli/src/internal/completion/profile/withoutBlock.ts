@@ -18,12 +18,12 @@ export function withoutBlock(text: string, block: ProfileBlock, filepath: string
   const taken = lines.filter((_, index) => {
     return own.has(index)
   })
-  const kept = lines
+  const remaining = lines
     .filter((_, index) => {
       return !own.has(index)
     })
     .join('')
   const last = lines.at(-1) ?? ''
-  const added = last === `${block.endAfterAdded}${lineEndOf(last)}` ? lineEndOf(kept) : ''
-  return { text: kept.slice(0, kept.length - added.length), taken: taken.join(''), left }
+  const added = last === `${block.endAfterAdded}${lineEndOf(last)}` ? lineEndOf(remaining) : ''
+  return { text: remaining.slice(0, remaining.length - added.length), taken: taken.join(''), left }
 }

@@ -16,7 +16,7 @@ export type ConfigSettings = {
   /** the commands take presets of the config: `true`, or what the app says of them */
   presets?: true | PresetsSettings
   /** wraps how the file is kept */
-  store?: (kept: ConfigStore<object>) => ConfigStore<object>
+  store?: (store: ConfigStore<object>) => ConfigStore<object>
   /** whether the action of a run only prints help, for which nothing is written */
   isHelpOnly?: (run: {
     cmd: ICommand

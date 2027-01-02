@@ -6,7 +6,7 @@ import type { ValueSource } from './types/ValueSource'
 import { addedTo } from './internal/values/addedTo'
 import { answerOf } from './internal/values/answerOf'
 import { applyOverrides } from './internal/options/applyOverrides'
-import { commandsFromRoot } from './internal/commands/commandsFromRoot'
+import { collectFromRoot } from './internal/commands/collectFromRoot'
 
 type Answer = { source: ValueSource; value: Options[string] }
 
@@ -17,51 +17,48 @@ type Answer = { source: ValueSource; value: Options[string] }
  */
 export function defaultOf(asked: Option, cmd: ICommand): OptionDefault {
   const option = applyOverrides(asked, cmd)
-  const { answers, problem } = askSources(option, cmd)
+  const { answers, error } = askSources(option, cmd)
   const values = answers.map(({ value }) => {
     return value
   })
   const [lowest] = answers
-  const isReplaced = lowest && takesTheRestOf(lowest.source, option)
-  const taken = isReplaced ? values : [option.defaultValue, ...values]
+  const isReplaced = lowest && replacesRest(lowest.source, option)
+  const applied = isReplaced ? values : [option.defaultValue, ...values]
   const isAdded = answers.some(({ source }) => {
-    return !takesTheRestOf(source, option)
+    return !replacesRest(source, option)
   })
   return {
     // what nothing is added to is as it is
-    value: isAdded ? taken.reduce<Options[string]>(addedTo, []) : taken[0],
+    value: isAdded ? applied.reduce<Options[string]>(addedTo, []) : applied[0],
     sources: answers.map(({ source }) => {
       return source
     }),
-    problem,
+    error,
   }
 }
 
 // those of the root first, until one takes the place of all that is below it.
 // The answers are the last asked first
-function askSources(option: Option, cmd: ICommand): { answers: Answer[]; problem?: string } {
+function askSources(option: Option, cmd: ICommand): { answers: Answer[]; error?: string } {
   const answers: Answer[] = []
-  let problem: string | undefined
-  for (const source of sourcesOf(cmd)) {
+  let error: string | undefined
+  const sources = collectFromRoot(cmd, ({ valueSources }) => {
+    return valueSources
+  })
+  for (const source of sources) {
     const answer = answerOf(source, option, cmd)
-    problem ??= answer.problem
+    error ??= answer.error
     if (answer.value === undefined) {
       continue
     }
     answers.unshift({ source, value: answer.value })
-    if (takesTheRestOf(source, option)) {
+    if (replacesRest(source, option)) {
       break
     }
   }
-  return { answers, problem }
+  return { answers, error }
 }
 
-function sourcesOf(cmd: ICommand): ValueSource[] {
-  return commandsFromRoot(cmd).flatMap(({ valueSources }) => {
-    return valueSources
-  })
-}
-
-function takesTheRestOf({ replacesDefault }: ValueSource, { addsToDefault }: Option): boolean {
+function replacesRest({ replacesDefault }: ValueSource, { addsToDefault }: Option): boolean {
   return !addsToDefault || !!replacesDefault
 }

@@ -21,9 +21,9 @@ describe(`${config.name}() presets lines`, () => {
     expect(plugin.lines).toEqual({ a: '-n' })
     fs.writeJsonSync(app.filepath, { presets: ofSearch({ b: '-n' }) })
     expect(plugin.lines).toEqual({ b: '-n' })
-    expect(plugin.read('The line', '-p b').options).toHaveLength(1)
+    expect(plugin.parse('The line', '-p b').options).toHaveLength(1)
     expect(() => {
-      return plugin.read('The line', '-p a')
+      return plugin.parse('The line', '-p a')
     }).toThrow('Got `a`')
   })
 
@@ -34,7 +34,7 @@ describe(`${config.name}() presets lines`, () => {
     const ofNow = plugin.ofLines(plugin.lines)
     fs.writeFileSync(app.filepath, '{')
     expect(ofNow.lines).toEqual({ a: '-n' })
-    expect(ofNow.read('The line', '-p a').options).toHaveLength(1)
+    expect(ofNow.parse('The line', '-p a').options).toHaveLength(1)
     expect(plugin.ofLines({ b: '' }).lines).toEqual({ b: '' })
   })
 

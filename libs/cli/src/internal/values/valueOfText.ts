@@ -1,6 +1,6 @@
 import type { Option } from '../../types/Option'
 import type { Options } from '../../types/Options'
-import { numberProblem } from './numberProblem'
+import { numberError } from './numberError'
 
 // true for a flag, in any case; anything else is false
 const TRUE = /^(t(rue)?|y(es)?|1)$/i
@@ -13,8 +13,8 @@ export function valueOfText({ type, variadic }: Option, text: string): Options[s
   if (type === 'boolean') {
     return TRUE.test(text)
   }
-  const words = variadic ? partsOf(text) : [text]
-  const values = type === 'number' ? words.map(toNumber) : words
+  const texts = variadic ? partsOf(text) : [text]
+  const values = type === 'number' ? texts.map(toNumber) : texts
   // the values are of one type
   return variadic ? (values as string[]) : values[0]
 }
@@ -28,10 +28,10 @@ function partsOf(text: string): string[] {
     .filter(Boolean)
 }
 
-function toNumber(word: string): number {
-  const problem = numberProblem(word)
-  if (problem) {
-    throw new Error(problem)
+function toNumber(text: string): number {
+  const error = numberError(text)
+  if (error) {
+    throw new Error(error)
   }
-  return Number(word)
+  return Number(text)
 }

@@ -1,7 +1,7 @@
 import type { ICommand } from './types/ICommand'
 import { getCommandOptions } from './getCommandOptions'
-import { isOptionLike } from './internal/words/isOptionLike'
-import { readWords } from './internal/words/readWords'
+import { isOptionLike } from './internal/parsing/isOptionLike'
+import { tokenize } from './internal/parsing/tokenize'
 
 /**
  * Returns the index in argv of the first word that reads as an option and is none of the command's (its own and those
@@ -16,14 +16,14 @@ export function findUnknownOptionIndex(
   /** the words after the command's name */
   argv: readonly string[]
 ): number {
-  for (const item of readWords(argv, getCommandOptions(cmd))) {
-    if ('isEndOfOptions' in item) {
+  for (const token of tokenize(argv, getCommandOptions(cmd))) {
+    if ('isEndOfOptions' in token) {
       return -1
     }
     // a negation of what cannot be turned off is no option of the command
-    const isUnknown = 'unknown' in item || ('problem' in item && !!item.problem.isNoOption)
-    if (isUnknown && isOptionLike(argv[item.index])) {
-      return item.index
+    const isUnknown = 'unknown' in token || ('error' in token && !!token.error.isNoOption)
+    if (isUnknown && isOptionLike(argv[token.index])) {
+      return token.index
     }
   }
   return -1

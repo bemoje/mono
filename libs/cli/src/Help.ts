@@ -64,7 +64,7 @@ export class Help implements IHelp {
   }
 
   /** the command whose arguments and options the command takes: its default subcommand, else itself */
-  takingCommand(): ICommand {
+  effectiveCommand(): ICommand {
     return findDefaultCommand(this.cmd) ?? this.cmd
   }
 
@@ -134,7 +134,7 @@ export class Help implements IHelp {
   }
 
   visibleOptions(): Option[] {
-    const visible = getCommandOptions(this.takingCommand()).filter((option: Option) => {
+    const visible = getCommandOptions(this.effectiveCommand()).filter((option: Option) => {
       return !option.hideFromHelp
     })
     if (this.sortOptions) {
@@ -146,7 +146,7 @@ export class Help implements IHelp {
   }
 
   visibleArguments(): Argument[] {
-    return this.takingCommand().arguments.slice()
+    return this.effectiveCommand().arguments.slice()
   }
 
   subcommandTerm(sub: ICommand): string {
@@ -220,11 +220,11 @@ export class Help implements IHelp {
 
   commandUsage(): string {
     const { cmd } = this
-    const taking = this.takingCommand()
+    const effective = this.effectiveCommand()
     const parts = [
       ...(Object.keys(cmd.commands).length ? [this.usageDisplaySubcommandAs] : []),
-      ...(getCommandOptions(taking).length ? [this.usageDisplayOptionsAs] : []),
-      ...taking.arguments.map(usageOf),
+      ...(getCommandOptions(effective).length ? [this.usageDisplayOptionsAs] : []),
+      ...effective.arguments.map(usageOf),
     ]
     return `${namesFromRoot(cmd).join(' ')} ${parts.join(' ')}`.trim()
   }
@@ -265,7 +265,7 @@ export class Help implements IHelp {
   }
 
   optionDescription(option: Option): string {
-    const cmd = this.takingCommand()
+    const cmd = this.effectiveCommand()
     const { value, sources } = defaultOf(option, cmd)
     // the description of a default is that of the developer's alone
     const ofSources = sources.length ? { defaultValue: value, defaultValueDescription: undefined, sources } : {}

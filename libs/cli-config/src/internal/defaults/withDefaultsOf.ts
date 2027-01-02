@@ -1,6 +1,6 @@
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
-import { getOwnOptions } from '@bemoje/cli/getOwnOptions'
+import { getDeclaredOptions } from '@bemoje/cli/getDeclaredOptions'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import { pickBy } from 'es-toolkit/object/pickBy'
@@ -21,14 +21,17 @@ export function withDefaultsOf(
     return content
   }
   const moved = pickBy(values, (value, name) => {
-    const option = getOwnOptions(cmd).find((own) => {
-      return own.name === name
+    const option = getDeclaredOptions(cmd).find((declared) => {
+      return declared.name === name
     })
     return value !== undefined && !(option && isEqual(value, option.defaultValue ?? valueWithoutDefault(option)))
   })
   const key = defaultsKeyOf(cmd)
   // only a part that is not there is an empty one: a null is as written
-  const { [key]: own = {} } = defaults as Record<string, unknown>
-  const isMoved = Object.keys(moved).length && isPlainObject(own)
-  return { ...content, defaults: isMoved ? { ...defaults, [key]: { ...moved, ...(own as object) } } : defaults }
+  const { [key]: section = {} } = defaults as Record<string, unknown>
+  const isMoved = Object.keys(moved).length && isPlainObject(section)
+  return {
+    ...content,
+    defaults: isMoved ? { ...defaults, [key]: { ...moved, ...(section as object) } } : defaults,
+  }
 }

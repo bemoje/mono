@@ -2,11 +2,11 @@ import type { Arguments } from '../../types/Arguments'
 import type { Option } from '../../types/Option'
 import type { OptionActionHandler } from '../../types/OptionActionHandler'
 import type { Options } from '../../types/Options'
-import type { Plugins } from '../../types/Plugins'
+import type { PluginApis } from '../../types/PluginApis'
 import type { Simplify } from 'type-fest'
 import type { SubCommands } from '../../types/SubCommands'
 
-type OptionOptionsBase<P extends Plugins> = Omit<
+type OptionOptionsBase<P extends PluginApis> = Omit<
   Option,
   | 'name'
   | 'required'
@@ -29,4 +29,4 @@ type OptionOptionsBase<P extends Plugins> = Omit<
 }
 
 /** The options of an option, with the fields that only some kinds of option take */
-export type ExtendAddOptionOptionsBase<T extends object, P extends Plugins> = Simplify<OptionOptionsBase<P> & T>
+export type ExtendAddOptionOptionsBase<T extends object, P extends PluginApis> = Simplify<OptionOptionsBase<P> & T>

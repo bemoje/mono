@@ -1,4 +1,4 @@
-import type { ConfigPlugin } from '@bemoje/cli-config/ConfigPlugin'
+import type { ConfigApi } from '@bemoje/cli-config/ConfigApi'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 
@@ -7,6 +7,6 @@ import type { ParsedOption } from '@bemoje/cli/ParsedOption'
  * `--presets`. As they are given for a command that has no config.
  */
 export function expandedByPresets(cmd: ICommand, given: readonly ParsedOption[]): readonly ParsedOption[] {
-  const { plugins } = cmd as ICommand & { plugins?: { config?: ConfigPlugin } }
+  const { plugins } = cmd as ICommand & { plugins?: { config?: ConfigApi } }
   return plugins?.config ? plugins.config.presetsOf(cmd).expand({ options: given, args: [] }).options : given
 }

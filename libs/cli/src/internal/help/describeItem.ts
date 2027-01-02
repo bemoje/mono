@@ -20,7 +20,7 @@ export function describeItem(
   const isShown = defaultValue !== undefined && defaultValue !== false && !isEmptyList
   // also where the value is none here, as a default of another platform
   if (defaultValueDescription || isShown) {
-    extras.push(`default: ${defaultWords(item)}`)
+    extras.push(`default: ${describeDefault(item)}`)
   }
   if (addsToDefault) {
     extras.push('adds to the default')
@@ -40,7 +40,7 @@ function cutShort(items: readonly unknown[]): readonly unknown[] {
 }
 
 // the value, unless a source of it hides it, and the names of those sources
-function defaultWords({
+function describeDefault({
   defaultValue,
   defaultValueDescription,
   sources = [],

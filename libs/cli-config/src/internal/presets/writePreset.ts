@@ -1,11 +1,11 @@
 import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
-import type { KeptPresets } from './KeptPresets'
+import type { PresetStore } from './PresetStore'
 import { PRESET_NAME_PATTERN } from './PRESET_NAME_PATTERN'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { presetsOptionOf } from './presetsOptionOf'
-import { presetsPluginOf } from './presetsPluginOf'
+import { presetsOnCommand } from './presetsOnCommand'
 import { savedLineOf } from './savedLineOf'
 
 /**
@@ -14,7 +14,7 @@ import { savedLineOf } from './savedLineOf'
  * the config is not checked, so that a preset that cannot be read can be replaced.
  */
 export function writePreset(
-  kept: KeptPresets,
+  presetStore: PresetStore,
   cmd: ICommand,
   name: string,
   input: ParsedInput,
@@ -25,14 +25,14 @@ export function writePreset(
       `The name of a preset has no whitespace, does not start with - and is not __proto__: ${JSON.stringify(name)}`
     )
   }
-  kept.settings.assertSavable?.(input, cmd)
+  presetStore.settings.assertSavable?.(input, cmd)
   const line = savedLineOf(input)
   const naming = { option: presetsOptionOf(cmd), rawName: '--presets', isNegated: false, values: [name] }
-  const presets = presetsPluginOf(kept, cmd)
+  const presets = presetsOnCommand(presetStore, cmd)
   presets.ofLines({ ...presets.lines, [name]: line }).expand({ options: [naming], args: [] })
   const key = defaultsKeyOf(cmd)
-  kept.update((parts) => {
-    return { ...parts, [key]: { ...parts[key], [name]: line } }
+  presetStore.update((sections) => {
+    return { ...sections, [key]: { ...sections[key], [name]: line } }
   })
   logger.log(`Saved the preset ${name}: ${line}`)
 }

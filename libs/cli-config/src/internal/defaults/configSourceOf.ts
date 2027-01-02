@@ -10,7 +10,7 @@ export function configSourceOf(state: ConfigState): ValueSource {
   return {
     name: 'config',
     replacesDefault: true,
-    valueOf: (option, cmd) => {
+    valueFor: (option, cmd) => {
       return configuredValueOf(option, cmd, state.defaults)
     },
   }

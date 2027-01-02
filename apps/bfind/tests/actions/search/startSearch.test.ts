@@ -484,7 +484,7 @@ describe(startSearch.name, () => {
     })
 
     it.each([
-      [{ docs: 'docs', broken: '--nosuch' }, 'The preset broken cannot be read: Unknown option --nosuch'],
+      [{ docs: 'docs', broken: '--nosuch' }, 'The preset broken cannot be parsed: Unknown option --nosuch'],
       [{ a: '-p b', b: '-p a' }, 'names itself: a > b > a'],
       [{ a: '-t \b' }, 'A backslash in a JSON string is written twice'],
     ])('should fail for %j, naming what is wrong', async (presets, message) => {

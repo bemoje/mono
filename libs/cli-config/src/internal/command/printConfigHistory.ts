@@ -1,6 +1,6 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
-import type { KeptHistory } from './KeptHistory'
+import type { SavedHistory } from './SavedHistory'
 import colors from 'ansi-colors'
 import { assertConfigFailure } from '../file/assertConfigFailure'
 
@@ -9,7 +9,7 @@ const SHOWN = 15
 /** Prints where the copies of earlier configs are, and the newest of them. `restore` is the command that restores one. */
 export function printConfigHistory(
   configFile: ConfigFile<unknown>,
-  { history, historyDirpath }: KeptHistory,
+  { history, historyDirpath }: SavedHistory,
   restore: string,
   logger: ConsoleLike
 ): void {

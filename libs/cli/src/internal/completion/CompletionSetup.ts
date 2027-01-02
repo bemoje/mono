@@ -20,5 +20,5 @@ export type CompletionSetup = {
   /** the script that completes the app when it is typed by one of the names, the first that of the program */
   script: (names: readonly string[]) => string
   /** the words typed, of those that the script hands over */
-  wordsOf: (handed: readonly string[]) => string[]
+  argvOf: (handed: readonly string[]) => string[]
 }

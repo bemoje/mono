@@ -13,11 +13,11 @@ import { indexDefaultsOf } from '../../indexStore/indexDefaultsOf'
 import { indexOptionsOf } from '../../indexStore/indexOptionsOf'
 import { isAbsoluteGlob } from '../../util/isAbsoluteGlob'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
-import { readOptions } from '@bemoje/cli/readOptions'
+import { parseOptions } from '@bemoje/cli/parseOptions'
 import { relativeRootdirProblems } from '../../util/relativeRootdirProblems'
 import { splitNegation } from '../../util/splitNegation'
 import upath from 'upath'
-import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
+import { toArgv } from '@bemoje/cli/toArgv'
 
 /**
  * What the command line of a build says the index is built with. A relative root directory is made absolute: the
@@ -28,7 +28,7 @@ export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): 
   const options = indexOptionsOf(cmd)
   const { given, byDefault, isWithoutDefault } = optionsOfBuild(
     cmd,
-    readOptions(argv, getCommandOptions(cmd)).options
+    parseOptions(argv, getCommandOptions(cmd)).options
   )
   const ofIndex = ofOptions([...byDefault, ...given], options).map(withAbsoluteRootdirs)
   assertSourceValuesOfBuild(cmd, options, ofIndex)
@@ -43,7 +43,7 @@ export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): 
     defaults: indexDefaultsOf(cmd),
     given: [
       ...(isWithoutDefault ? ['--without-default-presets'] : []),
-      ...writeOptionWords({ options: kept, args: [] }, { longNames: true }),
+      ...toArgv({ options: kept, args: [] }, { longNames: true }),
     ],
   }
 }
@@ -108,7 +108,7 @@ function assertSourceValuesOfBuild(
       !given.some((entry) => {
         return entry.option.name === option.name
       })
-    return assertSourceValue && isRead ? (defaultOf({ ...option, assertSourceValue }, cmd).problem ?? []) : []
+    return assertSourceValue && isRead ? (defaultOf({ ...option, assertSourceValue }, cmd).error ?? []) : []
   })
   if (errors.length) {
     throw new CommandLineError(errors)

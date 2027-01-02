@@ -70,10 +70,10 @@ export const POWERSHELL_COMPLETION: Readonly<CompletionSetup> = {
   profile: '$PROFILE',
   findProfile: findPowerShellProfile,
   profileLines: (name, command) => {
-    const word = PLAIN_NAME.test(name) ? name : asExpression(name)
-    const call = word === name ? name : `& ${word}`
+    const program = PLAIN_NAME.test(name) ? name : asExpression(name)
+    const call = program === name ? name : `& ${program}`
     const bare = `${call} ${command} | Out-String | Invoke-Expression`
-    return [`if (Get-Command ${word} -ErrorAction SilentlyContinue) { ${bare} }`, bare]
+    return [`if (Get-Command ${program} -ErrorAction SilentlyContinue) { ${bare} }`, bare]
   },
   spans: SPANS,
   // not at a {, as an empty block is no error
@@ -91,9 +91,9 @@ export const POWERSHELL_COMPLETION: Readonly<CompletionSetup> = {
       return parts[part]
     })
   },
-  wordsOf: (handed) => {
-    return handed.map((word) => {
-      return Buffer.from(word.slice(1), 'hex').toString('utf8')
+  argvOf: (handed) => {
+    return handed.map((item) => {
+      return Buffer.from(item.slice(1), 'hex').toString('utf8')
     })
   },
 }

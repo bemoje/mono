@@ -15,7 +15,7 @@ export function makeConfigFile(
   cli: CliWithConfig,
   state: ConfigState,
   commands: ReadonlyMap<string, CommandWithDefaults> | undefined,
-  kind: { isRefused?: (mistake: ConfigMistake) => boolean; upgrade?: ConfigSettings['upgrade'] } = {}
+  kind: { isFatal?: (mistake: ConfigMistake) => boolean; upgrade?: ConfigSettings['upgrade'] } = {}
 ): ConfigFile<object> {
   return configFileOf(cli, state, commands, {
     ...kind,

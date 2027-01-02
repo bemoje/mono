@@ -10,7 +10,7 @@ export function recordSource(
   return {
     ...settings,
     name,
-    valueOf: (option) => {
+    valueFor: (option) => {
       return Object.hasOwn(values, option.name) ? values[option.name] : undefined
     },
   }

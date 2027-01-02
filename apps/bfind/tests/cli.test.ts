@@ -483,9 +483,9 @@ describe('bfind with a config', () => {
     await expect(from.parseArgv(['src']).execute()).rejects.toThrow('bad')
   })
 
-  it('should fail for a defaultPreset that cannot be read, naming it, and leave the file', async () => {
+  it('should fail for a defaultPreset that cannot be parsed, naming it, and leave the file', async () => {
     const from = await withConfig({ defaultPreset: '--nosuch' })
-    await expect(from.parseArgv(['index']).execute()).rejects.toThrow('The defaultPreset cannot be read')
+    await expect(from.parseArgv(['index']).execute()).rejects.toThrow('The defaultPreset cannot be parsed')
     expect(fs.readJsonSync(CONFIG_FILEPATH)).toEqual({ defaultPreset: '--nosuch' })
     expect(await printedBy(['shell', 'powershell'], from)).toEqual([[setupOf('powershell')]])
   })

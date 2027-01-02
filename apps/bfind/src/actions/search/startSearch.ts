@@ -4,7 +4,7 @@ import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Options } from '@bemoje/cli/Options'
-import type { ConfigPlugin } from '@bemoje/cli-config/ConfigPlugin'
+import type { ConfigApi } from '@bemoje/cli-config/ConfigApi'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import type { SearchOptions } from './SearchOptions'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
@@ -16,18 +16,18 @@ import { interactiveSearch } from './prompt/interactiveSearch'
 import { isHelpOnlySearch } from './isHelpOnlySearch'
 import { joinWords } from '@bemoje/cli-config/joinWords'
 import { promptOptionsOf } from './promptOptionsOf'
-import { readOptions } from '@bemoje/cli/readOptions'
+import { parseOptions } from '@bemoje/cli/parseOptions'
 import { readSearchHistory } from './prompt/searchHistory'
 import { readSearchLine } from './prompt/readSearchLine'
 import { searchOnce } from './searchOnce'
 import { searchOptionsOf } from './searchOptionsOf'
 import { toError } from '@bemoje/fn/toError'
-import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
+import { toArgv } from '@bemoje/cli/toArgv'
 import { writeSearchWords } from './writeSearchWords'
 
 const DEFAULTS_NOTE = 'Set defaults of the options in the config: bfind config edit'
 
-type SearchCommand = RunContext<Arguments, Options, SubCommands, { config: ConfigPlugin }>
+type SearchCommand = RunContext<Arguments, Options, SubCommands, { config: ConfigApi }>
 
 type SearchRunContext = Pick<SearchCommand, 'cmd' | 'argv' | 'logger'> & {
   opts: { interactive?: boolean; last?: boolean; debug?: boolean; reindexAfterMinutes: number }
@@ -62,7 +62,7 @@ export async function startSearch(
   // one that cannot be read fails here, named or not
   presets.assertValid()
   const options = promptOptionsOf(ctx.cmd)
-  const input = readOptions(ctx.argv, getCommandOptions(ctx.cmd))
+  const input = parseOptions(ctx.argv, getCommandOptions(ctx.cmd))
   // by name: an option as a command has it may be a copy
   const ofPrompt = input.options.filter(({ option }) => {
     return options.some(({ long }) => {
@@ -129,7 +129,7 @@ function typedAfter(last: ParsedInput, input: ParsedInput): ParsedInput {
 function promptTextOf(lastLine: string, { options, args }: ParsedInput): string {
   // the globs without an option first and as they are: a list would take one
   // after it, also one of the last line, and the prompt reads `--` as one
-  const words = writeOptionWords({ options: withImplicitValue(options), args: [] })
+  const words = toArgv({ options: withImplicitValue(options), args: [] })
   const text = [joinWords(args), lastLine, joinWords(words)].filter(Boolean).join(' ')
   return text ? `${text} ` : ''
 }

@@ -10,7 +10,7 @@ type Moment = (typeof MOMENTS)[number]
 type Addition = 'command' | 'argument' | 'option' | 'option override'
 
 // what an earlier callback of the moment may have relied on not being added
-const REFUSED_IN: Readonly<Record<Moment, readonly Addition[]>> = {
+const FORBIDDEN_IN: Readonly<Record<Moment, readonly Addition[]>> = {
   onSetup: [],
   onCommandsAdded: ['command'],
   onReady: ['command', 'argument', 'option', 'option override'],
@@ -57,7 +57,7 @@ export class CommandMoments {
   /** Throws for an addition that the callbacks of the running moment may not make. */
   assertCanAdd(addition: Addition, name: string): void {
     const running = this.#ofRoot().#runningMoment()
-    if (running && REFUSED_IN[running].includes(addition)) {
+    if (running && FORBIDDEN_IN[running].includes(addition)) {
       throw new Error(
         `Cannot add the ${addition} "${name}" to "${this.#cmd.name}" in a callback of ${running}: ` +
           'add a command in onSetup, and anything else in onSetup or onCommandsAdded.'

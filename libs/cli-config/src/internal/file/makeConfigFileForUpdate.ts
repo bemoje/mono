@@ -19,7 +19,7 @@ export function makeConfigFileForUpdate(
   const { upgrade, hasMoved } = watchedUpgradeOf(state.settings.upgrade)
   return makeConfigFile(cli, state, commands, {
     upgrade,
-    isRefused: (mistake) => {
+    isFatal: (mistake) => {
       return hasMoved() || isOfPresetsOrNoCommand(mistake, state)
     },
   })

@@ -62,7 +62,7 @@ describe(searchOptionsOf.name, () => {
       pluginBuilder.addValueSource({
         name: 'config',
         replacesDefault: true,
-        valueOf: ({ name }) => {
+        valueFor: ({ name }) => {
           return name === 'glob' ? ['!dist/'] : undefined
         },
       })

@@ -1,21 +1,21 @@
 import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import type { ICommand } from '@bemoje/cli/ICommand'
-import type { KeptPresets } from './KeptPresets'
+import type { PresetStore } from './PresetStore'
 import { isNamingPresets } from './isNamingPresets'
 import { linesIfReadable } from './linesIfReadable'
-import { presetsPluginOf } from './presetsPluginOf'
+import { presetsOnCommand } from './presetsOnCommand'
 
 /** The options and arguments given on a command line of the command, with what its presets hold. */
 export function expandOnCommand(
-  kept: KeptPresets,
+  presetStore: PresetStore,
   input: ParsedInput,
   cmd: ICommand,
   errorFor: (cmd: ICommand) => Error | undefined
 ): ParsedInput {
-  if (!kept.hasOptions(cmd)) {
+  if (!presetStore.hasOptions(cmd)) {
     return input
   }
-  const presets = presetsPluginOf(kept, cmd)
+  const presets = presetsOnCommand(presetStore, cmd)
   // one that is not stopped may have a default of --presets of its own
   const lines = errorFor(cmd) ? undefined : linesIfReadable(presets)
   if (lines) {

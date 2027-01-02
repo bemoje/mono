@@ -33,11 +33,11 @@
     "./splitWords": "./src/splitWords.ts",
     "./writtenWordsOf": "./src/writtenWordsOf.ts",
     "./CliWithConfig": "./src/types/CliWithConfig.ts",
+    "./CommandPresets": "./src/types/CommandPresets.ts",
+    "./ConfigApi": "./src/types/ConfigApi.ts",
     "./ConfigMistake": "./src/types/ConfigMistake.ts",
-    "./ConfigPlugin": "./src/types/ConfigPlugin.ts",
     "./ConfigSettings": "./src/types/ConfigSettings.ts",
-    "./PresetsOfLines": "./src/types/PresetsOfLines.ts",
-    "./PresetsPlugin": "./src/types/PresetsPlugin.ts",
+    "./PresetParser": "./src/types/PresetParser.ts",
     "./PresetsSettings": "./src/types/PresetsSettings.ts"
   },
   "devkit": {

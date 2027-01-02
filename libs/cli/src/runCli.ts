@@ -25,7 +25,7 @@ export async function runCli(
   cli: Command<any, any, any, any>,
   options: {
     /** the words to parse in place of those of the process, or what makes them of those: its error is logged too */
-    argv?: string[] | ((words: string[]) => string[])
+    argv?: string[] | ((argv: string[]) => string[])
     /**
      * tells, by the options parsed, whether to log an error whole, with its stack, as for a `--debug` option; only its
      * message is logged otherwise
@@ -40,14 +40,14 @@ export async function runCli(
   let matched: Pick<Command, 'logger'> = cli
   let opts: Options = {}
   const { argv, stack } = options
-  const words = Array.isArray(argv) ? argv : process.argv.slice(2)
+  const initialArgv = Array.isArray(argv) ? argv : process.argv.slice(2)
   try {
-    const parsed = cli.parseArgv(typeof argv === 'function' ? argv(words) : words)
+    const parsed = cli.parseArgv(typeof argv === 'function' ? argv(initialArgv) : initialArgv)
     matched = parsed.cmd
     opts = parsed.opts
     return await parsed.execute()
   } catch (error) {
-    if ('completion' in cli.plugins && isAskedAtTab(words)) {
+    if ('completion' in cli.plugins && isAskedAtTab(initialArgv)) {
       return undefined
     }
     matched.logger.error(stack?.(opts) ? error : colors.red(toError(error).message))

@@ -2,7 +2,7 @@ import type { Arguments } from './Arguments'
 import type { Command } from '../Command'
 import type { OptionActionHandler } from './OptionActionHandler'
 import type { Options } from './Options'
-import type { Plugins } from './Plugins'
+import type { PluginApis } from './PluginApis'
 import type { SubCommands } from './SubCommands'
 
 /**
@@ -13,7 +13,7 @@ export type ParseArgvResult<
   A extends Arguments = Arguments,
   O extends Options = Options,
   Subs extends SubCommands = SubCommands,
-  P extends Plugins = {},
+  P extends PluginApis = {},
 > = {
   /** The command or subcommand instance */
   get cmd(): Command<A, O, Subs, P>

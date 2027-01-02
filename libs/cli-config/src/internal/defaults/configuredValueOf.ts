@@ -2,7 +2,7 @@ import type { DefaultValues } from './DefaultValues'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
-import { holdersOf } from './holdersOf'
+import { commandsUpToDeclaring } from './commandsUpToDeclaring'
 import { isConfigurable } from '@bemoje/cli/isConfigurable'
 
 /**
@@ -20,9 +20,9 @@ export function configuredValueOf(
   if (!isConfigurable(option)) {
     return undefined
   }
-  return holdersOf(option, cmd)
-    .map((holder) => {
-      return defaults[defaultsKeyOf(holder)]?.[option.name]
+  return commandsUpToDeclaring(option, cmd)
+    .map((command) => {
+      return defaults[defaultsKeyOf(command)]?.[option.name]
     })
     .find((value) => {
       return value !== undefined

@@ -194,10 +194,10 @@ describe('config', () => {
     process.exitCode = undefined
     const printed = String(vi.mocked(console.log).mock.calls.at(-1)![0])
     expect(printed).toContain(
-      'presets/bfind search/old: The preset old cannot be read: Unknown option -R (stops bfind search)\n'
+      'presets/bfind search/old: The preset old cannot be parsed: Unknown option -R (stops bfind search)\n'
     )
     expect(printed).toContain('Remove -R: ')
-    await expect(cli.parseArgv(['src']).execute()).rejects.toThrow('The preset old cannot be read')
+    await expect(cli.parseArgv(['src']).execute()).rejects.toThrow('The preset old cannot be parsed')
   })
 
   it('should list a preset with a number that a search refuses, which stops what names it', async () => {
