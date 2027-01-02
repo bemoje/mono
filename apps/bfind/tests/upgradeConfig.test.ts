@@ -366,7 +366,7 @@ describe(upgradeConfig.name, () => {
     it('should fail for a preset that it names which cannot be read, naming both', () => {
       expect(() => {
         return searchDefaultsOf('-p bad', { bad: '--nosuch' })
-      }).toThrow('The defaultPreset cannot be read: The preset bad cannot be parsed')
+      }).toThrow('The defaultPreset cannot be parsed: The preset bad cannot be parsed')
     })
   })
 })

@@ -73,7 +73,7 @@ type Content = Record<string, unknown>
  * is not kept, and a default that the config has wins. An empty default of `--presets` of bfind itself, which has no
  * such option, is taken out. The ignore lists become one of globs and one of regexes: where one cannot, they are kept
  * aside, for the check of the config to refuse it, and so is a value of the search that nothing written now finds the
- * same by, which stays where it is. Throws for a default preset that cannot be read.
+ * same by, which stays where it is. Throws for a default preset that cannot be parsed.
  */
 export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   if (!isPlainObject(content)) {
@@ -337,7 +337,7 @@ function readDefaultPreset(
 function asErrorOfConfig(failure: Error): Error {
   const message = failure.message.startsWith('The defaultPreset')
     ? failure.message
-    : `The defaultPreset cannot be read: ${failure.message}`
+    : `The defaultPreset cannot be parsed: ${failure.message}`
   return new Error(message, { cause: new SyntaxError(message, { cause: failure }) })
 }
 
