@@ -228,7 +228,7 @@ command -v bfind >/dev/null && eval "$(bfind completion print bash)"
 
 ### Completion
 
-Tab completes the commands, the long flags and the values that have choices, as the names of the presets after `-p`. In PowerShell its menu also shows the short flag and the description of each. It writes no file and reads no index. Where there is nothing of bfind to offer, it completes the files. In Windows PowerShell 5.1, type at least one letter of a flag: it asks nothing for `-` or `--` alone.
+Tab completes the commands, the long flags and the values that have choices, such as the names of the presets after `-p`. In PowerShell its menu also shows the short flag and the description of each. It writes no file and reads no index. Where there is nothing of bfind to offer, it completes the files. In Windows PowerShell 5.1, type at least one letter of a flag: it asks nothing for `-` or `--` alone.
 
 ### History
 
@@ -372,7 +372,7 @@ puts back. A directory that is ignored is not walked, but for an include
 below it. In a glob, a|b is either.
 
 The index keeps the options given: a search that builds it anew uses them.
-Without them, the defaults again.
+Without them, the index is built with the defaults again.
 
 Defaults: bfind config edit, as "defaults": { "bfind index": ... }. A list
 there replaces that of bfind.

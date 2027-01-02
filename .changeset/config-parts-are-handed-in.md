@@ -16,3 +16,5 @@ Fixed:
 
 - `reset` and `restore` write over an edit made to the file since the instance loaded it, which could stay before.
 - `TypeBoxValidator.applyDefaults` fills in only what is not there. A value of the wrong kind, as `[]` where an object is expected, is refused as written, and no longer turned into another, which passed and was saved. It no longer changes the content it is handed.
+
+The error of a text that is not JSON is worded anew.

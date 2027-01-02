@@ -79,14 +79,14 @@ describe(JsonFileStore.name, () => {
       ['at position 5', "line 1, column 1: Unexpected token 'a'"],
     ])('should name the file and say where %j is no JSON', (text, place) => {
       const error = errorOf(text)
-      expect(error.message).toContain(`${filepath} is no JSON at ${place}`)
+      expect(error.message).toContain(`${filepath} is not JSON at ${place}`)
       expect(error.cause).toBeInstanceOf(SyntaxError)
     })
 
     it('should name no file for a text that is not that of the file', () => {
       expect(() => {
         return new JsonFileStore(filepath).parse('{')
-      }).toThrow(/^The text is no JSON at line 1, column 2: /)
+      }).toThrow(/^The text is not JSON at line 1, column 2: /)
     })
   })
 

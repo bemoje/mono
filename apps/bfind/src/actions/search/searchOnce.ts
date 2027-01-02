@@ -25,7 +25,7 @@ export async function searchOnce(
   upkeep: ConstructorParameters<typeof NewestIndex>[0]
 ): Promise<void> {
   if (searchesTooMuch(options)) {
-    throw new Error('Give two characters or more of the path, or another option to search by.')
+    throw new Error('Type two characters or more of the path, or another option to search by.')
   }
   const problem = pathRegexProblem(options) ?? regexProblem(options)
   if (problem) {

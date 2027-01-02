@@ -308,7 +308,7 @@ describe(configCommand.name, () => {
 
     it.each([
       ['{"name":1}', 'Invalid config'],
-      ['{', 'is no JSON at line 1, column 2'],
+      ['{', 'is not JSON at line 1, column 2'],
     ])('should say which file cannot be restored, and change nothing, for %j', async (text, problem) => {
       const { run, configFile, filepath } = create()
       configFile.load()

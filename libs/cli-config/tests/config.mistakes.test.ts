@@ -320,7 +320,7 @@ describe(`${config.name}() with a mistake`, () => {
     it('should say a file that cannot be read with the commands it stops', async () => {
       const { run, output, filepath } = create('{')
       await run('config', 'check')
-      expect(output()).toContain(`${filepath} is no JSON at line 1, column 2`)
+      expect(output()).toContain(`${filepath} is not JSON at line 1, column 2`)
       expect(output()).toContain(`(stops ${ALL})`)
       expect(process.exitCode).toBe(1)
       expect(fs.readdirSync(upath.dirname(filepath))).toEqual(['config.json'])
@@ -334,7 +334,7 @@ describe(`${config.name}() with a mistake`, () => {
       await expect(run('search')).resolves.toMatchObject({ depth: 1 })
       fs.writeFileSync(filepath, '{')
       await run('config', 'check')
-      expect(output()).toContain('is no JSON')
+      expect(output()).toContain('is not JSON')
     })
 
     it('should say of a mistake that stops no command that it does', async () => {

@@ -28,7 +28,7 @@ export class JsonFileStore<T> implements ConfigStore<T> {
     } catch (error) {
       const source = text === this.kept ? this.filepath : 'The text'
       const place = describeJsonError(json, error as SyntaxError)
-      throw new Error(`${source} is no JSON ${place}`, { cause: error })
+      throw new Error(`${source} is not JSON ${place}`, { cause: error })
     }
   }
 

@@ -211,7 +211,7 @@ export const cli = new Command('bfind')
         'below it. In a glob, a|b is either.',
         '',
         'The index keeps the options given: a search that builds it anew uses them.',
-        'Without them, the defaults again.',
+        'Without them, the index is built with the defaults again.',
         '',
         'Defaults: bfind config edit, as "defaults": { "bfind index": ... }. A list',
         'there replaces that of bfind.'

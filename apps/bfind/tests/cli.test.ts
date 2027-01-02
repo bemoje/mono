@@ -290,7 +290,7 @@ describe('bfind search', () => {
   })
 
   it.each([
-    ['is no JSON', '{', 'is no JSON'],
+    ['is no JSON', '{', 'is not JSON'],
     ['is not as its schema says', '{ "presets": 1 }', 'Invalid config.'],
   ])('should show its help and take the config commands for a config that %s', async (_what, text, message) => {
     fs.outputFileSync(CONFIG_FILEPATH, text)

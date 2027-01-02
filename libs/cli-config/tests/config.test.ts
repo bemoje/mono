@@ -595,7 +595,7 @@ describe(config.name, () => {
   describe('a config that is not valid', () => {
     it.each([
       ['is not as the schema says', { defaults: { 'app serch': {} } }, 'Invalid config.'],
-      ['is no JSON', '{', 'is no JSON'],
+      ['is no JSON', '{', 'is not JSON'],
     ])('should leave the help, the version and the config commands when it %s', async (_what, kept, message) => {
       const { cli, run, filepath } = create({ kept })
       expect(cli.renderHelp(HELP)).toContain('search')

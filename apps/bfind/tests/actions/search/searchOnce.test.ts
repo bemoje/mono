@@ -245,7 +245,7 @@ describe(searchOnce.name, () => {
   it('should not search for what would find too much', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await expect(search({ anywhereGlobs: ['a'] })).rejects.toThrow(
-      'Give two characters or more of the path, or another option to search by.'
+      'Type two characters or more of the path, or another option to search by.'
     )
     expect(printed.out).toEqual([])
   })
