@@ -55,6 +55,11 @@ new RuleTester().run('max-tsdoc-example-lines', maxTsdocExampleLines, {
       errors: [error(7)],
     },
     {
+      name: 'a block in an example, and by more marks around another',
+      code: tsdoc(' * @example', ' * ````', ' * ```', ...codeOf(4), ' * ```', ' * ````'),
+      errors: [error(6)],
+    },
+    {
       name: 'a block that is not closed, and one by the other fence',
       code: tsdoc(' * ~~~ts', ...codeOf(3), ' * ```', ...codeOf(3)),
       errors: [error(8)],

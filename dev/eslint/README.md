@@ -167,7 +167,7 @@ Limits the length of a line that a `//` comment stands on, code included, to the
 
 ### max-tsdoc-example-lines
 
-Limits the length of a fenced code block in a TSDoc to the option `max` (default `5`), the fences not counted. A longer example is a file that can be run, linked as [`example-link`](#example-link) says. An `@example` is not looked at.
+Limits the length of a fenced code block in a TSDoc to the option `max` (default `5`), the fences not counted. A block in an `@example` counts too. A longer example is a file that can be run, linked as [`example-link`](#example-link) says.
 
 ```js
 { rules: { 'bemoje/max-tsdoc-example-lines': ['error', { max: 3 }] } }
@@ -482,13 +482,13 @@ export class Store {
   - a member of the class, interface, type or enum around the comment or right below it, as `close`, `close()`, `#count` or `this.close`;
   - what the file declares or imports, as it is seen from where the comment stands;
   - a member of a class, interface, type or enum that the file declares, as `Store.close` or `{@link Store.close}`.
-- **What does not**: a member of what the file imports, one that is inherited, and a property of an object, as the rule reads only the file it lints and no types. Link to the import, and say the member in words. In a call every name has to resolve, also in the brackets.
-- **A name that only a comment uses** is imported with `import type`, also when it is a function or a constant. The rule marks such an import as used, so that `no-unused-vars` passes, and nothing is imported at run time. An import of a value is not marked. The compiler leaves such an import out of a built declaration file, where the link is then plain text.
+- **What does not**: a member of what the file imports, one that is inherited, and a property of an object, as the rule reads only the file it lints and no types. Link to the import, and say the member in words. In a call or a type with brackets every name has to resolve, also in the brackets: `read(path)`, `Promise<Options>`, `Options[]`.
+- **A name that only a comment uses** is imported with `import type`, also when it is a function or a constant. The rule marks such an import as used, so that `no-unused-vars` passes, and nothing is imported at run time. An import of a value is not marked. A built declaration file leaves such an import out. Where the same file declares the name, as it does for the exports of one lib, the link still works. Elsewhere, as for a type of another package, an editor shows it as plain text.
 - What is in backticks is read as code: a name alone, joined by `.` or called is a name of code (`getKeys`, `a.b`, `read(path)`). So is a pattern of names (`hash*`). Outside backticks a word is one by its shape: `getKeys`, `LruMap`, `DOMTable`, `MAX_AGE`, `name()`, `a.b`. What has no shape of its own passes: a plain word outside backticks, and one after a dot (`.length`), which reads as a file extension.
 - A path is one that starts with a dot, ends with a slash or a file name, or has a directory like `src` in it. A path from outside the project passes: `/etc/hosts`, `~/.ssh`, `node_modules/x`, the name of a package from outside. So does a pattern that names nothing: `*.test.ts`.
 - Options: `allow`, the names that pass, each a whole word; `directories`, the directories at the root of the project; `scope`, the npm scope of its packages; and `commands`, the first words of a command of the project, as `yarn test`. With `{ directories: ['web', '.out'], scope: '@acme', commands: ['yarn test'] }`, `web/app` and `.out` are paths of the project, the package `@acme/core` and its subpaths are refused, and so is `yarn test --watch` in backticks. `web` alone may be a word: it passes.
-- Allowed in backticks: a literal, expression or command, such as `'a'`, `$HOME`, `(none)`, `Q<n>` or a command that the option `commands` does not list. A command of one word reads as a name: the option `allow` takes it.
-- Allowed anywhere: a keyword, a built-in of ECMAScript, TypeScript or node and its members (`Map`, `Record`, `process.argv`), an error or a signal of the system (`ENOENT`, `SIGINT`), and a web address. What is in its brackets is not looked at. A method by its name alone (`toSorted`) is not allowed: a project may have one too.
+- Allowed in backticks: a literal, expression or command, such as `'a'`, `$HOME`, `(none)`, `Q<n>` or a command that the option `commands` does not list. A command of one word reads as a name: the option `allow` takes it. A name inside an expression, as `a + b` or `rows[0]`, is not looked at, so a rename can leave it false.
+- Allowed anywhere: a keyword, a built-in of ECMAScript, TypeScript or node and its members (`Map`, `Record`, `process.argv`), an error or a signal of the system (`ENOENT`, `SIGINT`), and a web address. A method by its name alone (`toSorted`) is not allowed: a project may have one too.
 - Allowed as a link: `@see {@link example}` ([example-link](#example-link)).
 - Not looked at: a fenced code block, an `@example`, a `// @reads` line, and a directive of ESLint or TypeScript but for the reason it gives.
 - Option `allow` (default `[]`): names that no rename in the project makes false. Each is a whole name, case included: `package.json` does not allow `libs/fs/package.json`. A called name is listed without its brackets.

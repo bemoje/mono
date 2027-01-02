@@ -8,7 +8,6 @@ import { pathKindOf } from './pathKindOf'
 const LINK = /\{@(?:link|linkcode|linkplain|inheritDoc)\s+([^}]*)\}/g
 const LINK_TARGET = /^([\w$.#]+)(?:\(\))?(?=[\s|]|$)/
 const SEE_NAME = /(?<!\S)@see\s+([\w$.#]+)\s*$/gm
-const FENCED_CODE = /```.*?(?:```|$)/gs
 const CODE_SPAN = /(`+)((?:(?!\1)[^\n]|\n(?!\s*\n))+?)\1/g
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g
 const IP_ADDRESS = /(?<![\w.:])[\da-f:.]*[\da-f](?:::)?(?![\w:])/gi
@@ -46,7 +45,7 @@ export function codeNamesIn(text: string, { resolves, words, isOwnPath, commands
   const links = [...matchesOf(LINK, text).filter(isNoAddress), ...seen].map(nameOfLink).filter((name) => {
     return !resolves(name)
   })
-  const unlinked = text.replaceAll(LINK, textOfLink).replaceAll(SEE_NAME, ' ').replaceAll(FENCED_CODE, ' ')
+  const unlinked = text.replaceAll(LINK, textOfLink).replaceAll(SEE_NAME, ' ')
   const spans = matchesOf(CODE_SPAN, unlinked, 2).flatMap((span) => {
     return namesInSpan(span.replaceAll(/\s+/g, ' ').trim(), { resolves, isOwnPath, commands })
   })
@@ -87,12 +86,12 @@ function namesInSpan(span: string, { resolves, isOwnPath, commands }: Omit<Known
     return isOfLanguage(part, { isCalled: false }) ? [] : [span]
   }
   const code = codeNameOf(span)
-  if (!code || isOfLanguage(code.name, code)) {
+  if (!code) {
     return []
   }
   // The dot in front says that it is no variable but a member
   const isMember = span.startsWith('.')
-  if (!resolves(isMember ? `.${code.name}` : code.name)) {
+  if (!isOfLanguage(code.name, code) && !resolves(isMember ? `.${code.name}` : code.name)) {
     return [code.name]
   }
   return code.others.filter((other) => {

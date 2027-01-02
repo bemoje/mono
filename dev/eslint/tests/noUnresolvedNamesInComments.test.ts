@@ -36,7 +36,7 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
     valid: [
       ...letsStand('a keyword, a built-in and a member of one', [
         '// `const`, `string`, `readonly`, `get`',
-        '// `Map`, `new Map()`, `Object.keys(x)`, `process.cwd()`, `import.meta.url`, `import(x)`',
+        '// `Map`, `new Map()`, `Object.keys({}).length`, `process.cwd()`, `import.meta.url`, `import(x)`',
         '// ArrayBuffer, Object.fromEntries, structuredClone(), import()',
       ]),
       ...letsStand('a literal, an expression and a command in backticks', [
@@ -47,7 +47,30 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
       ]),
       {
         name: 'a fenced block',
-        code: lines('/**', ' * ```ts', ' * fooBar()', ' *', ' * bazQux()', ' * ```', ' */'),
+        code: lines(
+          '/**',
+          ' * ```ts',
+          ' * fooBar()',
+          ' *',
+          ' * @see bazQux',
+          ' * {@link fooBar}',
+          ' * ```',
+          ' */'
+        ),
+      },
+      {
+        name: 'a fenced block by more marks around another, and one that is not closed',
+        code: lines(
+          '/**',
+          ' * ````',
+          ' * ```',
+          ' * fooBar()',
+          ' * ```',
+          ' * ````',
+          ' * ~~~',
+          ' * bazQux()',
+          ' */'
+        ),
       },
       ...letsStand('a web address and an email address', [
         '// https://example.com/src/fooBar.ts, www.example.com/fooBar, fooBar@example.com',
@@ -414,7 +437,20 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
       {
         name: 'a name in what is passed to one that resolves, and a member of what it gives',
         code: lines('// `a(b, { c: d.e }, () => f)`, `new a<G>()`, `a(1).h`, `a().then(i)`', 'const a = 1'),
-        errors: [error('b, c, d.e, f, G, .h, i, .then')],
+        errors: [error('b, c, d.e, f, G, .h, .then, i')],
+      },
+      {
+        name: 'a name in the brackets of a built-in, and that of an array',
+        code: lines(
+          '// `Map<string, Foo>`, `Promise<Bar[]>`, `Object.keys(baz)`, `Qux[]`, `a(import.meta.url, Object.keys(b).length)`',
+          'const a = 1'
+        ),
+        errors: [error('Foo, Bar, baz, Qux, b')],
+      },
+      {
+        name: 'a name after a code block by any fence, and in backticks by three on one line',
+        code: lines('/**', ' * ~~~', ' * ```', ' * foo()', ' * ~~~', ' * `bar`, ```baz```', ' */', 'run()'),
+        errors: [error('bar, baz')],
       },
       {
         name: 'a name that resolves, outside backticks',

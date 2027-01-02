@@ -3,7 +3,6 @@ import { isConstructor } from './isConstructor'
 
 /**
  * Checks if the given value is a constructor function using 'class' syntax.
- *
  * WARNING: If the running code is minified or mangled, this function may not work as expected.
  * However, it should be resistant to minification/mangling if the 'class' keyword is present in the first line of the function.
  *

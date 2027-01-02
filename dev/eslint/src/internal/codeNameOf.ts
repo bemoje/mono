@@ -2,6 +2,7 @@ import { AST_NODE_TYPES } from '@typescript-eslint/utils'
 import { TSError } from '@typescript-eslint/typescript-estree'
 import type { TSESTree } from '@typescript-eslint/utils'
 import { isNode } from './isNode'
+import { isOfLanguage } from './isOfLanguage'
 import { isShapedLikeName } from './isShapedLikeName'
 import { parse } from '@typescript-eslint/typescript-estree'
 import { toError } from '@bemoje/fn/toError'
@@ -11,12 +12,14 @@ type CodeName = {
   isCalled: boolean
   /**
    * The names in what is passed to it, and each member of what a call gives,
-   * with its dot.
+   * with its dot. What a built-in gives has the members of the language, which
+   * are left out.
    */
   others: string[]
 }
 
 const MEMBER_MARK = /^[.#]/
+const ARRAY_MARKS = /(?:\[\])+$/
 const HAS_LETTER = /[A-Za-z]/
 const SHELL_VARIABLE = /^\$[A-Z][A-Z\d_]*$/
 
@@ -27,7 +30,8 @@ const known = new Map<string, CodeName | undefined>()
 
 /**
  * The name that a piece of code starts with, up to its first call: of `'a.b().c'`
- * it is `'a.b'`. None for any other code, and for text that is no code.
+ * it is `'a.b'`, and of the type `'A[]'` it is `'A'`. None for any other code,
+ * and for text that is no code.
  */
 export function codeNameOf(code: string): CodeName | undefined {
   if (!known.has(code)) {
@@ -38,7 +42,7 @@ export function codeNameOf(code: string): CodeName | undefined {
 
 function readCodeName(code: string): CodeName | undefined {
   const [mark = ''] = MEMBER_MARK.exec(code) ?? []
-  const unmarked = code.slice(mark.length)
+  const unmarked = code.slice(mark.length).replace(ARRAY_MARKS, '')
   const expression = STARTS_WITH_NAME.test(unmarked) ? expressionOf(unmarked) : undefined
   const found = expression && chainOf(expression)
   if (!found || !HAS_LETTER.test(found.name) || SHELL_VARIABLE.test(found.name)) {
@@ -67,7 +71,8 @@ function expressionOf(code: string): TSESTree.Expression | undefined {
 
 function chainOf(expression: TSESTree.Node): CodeName | undefined {
   const members: string[] = []
-  const others: string[] = []
+  const ofResult: string[] = []
+  const passed: string[] = []
   let isCalled = false
   let node: TSESTree.Node = expression
   for (;;) {
@@ -80,7 +85,7 @@ function chainOf(expression: TSESTree.Node): CodeName | undefined {
         if (node.typeArguments.params.some(isPlaceholder)) {
           return undefined
         }
-        others.push(...namesIn(node.typeArguments))
+        passed.push(...namesIn(node.typeArguments))
         node = node.expression
         break
       }
@@ -92,10 +97,12 @@ function chainOf(expression: TSESTree.Node): CodeName | undefined {
       case AST_NODE_TYPES.CallExpression:
       case AST_NODE_TYPES.NewExpression: {
         // What follows a call is of what the call gives, not of the name
-        const ofResult = members.map((member) => {
-          return `.${member}`
-        })
-        others.push(...ofResult, ...[...(node.typeArguments?.params ?? []), ...node.arguments].flatMap(namesIn))
+        ofResult.push(
+          ...members.map((member) => {
+            return `.${member}`
+          })
+        )
+        passed.push(...[...(node.typeArguments?.params ?? []), ...node.arguments].flatMap(namesIn))
         members.length = 0
         isCalled = true
         node = node.callee
@@ -111,7 +118,12 @@ function chainOf(expression: TSESTree.Node): CodeName | undefined {
       }
       default: {
         const head = headOf(node)
-        return head === undefined ? undefined : { name: [head, ...members].join('.'), isCalled, others }
+        if (head === undefined) {
+          return undefined
+        }
+        const name = [head, ...members].join('.')
+        const isBuiltIn = isOfLanguage(name, { isCalled })
+        return { name, isCalled, others: isBuiltIn ? passed : [...ofResult, ...passed] }
       }
     }
   }
@@ -146,6 +158,9 @@ function headOf(node: TSESTree.Node): string | undefined {
     }
     case AST_NODE_TYPES.Super: {
       return 'super'
+    }
+    case AST_NODE_TYPES.MetaProperty: {
+      return `${node.meta.name}.${node.property.name}`
     }
     default: {
       return undefined

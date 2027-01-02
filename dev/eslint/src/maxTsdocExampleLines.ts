@@ -1,9 +1,7 @@
 import { commentsOf } from './internal/commentsOf'
 import { createRule } from './createRule'
 import { locOf } from './internal/locOf'
-
-const OPENING_FENCE = /^\s*(`{3,}(?!.*`)|~{3,})/
-const CLOSING_FENCE = /^\s*(`{3,}|~{3,})$/
+import { splitCodeBlocks } from './internal/splitCodeBlocks'
 
 /**
  * Limit the length of a fenced code block in a TSDoc: five lines, or as many
@@ -34,7 +32,7 @@ export const maxTsdocExampleLines = createRule<[{ max?: number }], 'too-long'>({
     return {
       Program() {
         for (const comment of commentsOf(sourceCode)) {
-          const length = comment.kind === 'tsdoc' ? Math.max(...lengthsOfCodeBlocks(comment.content)) : 0
+          const length = comment.kind === 'tsdoc' ? longestCodeBlock(comment.content) : 0
           if (length > max) {
             context.report({ loc: locOf(sourceCode, comment), messageId: 'too-long', data: { max, length } })
           }
@@ -44,19 +42,9 @@ export const maxTsdocExampleLines = createRule<[{ max?: number }], 'too-long'>({
   },
 })
 
-// The lines in each block; one that is not closed goes on to the end
-function lengthsOfCodeBlocks(content: readonly string[]): number[] {
-  const lengths: number[] = []
-  let fence: string | undefined
-  for (const line of content) {
-    if (fence === undefined) {
-      fence = OPENING_FENCE.exec(line)?.[1]
-      lengths.push(0)
-    } else if (CLOSING_FENCE.exec(line)?.[1]?.startsWith(fence)) {
-      fence = undefined
-    } else {
-      lengths[lengths.length - 1]! += 1
-    }
-  }
-  return lengths
+function longestCodeBlock(content: readonly string[]): number {
+  const lengths = splitCodeBlocks(content).blocks.map((block) => {
+    return block.length
+  })
+  return Math.max(0, ...lengths)
 }

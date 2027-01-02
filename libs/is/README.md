@@ -19,7 +19,7 @@ Type checking and validation utilities with composable validators and detailed e
 - [**createValidator**](./src/createValidator.ts): A function of the predicate's name and input that tells whether the input is valid, and has the validator methods. The predicate is not changed.
 - [**ensureThat**](./src/ensureThat.ts): Validates a value using the provided sync or async validator function(s). If validation fails, an error is thrown with details about the failure. Validators can return strings indicating the reason for failure, which will be included in the error message.
 - [**isArray**](./src/isArray.ts): Checks if the provided value is an array.
-- [**isClass**](./src/isClass.ts): Checks if the given value is a constructor function using 'class' syntax.
+- [**isClass**](./src/isClass.ts): Checks if the given value is a constructor function using 'class' syntax. WARNING: If the running code is minified or mangled, this function may not work as expected. However, it should be resistant to minification/mangling if the 'class' keyword is present in the first line of the function.
 - [**isConstructor**](./src/isConstructor.ts): Checks if the given value is a valid constructor function.
 - [**isDefined**](./src/isDefined.ts): Whether a value is not `undefined`, so `null` counts as defined. Narrows the type.
 - [**isDigit**](./src/isDigit.ts): Whether the string is one digit, '0' to '9'.

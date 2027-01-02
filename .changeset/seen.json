@@ -12,9 +12,9 @@
     {
       "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
       "files": {
-        "libs/is/README.md": "88061c7a3151a21eabde1549ba0d1227ffaa3bef058582563c2cc112caa1c208"
+        "libs/is/src/isClass.ts": "94352ecabe0a3a7790d74a4388b4f7a7fd06f49e8b4f94a005c37f0e60bc659a"
       },
-      "why": "only the list of exports in the README is shorter: it shows the first paragraph of each TSDoc; no code or type differs"
+      "why": "one paragraph in place of two in a TSDoc; no code or type differs"
     }
   ],
   "@bemoje/matrix": [

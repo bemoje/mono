@@ -445,7 +445,7 @@ this.saveSchema()
 
 ### C4: Written well, and short
 
-A sentence is whole: it has a subject and a verb. One sentence where one does. The words chosen, no filler.
+A sentence is whole: it has a subject and a verb. One sentence is enough where it says it all. Choose the words, and leave out filler.
 
 ### C5: No commented-out code
 

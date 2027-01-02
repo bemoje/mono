@@ -5,6 +5,7 @@ import { createIsOwnPath } from './internal/createIsOwnPath'
 import { createNameResolver } from './internal/createNameResolver'
 import { createRule } from './createRule'
 import { locOf } from './internal/locOf'
+import { splitCodeBlocks } from './internal/splitCodeBlocks'
 import { withoutExamples } from './internal/withoutExamples'
 
 const LINK_TO_EXAMPLE = /^\s*@see\s+\{@link example\}\s*$/gm
@@ -78,6 +79,7 @@ function proseOf(comment: Comment): string {
   if (comment.directive) {
     return comment.directive.reason ?? ''
   }
-  const text = withoutExamples(comment).join('\n')
+  const { text: content } = splitCodeBlocks(comment.content)
+  const text = withoutExamples({ ...comment, content }).join('\n')
   return comment.kind === 'tsdoc' ? text.replaceAll(LINK_TO_EXAMPLE, '').replaceAll(TAG_WITH_NAME, '') : text
 }
