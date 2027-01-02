@@ -1,5 +1,6 @@
 import { AST_NODE_TYPES } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/utils'
+import { isNode } from './isNode'
 
 const SIGNATURE_KEYS = [
   'declaration',
@@ -13,6 +14,9 @@ const SIGNATURE_KEYS = [
   'right',
   'arguments',
   'types',
+  'params',
+  'left',
+  'parameter',
 ] as const
 
 const OUTSIDE = new Set<string>([
@@ -23,8 +27,9 @@ const OUTSIDE = new Set<string>([
 ])
 
 /**
- * The parameters and type parameters of a declaration, and of the declarations
- * it is a part of: of a parameter, also those beside it.
+ * The parameters and type parameters of a declaration, also those of a function
+ * it takes, and of the declarations it is a part of: of a parameter, also those
+ * beside it.
  */
 export function parameterNamesOf(node: TSESTree.Node): Set<string> {
   const names = signaturesIn(node).flatMap(ownParameters)
@@ -38,15 +43,10 @@ function signaturesIn(node: TSESTree.Node): TSESTree.Node[] {
   const isCurried =
     node.type === AST_NODE_TYPES.ArrowFunctionExpression &&
     node.body.type === AST_NODE_TYPES.ArrowFunctionExpression
-  const typeArguments = node.type === AST_NODE_TYPES.TSTypeParameterInstantiation ? node.params : []
   const held = SIGNATURE_KEYS.flatMap((key) => {
     return (node as unknown as Record<string, unknown>)[key]
   }).filter(isNode)
-  return [node, ...[...held, ...typeArguments, ...(isCurried ? [node.body] : [])].flatMap(signaturesIn)]
-}
-
-function isNode(value: unknown): value is TSESTree.Node {
-  return typeof value === 'object' && value !== null && 'type' in value && 'range' in value
+  return [node, ...[...held, ...(isCurried ? [node.body] : [])].flatMap(signaturesIn)]
 }
 
 function ownParameters(node: TSESTree.Node): string[] {

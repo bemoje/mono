@@ -23,21 +23,21 @@ export default [
 
 ### What a rule needs first
 
-| Rule                        | What it needs first                                                        |
-| --------------------------- | -------------------------------------------------------------------------- |
-| `split-imports`             | It contradicts ESLint's `no-duplicate-imports` and `import/no-duplicates`. |
-| `no-index-imports`          | It does nothing without workspace packages whose `exports` list subpaths.  |
-| `one-named-export`          | A choice of files: set `files` on the config entry.                        |
-| `unique-export-names`       | The option `files` (globs), and Node 22.14 or newer.                       |
-| `no-code-names-in-comments` | The options: names from outside, and the project's own names and commands. |
-| `no-template-disable`       | `vue-eslint-parser`, for `.vue` files.                                     |
-| `no-unchecked-fs-writes`    | The options: your functions that check a path.                             |
-| `describe-by-name`          | Type information: a TypeScript program for the tests.                      |
-| `example-link`              | Example files in a directory beside the source.                            |
+| Rule                              | What it needs first                                                        |
+| --------------------------------- | -------------------------------------------------------------------------- |
+| `split-imports`                   | It contradicts ESLint's `no-duplicate-imports` and `import/no-duplicates`. |
+| `no-index-imports`                | It does nothing without workspace packages whose `exports` list subpaths.  |
+| `one-named-export`                | A choice of files: set `files` on the config entry.                        |
+| `unique-export-names`             | The option `files` (globs), and Node 22.14 or newer.                       |
+| `no-template-disable`             | `vue-eslint-parser`, for `.vue` files.                                     |
+| `no-unchecked-fs-writes`          | The options: your functions that check a path.                             |
+| `no-unresolved-names-in-comments` | The options: names from outside, and the project's own names and commands. |
+| `describe-by-name`                | Type information: a TypeScript program for the tests.                      |
+| `example-link`                    | Example files in a directory beside the source.                            |
 
 ### The rules about comments
 
-They hold [what a comment may say](/README.md#tsdoc). None of them is auto-fixable. They are made to be on together, as warnings. This repository makes `no-code-names-in-comments` an error:
+They hold [what a comment may say](/README.md#tsdoc). None of them is auto-fixable. They are made to be on together, as warnings. This repository makes `no-unresolved-names-in-comments` and `max-tsdoc-example-lines` errors. A comment names code only as the lint can resolve it: in backticks or as a `{@link Name}`, a parameter, a member of the same class or type, or what the file declares or imports. An example of up to five lines is a fenced code block in the TSDoc. One that is longer, or that must run, is a file. In TSDoc and READMEs leave out facts, not words: every sentence has a subject and a verb, and the first says what the thing is for. No rule sees that.
 
 ```js
 {
@@ -45,8 +45,9 @@ They hold [what a comment may say](/README.md#tsdoc). None of them is auto-fixab
   rules: {
     'bemoje/tsdoc-only-on-exports': 'warn',
     'bemoje/tsdoc-tags': 'warn',
-    'bemoje/no-code-names-in-comments': ['warn', { allow: ['TypeScript', 'node_modules', 'package.json'] }],
+    'bemoje/no-unresolved-names-in-comments': ['warn', { allow: ['TypeScript', 'node_modules', 'package.json'] }],
     'bemoje/max-comment-line-length': 'warn',
+    'bemoje/max-tsdoc-example-lines': 'warn',
     'bemoje/no-banner-comments': 'warn',
     'bemoje/no-template-disable': 'warn',
     'bemoje/example-link': 'warn',
@@ -164,6 +165,14 @@ Limits the length of a line that a `//` comment stands on, code included, to the
 { rules: { 'bemoje/max-comment-line-length': ['warn', { max: 100 }] } }
 ```
 
+### max-tsdoc-example-lines
+
+Limits the length of a fenced code block in a TSDoc to the option `max` (default `5`), the fences not counted. A longer example is a file that can be run, linked as [`example-link`](#example-link) says. An `@example` is not looked at.
+
+```js
+{ rules: { 'bemoje/max-tsdoc-example-lines': ['error', { max: 3 }] } }
+```
+
 ### no-banner-comments
 
 Disallows a comment line that opens or closes with a row of three or more of the same mark: `// --- Utils ---`, `// ==========`. An `@example` is not looked at, nor a sentence that opens or closes with `===`.
@@ -236,35 +245,6 @@ export function add(a: number, b: number) {
 Single-line block comments and line comments between the block comment and the declaration are ignored.
 
 A file's header is left alone: the block comment that nothing comes before (a shebang line aside) is about the file, so it keeps the blank line after it.
-
-### no-code-names-in-comments
-
-Disallows a comment that names code, a file, an IP address, or a command or package of the project.
-
-**Incorrect:**
-
-```ts
-// Sorted as `getKeys` does, see src/keys.ts
-/** Used by LruMap, up to MAX_AGE. */
-/** The options of {@link read}. */
-```
-
-**Correct:**
-
-```ts
-// Sorted, as a reader looks a name up
-/** The newest first: `limit` counts from there. */
-export function newest(limit: number) {}
-```
-
-- What is in backticks is read as code: a name alone, joined by `.` or called is a name of code (`getKeys`, `a.b`, `read(path)`). So is a pattern of names (`hash*`). Outside backticks a word is one by its shape: `getKeys`, `LruMap`, `DOMTable`, `MAX_AGE`, `name()`, `a.b`. What has no shape of its own passes: a plain word outside backticks, and one after a dot (`.length`), which reads as a file extension.
-- A path is one that starts with a dot, ends with a slash or a file name, or has a directory like `src` in it. A path from outside the project passes: `/etc/hosts`, `~/.ssh`, `node_modules/x`, the name of a package from outside. So does a pattern that names nothing: `*.test.ts`.
-- Options: `allow`, the names that pass, each a whole word; `directories`, the directories at the root of the project; `scope`, the npm scope of its packages; and `commands`, the first words of a command of the project, as `yarn test`. With `{ directories: ['web', '.out'], scope: '@acme', commands: ['yarn test'] }`, `web/app` and `.out` are paths of the project, the package `@acme/core` and its subpaths are refused, and so is `yarn test --watch` in backticks. `web` alone may be a word: it passes.
-- Allowed in backticks: a parameter or type parameter of the declaration the comment is on, and any other literal, expression or command, such as `'a'`, `$HOME`, `(none)`, `Q<n>` or a command that the option `commands` does not list. A command of one word reads as a name: the option `allow` takes it.
-- Allowed anywhere: a keyword, a built-in of ECMAScript, TypeScript or node and its members (`Map`, `Record`, `process.argv`), an error or a signal of the system (`ENOENT`, `SIGINT`), and a web address. Not a method by its name alone (`toSorted`), which a project may have too, nor a member of `this`.
-- Allowed as a link: `@see {@link example}` ([example-link](#example-link)).
-- Not looked at: an `@example`, a `// @reads` line, and a directive of ESLint or TypeScript but for the reason it gives.
-- Option `allow` (default `[]`): names that no rename in the project makes false. Each is a whole name, case included: `package.json` does not allow `libs/fs/package.json`. A called name is listed without its brackets.
 
 ### no-data-interface
 
@@ -469,6 +449,49 @@ await fs.writeFile(filepath, text)
 - A function of fs is known by its import, whatever the file calls it: a `remove` or `copy` of anything else is not looked at. One that is handed on without a call is reported.
 - `open` is reported unless its flags are left out or `'r'`.
 - Not followed: `require()`, `import()`, a member of a computed name (`fs[name]`), and a file handle.
+
+### no-unresolved-names-in-comments
+
+Disallows a comment that names code the lint cannot resolve, a file, an IP address, or a command or package of the project. A rename that would leave a comment false then fails the lint.
+
+**Incorrect:**
+
+```ts
+// Sorted as `getKeys` does, see src/keys.ts
+/** Used by LruMap, up to MAX_AGE. */
+/** The options of {@link read}, which this file does not import. */
+```
+
+**Correct:**
+
+```ts
+import type { Options } from './Options'
+
+/** The newest first: `limit` counts from there. {@link Options} says what is left out. */
+export function newest(limit: number) {}
+
+export class Store {
+  /** Opens the file. Call `close()` when it is no longer read. */
+  open() {}
+  close() {}
+}
+```
+
+- **What resolves**, in backticks or as a `{@link Name}` (also `{@link Name | text}` and `@see Name`):
+  - a parameter or type parameter of the declaration the comment is on, also one of a function that it takes;
+  - a member of the class, interface, type or enum around the comment or right below it, as `close`, `close()`, `#count` or `this.close`;
+  - what the file declares or imports, as it is seen from where the comment stands;
+  - a member of a class, interface, type or enum that the file declares, as `Store.close` or `{@link Store.close}`.
+- **What does not**: a member of what the file imports, one that is inherited, and a property of an object, as the rule reads only the file it lints and no types. Link to the import, and say the member in words. In a call every name has to resolve, also in the brackets.
+- **A name that only a comment uses** is imported with `import type`, also when it is a function or a constant. The rule marks such an import as used, so that `no-unused-vars` passes, and nothing is imported at run time. An import of a value is not marked. The compiler leaves such an import out of a built declaration file, where the link is then plain text.
+- What is in backticks is read as code: a name alone, joined by `.` or called is a name of code (`getKeys`, `a.b`, `read(path)`). So is a pattern of names (`hash*`). Outside backticks a word is one by its shape: `getKeys`, `LruMap`, `DOMTable`, `MAX_AGE`, `name()`, `a.b`. What has no shape of its own passes: a plain word outside backticks, and one after a dot (`.length`), which reads as a file extension.
+- A path is one that starts with a dot, ends with a slash or a file name, or has a directory like `src` in it. A path from outside the project passes: `/etc/hosts`, `~/.ssh`, `node_modules/x`, the name of a package from outside. So does a pattern that names nothing: `*.test.ts`.
+- Options: `allow`, the names that pass, each a whole word; `directories`, the directories at the root of the project; `scope`, the npm scope of its packages; and `commands`, the first words of a command of the project, as `yarn test`. With `{ directories: ['web', '.out'], scope: '@acme', commands: ['yarn test'] }`, `web/app` and `.out` are paths of the project, the package `@acme/core` and its subpaths are refused, and so is `yarn test --watch` in backticks. `web` alone may be a word: it passes.
+- Allowed in backticks: a literal, expression or command, such as `'a'`, `$HOME`, `(none)`, `Q<n>` or a command that the option `commands` does not list. A command of one word reads as a name: the option `allow` takes it.
+- Allowed anywhere: a keyword, a built-in of ECMAScript, TypeScript or node and its members (`Map`, `Record`, `process.argv`), an error or a signal of the system (`ENOENT`, `SIGINT`), and a web address. What is in its brackets is not looked at. A method by its name alone (`toSorted`) is not allowed: a project may have one too.
+- Allowed as a link: `@see {@link example}` ([example-link](#example-link)).
+- Not looked at: a fenced code block, an `@example`, a `// @reads` line, and a directive of ESLint or TypeScript but for the reason it gives.
+- Option `allow` (default `[]`): names that no rename in the project makes false. Each is a whole name, case included: `package.json` does not allow `libs/fs/package.json`. A called name is listed without its brackets.
 
 ### one-named-export
 

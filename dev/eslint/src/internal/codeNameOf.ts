@@ -1,11 +1,20 @@
 import { AST_NODE_TYPES } from '@typescript-eslint/utils'
 import { TSError } from '@typescript-eslint/typescript-estree'
 import type { TSESTree } from '@typescript-eslint/utils'
+import { isNode } from './isNode'
 import { isShapedLikeName } from './isShapedLikeName'
 import { parse } from '@typescript-eslint/typescript-estree'
 import { toError } from '@bemoje/fn/toError'
 
-type CodeName = { name: string; isCalled: boolean }
+type CodeName = {
+  name: string
+  isCalled: boolean
+  /**
+   * The names in what is passed to it, and each member of what a call gives,
+   * with its dot.
+   */
+  others: string[]
+}
 
 const MEMBER_MARK = /^[.#]/
 const HAS_LETTER = /[A-Za-z]/
@@ -56,8 +65,9 @@ function expressionOf(code: string): TSESTree.Expression | undefined {
   }
 }
 
-function chainOf(expression: TSESTree.Expression): CodeName | undefined {
+function chainOf(expression: TSESTree.Node): CodeName | undefined {
   const members: string[] = []
+  const others: string[] = []
   let isCalled = false
   let node: TSESTree.Node = expression
   for (;;) {
@@ -70,6 +80,7 @@ function chainOf(expression: TSESTree.Expression): CodeName | undefined {
         if (node.typeArguments.params.some(isPlaceholder)) {
           return undefined
         }
+        others.push(...namesIn(node.typeArguments))
         node = node.expression
         break
       }
@@ -81,6 +92,10 @@ function chainOf(expression: TSESTree.Expression): CodeName | undefined {
       case AST_NODE_TYPES.CallExpression:
       case AST_NODE_TYPES.NewExpression: {
         // What follows a call is of what the call gives, not of the name
+        const ofResult = members.map((member) => {
+          return `.${member}`
+        })
+        others.push(...ofResult, ...[...(node.typeArguments?.params ?? []), ...node.arguments].flatMap(namesIn))
         members.length = 0
         isCalled = true
         node = node.callee
@@ -90,16 +105,26 @@ function chainOf(expression: TSESTree.Expression): CodeName | undefined {
         if (node.computed) {
           return undefined
         }
-        members.unshift((node.property as TSESTree.Identifier).name)
+        members.unshift(memberNameOf(node.property))
         node = node.object
         break
       }
       default: {
         const head = headOf(node)
-        return head === undefined ? undefined : { name: [head, ...members].join('.'), isCalled }
+        return head === undefined ? undefined : { name: [head, ...members].join('.'), isCalled, others }
       }
     }
   }
+}
+
+function namesIn(node: TSESTree.Node): string[] {
+  const found = chainOf(node)
+  return found ? [found.name, ...found.others] : Object.values(node).flat().filter(isNode).flatMap(namesIn)
+}
+
+function memberNameOf(property: TSESTree.Node): string {
+  const { name } = property as TSESTree.Identifier | TSESTree.PrivateIdentifier
+  return property.type === AST_NODE_TYPES.PrivateIdentifier ? `#${name}` : name
 }
 
 // A type is not written in lower case: the word stands for what is filled in

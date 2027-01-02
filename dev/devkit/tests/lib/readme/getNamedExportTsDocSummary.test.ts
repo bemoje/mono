@@ -34,6 +34,17 @@ describe(getNamedExportTsDocSummary.name, () => {
     expect(result).toBe('Summary text.')
   })
 
+  it('should take the first paragraph alone, which an empty line or a code block ends', () => {
+    const code = (...text: string[]) => {
+      return ['/**', ...text, ' */', 'export function calc() {}'].join('\n')
+    }
+    const example = [' * ```ts', ' * calc()', ' * ```']
+    expect(getNamedExportTsDocSummary('calc', code(' * One', ' * line.', ' *', ' * Two.'))).toBe('One line.')
+    expect(getNamedExportTsDocSummary('calc', code(' * One.', ...example, ' * Two.'))).toBe('One.')
+    expect(getNamedExportTsDocSummary('calc', code(' *', ' * One.', ' *', ...example))).toBe('One.')
+    expect(getNamedExportTsDocSummary('calc', code(...example))).toBe('')
+  })
+
   it('should not take a name for the start of a longer one', () => {
     const code = ['/**', ' * Docs for fooBar.', ' */', 'export function fooBar() {}'].join('\n')
     expect(getNamedExportTsDocSummary('foo', code)).toBeUndefined()

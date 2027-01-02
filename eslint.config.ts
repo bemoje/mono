@@ -709,7 +709,7 @@ export default defineConfig([
           allow: TSDOC_TAGS,
           refuse: {
             example:
-              'An example is a file, which the gates run: write examples/<name>.example.ts, and `yarn dk run-examples` links it.',
+              'No @example: write up to five lines in a fenced code block, and a longer example as examples/<name>.example.ts, which `yarn dk run-examples` runs and links.',
             param:
               'No @param, which names the parameter: what is to be said of one is the TSDoc on the parameter.',
           },
@@ -744,13 +744,15 @@ export default defineConfig([
   },
 
   {
+    // Two are errors, alone among the comment rules: a name that a rename
+    // leaves false, and a long example, which no gate runs here
     name: 'mono/own-comments',
     ignores: [...NO_COMMENT_RULES],
     rules: {
       'bemoje/max-comment-line-length': 'warn',
+      'bemoje/max-tsdoc-example-lines': 'error',
       'bemoje/no-banner-comments': 'warn',
-      // An error alone among the comment rules: a rename leaves it false
-      'bemoje/no-code-names-in-comments': [
+      'bemoje/no-unresolved-names-in-comments': [
         'error',
         { allow: ALLOWED_IN_COMMENTS, commands: OWN_COMMANDS, ...OWN_NAMES },
       ],

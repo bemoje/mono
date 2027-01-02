@@ -6,10 +6,10 @@ import { describeByName } from './describeByName'
 import { exampleLink } from './exampleLink'
 import { helperBelowCaller } from './helperBelowCaller'
 import { maxCommentLineLength } from './maxCommentLineLength'
+import { maxTsdocExampleLines } from './maxTsdocExampleLines'
 import { noBannerComments } from './noBannerComments'
 import { noBareRethrow } from './noBareRethrow'
 import { noBlankLineBetweenCommentAndDeclaration } from './noBlankLineBetweenCommentAndDeclaration'
-import { noCodeNamesInComments } from './noCodeNamesInComments'
 import { noDataInterface } from './noDataInterface'
 import { noIndexImports } from './noIndexImports'
 import { noPositionalBoolean } from './noPositionalBoolean'
@@ -18,6 +18,7 @@ import { noSelfImports } from './noSelfImports'
 import { noTemplateDisable } from './noTemplateDisable'
 import { noTestWithoutAssertion } from './noTestWithoutAssertion'
 import { noUncheckedFsWrites } from './noUncheckedFsWrites'
+import { noUnresolvedNamesInComments } from './noUnresolvedNamesInComments'
 import { oneNamedExport } from './oneNamedExport'
 import { readonlyTable } from './readonlyTable'
 import { splitImports } from './splitImports'
@@ -33,10 +34,10 @@ const rules = {
   'example-link': exampleLink,
   'helper-below-caller': helperBelowCaller,
   'max-comment-line-length': maxCommentLineLength,
+  'max-tsdoc-example-lines': maxTsdocExampleLines,
   'no-banner-comments': noBannerComments,
   'no-bare-rethrow': noBareRethrow,
   'no-blank-line-between-comment-and-declaration': noBlankLineBetweenCommentAndDeclaration,
-  'no-code-names-in-comments': noCodeNamesInComments,
   'no-data-interface': noDataInterface,
   'no-index-imports': noIndexImports,
   'no-positional-boolean': noPositionalBoolean,
@@ -45,6 +46,7 @@ const rules = {
   'no-template-disable': noTemplateDisable,
   'no-test-without-assertion': noTestWithoutAssertion,
   'no-unchecked-fs-writes': noUncheckedFsWrites,
+  'no-unresolved-names-in-comments': noUnresolvedNamesInComments,
   'one-named-export': oneNamedExport,
   'readonly-table': readonlyTable,
   'split-imports': splitImports,

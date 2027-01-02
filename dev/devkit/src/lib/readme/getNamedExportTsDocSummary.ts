@@ -1,9 +1,12 @@
 import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
 import { tsDocExtractAllComments } from './tsDocExtractAllComments'
 
+// An empty line, a block tag (`@param`, `@example` etc.) or a code block
+const ENDS_PARAGRAPH = /^(?:$|@|```|~~~)/
+
 /**
- * Gets the TSDoc summary of a named export: the text of the TSDoc comment right above its declaration, up to the
- * first block tag (`@param`, `@example` etc.), in one line. Undefined when it has none.
+ * Gets the TSDoc summary of a named export: the first paragraph of the TSDoc comment right above its declaration, in
+ * one line. Undefined when it has none.
  */
 export function getNamedExportTsDocSummary(name: string, code: string): string | undefined {
   // The name that the export declares or re-exports, as a whole word, so that a
@@ -36,9 +39,10 @@ export function getNamedExportTsDocSummary(name: string, code: string): string |
             return line.slice(2).trim()
           })
       : [comment.match.slice(3, -2).trim()]
-    const blockTag = lines.findIndex((line) => {
-      return line.startsWith('@')
+    const text = lines.slice(lines.findIndex(Boolean))
+    const end = text.findIndex((line) => {
+      return ENDS_PARAGRAPH.test(line)
     })
-    return (blockTag === -1 ? lines : lines.slice(0, blockTag)).filter(Boolean).join(' ').trim()
+    return (end === -1 ? text : text.slice(0, end)).join(' ')
   }
 }

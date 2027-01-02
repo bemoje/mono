@@ -23,7 +23,7 @@ Only laws are final. Nothing else is: not a practice, a doc, a spec, a plan, a c
 ### Writing
 
 - Everything follows the principles from `Robert C. Martin`'s `Clean Code`. Above all: function names shorter the wider the scope, variable names longer the wider the scope, one level of abstraction per function, names that say intent, few layers between a caller and the work. The rules follow in full: /clean-code
-- Write a quarter of what you first would, everywhere: replies, comments, TSDoc, changesets, docs. Main points, no repetition. Add no file, section that was not asked for, and cut before you add. Never inline-comment code unless really needed to understand the code.
+- Write a quarter of what you first would in replies, changesets and `//` comments: main points, no repetition. In TSDoc and READMEs leave out facts, not words: every sentence has a subject and a verb, and the first says what the thing is for. Add no file, section that was not asked for, and cut before you add. Never inline-comment code unless really needed to understand the code.
 - A `CLAUDE.md` holds only what an LLM needs, and links to a README in place of repeating it ([what a README holds](README.md#readme-files)).
 - Never the em dash character (U+2014) in any text; use a hyphen.
 - Never the word `folder`, in prose or in a name, unless it is another program's own word.

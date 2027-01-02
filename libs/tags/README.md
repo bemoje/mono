@@ -41,7 +41,7 @@ globsOf(tags, 'code', '!ignored') // a query as globs, for a tool that takes glo
 
 Types:
 
-- [**TagDefinition**](./src/types/TagDefinition.ts): What a tag is: a glob, a list of globs, or an object, which can also be made of other tags. The list of files is read for a path the way a .gitignore is read: in order, each glob that matches decides, a later one over an earlier one, and a glob with `!` in front takes the path out again (`['.changeset/*.md', '!.changeset/README.md']`). The tag has the paths of its files and of the tags in its `'any'` (every path, when it has neither), of those only the ones every tag in its `'all'` has, and of those the ones no tag in its `'not'` has. A tag that says none of them has no path, and is a problem. Globs are minimatch's, with `dot: true`.
+- [**TagDefinition**](./src/types/TagDefinition.ts): What a tag is: a glob, a list of globs, or an object, which can also be made of other tags.
 - [**TagGlobs**](./src/types/TagGlobs.ts): The globs of a query as they are written in the tags: the paths that a glob to include matches and none to exclude does, as the config of a tool takes them, or why the query has no globs.
 - [**TagIndex**](./src/types/TagIndex.ts): A list of paths, each tagged once: what the functions that answer about many paths read.
 - [**TagProblem**](./src/types/TagProblem.ts): Something in the definitions of tags that cannot be taken as it is: a definition of the wrong form, a name of a tag that is not there, tags that are made of each other in a cycle, a tag that says nothing. The tag goes on as well as it can: a name that is not there is a tag with no path, as is a tag in a cycle and one of the wrong form. Nothing throws.

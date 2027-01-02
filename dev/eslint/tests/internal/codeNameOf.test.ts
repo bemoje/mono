@@ -14,9 +14,9 @@ beforeEach(() => {
 })
 
 describe(codeNameOf.name, () => {
-  it('should give the name up to the first call, and whether it is called', () => {
-    expect(codeNameOf('a.b')).toEqual({ name: 'a.b', isCalled: false })
-    expect(codeNameOf('a.b(1).c')).toEqual({ name: 'a.b', isCalled: true })
+  it('should give the name up to the first call, whether it is called, and the other names', () => {
+    expect(codeNameOf('a.b')).toEqual({ name: 'a.b', isCalled: false, others: [] })
+    expect(codeNameOf('a.b(d.e).c')).toEqual({ name: 'a.b', isCalled: true, others: ['.c', 'd.e'] })
   })
 
   it('should give none for text that is no code, and for more than one statement', () => {
@@ -41,6 +41,8 @@ describe(codeNameOf.name, () => {
   })
 
   it('should give a name or none', () => {
-    expectTypeOf(codeNameOf).returns.toEqualTypeOf<{ name: string; isCalled: boolean } | undefined>()
+    expectTypeOf(codeNameOf).returns.toEqualTypeOf<
+      { name: string; isCalled: boolean; others: string[] } | undefined
+    >()
   })
 })

@@ -6,8 +6,9 @@ import type * as example from '../examples/runProgram.example'
 
 /**
  * Starts a program, by its name on the PATH or a path, with execa: the options (but for who gets Ctrl+C, which run
- * adds), the subprocess, the result and the error are execa's. Every function of run starts its target so. Where it
- * differs from execa, for an option the caller did not set:
+ * adds), the subprocess, the result and the error are execa's. Every function of run starts its target so.
+ *
+ * Where it differs from execa, for an option the caller did not set:
  *
  * - stdin is `'ignore'` unless stdin, stdio, input or an input file is given.
  * - A node child gets `nodeOptions: []`, not this process's, and no IPC channel unless IPC, input over it or a
