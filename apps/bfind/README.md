@@ -21,9 +21,11 @@ bfind src index.ts -t foo          # the files with 'src' and 'index.ts' in the 
 bfind -i src -t foo                # the same in the prompt, with those words typed in it
 bfind src -t '^export\sclass'      # ... with a line in the content that the regex matches
 bfind src -t '/usememo/i'          # ... with 'useMemo' in any case
-bfind 'src/**/*.ts' '!test'        # files whose path matches the glob, and has no 'test' in it
+bfind -g 'src/**/*.ts' '!*.test.*' # files whose path the glob is of, and no test by its name
 bfind src -e ts tsx json           # files with the extension .ts, .tsx or .json
-bfind -b '*.test.ts' '!e2e'        # files whose name matches the glob, and has no 'e2e' in it
+bfind -g '*.test.ts' '!e2e/'       # files of that name, and none below a directory e2e
+bfind src '!test'                  # paths with 'src' in them, and no 'test'
+bfind -r '^src/[^/]+[.]ts$'        # files whose path the regex matches
 bfind src -t foo '!bar'            # ... with 'foo' in the content, and no 'bar'
 bfind src -t foo -n                # ... each path with the line and column of 'foo': src/a.ts:250:15
 bfind -c ~ report                  # search your home directory, not the current one
@@ -33,7 +35,7 @@ bfind report.pdf --open            # ... with the app of the OS for its type
 bfind src --clip paths             # copy the paths to the clipboard
 bfind -t foo -p docs               # with the options of the preset docs of the config
 bfind -e ts -s ts                  # save '--ext .ts' as the preset ts, without searching
-bfind presets set docs -f docs -e md   # save those words as the preset docs
+bfind presets set docs docs -e md  # save those words as the preset docs
 bfind presets                      # list the presets; bfind presets remove docs removes one
 bfind config edit                  # edit the config file: defaults of the options, and presets
 bfind config defaults              # print the default of every option, to paste into it
@@ -47,15 +49,18 @@ bfind index -p nightly             # ... with the options of the preset nightly 
 
 ## Options
 
-A word without an option before it is a glob of the path, as after `-f`: `bfind foo bar` is `bfind -f foo bar`. A long flag is read only as it is written here: `--line-numbers`, not `--lineNumbers`. What bfind writes to be read later names each option by its long flag, also where you typed the short one, and so has such words after `--filepath`: the `This search` line of `?`, a preset that it saves, the history of your shell and the command of `--clip command`. A first word that names a command is that command: `bfind index` builds the index, and `bfind -f index` searches for it. So too `config`, `presets`, `shell` and `completion`.
+A word without an option before it is a literal: a text that the path of a file has, below the directory searched. `bfind foo bar` finds the paths with both. Nothing in a literal is a wildcard: `bfind '*.ts'` looks for those four characters. With `!` before it, a path must not have it (`'!test'`, quoted for bash). An absolute one is the start of the whole path. A first word that names a command is that command: `bfind index` builds the index, and `bfind search index` searches for the word. So too `config`, `presets`, `shell` and `completion`.
 
-The later option wins, also over a preset, but the lists (`-f`, `-b`, `-e`, `-t`) only grow. `--no-<long>` turns off a flag, `--open`, `--clip` or `--cwd`, also what a preset or a default turns on: `--no-line-numbers`, `--no-open`. Every other option that takes a value cannot be negated.
+A long flag is read only as it is written here: `--line-numbers`, not `--lineNumbers`. What bfind writes to be read later has the literals first and names each option by its long flag, also where you typed the short one: the `This search` line of `?`, a preset that it saves, the history of your shell and the command of `--clip command`.
 
-- **Globs** (`-f`, `-b` for the name of the file alone): each must match. One without wildcards is found anywhere; one with them (`src/*.ts`) must match the path to its end, at any depth unless it is absolute. With `!` before it, it must not match (`'!test'`, quoted for bash). One with `|` matches when any part does (`'.ts|.mjs'`). A `[` in a path is written `[[]`. They are matched in the part of a path below the directory searched; an absolute one in all of it.
-- **Regexes of the content** (`-t`): each must match. `/export\s+class/i` has flags; in Git Bash, which makes a word that starts with `/` a path, `'\/export\s+class/i'`. `^` and `$` are the ends of a line, and `\s` is a space. With `!` before it, the files it matches are left out (`-t foo '!bar'`), and `\!==` searches for `!==`. A file in which a regex takes longer than 200 ms is skipped, and counted.
-- **Other:** `-e` takes extensions, with or without the dot, and keeps each with it: `ts` is `.ts`, and `!json`, which leaves them out, is `!.json`. A value that starts with a dash is written as `--text=--foo`.
+The later option wins, also over a preset, but the lists (`-g`, `-r`, `-e`, `-t`) only grow. `--no-<long>` turns off a flag, `--open`, `--clip` or `--cwd`, also what a preset or a default turns on: `--no-line-numbers`, `--no-open`. Every other option that takes a value cannot be negated.
+
+- **Globs** (`-g, --glob`): each must match, and is read as [a glob of `--ignore`](#what-is-ignored), below the directory searched: `*.test.ts` is a name, `src/**` a path, `docs/` the files below a directory of that name. One without wildcards is that name or path exactly. With `!` before it, it must not match. One with `|` matches when any part does (`'*.ts|*.mjs'`). A `[` in a path is written `[[]`.
+- **Regexes of the path** (`-r, --regex`): each must match the path below the directory searched, with forward slashes. With `!` before it, it must not.
+- **Regexes of the content** (`-t, --content-regex`): each must match. `/export\s+class/i` has flags; in Git Bash, which makes a word that starts with `/` a path, `'\/export\s+class/i'`. `^` and `$` are the ends of a line, and `\s` is a space. With `!` before it, the files it matches are left out (`-t foo '!bar'`), and `\!==` searches for `!==`. A file in which a regex takes longer than 200 ms is skipped, and counted.
+- **Other:** `-e` takes extensions, with or without the dot, and keeps each with it: `ts` is `.ts`, and `!json`, which leaves them out, is `!.json`. A value that starts with a dash is written as `--content-regex=--foo`, and a literal after `--`.
 - **Paths** below the current working directory are relative to it, any other one is absolute, and none has `..`. `-a` shows every one absolute. Where nothing is indexed in the directory searched, as outside the `rootdirs` of the index, bfind says so.
-- **Case:** `--case-insensitive`, on by default on Windows, ignores it in `-f` and `-b`. `-e` ignores it either way.
+- **Case:** `--case-insensitive`, on by default on Windows, ignores it in the literals, `-g` and `-r`. `-e` ignores it either way.
 - **Limits:** `--content-search-max-size-mb <n>` (1) leaves the content of larger files unsearched. `--max-prompt-results <n>`, a whole number, limits the results the prompt shows, zero (the default) for all.
 - **`-n`** puts the place of the first match of the first `-t` term that is not negated after each path, as `path:line:column`: both count from 1, the column as VS Code takes it (a tab is one, an emoji two). Without `-t` it does nothing.
 
@@ -112,7 +117,7 @@ Every option that the config can set has a variable too: `BFIND_`, the command t
 - Every file is indexed by each path it has, as the names of a hard link. A symbolic link or a junction to a directory is not followed: what it leads to is indexed only when it is below a root directory itself. A volume mounted in a directory is walked as any other, also by a junction to a path that names the volume (`\\?\Volume{...}`), so what is mounted twice is indexed twice, but not one that is mounted inside itself.
 - A directory that cannot be read is left out, and the build goes on: `--print-scan-errors` names it.
 - The files are listed by how deep they are, then by directory and name.
-- A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. Its ignore lists become `ignore` and `ignoreRegex`. Where one cannot be moved so that it ignores what it did, as a regex of directory names, a `!` that meant all but its pattern or a set as `[!a]` in a list of files, `bfind config check` says why, and `bfind index` does not build until it is written anew.
+- A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. A preset and the `defaultPreset` of before find what they found: `-f` becomes literals, or `-g` where it had a wildcard, `-b` becomes `-g` and `--text` `--content-regex`. A default holds no literal, so there each is a glob. Its ignore lists become `ignore` and `ignoreRegex`. Where one cannot be moved so that it ignores what it did, as a regex of directory names, a `!` that meant all but its pattern or a set as `[!a]` in a list of files, `bfind config check` says why, and `bfind index` does not build until it is written anew.
 
 ### What is ignored
 
@@ -139,7 +144,7 @@ A preset is options with their values, saved by name in the config file, and nam
 ```json
 {
   "presets": {
-    "bfind search": { "ts": "--ext .ts .tsx --line-numbers", "docs": "--presets ts --ext .md --filepath docs" }
+    "bfind search": { "ts": "--ext .ts .tsx --line-numbers", "docs": "docs --presets ts --ext .md" }
   },
   "defaults": { "bfind search": { "presets": ["ts"] } }
 }
@@ -150,22 +155,22 @@ A preset is options with their values, saved by name in the config file, and nam
 Presets are kept by command: every command that has options of its own takes them, as `bfind index -p nightly`, but not `bfind config`. A command has its own and those of `bfind`, of one name its own. A config with one list of presets, as before, is moved when a command runs: they are those of `bfind search`.
 
 - `-p` takes every word up to the next option, so write it last: `bfind foo -p docs`, not `bfind -p docs foo`.
-- A preset may name others with `-p`, but not itself, also through them. It holds only options and their values: a glob is written after `-f`.
+- A preset may name others with `-p`, but not itself, also through them. It holds what is typed on its command line: options with their values, and literals.
 - A preset or a default may hold `--open`, which starts any program it names: read one that is not yours before you use it.
 - `-s, --save-preset <name>` saves the options of the command line under its command, and runs nothing: `bfind index --ignore tmp/ --save-preset nightly`.
 - `bfind presets set <name> <words...>` saves the words as your shell reads them, with no JSON to write by hand. `bfind presets` lists them by command. `set` and `remove` are of the search; `-c index` says another command: `bfind presets set -c index nightly --no-rootdirs-include-path`.
 - A preset, the text of the prompt and the history are each one line, cut into words at whitespace. A word that starts with `'` or `"` runs to the next same quote that is followed by whitespace or the end of the line, and has all between them as it is; a quote elsewhere is a character like any other, and a backslash is never special. In `config.json`, which is JSON, each backslash is written twice:
 
 ```text
---text '/(\s+\*+|\s*[/][/])\s+[^\n]*\b([/a-z0-9-]+[.])[a-z]{2,4}\b/i'
---basename '!*.{test,spec}.ts'
+--content-regex '/(\s+\*+|\s*[/][/])\s+[^\n]*\b([/a-z0-9-]+[.])[a-z]{2,4}\b/i'
+--glob '!*.{test,spec}.ts'
 ```
 
 A preset of the search that cannot be read (a quote that nothing closes, an option that a search does not have, a control character) fails every search, and says what to write. So does a number that its option does not take, which is not saved.
 
 ## The prompt
 
-What is typed is read as the command line is, but an option is only a word of its own (`-t`) or one with its value (`--text=foo`): `-tname` is a glob. `?` typed last shows the help of the options, with what each preset holds. Its first line, `This search`, is the command line that searches as what is typed does, with the presets read in and nothing said twice. While `presets` has a default, the names typed stay in it. Page up and down go through what was searched before; a search with an option that is gone is left out of it.
+What is typed is read as the command line is, but an option is only a word of its own (`-t`) or one with its value (`--content-regex=foo`): `-tname` is a literal. `?` typed last shows the help of the options, with what each preset holds. Its first line, `This search`, is the command line that searches as what is typed does, with the presets read in and nothing said twice. While `presets` has a default, the names typed stay in it. Page up and down go through what was searched before; a search with an option that is gone is left out of it.
 
 ## Your shell
 
@@ -202,7 +207,7 @@ Type `-e .txt` in the prompt of `bfind -i`, and up-arrow in the shell gives `bfi
 ### `bfind`
 
 ```text
-Usage bfind [cmd] [opts]
+Usage bfind [cmd] [opts] [literal...]
 
 Fast search of file paths and contents, printed or in an interactive prompt.
 
@@ -211,12 +216,12 @@ A search keeps the index up to date: it builds it anew in the background when it
 What is indexed and ignored is said by the options of bfind index. Their defaults, as those of any option,
 are set in the config file: bfind config edit.
 
-Search files: a word without an option is a glob of the path. With -i, in a prompt that searches as you type.
+Search files: a word without an option is a text of the path. With -i, in a prompt that searches as you type.
 
-Path globs (-f, or words with no option before them), each of which must match:
-A plain word matches anywhere in the path. !glob excludes, quoted in bash.
-One with wildcards (src/*.ts) matches to its end, at any depth unless absolute.
--b: the same for the file name.
+Literals, the words with no option before them: the path has each of them.
+Nothing in one is a wildcard. !text excludes, quoted in bash.
+Globs (-g), each of which must match: *.ts is a name, src/** a path, docs/ a
+directory. a|b is either. Regexes (-r) of the path, each of which must match.
 
 -e: with or without the dot: ts tsx .json. !json excludes.
 -c: search this directory. Without it, the cwd is searched.
@@ -241,6 +246,9 @@ it last.
 bfind shell: have Tab complete bfind in your shell, and what you type in the prompt
 in its history.
 
+Arguments
+  [literal...]                           Texts that the path has, below the directory searched. !text excludes.
+
 Options
   -D, --debug                            Show the stack trace of an error. (negate: --no-debug)
   -h, --help                             Display help information
@@ -252,17 +260,17 @@ Options
   -v, --version                          Display semver version
 
 Filepath Options
-  -b, --basename [globs...]              Basename globs. !glob excludes.
   -c, --cwd [dir]                        Search from a different root directory. (negate: --no-cwd)
-      --case-insensitive                 Ignore the case in the globs of -f and -b. (default: true on Windows, negate:
-                                         --no-case-insensitive)
+      --case-insensitive                 Ignore the case in the literals, the globs and the regexes of the path.
+                                         (default: true on Windows, negate: --no-case-insensitive)
   -e, --ext [exts...]                    Extname globs. !ext excludes.
-  -f, --filepath [globs...]              Filepath globs. !glob excludes.
+  -g, --glob [globs...]                  Globs of that path: a name, or with a / a path. !glob excludes.
+  -r, --regex [regexes...]               Regexes of that path, with forward slashes. !regex excludes.
 
 Content Options
       --content-search-max-size-mb <n>   Do not search the content of a larger file. (default: 1)
   -n, --line-numbers                     Add :line:column of the first -t match. (negate: --no-line-numbers)
-  -t, --text [regexes...]                Content regexes. !regex excludes.
+  -t, --content-regex [regexes...]       Content regexes. !regex excludes.
 
 Output Options
   -a, --absolute                         Output absolute paths. (negate: --no-absolute)
@@ -302,13 +310,13 @@ Commands
 
 Examples
   bfind src index.ts                        Both words anywhere in the path.
-  bfind 'src/**/*.ts'                       Wildcards: matched to the path end.
+  bfind -g 'src/**/*.ts'                    A glob of a path.
   bfind src '!test'                         No 'test' in the path.
   bfind -t useEffect '/usememo/i'           Both in the content; /i: any case.
   bfind -i                                  Search in the prompt.
   bfind -t foo -n --open code               Open the files in VS Code at foo.
   bfind -t foo -p docs                      With the options of preset docs.
-  bfind '**/*.test.ts' --save-preset tests  Save it as preset tests.
+  bfind -g '*.test.ts' --save-preset tests  Save it as preset tests.
 
 An option has an environment variable too: --absolute is BFIND_SEARCH_ABSOLUTE.
 ```

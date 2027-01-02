@@ -66,7 +66,12 @@ describe(searchesTooMuch.name, () => {
   })
 
   it('should not be too much without terms of the path when another option narrows it', () => {
-    for (const options of [{ contentRegex: ['x'] }, { regex: ['x'] }, { ext: ['ts'] }, { literal: ['!'], ext: ['.md'] }]) {
+    for (const options of [
+      { contentRegex: ['x'] },
+      { regex: ['x'] },
+      { ext: ['ts'] },
+      { literal: ['!'], ext: ['.md'] },
+    ]) {
       expect(searchesTooMuch(options), JSON.stringify(options)).toBe(false)
     }
   })

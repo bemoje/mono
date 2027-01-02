@@ -86,7 +86,19 @@ describe(quoteForShell.name, () => {
     })
 
     it('should quote a word that PowerShell would splat, cut in two, make a list of or read as a number', () => {
-      for (const word of ['@a', '-t:x', '--content-regex=a.b', '-', '--', 'a,b', '1.50', '.5', '+5', '1kb', '%a']) {
+      for (const word of [
+        '@a',
+        '-t:x',
+        '--content-regex=a.b',
+        '-',
+        '--',
+        'a,b',
+        '1.50',
+        '.5',
+        '+5',
+        '1kb',
+        '%a',
+      ]) {
         expect(quoteForShell(word, 'powershell')).toBe(`'${word}'`)
       }
     })

@@ -68,9 +68,7 @@ describe(thisSearchLine.name, () => {
     const presets = ['docs']
 
     it('should leave out what the default names, and say what is off of it', () => {
-      expect(lineOf('a --no-open --no-line-numbers --no-pipe', { presets })).toBe(
-        'a --no-line-numbers --no-open'
-      )
+      expect(lineOf('a --no-open --no-line-numbers --no-pipe', { presets })).toBe('a --no-line-numbers --no-open')
       expect(lineOf('', { presets })).toBe('')
     })
 

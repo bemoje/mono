@@ -30,7 +30,10 @@ describe(contentTermsOf.name, () => {
       { regex: /x/m, alternatives: ['x'] },
     ])
     // Not after two backslashes, nor without a slash at its end
-    expect(contentTermsOf({ contentRegex: ['\\\\/x/i', '\\/x'] })).toEqual([{ regex: /\\\/x\/i/m }, { regex: /\/x/m }])
+    expect(contentTermsOf({ contentRegex: ['\\\\/x/i', '\\/x'] })).toEqual([
+      { regex: /\\\/x\/i/m },
+      { regex: /\/x/m },
+    ])
   })
 
   it('should leave out the flags g and y, which make a regex go on from where it last matched', () => {
@@ -54,7 +57,9 @@ describe(contentTermsOf.name, () => {
   })
 
   it('should leave out plain text that has no alternative', () => {
-    expect(contentTermsOf({ contentRegex: ['|', '', '/|/i', 'a'] })).toEqual([{ regex: /a/m, alternatives: ['a'] }])
+    expect(contentTermsOf({ contentRegex: ['|', '', '/|/i', 'a'] })).toEqual([
+      { regex: /a/m, alternatives: ['a'] },
+    ])
   })
 
   it('should give no terms without options of the content', () => {
@@ -180,7 +185,9 @@ describe(regexProblem.name, () => {
     expect(regexProblem({ contentRegex: ['ok', 'a(', '['] })).toBe(
       'SyntaxError: Invalid regular expression: /a(/m: Unterminated group'
     )
-    expect(regexProblem({ contentRegex: ['/a/q'] })).toBe("SyntaxError: Invalid flags supplied to RegExp constructor 'qm'")
+    expect(regexProblem({ contentRegex: ['/a/q'] })).toBe(
+      "SyntaxError: Invalid flags supplied to RegExp constructor 'qm'"
+    )
   })
 
   it('should say nothing when every regex is one, or there is none', () => {

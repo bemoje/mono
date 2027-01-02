@@ -79,7 +79,9 @@ describe(hasRemovedWord.name, () => {
 
 describe(addRemovedOptions.name, () => {
   const search = () => {
-    return addRemovedOptions(new Command('search')).addOption('-n, --line-numbers').setAction(() => {})
+    return addRemovedOptions(new Command('search'))
+      .addOption('-n, --line-numbers')
+      .setAction(() => {})
   }
 
   it.each([

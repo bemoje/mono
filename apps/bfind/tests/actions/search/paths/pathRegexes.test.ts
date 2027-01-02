@@ -12,7 +12,7 @@ describe(pathRegexesOf.name, () => {
 
   it('should ignore one with an odd number of ! before it, and take \\! for a !', () => {
     expect(pathRegexesOf({ regex: ['a', '!(b)', '!!c', '\\!d'] })).toEqual({
-      wanted: [/a/, /c/, /\!d/],
+      wanted: [/a/, /c/, new RegExp('\\!d')],
       ignored: [/(b)/],
     })
   })

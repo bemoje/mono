@@ -42,7 +42,7 @@ export function createPathSearch(indexDirpath: string): (options: SearchOptions)
       return caseInsensitive ? text.toLowerCase() : text
     }
     const { hasEveryWanted, hasAnIgnored } = literalMatchersOf(options)
-    // A path that has a literal below the directory searched has it in all of it
+    // What has a literal below the directory searched has it in all of its path
     let withWanted = fspaths
     if (hasEveryWanted) {
       const casedPaths = caseInsensitive ? (lowerCasedPaths ??= fspaths.map(cased)) : fspaths
@@ -159,8 +159,8 @@ function literalMatchersOf(options: SearchOptions): {
   }
 }
 
-// Of the path below the directory searched, an absolute one of all of it. One of
-// a directory is of a file below such a directory
+// Of the path below the directory searched, an absolute one of all of it. One
+// of a directory is of a file below such a directory
 function globMatchersOf(
   { wanted, ignored }: PathGlobs,
   belowSearched: (fspath: string) => string

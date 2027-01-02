@@ -168,6 +168,54 @@ describe(upgradeConfig.name, () => {
     })
   })
 
+  describe('the presets of the search', () => {
+    const movedLineOf = (line: string) => {
+      const { presets } = upgrade({ presets: { mine: line, docs: '' } }) as { presets: Record<string, string> }
+      return presets.mine
+    }
+
+    it.each([
+      ['-f src index', 'src index'],
+      [`--filepath '*.ts' 'src' !test`, 'src !test --glob *.ts'],
+      [`-f 'a|b' '!c/*'`, '--glob *a*|*a*/|*b*|*b*/ !c/*'],
+      ['-b test !x -n', '--line-numbers --glob *test* !*x*'],
+      [`--basename '*.md' a/b`, '--glob *.md !**'],
+      [`-f 'x*/' -e ts`, '--ext .ts --glob !**'],
+      [`--text 'a b' -t c`, `--content-regex 'a b' --content-regex c`],
+      ['-a openInEditor', '--action openInEditor'],
+      ['+docs src', 'src --presets docs'],
+    ])('should move %j to what finds the same', (line, moved) => {
+      expect(movedLineOf(line)).toBe(moved)
+    })
+
+    it.each(['-t c -e ts', 'src  index', '-a print', `-t 'a`, '--nosuch src', ''])(
+      'should leave %j as it is written',
+      (line) => {
+        expect(movedLineOf(line)).toBe(line)
+      }
+    )
+
+    it('should move once, and of the presets kept by command only a line with an option that is gone', () => {
+      const moved = upgrade({ presets: { a: '-f *.ts', b: '-f src' } }) as { presets: object }
+      expect(upgrade(moved)).toEqual(moved)
+      const kept = { presets: { 'bfind search': { a: '*.ts', b: '-f *.ts' }, 'bfind index': { c: '-f' } } }
+      expect(upgrade(kept)).toEqual({
+        presets: { 'bfind search': { a: '*.ts', b: '--glob *.ts' }, 'bfind index': { c: '-f' } },
+      })
+    })
+
+    it('should leave a preset that is no text, for the check of the config to tell of', () => {
+      expect(upgrade({ presets: { a: 1 } })).toEqual({ presets: { a: 1 } })
+    })
+
+    it('should make globs of the defaults of the options that are gone, beside those of now', () => {
+      const part = { filepath: ['src'], basename: ['*.ts'], text: ['a'], glob: ['x'] }
+      expect(upgrade({ defaults: { 'bfind search': part } })).toEqual({
+        defaults: { 'bfind search': { glob: ['x', '*src*|*src*/', '*.ts'], contentRegex: ['a'] } },
+      })
+    })
+  })
+
   describe('the settings of the search', () => {
     it('should move each to the default of its option of bfind search', () => {
       const settings = {
@@ -222,7 +270,7 @@ describe(upgradeConfig.name, () => {
         clip: 'paths',
         interactive: true,
         cwd: '~',
-        text: ['a b'],
+        contentRegex: ['a b'],
       })
     })
 
@@ -258,6 +306,32 @@ describe(upgradeConfig.name, () => {
       expect(() => {
         return upgrade({ defaultPreset })
       }).toThrow(message)
+    })
+
+    it('should make globs of what was said of the path and of the name, as a default holds no literal', () => {
+      const line = `--filepath src '*.ts' '!a|b' -f c/d -b test '*.md' --text x`
+      expect(searchDefaultsOf(line)).toEqual({
+        glob: ['*src*|*src*/', '*.ts', '!*a*|*a*/|*b*|*b*/', '*c/d*|*c/d*/', '*test*', '*.md'],
+        contentRegex: ['x'],
+      })
+    })
+
+    it('should find a share at the start alone, which no path below a directory has', () => {
+      const [glob] = (searchDefaultsOf('-f //server/a') as { glob: string[] }).glob
+      expect(glob).toBe('//server/a*|//server/a*/')
+    })
+
+    it('should make globs of the literals of a preset that is read in', () => {
+      expect(searchDefaultsOf('-p n -f x', { n: 'mono -n' })).toEqual({ presets: ['n'], glob: ['*x*|*x*/'] })
+      const readIn = searchDefaultsOf('-p n -f x', { n: 'mono -g y' }) as { glob: string[] }
+      expect(readIn).not.toHaveProperty('presets')
+      expect(readIn.glob.toSorted()).toEqual(['*mono*|*mono*/', '*x*|*x*/', 'y'])
+    })
+
+    it('should fail for a text that no glob is sure to find what it found, naming it', () => {
+      expect(() => {
+        return searchDefaultsOf('-f a]')
+      }).toThrow('`a]` has no wildcard, and no default of --glob is sure to find what it did.')
     })
 
     it('should fail for a preset that it names which cannot be read, naming both', () => {

@@ -239,7 +239,7 @@ describe(interactiveSearch.name, () => {
 
   describe('the options', () => {
     it('should be the paths found for what is typed, with what the globs are written with in red', () => {
-      const { options } = open('docs gui|read')
+      const { options } = open('docs -g *gui*|*read*')
       expect(
         options().map((option) => {
           return option.value
@@ -249,7 +249,7 @@ describe(interactiveSearch.name, () => {
     })
 
     it('should color what a glob with wildcards is written with, and nothing of what is ignored', () => {
-      const { options } = open('docs/*.md !read -b !notes')
+      const { options } = open('docs/ !read -g *.md !*notes*')
       expect(options()).toEqual([
         { value: GUIDE, label: GUIDE.replace('docs/', colors.red('docs/')).replace('.md', colors.red('.md')) },
       ])
@@ -529,16 +529,16 @@ describe(interactiveSearch.name, () => {
     })
 
     it('should tell the help the line of what is typed with long flags, with the presets read in', () => {
-      const presets = { ts: '-e ts tsx -n', docs: '-p ts -f docs' }
+      const presets = { ts: '-e ts tsx -n', docs: 'docs -p ts' }
       const { thisSearch } = open('foo -p docs ?', { presets })
-      expect(thisSearch()).toBe('--filepath foo docs --ext .ts .tsx --line-numbers')
+      expect(thisSearch()).toBe('foo docs --ext .ts .tsx --line-numbers')
     })
 
     it('should tell it the line of what is typed now', () => {
       const { prompt, thisSearch } = open('docs ?')
       expect(thisSearch()).toBe('docs')
       prompt.userInput = `docs -t 'a  gu' -t=-x --cwd . ?`
-      expect(thisSearch()).toBe(`--filepath docs --cwd --content-regex 'a  gu' --content-regex=-x`)
+      expect(thisSearch()).toBe(`docs --cwd --content-regex 'a  gu' --content-regex=-x`)
     })
 
     it('should leave out of the line a flag that is turned off, also one that a preset turns on', () => {
@@ -729,7 +729,7 @@ describe(interactiveSearch.name, () => {
   })
 
   describe('the presets', () => {
-    const presets = { notes: '-f notes' }
+    const presets = { notes: 'notes' }
 
     it('should be read where they are named, as the command line reads them', () => {
       const { options } = open('-p notes', { presets })
@@ -779,10 +779,10 @@ describe(interactiveSearch.name, () => {
 
   it('should show the problem of a quote that nothing closes in place of the paths', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    const { prompt } = open(`docs -f 'guide`)
+    const { prompt } = open(`docs 'guide`)
     expect(prompt.opts.options.call(prompt)).toEqual([])
     expect(prompt.opts.noMatches()).toBe(`The quote that starts 'guide is not closed.`)
-    prompt.userInput = `docs -f 'guide'`
+    prompt.userInput = `docs 'guide'`
     expect(
       prompt.opts.options.call(prompt).map(({ value }) => {
         return value

@@ -6,6 +6,7 @@ import { isAbsoluteGlob } from './util/isAbsoluteGlob'
 import picomatch from 'picomatch'
 import { readGlob } from './util/readGlob'
 import { splitNegation } from './util/splitNegation'
+import { withoutGroups } from './util/withoutGroups'
 import upath from 'upath'
 
 // The `|` between alternatives, as the search of before split them
@@ -14,11 +15,14 @@ const ALTERNATIVE_SEPARATOR = /\|(?![^()]*\))/
 // A glob that is of no file, which one that found nothing becomes
 const OF_NOTHING = '!**'
 
+// What a glob reads as other than itself, also as one half of a pair
+const BRACKETS = /[[\](){}]/
+
 /**
  * The literals and options of a search of before as those of now, which find the same files. A word with no option and
  * a value of `--filepath` stays a literal where it has no wildcard, and is a glob where it has one, one of
  * `--basename` is a glob of the name, and `--text` is `--content-regex`. Without literals kept, as in a default of an
- * option, each is a glob.
+ * option, each is a glob: throws for one that no glob is sure to find what it did.
  */
 export function movedSearchGiven(
   given: readonly GivenOption[],
@@ -37,6 +41,9 @@ export function movedSearchGiven(
       for (const value of values) {
         const literal = isKeptAsLiteral ? literalOf(value) : undefined
         if (literal === undefined) {
+          if (!isKeptAsLiteral) {
+            assertFindableByGlob(value)
+          }
           globs.push(...globsOf(value, globsOfPath))
         } else {
           literals.push(literal)
@@ -58,6 +65,17 @@ export function movedSearchGiven(
     ? [{ option: optionOf('glob'), rawName: '--glob', isNegated: false, values: globs }]
     : []
   return [...givenArgumentsOf(search, literals), ...others, ...ofGlobs]
+}
+
+// the word in a text without wildcards, which a default can hold as a glob only
+function assertFindableByGlob(written: string): void {
+  const { pattern } = splitNegation(written)
+  const isPlainWithBrackets = !picomatch.scan(pattern).isGlob && BRACKETS.test(pattern)
+  if (isPlainWithBrackets) {
+    const message = `\`${written}\` has no wildcard, and no default of --glob is sure to find what it did. Write in its place --glob with a glob that is of it.`
+    // an error of what the config holds
+    throw new Error(message, { cause: new SyntaxError(message) })
+  }
 }
 
 // None where it was no plain text alone
@@ -84,15 +102,23 @@ function alternativesOf(pattern: string): string[] {
   return upath.toUnix(pattern).split(ALTERNATIVE_SEPARATOR).filter(Boolean)
 }
 
-// A plain one was found anywhere. One with wildcards matched to the end of the
-// path, at any depth unless it was absolute
+// A plain one was found anywhere, and an absolute one at the start too. One
+// with wildcards matched to the end of the path, at any depth unless absolute
 function globsOfPath(alternative: string): string[] {
   if (!picomatch.scan(alternative).isGlob) {
-    return globsWith(isAbsoluteGlob(alternative) ? `${escaped(alternative)}*` : anyWith(alternative))
+    if (!isAbsoluteGlob(alternative)) {
+      return globsWith(anyWith(alternative))
+    }
+    // what is below a directory can have the start of one with a slash, but not
+    // that of a drive or of a share
+    const isAlsoBelow = alternative.startsWith('/') && !alternative.startsWith('//')
+    const atStart = globsWith(`${escaped(alternative)}*`)
+    return isAlsoBelow ? [...atStart, ...globsWith(anyWith(alternative))] : atStart
   }
+  const glob = withoutGroups(alternative)
   // none matched a file, or a drive that the part below a directory never has
-  const isOfNothing = alternative.endsWith('/') || (readGlob(alternative).isAbsolute && !upath.isAbsolute(alternative))
-  return isOfNothing ? [] : [alternative]
+  const isOfNothing = glob.endsWith('/') || (readGlob(glob).isAbsolute && !upath.isAbsolute(glob))
+  return isOfNothing ? [] : [glob]
 }
 
 // Of the name of a file alone, which has no slash
@@ -100,7 +126,9 @@ function globsOfName(alternative: string): string[] {
   if (!picomatch.scan(alternative).isGlob) {
     return alternative.includes('/') ? [] : [anyWith(alternative)]
   }
-  const name = alternative.replaceAll(/^(\*\*\/)+/g, '').replaceAll(/(\/\*\*)+$/g, '')
+  const name = withoutGroups(alternative)
+    .replaceAll(/^(\*\*\/)+/g, '')
+    .replaceAll(/(\/\*\*)+$/g, '')
   return name.includes('/') ? [] : [name]
 }
 

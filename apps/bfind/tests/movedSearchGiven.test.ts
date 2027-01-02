@@ -1,0 +1,57 @@
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { it } from 'vitest'
+import { movedSearchLine } from '../src/movedSearchLine'
+import { searchCommand } from './helpers/searchCommand'
+import { vi } from 'vitest'
+import { movedSearchGiven } from '../src/movedSearchGiven'
+
+await vi.hoisted(async () => {
+  return (await import('./helpers/useTempAppData')).useTempAppData()
+})
+
+const platform = vi.hoisted(() => {
+  return { isWindows: true }
+})
+
+vi.mock('@bemoje/os/isWindows', () => {
+  return {
+    isWindows: () => {
+      return platform.isWindows
+    },
+  }
+})
+
+describe(movedSearchGiven.name, () => {
+  const movedOf = (line: string) => {
+    return movedSearchLine(line, { search: searchCommand(), presetNames: ['docs'] })
+  }
+
+  it.each([
+    // a text without wildcards stays a literal, and a `!` stays with it
+    ['-f src !test', 'src !test'],
+    [`-f 'x|' !!y`, 'x y'],
+    // wildcards are a glob, of the name or of a path as before
+    [`-f '*.ts' 'src/**' '!a?'`, `--glob *.ts src/** !a?`],
+    // an alternative without wildcards was found anywhere
+    [`-f '*.md|read'`, '--glob *.md|*read*|*read*/'],
+    [`-f 'C:/a|x'`, '--glob C:/a*|C:/a*/|*x*|*x*/'],
+    // a literal finds what a glob of before found nothing by
+    [`-f 'a*/'`, '--glob !**'],
+    [`-f '!a*/' x`, 'x'],
+    [`-f '?:/a*'`, '--glob !**'],
+    [`-b '**/x.*' 'y/**' 'C:/*'`, '--glob x.* y !**'],
+    [`-b '!a/b' c`, '--glob *c*'],
+    ['-f "|" -b ""', ''],
+  ])('should move %j', (line, moved) => {
+    expect(movedOf(line)).toBe(moved)
+  })
+
+  it('should find an absolute text of a default anywhere too, where what is below can have it', () => {
+    platform.isWindows = false
+    const search = searchCommand()
+    const value = movedSearchLine('-f /a', { search, presetNames: [], isDefault: true })
+    platform.isWindows = true
+    expect(value).toBe('--glob /a*|/a*/|*/a*|*/a*/')
+  })
+})

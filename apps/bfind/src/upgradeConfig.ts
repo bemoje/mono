@@ -216,52 +216,57 @@ function defaultPresetValuesIn(
     return {}
   }
   const presetNames = isPlainObject(presets) ? Object.keys(presets as Content) : []
-  const line = typeof written === 'string' ? movedSearchLine(written, { search, presetNames }) : written
-  const given = readDefaultPreset(line, content, ofLines)
-  return optionValuesOf(movedSearchGiven(given, { search, isKeptAsLiteral: false }))
+  try {
+    const line =
+      typeof written === 'string' ? movedSearchLine(written, { search, presetNames, isDefault: true }) : written
+    const given = readDefaultPreset(line, content, ofLines)
+    return optionValuesOf(movedSearchGiven(given, { search, isKeptAsLiteral: false }))
+  } catch (error) {
+    throw asErrorOfConfig(toError(error))
+  }
 }
 
 // When an option is said by the line and by a preset that it names, the preset
-// would win over a default: then the presets are read in, and not named
+// would win over a default: then the presets are read in, and not named. A word
+// with no option was refused, and stays so
 function readDefaultPreset(
   line: unknown,
   { presets: lines }: Content,
   ofLines: PresetsPlugin['ofLines']
 ): GivenOption[] {
-  try {
-    if (typeof line !== 'string') {
-      throw new TypeError('The defaultPreset is no text.')
-    }
-    const presetLines = isPlainObject(lines)
-      ? (pickBy(lines as Content, (preset) => {
-          return typeof preset === 'string'
-        }) as Record<string, string>)
-      : {}
-    const { read, expand } = ofLines(presetLines)
-    const given = read('The defaultPreset', line)
-    if (!given.some(isNaming)) {
-      return given
-    }
-    const expanded = expand(given)
-    const isSaidTwice = expanded.some((entry) => {
-      return (
-        !given.includes(entry) &&
-        given.some((own) => {
-          // a literal of the line is a glob as a default, which one of a preset
-          // replaces
-          const ownName = own.option.isArgument ? 'glob' : own.option.name
-          return !isNaming(own) && ownName === entry.option.name
-        })
-      )
-    })
-    return isSaidTwice
-      ? expanded.filter((entry) => {
-          return !isNaming(entry)
-        })
-      : given
-  } catch (error) {
-    throw asErrorOfConfig(toError(error))
+  if (typeof line !== 'string') {
+    throw new TypeError('The defaultPreset is no text.')
   }
+  const presetLines = isPlainObject(lines)
+    ? (pickBy(lines as Content, (preset) => {
+        return typeof preset === 'string'
+      }) as Record<string, string>)
+    : {}
+  const { read, expand } = ofLines(presetLines)
+  const given = read('The defaultPreset', line)
+  const word = given.find(({ option }) => {
+    return option.isArgument
+  })?.values[0]
+  if (word !== undefined) {
+    throw new Error(`The defaultPreset has ${word}, which is no option nor the value of one.`)
+  }
+  if (!given.some(isNaming)) {
+    return given
+  }
+  const expanded = expand(given)
+  const isSaidTwice = expanded.some((entry) => {
+    return (
+      !given.includes(entry) &&
+      given.some((own) => {
+        return !isNaming(own) && own.option.name === entry.option.name
+      })
+    )
+  })
+  return isSaidTwice
+    ? expanded.filter((entry) => {
+        return !isNaming(entry)
+      })
+    : given
 }
 
 // as one of what the config holds, which the commands that mend it go on after

@@ -216,7 +216,7 @@ describe(startSearch.name, () => {
       const lines = colors.stripColor(settings().help(200)).split('\n')
       expect(lines.slice(-3)).toEqual([
         expect.stringMatching(/^ {2}ts +-e ts tsx -n$/),
-        expect.stringMatching(/^ {2}docs +-p ts -f docs$/),
+        expect.stringMatching(/^ {2}docs +docs -p ts$/),
         '  Set defaults of the options in the config: bfind config edit',
       ])
       expect(lines.join('\n')).toMatch(/--presets <names\.\.\.> +Presets of the config: [^(]*\n/)
@@ -410,7 +410,7 @@ describe(startSearch.name, () => {
 
     it('should let --no- turn off a flag of what was searched last, and a preset named there be read', async () => {
       withConfig({ presets: { full: '-a -e ts' } })
-      searchedBefore('-p full docs')
+      searchedBefore('docs -p full')
       await search('-l', '--no-absolute')
       expect(searched().options).toEqual({ presets: ['full'], absolute: false, ext: ['.ts'], literal: ['docs'] })
     })
@@ -480,7 +480,6 @@ describe(startSearch.name, () => {
 
     it.each([
       [{ docs: 'docs', broken: '--nosuch' }, 'The preset broken cannot be read: Unknown option --nosuch'],
-      [{ docs: '-f docs' }, 'For -f, write the word alone'],
       [{ a: '-p b', b: '-p a' }, 'names itself: a > b > a'],
       [{ a: '-t \b' }, 'A backslash in a JSON string is written twice'],
     ])('should fail for %j, naming what is wrong', async (presets, message) => {
@@ -490,7 +489,7 @@ describe(startSearch.name, () => {
 
     it('should fail for any preset that cannot be read, also one not named', async () => {
       withConfig({ presets: { old: '-a openInEditor' } })
-      await expect(search('src')).rejects.toThrow('-a is --absolute now: write --open code')
+      await expect(search('src')).rejects.toThrow('Write --open, --pipe or --clip [paths|command] for --action.')
     })
   })
 })

@@ -161,7 +161,9 @@ describe(`${config.name} with presets`, () => {
 
     it('should not expand by the default of --presets, which is read from the presets that are mistaken', async () => {
       const app = createApp({ presets: ofSearch({ n: 1 }), defaults: { 'app search': { presets: ['n'] } } })
-      await expect(app.run('-f', 'a')).rejects.toThrow('Invalid config.\n  presets/app search/n: Expected string, got 1')
+      await expect(app.run('-f', 'a')).rejects.toThrow(
+        'Invalid config.\n  presets/app search/n: Expected string, got 1'
+      )
     })
 
     it('should leave what is given of a command that takes presets when the config cannot be read', async () => {
@@ -258,7 +260,9 @@ describe(`${config.name} with presets`, () => {
           return cmd.addArgument('[file]').addOption('-n, --line-numbers')
         })
         .setLogger(silent)
-      await expect(cli.parseArgv(['run', 'x', 'y', '-s', 'mine']).execute()).rejects.toThrow('A preset cannot hold y')
+      await expect(cli.parseArgv(['run', 'x', 'y', '-s', 'mine']).execute()).rejects.toThrow(
+        'A preset cannot hold y'
+      )
     })
   })
 })

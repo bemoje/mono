@@ -23,8 +23,8 @@ describe(readSearchHistory.name, () => {
 
   it('should give what was searched, the last last', () => {
     saveToSearchHistory('src index')
-    saveToSearchHistory('docs -f guide')
-    expect(readSearchHistory()).toEqual(['src index', 'docs -f guide'])
+    saveToSearchHistory('docs -g guide')
+    expect(readSearchHistory()).toEqual(['src index', 'docs -g guide'])
   })
 })
 

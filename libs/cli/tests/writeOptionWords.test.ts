@@ -26,11 +26,7 @@ describe(writeOptionWords.name, () => {
   it('examples', () => {
     expect(() => {
       const { given } = readOptions(['-f', 'foo', '-nc', 'dir', '--text=-x'], OPTIONS)
-      assert.deepStrictEqual(
-        writeOptionWords(given),
-        ['-f', 'foo', '-n', '-c', 'dir', '--text=-x'],
-        'names'
-      )
+      assert.deepStrictEqual(writeOptionWords(given), ['-f', 'foo', '-n', '-c', 'dir', '--text=-x'], 'names')
     }).not.toThrow()
   })
 

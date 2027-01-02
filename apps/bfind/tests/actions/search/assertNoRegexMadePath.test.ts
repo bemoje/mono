@@ -19,7 +19,9 @@ describe(assertNoRegexMadePath.name, () => {
       }, regex).toThrow(`Git Bash made a regex a path: ${regex}.`)
     }
     expect(() => {
-      return assertNoRegexMadePath(givenOptions('-t', '/x/i', '\\/x/i', '!\\/x/', 'a C:/x', '!x', '-g', 'C:/x', 'C:/y'))
+      return assertNoRegexMadePath(
+        givenOptions('-t', '/x/i', '\\/x/i', '!\\/x/', 'a C:/x', '!x', '-g', 'C:/x', 'C:/y')
+      )
     }).not.toThrow()
     expect(() => {
       return assertNoRegexMadePath([])

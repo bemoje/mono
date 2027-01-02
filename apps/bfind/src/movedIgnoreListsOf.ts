@@ -4,6 +4,7 @@ import { isWindows } from '@bemoje/os/isWindows'
 import picomatch from 'picomatch'
 import { readGlob } from './util/readGlob'
 import { splitNegation } from './util/splitNegation'
+import { withoutGroups } from './util/withoutGroups'
 
 // The glob lists, in the order they are written in: what each is of, and how
 // one of its globs is written. An empty text is a glob that matched nothing
@@ -143,11 +144,6 @@ function movedPath(pattern: string): Moved {
   // a `*` or a `?` alone takes no slash, and a whole path has one
   const isOfNoPath = !hasWildcard(start) || !/\/|\*\*|[([]/.test(path)
   return isOfNoPath ? { glob: '' } : { problem: 'is neither absolute nor starts with `**/`.' }
-}
-
-// Plain parentheses were a group, which matched without them
-function withoutGroups(glob: string): string {
-  return hasWildcard(glob) ? glob : glob.replaceAll(/\(([^()|]*)\)/g, '$1')
 }
 
 // An extension is what follows the last dot of a name, which has something

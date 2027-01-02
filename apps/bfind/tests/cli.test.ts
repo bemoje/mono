@@ -16,7 +16,7 @@ await vi.hoisted(async () => {
   fs.mkdirSync(appData, { recursive: true })
   fs.writeFileSync(
     `${appData}/config.json`,
-    JSON.stringify({ presets: { ts: '-e ts tsx -n', docs: '-p ts -f docs' } })
+    JSON.stringify({ presets: { ts: '-e ts tsx -n', docs: 'docs -p ts' } })
   )
 })
 
@@ -64,11 +64,7 @@ describe('bfind without a command', () => {
     for (const command of [[], ['search'], ['s'], ['f'], ['files']]) {
       started.searchOnce.mockClear()
       await cli.parseArgv([...command, 'src', '-p', 'ts']).execute()
-      expect(started.searchOnce.mock.calls[0][1], command.join(' ')).toEqual([
-        'src',
-        '--presets',
-        'ts',
-      ])
+      expect(started.searchOnce.mock.calls[0][1], command.join(' ')).toEqual(['src', '--presets', 'ts'])
     }
   })
 
@@ -81,7 +77,7 @@ describe('bfind without a command', () => {
     expect(started.interactiveSearch).not.toHaveBeenCalled()
   })
 
-  it('should take a first word that names a subcommand for it, and any other for a glob of the path', () => {
+  it('should take a first word that names a subcommand for it, and any other for a literal', () => {
     const commandOf = (...words: string[]) => {
       return cli.parseArgv(words).name
     }
@@ -93,7 +89,7 @@ describe('bfind without a command', () => {
     expect(commandOf('foo', 'index')).toBe('search')
     // the value of an option of the search
     expect(commandOf('-c', 'index')).toBe('search')
-    expect(cli.parseArgv(['foo', 'bar']).opts).toMatchObject({ literal: ['foo', 'bar'] })
+    expect(cli.parseArgv(['foo', 'bar']).args).toEqual([['foo', 'bar']])
   })
 
   it('should take the options of a search, and not those that there are no longer', () => {
@@ -115,12 +111,12 @@ describe('bfind without a command', () => {
     expect(cli.parseArgv(['-s']).errors).toEqual(['Option --save-preset requires a value'])
   })
 
-  it('should save the command line as a preset with long flags, words without an option after --filepath', async () => {
+  it('should save the command line as a preset with long flags, the literals first', async () => {
     const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
     started.searchOnce.mockClear()
     await printedBy(['foo', '-p', 'docs', '--no-interactive', '--no-line-numbers', '--save-preset', 'mine'])
     expect(fs.readJsonSync(CONFIG_FILEPATH).presets['bfind search'].mine).toBe(
-      '--filepath foo --presets docs --no-interactive --no-line-numbers'
+      'foo --presets docs --no-interactive --no-line-numbers'
     )
     expect(started.searchOnce).not.toHaveBeenCalled()
     await expect(cli.parseArgv(['-l', '-s', 'x']).execute()).rejects.toThrow('A preset cannot hold -l')
@@ -129,8 +125,9 @@ describe('bfind without a command', () => {
 
   it('should list the options of the search and the subcommands in its help, and not search', () => {
     const help = cli.renderHelp({ noColor: true })
-    expect(help).toContain('Usage bfind [cmd] [opts]\n')
-    expect(help).toContain('-f, --filepath [globs...]')
+    expect(help).toContain('Usage bfind [cmd] [opts] [literal...]\n')
+    expect(help).toContain('-g, --glob [globs...]')
+    expect(help).not.toContain('--filepath')
     expect(help).toContain('-a, --absolute')
     expect(help).toContain('-i, --interactive')
     expect(help).toContain('-n, --line-numbers')
@@ -170,10 +167,12 @@ describe('bfind presets', () => {
     fs.writeFileSync(CONFIG_FILEPATH, before)
   })
 
-  it('should not save a word without an option, which a preset cannot hold', async () => {
-    await expect(cli.parseArgv(['presets', 'set', 'x', 'foo']).execute()).rejects.toThrow(
-      'The preset x has foo, which is no option nor the value of one.'
-    )
+  it('should save a word without an option as a literal, and no option that is gone', async () => {
+    const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
+    await printedBy(['presets', 'set', 'x', 'foo', '-n'])
+    expect(fs.readJsonSync(CONFIG_FILEPATH).presets['bfind search'].x).toBe('foo --line-numbers')
+    fs.writeFileSync(CONFIG_FILEPATH, before)
+    await expect(cli.parseArgv(['presets', 'set', 'x', '-f', 'foo']).execute()).rejects.toThrow('For -f, write')
   })
 })
 
@@ -269,7 +268,7 @@ describe('bfind search', () => {
     ).toEqual([])
     expect(lines.slice(-3, -1)).toEqual([
       expect.stringMatching(/^ {2}ts +-e ts tsx -n$/),
-      expect.stringMatching(/^ {2}docs +-p ts -f docs$/),
+      expect.stringMatching(/^ {2}docs +docs -p ts$/),
     ])
     expect(lines.at(-1)).toContain('bfind config edit')
   })
@@ -359,9 +358,7 @@ describe('bfind with a config', () => {
 
   it('should save the options of a build as a preset of it, and build by them when it is named', async () => {
     const from = await withConfig({})
-    await from
-      .parseArgv(['index', '--ignore', 'tmp/', '--no-rootdirs-include-path', '-s', 'nightly'])
-      .execute()
+    await from.parseArgv(['index', '--ignore', 'tmp/', '--no-rootdirs-include-path', '-s', 'nightly']).execute()
     expect(fs.readJsonSync(CONFIG_FILEPATH).presets).toEqual({
       'bfind index': { nightly: '--ignore tmp/ --no-rootdirs-include-path' },
     })
@@ -371,12 +368,7 @@ describe('bfind with a config', () => {
     expect(recipe.settings).toMatchObject({ rootdirsIncludePath: false })
     expect(recipe.settings.ignore).toEqual(expect.arrayContaining(['node_modules/', 'tmp/']))
     // what is named is in the words that a build anew is started with
-    expect(recipe.given).toEqual([
-      '--without-default-presets',
-      '--ignore',
-      'tmp/',
-      '--no-rootdirs-include-path',
-    ])
+    expect(recipe.given).toEqual(['--without-default-presets', '--ignore', 'tmp/', '--no-rootdirs-include-path'])
     expect(recipe.defaults.rootdirsIncludePath).toBe(true)
   })
 
@@ -395,26 +387,24 @@ describe('bfind with a config', () => {
     expect(recipe.defaults).toEqual(indexDefaultsOf(from.commands.index))
   })
 
-  it.each([
-    [[]],
-    [['-p', 'x']],
-    [['--ignore', 'other/']],
-    [['-p', 'x', '--ignore', 'other/']],
-  ])('should build anew by what the index was built by, with a default of --presets: %j', async (words) => {
-    const presets = {
-      'bfind index': { mine: '--ignore tmp/ --no-rootdirs-include-path', x: '--rootdirs src' },
+  it.each([[[]], [['-p', 'x']], [['--ignore', 'other/']], [['-p', 'x', '--ignore', 'other/']]])(
+    'should build anew by what the index was built by, with a default of --presets: %j',
+    async (words) => {
+      const presets = {
+        'bfind index': { mine: '--ignore tmp/ --no-rootdirs-include-path', x: '--rootdirs src' },
+      }
+      const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['mine'] } } })
+
+      const [recipe] = await builtBy(from, ...words)
+      // another directory than the one it was built from
+      vi.spyOn(process, 'cwd').mockReturnValue(upath.resolve('/elsewhere'))
+      const [anew] = await builtBy(from, ...recipe.given)
+
+      expect(recipe.settings.rootdirsIncludePath).toBe(words.includes('x'))
+      expect(anew).toEqual(recipe)
+      expect(recipe.defaults).toEqual(indexDefaultsOf(from.commands.index))
     }
-    const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['mine'] } } })
-
-    const [recipe] = await builtBy(from, ...words)
-    // another directory than the one it was built from
-    vi.spyOn(process, 'cwd').mockReturnValue(upath.resolve('/elsewhere'))
-    const [anew] = await builtBy(from, ...recipe.given)
-
-    expect(recipe.settings.rootdirsIncludePath).toBe(words.includes('x'))
-    expect(anew).toEqual(recipe)
-    expect(recipe.defaults).toEqual(indexDefaultsOf(from.commands.index))
-  })
+  )
 
   it('should refuse a relative root directory of the default of --presets, and take it of one that is named', async () => {
     const presets = { 'bfind index': { mine: '--rootdirs src' } }

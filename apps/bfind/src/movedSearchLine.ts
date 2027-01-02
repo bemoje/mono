@@ -20,11 +20,16 @@ const ACTIONS: ReadonlySet<string> = new Set([
 
 /**
  * The line of a preset of a search of before as that of now, which finds the same files. A line that needs no change,
- * and one that cannot be read, is as it is written, for the check of the config to tell of.
+ * and one that cannot be read, is as it is written, for the check of the config to tell of. Of the line of a default,
+ * which holds no literal, each value of `--filepath` is a glob and a word with no option stays one.
  */
 export function movedSearchLine(
   line: string,
-  { search, presetNames }: { search: ICommand; presetNames: readonly string[] }
+  {
+    search,
+    presetNames,
+    isDefault = false,
+  }: { search: ICommand; presetNames: readonly string[]; isDefault?: boolean }
 ): string {
   const written = wordsOf(line)
   if (!written) {
@@ -36,15 +41,18 @@ export function movedSearchLine(
   if (errors.length) {
     return rewritten
   }
-  const before = [...givenArgumentsOf(search, args), ...given]
-  const moved = movedSearchGiven(before, { search, isKeptAsLiteral: true })
+  const literals = givenArgumentsOf(search, args)
+  const before = [...literals, ...given]
+  const moved = isDefault
+    ? [...literals, ...movedSearchGiven(given, { search, isKeptAsLiteral: false })]
+    : movedSearchGiven(before, { search, isKeptAsLiteral: true })
   const [was, is] = [before, moved].map((entries) => {
     return joinWords(writeOptionWords(entries, { longNames: true }))
   })
   return was === is ? rewritten : is
 }
 
-// None of a line that is no line of words, which is told as such where it is read
+// None of what is no line of words, which is told as such where it is read
 function wordsOf(line: string): string[] | undefined {
   if (/\p{Cc}/u.test(line)) {
     return undefined
@@ -57,13 +65,22 @@ function wordsOf(line: string): string[] | undefined {
   }
 }
 
-// `+name` named a preset. An action after `-a` stays a line that cannot be read,
-// which says what to write
+// `+name` named a preset, which is named last, as its list takes every word
+// after it. An action after `-a` stays a line that cannot be read, which says
+// what to write
 function withoutOldWords(words: readonly string[], presetNames: readonly string[]): string[] {
-  return words.flatMap((word, i) => {
-    if (word.startsWith('+') && presetNames.includes(word.slice(1))) {
-      return ['--presets', word.slice(1)]
-    }
-    return word === '-a' && ACTIONS.has(words[i + 1]) ? ['--action'] : [word]
+  const isNaming = (word: string) => {
+    return word.startsWith('+') && presetNames.includes(word.slice(1))
+  }
+  const named = words.filter(isNaming).map((word) => {
+    return word.slice(1)
   })
+  const others = words
+    .filter((word) => {
+      return !isNaming(word)
+    })
+    .map((word, i, kept) => {
+      return word === '-a' && ACTIONS.has(kept[i + 1]) ? '--action' : word
+    })
+  return named.length ? [...others, '--presets', ...named] : others
 }

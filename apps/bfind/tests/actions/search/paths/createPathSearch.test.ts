@@ -117,10 +117,7 @@ describe(createPathSearch.name, () => {
     })
 
     it('should find by a glob with a trailing slash the files below a directory of that name', () => {
-      expect(search({ glob: ['components/'] })).toEqual([
-        'src/components/Button.tsx',
-        'src/components/button.css',
-      ])
+      expect(search({ glob: ['components/'] })).toEqual(['src/components/Button.tsx', 'src/components/button.css'])
       expect(search({ glob: ['src/comp*/'] })).toHaveLength(2)
       expect(search({ glob: ['Makefile/'] })).toEqual([])
       expect(search({ glob: [`${ROOT}/docs/`] })).toEqual(['docs/README.md', 'docs/guide.md'])
