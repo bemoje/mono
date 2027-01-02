@@ -34,8 +34,7 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
   /**
    * Add commands late, once the app has declared its own.
    *
-   * Use it in a plugin that brings a command, and makes it from what the app says after it uses the plugin, such as its
-   * version:
+   * Use it for a command that depends on what the app declares after it uses the plugin, such as its version:
    *
    * ```ts
    * pluginBuilder.onSetup(() => {
