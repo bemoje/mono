@@ -668,7 +668,7 @@ cli.use((cmd, pluginBuilder) => {
 - An error that a callback throws reaches the code that called `parseArgv` or `renderHelp`. That callback does not run again. The callbacks after it run at the next command line.
 - An async callback is an error, because nothing waits for it.
 
-**Change the input** with `transformInput`. The transform gets the options and the arguments that the user typed, as a `ParsedInput`, and the command that the command line is for. The transform returns the options and the arguments to use in their place:
+**Change the input** with `transformInput`. The transform gets the options and the arguments that the user typed, as a `ParsedInput`, and the command that the command line is for. An option that the command does not have is not among them: it is an error. The transform returns the options and the arguments to use in their place:
 
 ```ts
 cli.use((cmd, pluginBuilder) => {

@@ -113,8 +113,9 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    * the option that names it.
    *
    * The `transform` gets the options and the arguments, each in the order they were typed, and the command that the
-   * command line is for. The value of an option that the user did not type is not among them. The transform returns the
-   * options and the arguments to use in their place, and leaves what it got as it is.
+   * command line is for. The value of an option that the user did not type is not among them, and neither is an
+   * option that the command does not have or that has an error. The transform returns the options and the arguments to
+   * use in their place, and leaves what it got as it is.
    *
    * The transform runs for every command line of the command that uses the plugin, and of the commands below it. The
    * transforms of the root run first, and each transform gets what the one before it returned. An error that a transform
