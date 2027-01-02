@@ -1,3 +1,4 @@
+import { cutAtBars } from './util/cutAtBars'
 import { hasWildcard } from './util/hasWildcard'
 import { isStringArray } from '@bemoje/is/isStringArray'
 import { isWindows } from '@bemoje/os/isWindows'
@@ -41,6 +42,12 @@ const HOW_ALL_BUT_DIRECTORIES_IS_WRITTEN =
 
 // `!(...)`, or a set as `[!a]` or `[^a]`
 const ALL_BUT = /!\(|\[[!^]/
+
+// A set with a `|` among other characters, which a glob is cut at
+const SET_WITH_BAR = /\[(?!\|\])[^\]]*\|/
+
+// A `|` as a character of a glob
+const BAR_CHARACTER = '[|]'
 
 // A class, a run of stars, a `?` or a letter
 const EXTENSION_TOKENS = /\[[^\]]*\]|\*+|\?|[a-z]/gi
@@ -91,15 +98,28 @@ function movedGlobListsOf(lists: Readonly<Record<string, unknown>>, namesAtTop: 
     const isAtTop = namesAtTop.includes(list)
     for (const text of written) {
       const { pattern, isNegated } = splitNegation(text)
-      const moved = movedGlob(list, { pattern, isNegated, isAtTop })
-      if ('problem' in moved) {
-        problems.push({ list, problem: `\`${text}\` ${moved.problem}` })
-      } else if (moved.glob) {
-        globs.push({ list, isNegated, pattern: moved.glob })
+      for (const read of alternativesOfBefore(pattern)) {
+        const moved = movedGlob(list, { pattern: read, isNegated, isAtTop })
+        if ('problem' in moved) {
+          problems.push({ list, problem: `\`${text}\` ${moved.problem}` })
+        } else if (moved.glob) {
+          globs.push({ list, isNegated, pattern: moved.glob })
+        }
       }
     }
   }
   return { globs, problems }
+}
+
+// The library of before read a `|` of some globs as either, each of which is
+// moved by itself, and of others as the character
+function alternativesOfBefore(pattern: string): string[] {
+  const cut = cutAtBars(pattern)
+  if (cut.length < 2 || SET_WITH_BAR.test(pattern)) {
+    return [pattern]
+  }
+  const isCharacter = picomatch.makeRe(pattern, { dot: true }).source.includes('\\|')
+  return isCharacter ? [cut.join(BAR_CHARACTER)] : cut.filter(Boolean)
 }
 
 function movedGlob(
@@ -108,6 +128,9 @@ function movedGlob(
 ): Moved {
   if (pattern.includes('\\')) {
     return { problem: `has a backslash, which is a slash now. ${HOW_GLOBS_ARE_WRITTEN}` }
+  }
+  if (SET_WITH_BAR.test(pattern)) {
+    return { problem: `has a set with a |, which now parts two globs. ${HOW_GLOBS_ARE_WRITTEN}` }
   }
   const { isOfDirectory } = GLOB_LISTS[list]
   // what is left of files would now also be every directory so named
@@ -141,9 +164,10 @@ function movedPath(pattern: string): Moved {
   if (path === '**' || path.startsWith('**/') || readGlob(path).isAbsolute) {
     return { glob: path }
   }
-  const [start] = path.split('/')
+  const unbarred = path.replaceAll(BAR_CHARACTER, '')
+  const [start] = unbarred.split('/')
   // a `*` or a `?` alone takes no slash, and a whole path has one
-  const isOfNoPath = !hasWildcard(start) || !/\/|\*\*|[([]/.test(path)
+  const isOfNoPath = !hasWildcard(start) || !/\/|\*\*|[([]/.test(unbarred)
   return isOfNoPath ? { glob: '' } : { problem: 'is neither absolute nor starts with `**/`.' }
 }
 

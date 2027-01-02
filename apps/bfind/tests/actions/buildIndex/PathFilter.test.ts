@@ -41,6 +41,15 @@ describe(PathFilter.name, () => {
     expect([filter.dir('/a/tmp'), filter.file('/a/tmp')]).toEqual([false, true])
   })
 
+  it('should read each alternative of a `|` by itself, and take back what either of !a|b is of', () => {
+    const filter = new PathFilter(
+      testSettings({ ignore: ['**/.claude/commands|**/.claude/skills', '*.log|tmp/', '!keep.log|b.log'] }),
+      () => {}
+    )
+    expect(['/a/.claude/commands', '/a/.claude/skills', '/a/tmp'].map(filter.dir)).toEqual([false, false, false])
+    expect(['/a/tmp', '/a/x.log', '/a/keep.log', '/a/b.log'].map(filter.file)).toEqual([true, false, true, true])
+  })
+
   it('should test a regex against the whole path, where that of a directory ends in a slash', () => {
     const filter = new PathFilter(testSettings({ ignoreRegex: ['/gen/$', '[.]json$', '^D:/$'] }), () => {})
     expect([filter.dir('/a/gen'), filter.file('/a/gen')]).toEqual([false, true])

@@ -4,6 +4,8 @@ import { BASH_WRAPPER } from './shell/bashWrapper'
 import type { CompletionShell } from '@bemoje/cli/CompletionShell'
 import { POWERSHELL_WRAPPER } from './shell/powershellWrapper'
 import { addIndexOptions } from './actions/buildIndex/addIndexOptions'
+import { addRemovedIndexOptions } from './actions/buildIndex/removedIndexOptions'
+import { hintForRemovedIndexOption } from './actions/buildIndex/removedIndexOptions'
 import { addSearchOptions } from './actions/search/addSearchOptions'
 import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
@@ -17,7 +19,7 @@ import { config } from '@bemoje/cli-config/config'
 import { env } from '@bemoje/cli/env'
 import { addRemovedOptions } from './actions/search/removedOptions'
 import { hintForRemoved } from './actions/search/removedOptions'
-import { relativeRootdirsIn } from './relativeRootdirsIn'
+import { relativeIncludesIn } from './relativeIncludesIn'
 import { refusedSearchNumbersIn } from './refusedSearchNumbersIn'
 import { unmovedIgnoreListsIn } from './unmovedIgnoreListsIn'
 import { unmovedSearchValuesIn } from './unmovedSearchValuesIn'
@@ -66,9 +68,12 @@ export const cli = new Command('bfind')
       history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
       defaults: true,
       presets: {
-        // only a search had the words that are gone
+        // a search and a build of the index had words that are gone
         hintFor: (word, cmd) => {
-          return isSearch(cmd) ? hintForRemoved(word) : undefined
+          if (isSearch(cmd)) {
+            return hintForRemoved(word)
+          }
+          return cmd.name === 'index' ? hintForRemovedIndexOption(word) : undefined
         },
         assertSavable: assertSavableSearch,
         assertValues: assertGivenSearchNumbers,
@@ -84,7 +89,7 @@ export const cli = new Command('bfind')
       },
       check: (content, app) => {
         return [
-          ...relativeRootdirsIn(content, app),
+          ...relativeIncludesIn(content, app),
           ...refusedSearchNumbersIn(content, app),
           ...unmovedIgnoreListsIn(content, app),
           ...unmovedSearchValuesIn(content),
@@ -120,7 +125,7 @@ export const cli = new Command('bfind')
         'Globs, the words with no option before them: the path matches each. One',
         'without * or ? is found anywhere in it. !glob excludes. Quote * ? ! in bash.',
         '-g: globs too, but one without wildcards is the exact name or path: *.ts is a',
-        'name, src/** a path, docs/ a directory. a|b is either.',
+        'name, src/** a path, docs/ a directory. In each of these globs, a|b is either.',
         '-r: regexes of the path, each of which must match.',
         '',
         '-e: with or without the dot: ts tsx .json. !json excludes.',
@@ -197,12 +202,13 @@ export const cli = new Command('bfind')
   )
 
   .addCommand('i | index', (cmd) => {
-    return addIndexOptions(cmd)
-      .setSummary('Build the search index anew, now: scan the root directories. A search does so by itself.')
+    return addRemovedIndexOptions(addIndexOptions(cmd))
+      .setSummary('Build the search index anew, now: scan the included directories. A search does so by itself.')
       .setDescription(
-        'What --ignore or --ignore-regex is of is left out, and a directory left out is',
-        'not walked. Their values add to the default, and !pattern says that what it is',
-        'of is not ignored after all.',
+        'The lists of --include, --ignore and --ignore-regex add up, also to their',
+        'default. What is ignored is left out, and a directory left out is not walked,',
+        'but for an include inside it. !pattern says that what it is of is not ignored',
+        'after all. In a glob, a|b is either.',
         '',
         'The index keeps the options given: a search that builds it anew uses them.',
         'Without them, the defaults again.',

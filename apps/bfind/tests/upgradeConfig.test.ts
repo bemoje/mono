@@ -37,18 +37,19 @@ describe(upgradeConfig.name, () => {
   })
 
   it('should move every setting of the index to the default of its option', () => {
-    const settings = { rootdirs: ['/a'], printScanErrors: true, printScanIgnored: true }
-    expect(upgrade({ ...settings, rootdirsIncludePATH: false, ignoreTypes: ['ts'] })).toEqual({
+    const settings = { printScanErrors: true, printScanIgnored: true }
+    const before = { ...settings, rootdirs: ['/a', '/b|c'], rootdirsIncludePATH: false, ignoreTypes: ['ts'] }
+    expect(upgrade(before)).toEqual({
       ignoreTypes: ['ts'],
-      defaults: { 'bfind index': { ...settings, rootdirsIncludePath: false } },
+      defaults: { 'bfind index': { ...settings, include: ['/a', '/b[|]c'], includePATH: false } },
     })
   })
 
   it('should not keep a setting that is the default of bfind', () => {
     const settings = Object.fromEntries(
       testIndexOptions().flatMap(({ name, defaultValue }) => {
-        const setting = name === 'rootdirsIncludePath' ? 'rootdirsIncludePATH' : name
-        return name.startsWith('ignore') ? [] : [[setting, defaultValue]]
+        const ofBefore: Record<string, string> = { include: 'rootdirs', includePATH: 'rootdirsIncludePATH' }
+        return name.startsWith('ignore') ? [] : [[ofBefore[name] ?? name, defaultValue]]
       })
     )
     const content = { ...settings, printScanErrors: false, printScanIgnored: false, defaultPreset: '' }
@@ -56,7 +57,7 @@ describe(upgradeConfig.name, () => {
   })
 
   it('should keep a setting that is wrong as it is, for the check of the config to tell of', () => {
-    expect(upgrade({ rootdirs: 'C:/a' })).toEqual({ defaults: { 'bfind index': { rootdirs: 'C:/a' } } })
+    expect(upgrade({ rootdirs: 'C:/a' })).toEqual({ defaults: { 'bfind index': { include: 'C:/a' } } })
   })
 
   it('should leave a part of the defaults that is written null, for the check of the config to tell of', () => {
@@ -72,7 +73,7 @@ describe(upgradeConfig.name, () => {
     const defaults = { 'bfind index': { rootdirs: ['/mine'] }, 'bfind search': { pipe: true } }
     expect(upgrade({ rootdirs: ['/old'], printScanErrors: true, defaults })).toEqual({
       defaults: {
-        'bfind index': { rootdirs: ['/mine'], printScanErrors: true },
+        'bfind index': { include: ['/mine'], printScanErrors: true },
         'bfind search': { pipe: true },
       },
     })
@@ -90,6 +91,41 @@ describe(upgradeConfig.name, () => {
 
   it('should leave defaults that are no object, for the check of the config to tell of', () => {
     expect(upgrade({ rootdirs: ['/a'], defaults: 1 })).toEqual({ defaults: 1 })
+  })
+
+  describe('the root directories of a config of a build', () => {
+    it('should move their defaults and the words of the presets of the index to the names of now', () => {
+      const content = {
+        presets: {
+          'bfind index': { a: '--rootdirs=/a --no-rootdirs-include-path --ignore b|c', d: '--ignore e' },
+          'bfind search': { f: "'g|h' '*.i|j' -e ts", k: '-g l|m', n: '"o' },
+        },
+        defaults: { 'bfind index': { rootdirs: ['/p'], include: ['/q'], rootdirsIncludePath: false } },
+      }
+      expect(upgrade(content)).toEqual({
+        presets: {
+          'bfind index': { a: '--include=/a --no-include-PATH --ignore b[|]c', d: '--ignore e' },
+          'bfind search': { f: 'g[|]h *.i|j --ext .ts', k: '-g l|m', n: '"o' },
+        },
+        // the include that has the name of now wins
+        defaults: { 'bfind index': { include: ['/q'], includePATH: false } },
+      })
+    })
+
+    it('should leave a `|` of a config that names none as it is: it means either', () => {
+      const content = { defaults: { 'bfind index': { include: ['/a'], ignore: ['b|c'] } } }
+      expect(upgrade(content)).toEqual(content)
+    })
+
+    it.each([
+      [['mine'], { include: [] }],
+      [['other'], {}],
+      [['gone'], {}],
+    ])('should keep the home directory out where the default of --presets %j named them', (presets, own) => {
+      const lines = { 'bfind index': { mine: '--rootdirs /a', other: '--ignore b' } }
+      const content = { presets: lines, defaults: { 'bfind index': { presets } } }
+      expect((upgrade(content) as typeof content).defaults['bfind index']).toEqual({ presets, ...own })
+    })
   })
 
   describe('the ignore lists', () => {

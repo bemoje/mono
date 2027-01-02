@@ -57,6 +57,7 @@ Types:
 - [**OptionActionHandler**](./src/types/OptionActionHandler.ts): The action of an option, which runs in place of the action of the command when the option is given, as `--help` does. What it returns (or resolves to) is what running the parse result gives back.
 - [**OptionChanges**](./src/types/OptionChanges.ts): What a command may change of an option it has: how it is shown and what it has by default, nothing of how it is read. What is left out stays as it is.
 - [**OptionDefault**](./src/types/OptionDefault.ts): What an option has on a command when it is not typed.
+- [**OptionName**](./src/types/OptionName.ts): The name that an option is read by, which its long flag gives: each word after the first starts with a capital, and the capitals of the flag are kept, as in `includePATH` of `--include-PATH`.
 - [**OptionOverride**](./src/types/OptionOverride.ts): What a command changes of an option it has, for itself and for the commands below it.
 - [**OptionUsage**](./src/types/OptionUsage.ts): Union of all option usage pattern types. The short flag may be left out: `--long`
 - [**OptionValueOf**](./src/types/OptionValueOf.ts): One value of an option of that type

@@ -4,8 +4,7 @@ import { givenArgumentsOf } from '@bemoje/cli/givenArgumentsOf'
 import { joinWords } from '@bemoje/cli-config/joinWords'
 import { movedSearchGiven } from './movedSearchGiven'
 import { readOptions } from '@bemoje/cli/readOptions'
-import { splitWords } from '@bemoje/cli-config/splitWords'
-import { toError } from '@bemoje/fn/toError'
+import { splitIfReadable } from './util/splitIfReadable'
 import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 
 // What an action was given to, which is a flag now: a word after it would be
@@ -32,7 +31,7 @@ export function movedSearchLine(
     isDefault = false,
   }: { search: ICommand; presetNames: readonly string[]; isDefault?: boolean }
 ): { line: string; unwritable: string[] } {
-  const written = wordsOf(line)
+  const written = splitIfReadable(line)
   if (!written) {
     return { line, unwritable: [] }
   }
@@ -55,19 +54,6 @@ export function movedSearchLine(
     return joinWords(writeOptionWords(entries, { longNames: true }))
   })
   return { line: was === is ? rewritten : is, unwritable }
-}
-
-// None of what is no line of words, which is told as such where it is read
-function wordsOf(line: string): string[] | undefined {
-  if (/\p{Cc}/u.test(line)) {
-    return undefined
-  }
-  try {
-    return splitWords(line)
-  } catch (error) {
-    toError(error)
-    return undefined
-  }
 }
 
 // `+name` named a preset, which is named last, as its list takes every word

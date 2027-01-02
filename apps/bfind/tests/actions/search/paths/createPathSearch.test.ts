@@ -68,9 +68,32 @@ describe(createPathSearch.name, () => {
     })
 
     it('should read no other syntax of a glob in one', () => {
-      for (const word of ['index|guide', '{src}', '[a]', '!(a)', '(']) {
+      for (const word of ['index[|]guide', '{src}', '[a]', '!(a)', '(']) {
         expect(search({ anywhereGlobs: [word] }), word).toEqual([])
       }
+    })
+
+    it('should find by a bar what either alternative finds alone, each read by itself', () => {
+      const union = (...words: string[]) => {
+        const found = words.flatMap((word) => {
+          return search({ anywhereGlobs: [word] })
+        })
+        return NAMES.filter((name) => {
+          return found.includes(name)
+        })
+      }
+      expect(search({ anywhereGlobs: ['index|guide'] })).toEqual(union('index', 'guide'))
+      expect(search({ anywhereGlobs: ['*.md|button'] })).toEqual([
+        'docs/README.md',
+        'docs/guide.md',
+        'src/components/Button.tsx',
+        'src/components/button.css',
+      ])
+      expect(search({ anywhereGlobs: ['src', '!app|*.css'] })).toEqual([
+        'src/components/Button.tsx',
+        'src/index.ts',
+        'srcs/other.ts',
+      ])
     })
 
     it('should ignore case only when the options say so', () => {

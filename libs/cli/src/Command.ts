@@ -7,7 +7,7 @@ import type { ArgumentOptions } from './internal/commands/ArgumentOptions'
 import type { ArgumentUsage } from './internal/commands/ArgumentUsage'
 import type { Arguments } from './types/Arguments'
 import type { BooleanOptionOptions } from './internal/options/BooleanOptionOptions'
-import type { CamelCase } from 'type-fest'
+import type { OptionName } from './types/OptionName'
 import type { CommandLine } from './internal/words/CommandLine'
 import { CommandLineError } from './CommandLineError'
 import { CommandMoments } from './internal/commands/CommandMoments'
@@ -550,47 +550,47 @@ export class Command<
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} [${string}...]`,
     options?: OptionalVariadicOptionOptions<T, P>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: OptionValueOf<T>[] } & Omit<O, CamelCase<Long>>>, Subs, P>
+  ): Command<A, Simplify<{ [K in OptionName<Long>]: OptionValueOf<T>[] } & Omit<O, OptionName<Long>>>, Subs, P>
   /** add option with an optional value and a default that cannot be turned off, eg.: `-o, --output [path]` */
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} [${string}]`,
     options: OptionalOptionOptions<T, P> & { defaultValue: OptionValueOf<T>; implicitValue?: undefined }
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: OptionValueOf<T> } & Omit<O, CamelCase<Long>>>, Subs, P>
+  ): Command<A, Simplify<{ [K in OptionName<Long>]: OptionValueOf<T> } & Omit<O, OptionName<Long>>>, Subs, P>
   /** add option with an optional value, eg.: `-o, --output [path]`. With an implicit value it can be turned off */
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} [${string}]`,
     options?: OptionalOptionOptions<T, P>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: OptionValueOf<T> } & Omit<O, CamelCase<Long>>>, Subs, P>
+  ): Command<A, Simplify<{ [K in OptionName<Long>]?: OptionValueOf<T> } & Omit<O, OptionName<Long>>>, Subs, P>
   /** add variadic option that may be left out and needs a value when given, eg.: `-i, --include <patterns...>` */
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} <${string}...>`,
     options: RequiredVariadicOptionOptions<T, P> & { required: false }
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: OptionValueOf<T>[] } & Omit<O, CamelCase<Long>>>, Subs, P>
+  ): Command<A, Simplify<{ [K in OptionName<Long>]?: OptionValueOf<T>[] } & Omit<O, OptionName<Long>>>, Subs, P>
   /** add required variadic option, eg.: `-i, --include <patterns...>` */
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} <${string}...>`,
     options?: RequiredVariadicOptionOptions<T, P> & { required?: undefined }
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: OptionValueOf<T>[] } & Omit<O, CamelCase<Long>>>, Subs, P>
+  ): Command<A, Simplify<{ [K in OptionName<Long>]: OptionValueOf<T>[] } & Omit<O, OptionName<Long>>>, Subs, P>
   /** add option that may be left out and needs its value when given, eg.: `-f, --file <path>` */
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} <${string}>`,
     options: RequiredOptionOptions<T, P> & { required: false }
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: OptionValueOf<T> } & Omit<O, CamelCase<Long>>>, Subs, P>
+  ): Command<A, Simplify<{ [K in OptionName<Long>]?: OptionValueOf<T> } & Omit<O, OptionName<Long>>>, Subs, P>
   /** add required option with a value, eg.: `-f, --file <path>` */
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} <${string}>`,
     options?: RequiredOptionOptions<T, P> & { required?: undefined }
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: OptionValueOf<T> } & Omit<O, CamelCase<Long>>>, Subs, P>
+  ): Command<A, Simplify<{ [K in OptionName<Long>]: OptionValueOf<T> } & Omit<O, OptionName<Long>>>, Subs, P>
   /** add boolean flag option with default, eg.: `-v, --verbose` */
   addOption<Long extends string>(
     flags: `${'' | `-${string}, `}--${Long}`,
     options: SetFieldType<SetRequired<BooleanOptionOptions<P>, 'defaultValue'>, 'defaultValue', boolean>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: boolean } & Omit<O, CamelCase<Long>>>, Subs, P>
+  ): Command<A, Simplify<{ [K in OptionName<Long>]: boolean } & Omit<O, OptionName<Long>>>, Subs, P>
   /** add boolean flag option, eg.: `-v, --verbose` */
   addOption<Long extends string>(
     flags: `${'' | `-${string}, `}--${Long}`,
     options?: SetFieldType<BooleanOptionOptions<P>, 'defaultValue', undefined | never>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: boolean } & Omit<O, CamelCase<Long>>>, Subs, P>
+  ): Command<A, Simplify<{ [K in OptionName<Long>]?: boolean } & Omit<O, OptionName<Long>>>, Subs, P>
 
   /**
    * adds command-line option with type inference. Parses format: `[-s, ]--long [<value>|[value]|<value...>|[value...]]`

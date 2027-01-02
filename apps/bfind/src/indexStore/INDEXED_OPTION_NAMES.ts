@@ -2,8 +2,8 @@ import type { IndexSettings } from './IndexSettings'
 
 /** The options of `bfind index` that decide what the index holds, by name. */
 export const INDEXED_OPTION_NAMES = [
-  'rootdirs',
-  'rootdirsIncludePath',
+  'include',
+  'includePATH',
   'ignore',
   'ignoreRegex',
 ] as const satisfies readonly (keyof IndexSettings)[]

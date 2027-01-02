@@ -91,6 +91,7 @@
     "./OptionActionHandler": "./src/types/OptionActionHandler.ts",
     "./OptionChanges": "./src/types/OptionChanges.ts",
     "./OptionDefault": "./src/types/OptionDefault.ts",
+    "./OptionName": "./src/types/OptionName.ts",
     "./OptionOverride": "./src/types/OptionOverride.ts",
     "./OptionUsage": "./src/types/OptionUsage.ts",
     "./OptionValueOf": "./src/types/OptionValueOf.ts",

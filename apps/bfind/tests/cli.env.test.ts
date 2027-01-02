@@ -4,6 +4,7 @@ import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
+import { getHomeDirectory } from '@bemoje/os/getHomeDirectory'
 import { it } from 'vitest'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -104,7 +105,8 @@ describe('the environment of bfind', () => {
 
     const variables = variablesOf(cli)
 
-    expect(variables).toContain('BFIND_INDEX_ROOTDIRS')
+    expect(variables).toContain('BFIND_INDEX_INCLUDE')
+    expect(variables).toContain('BFIND_INDEX_INCLUDE_PATH')
     expect(variables).not.toContain('BFIND_COMMAND_FILE')
     expect(variables).not.toContain('BFIND_SHELL')
   })
@@ -112,21 +114,25 @@ describe('the environment of bfind', () => {
   it('should build the index by the variable, but not by a relative directory of it', async () => {
     const cli = await bfindWith()
     const absolute = upath.resolve('/repos')
-    vi.stubEnv('BFIND_INDEX_ROOTDIRS', `${absolute},rel`)
+    vi.stubEnv('BFIND_INDEX_INCLUDE', `${absolute},rel`)
     await expect(cli.parseArgv(['index']).execute()).rejects.toThrow(
-      'Invalid option value --rootdirs [globs...] from environment: Got `rel`. Write it absolute'
+      'Invalid option value --include [globs...] from environment: Got `rel`. Write it absolute'
     )
     expect(buildIndex).not.toHaveBeenCalled()
 
-    // one that is typed takes its place
-    await cli.parseArgv(['index', '--rootdirs', absolute]).execute()
-    vi.stubEnv('BFIND_INDEX_ROOTDIRS', absolute)
+    // it adds to the home directory, as what is typed does
+    vi.stubEnv('BFIND_INDEX_INCLUDE', absolute)
     await cli.parseArgv(['index']).execute()
+    await cli.parseArgv(['index', '--include', upath.resolve('/more')]).execute()
 
-    const rootdirs = buildIndex.mock.calls.map(([recipe]) => {
-      return recipe.settings.rootdirs
+    const included = buildIndex.mock.calls.map(([recipe]) => {
+      return recipe.settings.include
     })
-    expect(rootdirs).toEqual([[absolute], [absolute]])
+    const home = getHomeDirectory()
+    expect(included).toEqual([
+      [home, absolute],
+      [home, absolute, upath.resolve('/more')],
+    ])
   })
 
   it('should build no index by a regex of a variable that is none, which a search leaves to the build', async () => {

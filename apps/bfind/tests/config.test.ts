@@ -15,6 +15,11 @@ const appData = await vi.hoisted(async () => {
   return (await import('./helpers/useTempAppData')).useTempAppData()
 })
 
+// no directory is walked: a build is refused here, or not run
+vi.mock('../src/actions/buildIndex/buildIndex', () => {
+  return { buildIndex: vi.fn() }
+})
+
 // loaded here once, which the first test would else wait for
 await import('../src/cli')
 
@@ -81,7 +86,9 @@ describe('config', () => {
     const { cli } = await import('../src/cli')
 
     expect(cli.parseArgv(['src', '-p', 'ts']).opts).toMatchObject({ ext: ['.ts'] })
-    await expect(cli.parseArgv(['presets', 'set', 'md', '-e', 'md']).execute()).rejects.toThrow('rootdirs')
+    await expect(cli.parseArgv(['presets', 'set', 'md', '-e', 'md']).execute()).rejects.toThrow(
+      'defaults/bfind index/include'
+    )
     expect(written()).toEqual(before)
   })
 
@@ -133,7 +140,7 @@ describe('config', () => {
     expect(printed).toContain(
       'presets/bfind search/bad: Expected string, got 1 (stops bfind search, bfind presets, '
     )
-    expect(printed).toContain('defaults/bfind index/rootdirs: Got `rel`.')
+    expect(printed).toContain('defaults/bfind index/include: Got `rel`.')
     expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(before)
     expect(fs.readdirSync(appData)).toEqual([upath.basename(CONFIG_FILEPATH)])
   })
@@ -218,7 +225,7 @@ describe('config', () => {
     const cli = await loaded()
     expect(written()).toMatchObject({
       defaults: {
-        'bfind index': { rootdirs: ['C:/repos'] },
+        'bfind index': { include: ['C:/repos'] },
         'bfind search': { lineNumbers: true, maxPromptResults: 3 },
       },
     })

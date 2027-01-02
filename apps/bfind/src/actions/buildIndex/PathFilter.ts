@@ -1,7 +1,9 @@
 import type { IndexBuild } from './IndexBuild'
+import { alternativesOfGlob } from '../../util/alternativesOfGlob'
 import { isWindows } from '@bemoje/os/isWindows'
 import { readGlob } from '../../util/readGlob'
 import { splitNegation } from '../../util/splitNegation'
+import upath from 'upath'
 
 type Found = { fspath: string; isDirectory: boolean }
 
@@ -65,12 +67,16 @@ function rulesOf({ ignore, ignoreRegex }: IndexBuild['settings']): Rule[] {
   const nocase = !!isWindows()
   const ofGlobs = ignore.map((written): Rule => {
     const { pattern, isNegated } = splitNegation(written)
-    const glob = readGlob(pattern, { nocase })
+    const globs = alternativesOfGlob(upath.toUnix(pattern)).map((alternative) => {
+      return readGlob(alternative, { nocase })
+    })
     return {
       said: `--ignore ${written}`,
       isNegated,
       isOf: ({ fspath, isDirectory }) => {
-        return (isDirectory || !glob.isOfDirectory) && glob.isOf(fspath)
+        return globs.some((glob) => {
+          return (isDirectory || !glob.isOfDirectory) && glob.isOf(fspath)
+        })
       },
     }
   })

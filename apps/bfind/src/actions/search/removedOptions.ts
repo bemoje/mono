@@ -1,4 +1,5 @@
 import type { Command } from '@bemoje/cli/Command'
+import { addAnsweredOptions } from '../../util/addAnsweredOptions'
 import { writtenWordsOf } from '@bemoje/cli-config/writtenWordsOf'
 
 const RELATIVE_IS_DEFAULT = 'paths are relative to the current working directory, which is searched, by default.'
@@ -54,29 +55,10 @@ const ONLY_ACTIONS: ReadonlySet<string> = new Set(
 // What a preset was typed with before its name
 const PRESET_MARK = '+'
 
-/**
- * Adds the options that are gone and are still answered when they are typed: each throws what to write instead. They
- * are in no help and no completion, and no config or preset holds one.
- */
+/** Adds the options of a search that are gone: each throws what to write instead, when it is typed. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- whatever the command has already
 export function addRemovedOptions<T extends Command<any, any, any, any>>(cmd: T): T {
-  for (const names of ANSWERED_OPTIONS) {
-    cmd.addOption(`${names.join(', ')} [words...]` as '--words [words...]', {
-      hideFromHelp: true,
-      action: ({ argv }) => {
-        const typed = argv.map(flagOf).find((flag) => {
-          return (names as readonly string[]).includes(flag)
-        })
-        // one given together with other flags is none of the words
-        throw new Error(hintForRemoved(typed ?? names[0]))
-      },
-    })
-  }
-  return cmd
-}
-
-function flagOf(word: string): string {
-  return word.split('=')[0]
+  return addAnsweredOptions(cmd, ANSWERED_OPTIONS, hintForRemoved)
 }
 
 /** What to write in place of a word that is gone, of a preset or typed. Nothing for any other word. */

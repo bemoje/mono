@@ -81,8 +81,8 @@ export class NewestIndex implements LiveIndex {
     return this.hasFailed
   }
 
-  rootdirs(): readonly string[] {
-    return this.open ? (readIndexRecipe(this.open.dirpath).settings?.rootdirs ?? []) : []
+  includes(): readonly string[] {
+    return this.open ? (readIndexRecipe(this.open.dirpath).settings?.include ?? []) : []
   }
 
   close(): void {

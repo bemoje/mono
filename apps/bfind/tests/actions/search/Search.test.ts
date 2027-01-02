@@ -99,7 +99,7 @@ describe(Search.name, () => {
       failed: () => {
         return false
       },
-      rootdirs: () => {
+      includes: () => {
         return []
       },
       close: () => {},

@@ -21,6 +21,7 @@ import { pick } from 'es-toolkit/object/pick'
 import { pickBy } from 'es-toolkit/object/pickBy'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { toError } from '@bemoje/fn/toError'
+import { withRootdirsMoved } from './withRootdirsMoved'
 import { union } from 'es-toolkit/array/union'
 import { writtenWordsOf } from '@bemoje/cli-config/writtenWordsOf'
 
@@ -28,7 +29,7 @@ import { writtenWordsOf } from '@bemoje/cli-config/writtenWordsOf'
 const REMOVED_SETTINGS = ['relativeAtGitRoot', 'defaultActions'] as const
 
 // The settings that are options of `bfind index` now, by the names of those
-const INDEX_SETTINGS = ['rootdirs', 'rootdirsIncludePath', 'printScanErrors', 'printScanIgnored'] as const
+const INDEX_SETTINGS = ['include', 'includePATH', 'printScanErrors', 'printScanIgnored'] as const
 
 // What the glob lists of before held where a config did not set them
 const GLOB_LISTS_BY_DEFAULT = {
@@ -59,7 +60,8 @@ const SEARCH_SETTINGS = [
 
 // The settings that are not named as their options
 const SETTINGS_NAMED_APART: Readonly<Record<string, string>> = {
-  rootdirsIncludePath: 'rootdirsIncludePATH',
+  include: 'rootdirs',
+  includePATH: 'rootdirsIncludePATH',
   maxPromptResults: 'maxResults',
   contentSearchMaxSizeMb: 'contentSearchMaxSizeMB',
 }
@@ -69,10 +71,11 @@ type Content = Record<string, unknown>
 /**
  * Makes a config of the shape before into that of now: each setting of the index becomes a default of `bfind index`,
  * each of the search and the words of the default preset those of `bfind search`. What is the default of bfind already
- * is not kept, and a default that the config has wins. An empty default of `--presets` of bfind itself, which has no
- * such option, is taken out. The ignore lists become one of globs and one of regexes: where one cannot, they are kept
- * aside, for the check of the config to refuse it, and so is a value of the search that nothing written now finds the
- * same by, which stays where it is. Throws for a default preset that cannot be read.
+ * is not kept, and a default that the config has wins. The root directories of before are the includes of now. An
+ * empty default of `--presets` of bfind itself, which has no such option, is taken out. The ignore lists become one of
+ * globs and one of regexes: where one cannot, they are kept aside, for the check of the config to refuse it, and so is
+ * a value of the search that nothing written now finds the same by, which stays where it is. Throws for a default
+ * preset that cannot be read.
  */
 export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   if (!isPlainObject(content)) {
@@ -80,7 +83,7 @@ export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   }
   const { search } = cli.commands
   const present = withoutEmptyPresets(omit(content as Content, REMOVED_SETTINGS), defaultsKeyOf(cli))
-  const kept = withSearchPresetsMoved(present, search)
+  const kept = withSearchPresetsMoved(withRootdirsMoved(present, cli), search)
   return withIgnoreListsMoved(withSearchDefaultsMoved(withSettingsMoved(kept, cli), search), cli)
 }
 

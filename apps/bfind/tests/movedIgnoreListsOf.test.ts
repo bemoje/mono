@@ -29,6 +29,13 @@ describe(movedIgnoreListsOf.name, () => {
     ['ignoreDirnamesGlob', '**/a', ['a/']],
     ['ignoreFilenamesGlob', 'x/**', ['x']],
     ['ignoreFilepathsGlob', '**', ['**']],
+    // a `|` that was a character stays one, and of what was either each is moved
+    ['ignoreDirnamesGlob', 'a|b', ['a[|]b/']],
+    ['ignoreDirpathsGlob', '**/a|**/b', ['**/a/', '**/b/']],
+    ['ignoreDirpathsGlob', '**/a|b', ['**/a/']],
+    ['ignoreDirpathsGlob', 'src|lib', []],
+    ['ignoreFilenamesGlob', '*.log|*.tmp', ['*.log', '*.tmp']],
+    ['ignoreFileExtensionsGlob', 'js|ts', ['?*.js[|]ts']],
     // plain parentheses were a group
     ['ignoreDirpathsGlob', 'C:/Program Files (x86)', ['C:/Program Files x86/']],
     ['ignoreFilenamesGlob', 'a(1)', ['a1']],
@@ -50,6 +57,7 @@ describe(movedIgnoreListsOf.name, () => {
 
   it.each([
     ['ignoreDirpathsGlob', ['C:\\a'], 'backslash'],
+    ['ignoreDirnamesGlob', ['x[a|b]'], 'a set with a |'],
     ['ignoreFilenamesGlob', ['a/b'], 'of a path now'],
     ['ignoreDirnamesGlob', ['**/!a'], 'of a path now'],
     ['ignoreFilepathsGlob', ['*/tmp'], 'neither absolute nor starts with'],
