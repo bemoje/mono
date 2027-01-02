@@ -6,10 +6,10 @@ A TypeScript template engine with schema validation and pluggable rendering stra
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**JsonFileTemplateStrategy**](./src/JsonFileTemplateStrategy.ts): Template strategy for handling JSON file templates with structured object schemas. Converts structured objects to formatted JSON strings and parses JSON strings back to typed objects. Uses pretty-printing with 2-space indentation for human-readable output. A value is always put in as text: it cannot change the structure of the JSON.
-- [**StringTemplateStrategy**](./src/StringTemplateStrategy.ts): Template strategy for handling simple string templates. Provides pass-through behavior for string templates where the template and rendered output are both plain strings. Useful for text-based templates that don't require parsing or complex structure.
-- [**Template**](./src/Template.ts): A generic template engine that supports variable substitution using the Strategy pattern. Validates templates and options against TypeBox schemas and renders templates with provided data. Supports mustache-style `{{variable}}` syntax for variable substitution.
-- [**TextFileTemplateStrategy**](./src/TextFileTemplateStrategy.ts): Template strategy for handling multi-line text file templates. Converts arrays of strings to newline-separated text and parses text files back to string arrays by splitting on newlines. Ideal for processing configuration files, scripts, or any line-based text content.
+- [**JsonFileTemplateStrategy**](./src/JsonFileTemplateStrategy.ts): Template strategy for handling JSON file templates with structured object schemas.
+- [**StringTemplateStrategy**](./src/StringTemplateStrategy.ts): Template strategy for handling simple string templates.
+- [**Template**](./src/Template.ts): A generic template engine that supports variable substitution using the Strategy pattern. Validates templates and options against TypeBox schemas and renders templates with provided data.
+- [**TextFileTemplateStrategy**](./src/TextFileTemplateStrategy.ts): Template strategy for handling multi-line text file templates.
 
 Types:
 

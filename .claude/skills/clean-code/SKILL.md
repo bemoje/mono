@@ -422,7 +422,7 @@ const LEVELS = ['error', 'warn', 'info'] as const
 
 ## Comments (C1-C6)
 
-The code says what it does. A comment says why, or what cannot be read from the code, and only where no rename or refactoring makes that plain (N1, G30). It names no code and no file: what belongs together shows in the code, as a helper in the same file or a file in the same directory.
+The code says what it does. A comment says why, or what cannot be read from the code, and only where no rename or refactoring makes that plain (N1, G30). It names code only as the lint can resolve it, so that a rename which would leave it false fails the lint: in backticks or as a `{@link Name}`, a parameter, a member of the same class or type, or what the file declares or imports. It names no file: what belongs together shows in the code, as a helper in the same file or a file in the same directory.
 
 ### C1: No history, author or date
 
@@ -445,7 +445,7 @@ this.saveSchema()
 
 ### C4: Written well, and short
 
-One sentence where one does. The words chosen, no filler.
+A sentence is whole: it has a subject and a verb. One sentence is enough where it says it all. Choose the words, and leave out filler.
 
 ### C5: No commented-out code
 
@@ -457,10 +457,10 @@ No line of dashes or slashes to mark a part of a file. A file whose parts need m
 
 ### Where the repo decides (comments)
 
-- Where a comment may be and what a TSDoc holds: [README, TSDoc](../../../README.md#tsdoc).
-- No name of code also where the lint cannot see it: a plain word.
+- Where a comment may be, what a TSDoc holds and how it is written: [README, TSDoc](../../../README.md#tsdoc). In TSDoc and READMEs leave out facts, not words: every sentence has a subject and a verb, and the first says what the thing is for.
+- An example of up to five lines is a fenced code block in the TSDoc. One that is longer, or that must run, is a file.
 - Every value export of a lib has a TSDoc summary: ESLint fails without it (`jsdoc/require-jsdoc`, `jsdoc/require-description`).
-- A quarter of what you first would write (CLAUDE.md).
+- A `//` comment is a quarter of what you first would write (CLAUDE.md).
 
 ## Tests (T1-T9)
 

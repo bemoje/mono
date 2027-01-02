@@ -16,7 +16,7 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 - [**hasExtname**](./src/hasExtname.ts): Checks if a file path has any of the specified file extensions. An extension is case-sensitive, with or without its leading dot (`'ts'`, `'.ts'`, `'d.ts'`); an empty one matches nothing.
 - [**hasParentDirname**](./src/hasParentDirname.ts): Whether fspath is a subpath of a parent directory with the given name.
 - [**isDotFile**](./src/isDotFile.ts): Whether the last segment of a path is a dotfile: a single dot with more after it, not `..` or a second dot.
-- [**isExtValid**](./src/isExtValid.ts): Check if a file extension is valid. Invalid: - empty string - single dot: "." - illegal characters: <>"|?*:
+- [**isExtValid**](./src/isExtValid.ts): Check if a file extension is valid.
 - [**isRelative**](./src/isRelative.ts): Whether a path is a relative string, ie. not absolute.
 - [**isSamePath**](./src/isSamePath.ts): Whether two paths name one directory or file: resolved, and in any case only where the file system ignores case (Windows).
 - [**isUnc**](./src/isUnc.ts): Determines if a given filepath is a UNC path: two or more separators, a server and a share.

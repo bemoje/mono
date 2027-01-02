@@ -1,6 +1,6 @@
 import * as vitest from 'vitest'
 import { RuleTester } from '@typescript-eslint/rule-tester'
-import { noCodeNamesInComments } from '../src/noCodeNamesInComments'
+import { noUnresolvedNamesInComments } from '../src/noUnresolvedNamesInComments'
 
 RuleTester.afterAll = vitest.afterAll
 RuleTester.it = vitest.it
@@ -11,7 +11,7 @@ const lines = (...text: string[]) => {
   return text.join('\n')
 }
 const error = (names: string, line = 1) => {
-  return { messageId: 'names-code', data: { names }, line } as const
+  return { messageId: 'unresolved', data: { names }, line } as const
 }
 const letsStand = (what: string, comments: string[]) => {
   return comments.map((comment) => {
@@ -30,13 +30,13 @@ const refuses = (what: string, namesByComment: Record<string, string>) => {
 }
 
 new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
-  'no-code-names-in-comments',
-  noCodeNamesInComments,
+  'no-unresolved-names-in-comments',
+  noUnresolvedNamesInComments,
   {
     valid: [
       ...letsStand('a keyword, a built-in and a member of one', [
         '// `const`, `string`, `readonly`, `get`',
-        '// `Map`, `new Map()`, `Object.keys(x)`, `process.cwd()`, `import.meta.url`, `import(x)`',
+        '// `Map`, `new Map()`, `Object.keys({}).length`, `process.cwd()`, `import.meta.url`, `import(x)`',
         '// ArrayBuffer, Object.fromEntries, structuredClone(), import()',
       ]),
       ...letsStand('a literal, an expression and a command in backticks', [
@@ -47,7 +47,30 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
       ]),
       {
         name: 'a fenced block',
-        code: lines('/**', ' * ```ts', ' * fooBar()', ' *', ' * bazQux()', ' * ```', ' */'),
+        code: lines(
+          '/**',
+          ' * ```ts',
+          ' * fooBar()',
+          ' *',
+          ' * @see bazQux',
+          ' * {@link fooBar}',
+          ' * ```',
+          ' */'
+        ),
+      },
+      {
+        name: 'a fenced block by more marks around another, and one that is not closed',
+        code: lines(
+          '/**',
+          ' * ````',
+          ' * ```',
+          ' * fooBar()',
+          ' * ```',
+          ' * ````',
+          ' * ~~~',
+          ' * bazQux()',
+          ' */'
+        ),
       },
       ...letsStand('a web address and an email address', [
         '// https://example.com/src/fooBar.ts, www.example.com/fooBar, fooBar@example.com',
@@ -121,6 +144,19 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
         ),
       },
       {
+        name: 'a parameter of a parameter that is a function, also of one with a default and of a property',
+        code: lines(
+          '/** `a`, `b` */',
+          'export type F = (a: (b: 1) => void) => 1',
+          '/** `c` */',
+          'export function f(x: (c: 1) => void = y) {}',
+          'export class A {',
+          '  /** `d` */',
+          '  constructor(private x: (d: 1) => void) {}',
+          '}'
+        ),
+      },
+      {
         name: 'the key of a mapped type and of an index signature',
         code: lines(
           '/** `K` */',
@@ -147,6 +183,129 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
           '  /** A `T` by its `key`. */',
           '  get(key: 1) {}',
           '}'
+        ),
+      },
+      ...Object.entries({
+        'a class': 'export class A { @ a = 1; #b = 1; private c() {} get d() {} constructor(private e = 1) {} }',
+        'a class with no name': 'export default class { @ a = 1; #b = 1; c() {} d() {} e() {} }',
+        'an interface': 'export interface A { @ a(): 1; "#b": 1; c: 1; d: 1; e: 1 }',
+        'a type': 'export type A = { @ a: 1; "#b": 1; c: 1 } & ({ d: 1 } | { e: 1 })',
+        'an enum': 'export enum A { @ a, "#b", c, d, e }',
+      }).flatMap(([what, declaration]) => {
+        const doc = '\n/** `a`, `#b`, `c()`, `this.d`, `.e()`, {@link c}, {@linkcode d()} */\n'
+        return [
+          { name: `a member of ${what}, on another member`, code: declaration.replace('@', doc) },
+          { name: `a member of ${what}, on it`, code: `${doc.trim()}\n${declaration.replace('@', '')}` },
+        ]
+      }),
+      {
+        name: 'a member of a type around the one that holds the declaration, and of the class around a body',
+        code: lines(
+          'export type A = {',
+          '  a: 1',
+          '  b: {',
+          '    /** `a`, `c` */',
+          '    c: 1',
+          '  }',
+          '}',
+          'export class B {',
+          '  #d = 1',
+          '  run() {',
+          '    // `this.#d`',
+          '    stop()',
+          '  }',
+          '}'
+        ),
+      },
+      {
+        name: 'what the file declares and imports, in each form',
+        code: lines(
+          "import a, { b as c } from 'x'",
+          "import type * as d from 'x'",
+          '// `a`, `c()`, `d`, `e(1)`, `new F(a, { c: [h] })`, `G<I>`, `h`, `I`, `await e()`',
+          '// {@link a}, {@link c the text}, {@link d|the text}, {@linkplain F}, {@inheritDoc G}',
+          '/** @see I */',
+          'function e() {}',
+          'class F {}',
+          'interface G {}',
+          'const { x: [h] } = a',
+          'type I = 1'
+        ),
+      },
+      {
+        name: 'a member of what the file declares',
+        code: lines(
+          '// `A.a`, `A.a()`, {@link A.a}, {@link A#a}, {@link A.#b}, `B.c`, `C.d`, `D.e`',
+          'class A { a() {}; #b = 1 }',
+          'interface B { c: 1 }',
+          'type C = { d: 1 }',
+          'enum D { e }'
+        ),
+      },
+      {
+        name: 'what the body around it declares, and the parameters of its function',
+        code: lines(
+          'function f(a) {',
+          '  const b = 1',
+          '  for (const c of a) {',
+          '    // `a`, `b`, `c`',
+          '    run()',
+          '  }',
+          '}'
+        ),
+      },
+      {
+        name: 'the docs of a class and of the types beside it',
+        code: lines(
+          "import type { Help } from './Help'",
+          'export class Command<P> {',
+          '  /**',
+          '   * Add a plugin: a function that adds options, commands or hooks to this command.',
+          '   *',
+          '   * ```ts',
+          "   * new Command('app').use(env({ prefix: 'APP' }))",
+          '   * ```',
+          '   *',
+          '   * To offer something to other code, the plugin calls its second parameter, `mount`, with a name and an object. The',
+          '   * object is then `cmd.plugins.<name>`, on this command and on every command below it.',
+          '   *',
+          '   * @throws When `mount` is called with a name that this command already has.',
+          '   */',
+          '  use(plugin: (cmd: this, mount: Mount) => Result): Result {}',
+          '  /**',
+          '   * The callback runs once, after every `onSetup` callback. An error it throws comes out of `parseArgv` or',
+          '   * `renderHelp`. To change only settings, use `setHelpSettings`. {@link Middleware} shows how to write one. See',
+          '   * also {@link Help}.',
+          '   */',
+          '  onReady(callback: () => void): this {}',
+          '  onSetup() {}',
+          '  parseArgv() {}',
+          '  renderHelp() {}',
+          '  setHelpSettings() {}',
+          '}',
+          '/**',
+          ' * Code that runs around the action of a command.',
+          ' *',
+          ' * `next()` runs the rest: the middleware inside this one, then the action.',
+          ' */',
+          'export type Middleware = (ctx: RunContext, next: () => Promise<unknown>) => unknown',
+          '/** `--ext ts md` is one parsed option: its option is `--ext`, its values are `' +
+            "['ts', 'md']" +
+            '`. */',
+          'export type ParsedOption = { option: 1 }'
+        ),
+      },
+      {
+        name: 'a type import that only comments name, which then counts as used',
+        code: lines(
+          '/* eslint no-unused-vars: 2 */',
+          "import type { A } from 'x'",
+          "import { type B } from 'x'",
+          "import type C from 'x'",
+          '/** {@link A}, `B` */',
+          'export const x = 1',
+          '/** `C` */',
+          'export const y = 1'
         ),
       },
       {
@@ -209,7 +368,10 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
       }),
       ...refuses('a link to code', {
         '/** {@link fooBar} */': 'fooBar',
-        '/** {@linkcode foo the text} */': 'foo the text',
+        '/** {@linkcode foo the text} */': 'foo',
+        '/** {@link foo.bar|the fooBar} */': 'foo.bar, fooBar',
+        '/** {@link foo!bar} */': 'foo!bar',
+        '/** {@link foo https://example.com} */': 'foo',
         '/** @see foo */': 'foo',
         '/** One, @see foo. */': 'foo',
         '/** One, {@link example} */': 'example',
@@ -242,14 +404,63 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
         errors: [error('fooBar')],
       },
       {
-        name: 'a parameter of the function around it, inside the body',
-        code: lines('export function f(a) {', '  // `a`', '  run()', '}'),
-        errors: [error('a', 2)],
+        name: 'a member that the class or type does not have, or has elsewhere',
+        code: lines(
+          'export class A extends B {',
+          '  /** `old`, `this.old`, `.run()`, {@link old}, `b`, `c` */',
+          '  a = { b: 1 }',
+          '}',
+          'const run = 1',
+          'export type D = { c: 1 }'
+        ),
+        errors: [error('old, this.old, run, b, c', 2)],
       },
       {
-        name: 'a parameter of a parameter that is a function',
-        code: lines('/** `cb`, `err` */', 'export type F = (cb: (err: 1) => void) => 1'),
-        errors: [error('err')],
+        name: 'a member that what the file declares does not have, and one of what it imports',
+        code: lines(
+          "import { B } from 'x'",
+          '/** {@link A.old}, {@link A#old}, `A.old()`, `A.a.b`, {@link B.a}, `B.b` */',
+          'export class A { a = 1 }'
+        ),
+        errors: [error('A.old, B.a, A.a.b, B.b', 2)],
+      },
+      {
+        name: 'a name that an import renames, a global, and what another function declares',
+        code: lines(
+          "import { a as b } from 'x'",
+          '// `a`, {@link a}, {@link Map}, `c`, `d`',
+          'run()',
+          'function f(c) { const d = 1 }'
+        ),
+        errors: [error('a, Map, c, d', 2)],
+      },
+      {
+        name: 'a name in what is passed to one that resolves, and a member of what it gives',
+        code: lines('// `a(b, { c: d.e }, () => f)`, `new a<G>()`, `a(1).h`, `a().then(i)`', 'const a = 1'),
+        errors: [error('b, c, d.e, f, G, .h, .then, i')],
+      },
+      {
+        name: 'a name in the brackets of a built-in, and that of an array',
+        code: lines(
+          '// `Map<string, Foo>`, `Promise<Bar[]>`, `Object.keys(baz)`, `Qux[]`, `a(import.meta.url, Object.keys(b).length)`',
+          'const a = 1'
+        ),
+        errors: [error('Foo, Bar, baz, Qux, b')],
+      },
+      {
+        name: 'a name after a code block by any fence, and in backticks by three on one line',
+        code: lines('/**', ' * ~~~', ' * ```', ' * foo()', ' * ~~~', ' * `bar`, ```baz```', ' */', 'run()'),
+        errors: [error('bar, baz')],
+      },
+      {
+        name: 'a name that resolves, outside backticks',
+        code: lines('// fooBar, `fooBar`', 'const fooBar = 1'),
+        errors: [error('fooBar')],
+      },
+      {
+        name: 'a pattern of names, and a name in the text of a link that resolves',
+        code: lines('// `foo*`, {@link foo and bazQux}', 'const foo = 1'),
+        errors: [error('foo*, bazQux')],
       },
       {
         name: 'what follows the example of a TSDoc',
@@ -302,11 +513,11 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
   }
 )
 
-vitest.describe('no-code-names-in-comments: types', () => {
+vitest.describe('no-unresolved-names-in-comments: types', () => {
   vitest.it('should take the names to allow and those of the project, and have one message', () => {
     vitest
-      .expectTypeOf<NonNullable<typeof noCodeNamesInComments.defaultOptions>>()
+      .expectTypeOf<NonNullable<typeof noUnresolvedNamesInComments.defaultOptions>>()
       .toEqualTypeOf<[{ allow?: string[]; directories?: string[]; scope?: string; commands?: string[] }]>()
-    vitest.expectTypeOf<keyof typeof noCodeNamesInComments.meta.messages>().toEqualTypeOf<'names-code'>()
+    vitest.expectTypeOf<keyof typeof noUnresolvedNamesInComments.meta.messages>().toEqualTypeOf<'unresolved'>()
   })
 })

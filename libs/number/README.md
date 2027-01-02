@@ -8,7 +8,7 @@ Number formatting, rounding, and mathematical utilities.
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**NumberFormatter**](./src/NumberFormatter.ts): A utility class for formatting and parsing numbers with locale-specific separators. This class allows for customizing thousand and decimal separators, setting precision for decimal places, and supports different locales for international number formatting.
+- [**NumberFormatter**](./src/NumberFormatter.ts): A utility class for formatting and parsing numbers with locale-specific separators.
 - [**bytesToKilobytes**](./src/bytesToKilobytes.ts): Converts a given number of bytes into kilobytes.
 - [**bytesToMegabytes**](./src/bytesToMegabytes.ts): Converts a given number of bytes into megabytes.
 - [**countDecimals**](./src/countDecimals.ts): The number of decimals of the shortest text that gives the number: 1.5e-7 has 8.

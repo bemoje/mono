@@ -210,15 +210,26 @@ export type Options = { verbose: boolean }
 
 ### TSDoc
 
-A comment says what the code cannot: why, a consequence, a constraint from outside. It names no other code and no file, as a rename leaves that false and nothing fails.
+A comment says what the code cannot: why, a consequence, a constraint from outside. It names code only as the lint can resolve it, so that a rename which would leave it false fails the lint: in backticks or as a `{@link Name}`, a parameter, a member of the same class or type, or what the file declares or imports. It names no file.
 
 - **Only on exports**: a block comment is the TSDoc of an export or of a part of one ([`tsdoc-only-on-exports`](/dev/eslint/README.md#tsdoc-only-on-exports)). Everything else is a `//` comment, on a short line ([`max-comment-line-length`](/dev/eslint/README.md#max-comment-line-length)).
 - **Minimal**: the reader knows node, JS and TS. Leave out what the code, the types or the IDE show.
 - **No `@param`**: what is to be said of a parameter is the TSDoc on the parameter, which the IDE shows the same. The other tags: [`tsdoc-tags`](/dev/eslint/README.md#tsdoc-tags).
 - **Directives**: `eslint-disable-next-line` with the names of its rules, which needs a reason only where the message of the rule asks for one, and `@ts-expect-error`, which needs none.
-- **An example**, only when the use is not obvious, is a file that runs: `examples/<name>.example.ts` of the lib, the code as a user writes it, which imports what it shows from `../src/` and everything else from its package. It runs from the repo root, in [`prepush`](#gates) when a change affects it, so it is fast and safe: no network, nothing written outside a temp directory. [`yarn dk run-examples`](/dev/devkit/README.md#usage) runs it and links it from the TSDoc, and the build writes its code there as an `@example`.
+- **An example** is there only when the use is not obvious. One of up to five lines is a fenced code block in the TSDoc, also on a member of a class or a type ([`max-tsdoc-example-lines`](/dev/eslint/README.md#max-tsdoc-example-lines)). One that is longer, or that must run, is a file: `examples/<name>.example.ts` of the lib, the code as a user writes it, which imports what it shows from `../src/` and everything else from its package. It runs from the repo root, in [`prepush`](#gates) when a change affects it, so it is fast and safe: no network, nothing written outside a temp directory. [`yarn dk run-examples`](/dev/devkit/README.md#usage) runs it and links it from the TSDoc, and the build writes its code there as an `@example`.
 
-The lint warns of what breaks these, and fails only on a comment that names code, a file, an address, or a command or package of the repo: [the rules about comments](/dev/eslint/README.md#the-rules-about-comments). Which files each holds for is in [`eslint.config.ts`](/eslint.config.ts).
+In TSDoc and READMEs leave out facts, not words: every sentence has a subject and a verb, and the first says what the thing is for.
+
+1. The first sentence says what the thing is for, in words a user of the library knows.
+2. Then comes when to use it, with two to five lines of code where that is shorter than saying it.
+3. Then come order and limits, each in its own sentence.
+4. Every sentence has a subject and a verb. A field may be a noun phrase: "The flag as it was typed."
+5. The thing is named: "The middleware of the root is outermost", not "those of the root run outermost".
+6. One idea has one word. A term is explained where it is first used.
+7. What it throws, and when, goes in `@throws`.
+8. Edge cases go last, or in a test. What the type says is left out.
+
+The lint fails on a comment that names code it cannot resolve, a file, an address, or a command or package of the repo, and on a code block of more than five lines in a TSDoc. It warns of what else it sees: [the rules about comments](/dev/eslint/README.md#the-rules-about-comments). Which files each holds for is in [`eslint.config.ts`](/eslint.config.ts).
 
 ### README files
 

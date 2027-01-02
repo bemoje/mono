@@ -1,4 +1,40 @@
 {
+  "@bemoje/crypto": [
+    {
+      "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
+      "files": {
+        "libs/crypto/README.md": "7a7d36dc8b42dca6dd1e33c511f64c4883160177b5efb9aa0a3aab9a8e89cdc5"
+      },
+      "why": "only the list of exports in the README is shorter: it shows the first paragraph of each TSDoc; no code or type differs"
+    }
+  ],
+  "@bemoje/is": [
+    {
+      "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
+      "files": {
+        "libs/is/src/isClass.ts": "94352ecabe0a3a7790d74a4388b4f7a7fd06f49e8b4f94a005c37f0e60bc659a"
+      },
+      "why": "one paragraph in place of two in a TSDoc; no code or type differs"
+    }
+  ],
+  "@bemoje/matrix": [
+    {
+      "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
+      "files": {
+        "libs/matrix/README.md": "4f891d7696884840c0e6466a47e8158b4a8287c9eefa8eeed620524f6d3af9b7"
+      },
+      "why": "only the list of exports in the README is shorter: it shows the first paragraph of each TSDoc; no code or type differs"
+    }
+  ],
+  "@bemoje/number": [
+    {
+      "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
+      "files": {
+        "libs/number/README.md": "ecfe41d64b17a6688e73298363193903ac464e8f213c4fbcbc9c571515e89bcc"
+      },
+      "why": "only the list of exports in the README is shorter: it shows the first paragraph of each TSDoc; no code or type differs"
+    }
+  ],
   "@bemoje/object": [
     {
       "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
@@ -6,6 +42,22 @@
         "libs/object/src/defineLazyProperty.ts": "35417b3d0329426f36e166dbf85d5ed482da4b5c1674b46bbc1b8385542b8903"
       },
       "why": "only a comment that disables a lint rule; nothing that is built behaves differently"
+    },
+    {
+      "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
+      "files": {
+        "libs/object/README.md": "bec8bffb0f6e0a69a04e9d5edaae600a6fc92e13399245b641a7472b2ef74d37"
+      },
+      "why": "only the list of exports in the README is shorter: it shows the first paragraph of each TSDoc; no code or type differs"
+    }
+  ],
+  "@bemoje/path": [
+    {
+      "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
+      "files": {
+        "libs/path/README.md": "5e3cd3e9c74863489e6fdd345f1188d90cfc78f71e188d53af816a6058dce0ec"
+      },
+      "why": "only the list of exports in the README is shorter: it shows the first paragraph of each TSDoc; no code or type differs"
     }
   ],
   "@bemoje/run": [
@@ -15,6 +67,33 @@
         "libs/run/src/internal/startChildHeldInHiddenConsoleOnWindows.ts": "f2362a3726e2aa1c36f665a1fadb5106d5e32972026628ae451b3a10d86f104a"
       },
       "why": "only a comment that disables a lint rule; nothing that is built behaves differently"
+    }
+  ],
+  "@bemoje/table": [
+    {
+      "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
+      "files": {
+        "libs/table/README.md": "0e4e0d49c2e94233de93f3a6b0c76d498a8946f3d533d2bd5bd7874c90af2b89"
+      },
+      "why": "only the list of exports in the README is shorter: it shows the first paragraph of each TSDoc; no code or type differs"
+    }
+  ],
+  "@bemoje/tags": [
+    {
+      "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
+      "files": {
+        "libs/tags/README.md": "74129e2027b4c41fbf255811603d81a6553cd92ac0f70a088e1880330e41ac0c"
+      },
+      "why": "only the list of exports in the README is shorter: it shows the first paragraph of each TSDoc; no code or type differs"
+    }
+  ],
+  "@bemoje/template": [
+    {
+      "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
+      "files": {
+        "libs/template/README.md": "814e7a8934c2613a10fc8df440ed7969092e9fb63d49fa771f69e424bd269a2d"
+      },
+      "why": "only the list of exports in the README is shorter: it shows the first paragraph of each TSDoc; no code or type differs"
     }
   ]
 }
