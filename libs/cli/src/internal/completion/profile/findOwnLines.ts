@@ -40,7 +40,7 @@ export function findOwnLines(lines: readonly string[], block: ProfileBlock, file
   if (quoted.length) {
     throw new Error(
       `${filepath} has '${block.start}' or '${block.end}' within a text or another comment, ` +
-        `${linesNamed(quoted)}. Nothing is changed: mend it by hand.`
+        `${linesNamed(quoted)}. Nothing is changed: fix it by hand.`
     )
   }
   if (starts.length || ends.length) {
@@ -75,7 +75,7 @@ function assertOneBlock(
   if (starts.length !== 1 || ends.length !== 1 || ends[0] < starts[0]) {
     throw new Error(
       `${filepath} has '${block.start}' ${linesNamed(starts)}, and '${block.end}' ${linesNamed(ends)}: ` +
-        'it takes one of each, in that order. Nothing is changed: mend it by hand.'
+        'there must be one of each, the start first. Nothing is changed: fix it by hand.'
     )
   }
 }

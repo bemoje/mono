@@ -341,7 +341,7 @@ describe(configCommand.name, () => {
       const { run, filepath } = create()
       fs.outputJsonSync(filepath, { name: 'y' })
       process.stdin.isTTY = false
-      await expect(run('restore', filepath)).rejects.toThrow('give -y')
+      await expect(run('restore', filepath)).rejects.toThrow('type -y')
       expect(confirm).not.toHaveBeenCalled()
     })
   })

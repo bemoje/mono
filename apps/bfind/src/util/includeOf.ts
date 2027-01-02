@@ -11,13 +11,15 @@ const NEGATED = /^!+(?!\()/
 export function includeOf(written: string): string {
   const alternatives = alternativesOfGlob(written)
   if (!alternatives.length) {
-    throw new Error('An include is empty: write a directory, as . for the current one.')
+    throw new Error('An include is empty. Write a directory, such as . for the current one.')
   }
   const negated = alternatives.find((alternative) => {
     return NEGATED.test(alternative)
   })
   if (negated !== undefined) {
-    throw new Error(`An include has no !: write ${negated.replace(NEGATED, '')} in --ignore.`)
+    throw new Error(
+      `An include cannot start with !. To leave ${negated.replace(NEGATED, '')} out, write it in --ignore.`
+    )
   }
   return written
 }

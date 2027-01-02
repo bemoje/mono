@@ -5,7 +5,11 @@ import type { ConsoleLike } from '../../../types/ConsoleLike'
  * longer.
  */
 export function sayWhatIsLeft(logger: ConsoleLike, left: readonly number[]): void {
-  if (left.length) {
-    logger.log(`Left as it is, as it is more than the line, or part of more: line ${left.join(' and ')}.`)
+  if (left.length === 1) {
+    logger.log(`Line ${left[0]} is not changed: it holds other text too, or continues another line.`)
+  } else if (left.length) {
+    logger.log(
+      `Lines ${left.join(' and ')} are not changed: each holds other text too, or continues another line.`
+    )
   }
 }

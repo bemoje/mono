@@ -310,6 +310,13 @@ describe(`${config.name}() with a mistake`, () => {
       await expect(run('presets', 'set', 'b', '--depth', '2')).rejects.toThrow('Every mistake: app config check')
     })
 
+    it('should name itself in the error of a save that the preset of another command stops', async () => {
+      const { run } = create({ presets: { 'app shell install': { a: 1 } } })
+      await expect(run('search', '--depth', '2', '-s', 'b')).rejects.toThrow(
+        /^Invalid config\.\n {2}presets\/app shell install\/a: Expected string, got 1\nEvery mistake: app config check$/
+      )
+    })
+
     it('should say a file that cannot be read with the commands it stops', async () => {
       const { run, output, filepath } = create('{')
       await run('config', 'check')
@@ -482,7 +489,7 @@ describe(`${config.name}() with a mistake`, () => {
       expect(cli.plugins.config.errorFor(cli.commands.search)).toBeUndefined()
       expect(() => {
         return cli.plugins.config.file as ConfigFile<object>
-      }).toThrow('The config file of `app` is there once the app is ready, with all its commands and options.')
+      }).toThrow('The config file of `app` cannot be used before the app has all its commands and options.')
     })
   })
 })

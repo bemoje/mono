@@ -137,7 +137,7 @@ describe(searchOnce.name, () => {
     await search({ anywhereGlobs: ['guide'], cwd: `${root}/nowhere` })
     expect(printed.out).toEqual([])
     expect(printed.err).toEqual([
-      `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in the includes of the index: ${root}/docs`,
+      `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>. The index includes: ${root}/docs`,
     ])
     expect(process.exitCode).toBe(1)
   })

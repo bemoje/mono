@@ -16,3 +16,5 @@ A search prints the paths it finds: the prompt starts only with `-i, --interacti
 - Presets are kept by command, and every command with options of its own and no subcommands takes them, but not `bfind config`: `bfind index --save-preset nightly` and `bfind index -p nightly`. `bfind presets` lists them by command, and `presets set` and `presets remove` are of the search unless `-c, --command <name>` says another. A search builds an index of `bfind index -p nightly` anew with what that preset held. A config with one list of presets is moved as it loads: they are those of the search.
 
 A preset with a word that is gone, such as an action after `-a`, fails and says what to write: edit it by `bfind config edit`. A line of the history of the prompt with such a word is left out.
+
+The errors and the lines of help are worded anew.

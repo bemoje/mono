@@ -102,7 +102,9 @@ describe('completion install', () => {
     ['a byte order mark of UTF-8', '\uFEFF# æ\n', `\uFEFF# æ\n${BLOCK}`],
   ])('should add the block after %s, once', async (_what, before, written) => {
     expect(await textAfter('completion install powershell', before)).toBe(written)
-    expect(await run('completion install powershell')).toBe(`${profile} has it already. Nothing is changed.`)
+    expect(await run('completion install powershell')).toBe(
+      `${profile} already has this completion. Nothing is changed.`
+    )
     expect(fs.readFileSync(profile, 'utf8')).toBe(written)
   })
 
@@ -151,8 +153,12 @@ describe('completion install', () => {
     })
     const block = shell === 'bash' ? `${START}\n${BASH_LINE}\n${END}\n` : BLOCK
     expect(await textAfter(`completion install ${shell}`, before)).toBe(`${before}${block}`)
-    expect(log.mock.calls.flat().join('\n')).toContain(`part of more: line ${line + 1}.`)
-    expect(await run(`completion uninstall ${shell}`)).toContain(`part of more: line ${line + 1}.`)
+    expect(log.mock.calls.flat().join('\n')).toContain(
+      `Line ${line + 1} is not changed: it holds other text too, or continues another line.`
+    )
+    expect(await run(`completion uninstall ${shell}`)).toContain(
+      `Line ${line + 1} is not changed: it holds other text too, or continues another line.`
+    )
     expect(fs.readFileSync(profile, 'utf8')).toBe(before)
     expect(await run(`completion uninstall ${shell}`)).toContain('has no line of app to take out')
   })
@@ -184,14 +190,14 @@ describe('completion install', () => {
     const shown = await run('completion install powershell')
     expect(shown).toContain(`This is written to ${profile}:\n\n${BLOCK}`)
     expect(shown).toContain(`In place of:\n\n${ps('app', 'shell')}\n`)
-    expect(shown).toContain(`loads it with: . '${profile}'`)
+    expect(shown).toContain(`In an open one, run: . '${profile}'`)
   })
 
   it('should install the line of bash, also by the former name', async () => {
     fs.writeFileSync(profile, 'eval "$(app shell bash)"\n')
     const shown = await run('shell install bash')
     expect(fs.readFileSync(profile, 'utf8')).toBe(`${START}\n${BASH_LINE}\n${END}\n`)
-    expect(shown).toContain(`loads it with: source '${profile}'`)
+    expect(shown).toContain(`In an open one, run: source '${profile}'`)
   })
 
   it('should make the directory of a profile that has none', async () => {
@@ -353,7 +359,9 @@ describe('completion uninstall', () => {
 
   it('should not take out a block that an if of bash is not whole without', async () => {
     const before = `if true; then\n${START}\nold\n${END}\nfi\n`
-    await expect(textAfter('completion uninstall bash', before)).rejects.toThrow(`'${START}' on line 2 as part of`)
+    await expect(textAfter('completion uninstall bash', before)).rejects.toThrow(
+      `'${START}' on line 2 inside a command`
+    )
     expect(fs.readFileSync(profile, 'utf8')).toBe(before)
   })
 
@@ -482,7 +490,7 @@ describe('the default profile', () => {
     vi.stubEnv('HOME', root)
     const shown = await run('completion install bash', '-y')
     expect(fs.readFileSync(path.join(root, '.bashrc'), 'utf8')).toBe(`${START}\n${BASH_LINE}\n${END}\n`)
-    expect(shown).toContain('loads it with: source ~/.bashrc')
+    expect(shown).toContain('In an open one, run: source ~/.bashrc')
     expect(runProgram).not.toHaveBeenCalled()
   })
 
@@ -500,7 +508,7 @@ describe('the default profile', () => {
     runProgram.mockResolvedValue(printed(filepath))
     const shown = await run('completion install powershell', '-y')
     expect(fs.readFileSync(filepath, 'utf8')).toBe(BLOCK)
-    expect(shown).toContain('loads it with: . $PROFILE')
+    expect(shown).toContain('In an open one, run: . $PROFILE')
     expect(runProgram).toHaveBeenCalledExactlyOnceWith(
       'pwsh',
       ['-NoProfile', '-NonInteractive', '-Command', expect.stringContaining('$PROFILE')],

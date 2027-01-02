@@ -191,7 +191,7 @@ export const cli = new Command('bfind')
       formerName: 'shell',
       summary: 'Have Tab complete bfind, and keep a search of the prompt in the history of your shell.',
       description: [
-        'Tab completes the commands, the flags and their values, as the names of presets.',
+        'Tab completes the commands, the flags and their values, such as the names of presets.',
         '',
         'A search typed in the prompt is a command of the history of your shell: up-arrow',
         'gives bfind --interactive --ext .txt, not bfind -i.',

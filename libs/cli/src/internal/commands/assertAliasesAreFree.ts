@@ -19,7 +19,7 @@ export function assertAliasesAreFree(parent: ICommand, name: string, aliases: re
         })
         .join('\n')
       throw new Error(
-        `Could not add alias for the command, '${name}'. Alias, "${alias}" is already used by a sibling command, '${owner.name}'.\n${aliasesOfAll}`
+        `The alias "${alias}" of the command "${name}" is already used by the command "${owner.name}".\n${aliasesOfAll}`
       )
     }
   }

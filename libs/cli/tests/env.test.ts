@@ -159,7 +159,7 @@ describe(env.name, () => {
   })
 
   describe('two options with one variable', () => {
-    const message = 'The variable ZZ_CLI_ENV_SEARCH_EXT is of two options: app --search-ext and app search --ext.'
+    const message = 'Two options read the variable ZZ_CLI_ENV_SEARCH_EXT: app --search-ext and app search --ext.'
 
     it('should be an error when the command line is first read', () => {
       const cli = app().addOption('--search-ext <e>')
@@ -214,7 +214,7 @@ describe(env.name, () => {
       return cmd.setHelpSettings({ helpWidth }).renderHelp({ noColor: true })
     }
     const rule = (option: string, variable: string) => {
-      return `\n\nAn option has an environment variable too: --${option} is ${variable}.\n`
+      return `\n\nEach option can also be set by an environment variable: --${option} by ${variable}.\n`
     }
 
     it('should end with one line, an option of the command its example', () => {
@@ -275,10 +275,10 @@ describe(`${env.name} with an override`, () => {
         })
       })
     const { off } = cli.commands
-    const rule = `--debug is ${PREFIX}_DEBUG.`
-    expect(cli.renderHelp({ noColor: true })).toContain(rule)
+    const rule = new RegExp(`--debug by\\s+${PREFIX}_DEBUG\\.`)
+    expect(cli.renderHelp({ noColor: true })).toMatch(rule)
     expect(off.renderHelp({ noColor: true })).not.toContain('environment variable')
-    expect(off.commands.on.renderHelp({ noColor: true })).toContain(rule)
+    expect(off.commands.on.renderHelp({ noColor: true })).toMatch(rule)
     stub({ DEBUG: 'true' })
     expect(cli.parseArgv(['off']).opts).toEqual({})
     expect(cli.parseArgv(['off', 'on']).opts).toEqual({ debug: true })

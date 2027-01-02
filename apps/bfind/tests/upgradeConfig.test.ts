@@ -66,7 +66,7 @@ describe(upgradeConfig.name, () => {
     }
     expect(() => {
       return upgrade({ defaultPreset: null })
-    }).toThrow('The defaultPreset is no text.')
+    }).toThrow('The defaultPreset is not a text.')
   })
 
   it('should let the defaults that the config has win, and keep the others', () => {
@@ -350,9 +350,9 @@ describe(upgradeConfig.name, () => {
     it.each([
       ['--nosuch', 'The defaultPreset cannot be parsed: Unknown option --nosuch'],
       ['docs', 'The defaultPreset has an argument too many: docs'],
-      ['-A', 'Write -a for -A.'],
+      ['-A', '-A is gone: write -a.'],
       ['-p gone', 'The defaultPreset cannot be parsed'],
-      [3, 'The defaultPreset is no text.'],
+      [3, 'The defaultPreset is not a text.'],
     ])('should fail for %j, naming it, as an error of what the config holds', (defaultPreset, message) => {
       expect(() => {
         return upgrade({ defaultPreset })

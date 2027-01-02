@@ -84,14 +84,14 @@ Options
       --repo-globs <globs...>         Globs of the repo directories, such as ~/repos/*: every directory they match is a
                                       repo. ~ at the start is the home directory. It takes every word after it: write it
                                       last.
-  -v, --version                       Display semver version
+  -v, --version                       Print the version.
 
 Commands
     | completion [opts]               Have Tab complete open-repo in PowerShell or bash.
   c | config [opts]                   The config file: edit it, see where it is, go back to an earlier one.
     | open [opts] [name]              Open a repo in the editor: at once when the name picks one, else in a prompt.
 
-An option has an environment variable too: --ide-launch-command is OPEN_REPO_OPEN_IDE_LAUNCH_COMMAND.
+Each option can also be set by an environment variable: --ide-launch-command by OPEN_REPO_OPEN_IDE_LAUNCH_COMMAND.
 ```
 
 ### `open-repo open`
@@ -113,9 +113,9 @@ Options
       --repo-globs <globs...>         Globs of the repo directories, such as ~/repos/*: every directory they match is a
                                       repo. ~ at the start is the home directory. It takes every word after it: write it
                                       last.
-  -v, --version                       Display semver version
+  -v, --version                       Print the version.
 
-An option has an environment variable too: --ide-launch-command is OPEN_REPO_OPEN_IDE_LAUNCH_COMMAND.
+Each option can also be set by an environment variable: --ide-launch-command by OPEN_REPO_OPEN_IDE_LAUNCH_COMMAND.
 ```
 
 ### `open-repo config`
@@ -130,11 +130,11 @@ The config file: edit it, see where it is, go back to an earlier one.
 Options
   -D, --debug                Show the stack trace of an error. (negate: --no-debug)
   -h, --help                 Display help information
-  -v, --version              Display semver version
+  -v, --version              Print the version.
 
 Commands
   c | check [opts]           List every mistake of the config file, and the commands that each stops.
-  d | defaults [opts]        Print the defaults of the options that hold now, as the config writes them.
+  d | defaults [opts]        Print the default that each option has now, in the form of the config.
   e | edit [opts]            Edit the config file in a text editor.
   h | history [opts]         Print where the copies of earlier configs are, and the newest of them.
   p | path [opts]            Print the path of the config file.
@@ -142,7 +142,7 @@ Commands
   r | restore [opts] <file>  Replace the config with a file, such as a copy in the history. The current one is kept as a
                              copy.
 
-An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
+Each option can also be set by an environment variable: --debug by OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo config edit`
@@ -157,9 +157,9 @@ Edit the config file in a text editor.
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
 
-An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
+Each option can also be set by an environment variable: --debug by OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo config path`
@@ -174,9 +174,9 @@ Print the path of the config file.
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
 
-An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
+Each option can also be set by an environment variable: --debug by OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo config check`
@@ -191,9 +191,9 @@ List every mistake of the config file, and the commands that each stops.
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
 
-An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
+Each option can also be set by an environment variable: --debug by OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo config history`
@@ -208,9 +208,9 @@ Print where the copies of earlier configs are, and the newest of them.
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
 
-An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
+Each option can also be set by an environment variable: --debug by OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo config restore`
@@ -228,10 +228,10 @@ Arguments
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
   -y, --yes      Do not ask before replacing the config. (negate: --no-yes)
 
-An option has an environment variable too: --yes is OPEN_REPO_CONFIG_RESTORE_YES.
+Each option can also be set by an environment variable: --yes by OPEN_REPO_CONFIG_RESTORE_YES.
 ```
 
 ### `open-repo config reset`
@@ -246,10 +246,10 @@ Reset the config to the defaults. The current one is kept as a copy.
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
   -y, --yes      Do not ask before resetting the config. (negate: --no-yes)
 
-An option has an environment variable too: --yes is OPEN_REPO_CONFIG_RESET_YES.
+Each option can also be set by an environment variable: --yes by OPEN_REPO_CONFIG_RESET_YES.
 ```
 
 ### `open-repo config defaults`
@@ -259,14 +259,14 @@ Usage open-repo config defaults [opts]
 
 Aliases: d
 
-Print the defaults of the options that hold now, as the config writes them.
+Print the default that each option has now, in the form of the config.
 
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
 
-An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
+Each option can also be set by an environment variable: --debug by OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo completion`
@@ -279,14 +279,14 @@ Have Tab complete open-repo in PowerShell or bash.
 Options
   -D, --debug               Show the stack trace of an error. (negate: --no-debug)
   -h, --help                Display help information
-  -v, --version             Display semver version
+  -v, --version             Print the version.
 
 Commands
   install [opts] <shell>    Add the line to the profile, after asking.
   print [opts] <shell>      Print what the line in the profile loads.
   uninstall [opts] <shell>  Take the line out of the profile, after asking.
 
-An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
+Each option can also be set by an environment variable: --debug by OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo completion print`
@@ -310,9 +310,9 @@ Arguments
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
 
-An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
+Each option can also be set by an environment variable: --debug by OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo completion install`
@@ -329,10 +329,10 @@ Options
   -D, --debug           Show the stack trace of an error. (negate: --no-debug)
   -h, --help            Display help information
       --profile <file>  The profile, when it is not the default one.
-  -v, --version         Display semver version
+  -v, --version         Print the version.
   -y, --yes             Add it without asking. (negate: --no-yes)
 
-An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
+Each option can also be set by an environment variable: --debug by OPEN_REPO_DEBUG.
 ```
 
 ### `open-repo completion uninstall`
@@ -349,10 +349,10 @@ Options
   -D, --debug           Show the stack trace of an error. (negate: --no-debug)
   -h, --help            Display help information
       --profile <file>  The profile, when it is not the default one.
-  -v, --version         Display semver version
+  -v, --version         Print the version.
   -y, --yes             Take it out without asking. (negate: --no-yes)
 
-An option has an environment variable too: --debug is OPEN_REPO_DEBUG.
+Each option can also be set by an environment variable: --debug by OPEN_REPO_DEBUG.
 ```
 
 <!-- COMMANDS_END -->

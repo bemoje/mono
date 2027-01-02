@@ -20,7 +20,9 @@ export function saveCommandLine(
 ): void {
   const input = typedInputOf(presetStore, cmd, argv)
   if (!input.options.length && !input.args.length) {
-    throw new CommandLineError([`There is nothing to save as the preset ${name}: type its options too.`])
+    throw new CommandLineError([
+      `There is nothing to save as the preset ${name}: type its options or arguments too.`,
+    ])
   }
   writePreset(presetStore, cmd, name, input, logger)
 }

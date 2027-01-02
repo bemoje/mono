@@ -219,7 +219,7 @@ describe(startSearch.name, () => {
         expect.stringMatching(/^ {2}docs +docs -p ts$/),
         '  Set defaults of the options in the config: bfind config edit',
       ])
-      expect(lines.join('\n')).toMatch(/--presets <names\.\.\.> +Presets of the config: [^(]*\n/)
+      expect(lines.join('\n')).toMatch(/--presets <names\.\.\.> +Use presets: [^(]*\n/)
     })
 
     it('should give it a help that starts with the line of the search that it is told', async () => {
@@ -494,7 +494,9 @@ describe(startSearch.name, () => {
 
     it('should fail for any preset that cannot be parsed, also one not named', async () => {
       withConfig({ presets: { old: '-a openInEditor' } })
-      await expect(search('src')).rejects.toThrow('Write --open, --pipe or --clip [paths|command] for --action.')
+      await expect(search('src')).rejects.toThrow(
+        '--action is gone: write --open, --pipe or --clip [paths|command].'
+      )
     })
   })
 })

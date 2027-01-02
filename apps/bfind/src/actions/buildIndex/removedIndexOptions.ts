@@ -24,5 +24,8 @@ export function addRemovedIndexOptions<T extends Command<any, any, any, any>>(cm
  * line.
  */
 export function hintForRemovedIndexOption(word: string): string | undefined {
+  if (Object.hasOwn(RENAMED_INDEX_FLAGS, word)) {
+    return `${word} is gone: write ${RENAMED_INDEX_FLAGS[word]}.`
+  }
   return Object.hasOwn(ANSWERED_FLAGS, word) ? `Write ${ANSWERED_FLAGS[word]} for ${word}.` : undefined
 }

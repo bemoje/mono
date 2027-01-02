@@ -66,7 +66,7 @@ describe(Command.name, () => {
       parent.addCommand('s | search')
       expect(() => {
         return parent.addCommand('s | show')
-      }).toThrow('Alias, "s" is already used by a sibling command')
+      }).toThrow('The alias "s" of the command "show" is already used by the command "search".')
       for (const spec of ['', ' | search', 's | ', 's || search']) {
         expect(() => {
           return parent.addCommand(spec)
@@ -171,7 +171,7 @@ describe(Command.name, () => {
       const sub = parent.addCommand('ws').commands.ws
       expect(() => {
         sub.addAliases('x', 'taken')
-      }).toThrow(/already used by a sibling/)
+      }).toThrow(/is already used by the command/)
       expect(sub.aliases).toEqual([])
     })
 
@@ -180,7 +180,7 @@ describe(Command.name, () => {
       const sub = parent.addCommand('ws').commands.ws.setAliases('w', 'work')
       expect(() => {
         sub.setAliases('x', 'taken')
-      }).toThrow(/already used by a sibling/)
+      }).toThrow(/is already used by the command/)
       expect(sub.aliases).toEqual(['w', 'work'])
       expect(sub.setAliases('work', 'x', 'ws').aliases).toEqual(['x', 'work'])
     })
@@ -190,10 +190,10 @@ describe(Command.name, () => {
       const made = new Command('made')
       expect(() => {
         parent.addCommand('a | b')
-      }).toThrow(/already used by a sibling/)
+      }).toThrow(/is already used by the command/)
       expect(() => {
         parent.addCommand('a | c', made)
-      }).toThrow(/already used by a sibling/)
+      }).toThrow(/is already used by the command/)
       expect(Object.keys(parent.commands)).toEqual(['a'])
       expect([made.name, made.parent]).toEqual(['made', undefined])
       expect(made.parseArgv(['--help']).optionAction?.name).toBe('help')
@@ -212,7 +212,7 @@ describe(Command.name, () => {
       const other = parent.addCommand('other').commands.other
       expect(() => {
         other.addAliases('build')
-      }).toThrow(/already used by a sibling/)
+      }).toThrow(/is already used by the command/)
     })
 
     it('should name the command, the sibling that has the alias, and the aliases of every sibling', () => {
@@ -224,7 +224,7 @@ describe(Command.name, () => {
       }).toThrow(
         new Error(
           [
-            `Could not add alias for the command, 'other'. Alias, "bd" is already used by a sibling command, 'build'.`,
+            `The alias "bd" of the command "other" is already used by the command "build".`,
             `build: bd`,
             `other: `,
           ].join('\n')
@@ -466,7 +466,7 @@ describe(Command.name, () => {
     it('should refuse what is no subcommand', () => {
       expect(() => {
         return new Command('app').setDefaultCommand('nosuch')
-      }).toThrow('Cannot make "nosuch" the default of "app" because it is no subcommand of it.')
+      }).toThrow('Cannot make "nosuch" the default command of "app": it has no such subcommand.')
     })
   })
 })

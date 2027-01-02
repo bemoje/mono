@@ -60,7 +60,7 @@ export function addPresets(cli: AnyCommand, pluginBuilder: AnyPluginBuilder, sta
 function addOptions(cmd: AnyCommand, state: ConfigState, presetStore: PresetStore): void {
   cmd
     .addOption('-p, --presets <names...>', {
-      description: 'Presets of the config: their options are read where they are named.',
+      description: 'Use presets: their options count as if they were typed here.',
       required: false,
     })
     .addOption('-s, --save-preset <name>', {

@@ -105,7 +105,7 @@ function assertNoVariableOfBefore(): void {
     return process.env[variable] !== undefined
   })
   if (name !== undefined) {
-    throw new CommandLineError([`The variable ${name} is not read: set ${RENAMED_VARIABLES[name]} in its place.`])
+    throw new CommandLineError([`The variable ${name} is no longer used: set ${RENAMED_VARIABLES[name]}.`])
   }
 }
 

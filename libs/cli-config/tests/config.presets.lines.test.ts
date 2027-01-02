@@ -42,6 +42,6 @@ describe(`${config.name}() presets lines`, () => {
     const app = createApp()
     expect(() => {
       return app.presets.lines
-    }).toThrow('The config file of `app` is there once the app is ready, with all its commands and options.')
+    }).toThrow('The config file of `app` cannot be used before the app has all its commands and options.')
   })
 })
