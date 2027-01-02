@@ -2,6 +2,7 @@ import type { Arguments } from '../src/types/Arguments'
 import { Command } from '../src/Command'
 import type { InferActionArgs } from '../src/types/InferActionArgs'
 import type { InferActionOptions } from '../src/types/InferActionOptions'
+import type { Mount } from '../src/types/Mount'
 import type { Options } from '../src/types/Options'
 import type { Plugins } from '../src/types/Plugins'
 import type { RunContextOf } from '../src/types/RunContextOf'
@@ -26,8 +27,8 @@ function greeter<
   O extends Options,
   S extends SubCommands,
   P extends Plugins & { greeter?: never },
->(cmd: Command<A, O, S, P>) {
-  return cmd.addPlugin('greeter', {
+>(cmd: Command<A, O, S, P>, mount: Mount<A, O, S, P>) {
+  return mount('greeter', {
     greet: () => {
       return `hello from ${cmd.name}`
     },
@@ -36,9 +37,10 @@ function greeter<
 
 // needs the greeter
 function shouter<A extends Arguments, O extends Options, S extends SubCommands, P extends { greeter: Greeter }>(
-  cmd: Command<A, O, S, P>
+  cmd: Command<A, O, S, P>,
+  mount: Mount<A, O, S, P>
 ) {
-  return cmd.addPlugin('shouter', {
+  return mount('shouter', {
     shout: () => {
       return cmd.plugins.greeter.greet().toUpperCase()
     },
@@ -53,7 +55,7 @@ describe(Command.prototype.use.name, () => {
       return other
     })
     expect(cmd.use(plugin)).toBe(other)
-    expect(plugin).toHaveBeenCalledWith(cmd)
+    expect(plugin).toHaveBeenCalledWith(cmd, expect.any(Function))
   })
 
   it('should keep the types of the command, with those of what the plugin added', async () => {
@@ -80,7 +82,7 @@ describe(Command.prototype.use.name, () => {
   })
 })
 
-describe(Command.prototype.addPlugin.name, () => {
+describe('mount', () => {
   it('should put what it is given on the command, typed, and keep the rest of the type', () => {
     const plugin: Greeter = {
       greet: () => {
@@ -88,7 +90,9 @@ describe(Command.prototype.addPlugin.name, () => {
       },
     }
     const cmd = new Command('x').addArgument('<file>').addOption('-c, --color')
-    const taken = cmd.addPlugin('greeter', plugin)
+    const taken = cmd.use((_, mount) => {
+      return mount('greeter', plugin)
+    })
     expect(taken).toBe(cmd)
     expect(taken.plugins.greeter).toBe(plugin)
     expectTypeOf(taken.plugins.greeter).toEqualTypeOf<Greeter>()
@@ -172,7 +176,9 @@ describe(Command.prototype.addPlugin.name, () => {
   it('should refuse a name that the command has', () => {
     const cli = new Command('x').use(greeter)
     expect(() => {
-      return cli.addPlugin('greeter', {})
+      return cli.use((_, mount) => {
+        return mount('greeter', {})
+      })
     }).toThrow('Cannot add the plugin "greeter" to "x"')
   })
 
@@ -181,15 +187,35 @@ describe(Command.prototype.addPlugin.name, () => {
     expect(() => {
       return cli.addCommand('a', (a) => {
         return a.addCommand('deep', (deep) => {
-          return deep.addPlugin('greeter', {})
+          return deep.use((_, mount) => {
+            return mount('greeter', {})
+          })
         })
       })
     }).toThrow('Cannot add the plugin "greeter" to "deep"')
   })
 
+  it('should take every free name, also after use has returned', () => {
+    let later: (name: string, plugin: object) => unknown = vi.fn()
+    const cmd = new Command('x').use((own, mount) => {
+      later = mount
+      mount('one', {})
+      mount('two', {})
+      return own
+    })
+    later('three', {})
+    expect(Object.keys(cmd.plugins)).toEqual(['one', 'two', 'three'])
+  })
+
   it('should take a name that every object has', () => {
     const plugin = {}
-    const cmd = new Command('x').addPlugin('toString', plugin).addPlugin('__proto__', plugin)
+    const cmd = new Command('x')
+      .use((_, mount) => {
+        return mount('toString', plugin)
+      })
+      .use((_, mount) => {
+        return mount('__proto__', plugin)
+      })
     expect(Object.keys(cmd.plugins)).toEqual(['toString', '__proto__'])
     expect(cmd.plugins.toString).toBe(plugin)
   })
@@ -207,7 +233,9 @@ describe(Command.prototype.addPlugin.name, () => {
   })
 
   it('should keep the plugins of a command out of its JSON, which one that holds the command would make circular', () => {
-    const cmd = new Command('x').addPlugin('self', {} as { cmd?: object })
+    const cmd = new Command('x').use((_, mount) => {
+      return mount('self', {} as { cmd?: object })
+    })
     cmd.plugins.self.cmd = cmd
     expect(Object.keys(cmd)).not.toContain('plugins')
     expect(() => {
@@ -219,7 +247,11 @@ describe(Command.prototype.addPlugin.name, () => {
     it('should give it those of its new parent, and keep its own, for the commands below it too', () => {
       const made = new Command('made').use(greeter).addCommand('deep')
       const own = made.plugins.greeter
-      const cli = new Command('x').addPlugin('root', {}).addCommand('made', made)
+      const cli = new Command('x')
+        .use((_, mount) => {
+          return mount('root', {})
+        })
+        .addCommand('made', made)
       const deep = cli.commands.made.commands.deep.plugins as Plugins
       expect(deep.greeter).toBe(own)
       expect(deep.root).toBe(cli.plugins.root)

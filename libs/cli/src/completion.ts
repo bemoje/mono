@@ -3,6 +3,7 @@ import type { Command } from './Command'
 import type { CompletionPlugin } from './types/CompletionPlugin'
 import type { CompletionSettings } from './types/CompletionSettings'
 import type { CompletionShell } from './types/CompletionShell'
+import type { Mount } from './types/Mount'
 import type { Options } from './types/Options'
 import type { Plugins } from './types/Plugins'
 import type { SubCommands } from './types/SubCommands'
@@ -27,9 +28,13 @@ const SHELLS = ['bash', 'powershell'] as const satisfies readonly CompletionShel
 export function completion(
   settings: CompletionSettings = {}
 ): <O extends Options, S extends SubCommands, P extends PluginsBefore>(
-  cli: Command<[], O, S, P>
+  cli: Command<[], O, S, P>,
+  mount: Mount<[], O, S, P>
 ) => Command<[], O, S, P & { completion: CompletionPlugin }> {
-  return <O extends Options, S extends SubCommands, P extends PluginsBefore>(cli: Command<[], O, S, P>) => {
+  return <O extends Options, S extends SubCommands, P extends PluginsBefore>(
+    cli: Command<[], O, S, P>,
+    mount: Mount<[], O, S, P>
+  ) => {
     const plugin: CompletionPlugin = {
       candidates: (words) => {
         return findCompletionCandidates(cli, words)
@@ -39,11 +44,9 @@ export function completion(
         return settings.addedScript ? `${settings.addedScript(shell)}\n${completing}` : completing
       },
     }
-    return cli
-      .beforeRead(() => {
-        addCompletionCommands(cli, plugin, settings)
-      })
-      .addPlugin('completion', plugin)
+    return mount('completion', plugin).beforeRead(() => {
+      addCompletionCommands(cli, plugin, settings)
+    })
   }
 }
 

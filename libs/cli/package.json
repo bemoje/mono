@@ -86,6 +86,7 @@
     "./InferActionArgs": "./src/types/InferActionArgs.ts",
     "./InferActionOptions": "./src/types/InferActionOptions.ts",
     "./Middleware": "./src/types/Middleware.ts",
+    "./Mount": "./src/types/Mount.ts",
     "./Option": "./src/types/Option.ts",
     "./OptionActionHandler": "./src/types/OptionActionHandler.ts",
     "./OptionChanges": "./src/types/OptionChanges.ts",

@@ -3,6 +3,7 @@ import type { Command } from './Command'
 import type { EnvPlugin } from './types/EnvPlugin'
 import type { Help } from './Help'
 import type { ICommand } from './types/ICommand'
+import type { Mount } from './types/Mount'
 import type { Option } from './types/Option'
 import type { Options } from './types/Options'
 import type { Plugins } from './types/Plugins'
@@ -35,7 +36,8 @@ export function env({
 }: {
   prefix: string
 }): <A extends Arguments, O extends Options, S extends SubCommands, P extends PluginsBefore>(
-  cli: Command<A, O, S, P>
+  cli: Command<A, O, S, P>,
+  mount: Mount<A, O, S, P>
 ) => Command<A, O, S, P & { env: EnvPlugin }> {
   const variableOf: EnvPlugin['variableOf'] = (option, cmd) => {
     const naming = namingCommandOf(option, cmd)
@@ -43,9 +45,10 @@ export function env({
     return words?.join('_').replaceAll('-', '_').toUpperCase()
   }
   return <A extends Arguments, O extends Options, S extends SubCommands, P extends PluginsBefore>(
-    cli: Command<A, O, S, P>
+    cli: Command<A, O, S, P>,
+    mount: Mount<A, O, S, P>
   ) => {
-    return cli
+    return mount('env', { variableOf })
       .addValueSource({
         name: 'environment',
         hidesValue: true,
@@ -66,7 +69,6 @@ export function env({
       .extendHelp((help) => {
         endWithTheRule(help, variableOf)
       })
-      .addPlugin('env', { variableOf })
   }
 }
 

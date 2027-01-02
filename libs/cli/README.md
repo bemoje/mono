@@ -52,6 +52,7 @@ Types:
 - [**InferActionArgs**](./src/types/InferActionArgs.ts): Infer the argument type of the action of a command.
 - [**InferActionOptions**](./src/types/InferActionOptions.ts): Infer the options type of the action of a command.
 - [**Middleware**](./src/types/Middleware.ts): A function around the action of a command and of every command below it; not around the action of an option, as that of `--help`. `next()` runs what is inside and resolves to what the action returned; a middleware that does not call it ends the run. What the middleware returns is awaited and otherwise ignored.
+- [**Mount**](./src/types/Mount.ts): What a plugin is handed to mount its object on the command, as `plugins.<name>`, typed with it.
 - [**Option**](./src/types/Option.ts): Base descriptor for command-line options with shared properties
 - [**OptionActionHandler**](./src/types/OptionActionHandler.ts): The action of an option, which runs in place of the action of the command when the option is given, as `--help` does. What it returns (or resolves to) is what running the parse result gives back.
 - [**OptionChanges**](./src/types/OptionChanges.ts): What a command may change of an option it has: how it is shown and what it has by default, nothing of how it is read. What is left out stays as it is.
@@ -555,7 +556,7 @@ const cli = new Command('tool').use(verbose).setAction((opts) => {
 })
 ```
 
-What a plugin gives, it puts on the command with `addPlugin(name, object)`. That is `cmd.plugins.<name>` on that command and on every command below it, as `ctx.cmd.plugins` in an action, a middleware and the action of an option. A name that the command, one above it or one below it has is an error. The object is made when the plugin is used, so that no two commands share it.
+What a plugin gives, it mounts on the command with `mount(name, object)`, its second parameter, of the type `Mount`. That is `cmd.plugins.<name>` on that command and on every command below it, as `ctx.cmd.plugins` in an action, a middleware and the action of an option. A name that the command, one above it or one below it has is an error. `mount` returns the command typed with the object, as `use` was given it: mount first, and add after. The object is made when the plugin is used, so that no two commands share it.
 
 A plugin that puts an object on the command says in `P` that the name must be free, and then does not compile where it is taken. One that needs another asks for it there, and does not compile where the other is not:
 
@@ -565,8 +566,8 @@ function greeter<
   O extends Options,
   S extends SubCommands,
   P extends Plugins & { greeter?: never },
->(cmd: Command<A, O, S, P>) {
-  return cmd.addPlugin('greeter', { greet: () => `Hello from ${cmd.name}` })
+>(cmd: Command<A, O, S, P>, mount: Mount<A, O, S, P>) {
+  return mount('greeter', { greet: () => `Hello from ${cmd.name}` })
 }
 
 type Greeting = { greeter: { greet: () => string } }
@@ -576,8 +577,8 @@ function shouter<
   O extends Options,
   S extends SubCommands,
   P extends Plugins & Greeting & { shouter?: never },
->(cmd: Command<A, O, S, P>) {
-  return cmd.addPlugin('shouter', { shout: () => cmd.plugins.greeter.greet().toUpperCase() })
+>(cmd: Command<A, O, S, P>, mount: Mount<A, O, S, P>) {
+  return mount('shouter', { shout: () => cmd.plugins.greeter.greet().toUpperCase() })
 }
 
 new Command('tool')

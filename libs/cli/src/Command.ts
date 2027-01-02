@@ -20,6 +20,7 @@ import type { ICommand } from './types/ICommand'
 import type { InferAddOptionResult } from './internal/commands/InferAddOptionResult'
 import type { InferAddedArgumentType } from './internal/commands/InferAddedArgumentType'
 import type { Middleware } from './types/Middleware'
+import type { Mount } from './types/Mount'
 import type { Option } from './types/Option'
 import type { OptionActionHandler } from './types/OptionActionHandler'
 import type { OptionChanges } from './types/OptionChanges'
@@ -72,7 +73,7 @@ import { isArgumentRoute } from './internal/options/isArgumentRoute'
 import { markEndOfOptions } from './internal/words/markEndOfOptions'
 import { namesFromRoot } from './internal/commands/namesFromRoot'
 import { pickBy } from 'es-toolkit/object/pickBy'
-import { pluginNamesWithin } from './internal/commands/pluginNamesWithin'
+import { mountPlugin } from './internal/commands/mountPlugin'
 import { readCommandLine } from './internal/words/readCommandLine'
 import { readSubcommandSpec } from './internal/commands/readSubcommandSpec'
 import { runMiddleware } from './internal/commands/runMiddleware'
@@ -323,27 +324,17 @@ export class Command<
   /**
    * extend the command by a plugin: a function of it, which adds to it as anyone does and returns it, so that the
    * types of what it added follow. Returns what the plugin returns.
+   *
+   * The plugin is handed a second function too, given a name and an object: it puts the object on `plugins.<name>` of
+   * the command and of every command below it, and returns the command typed with it. A name that the command, one
+   * above it or one below it has is an error, and nothing is added. It takes every free name, also after the plugin has
+   * returned.
    */
-  use<Result extends ICommand>(plugin: (cmd: this) => Result): Result {
-    return plugin(this)
-  }
-
-  /**
-   * put what a plugin gives on the command, as `plugins.<name>` of it and of every command below it, and return the
-   * command typed with it. A name that the command, one above it or one below it has is an error.
-   */
-  addPlugin<Name extends string, Plugin extends object>(
-    name: Name,
-    plugin: Plugin
-  ): Command<A, O, Subs, P & { [K in Name]: Plugin }> {
-    if (name in this.plugins || pluginNamesWithin(this).includes(name)) {
-      throw new Error(
-        `Cannot add the plugin "${name}" to "${this.name}": it, or a command above or below it, has one of that name.`
-      )
-    }
-    // defined, not assigned, as a subcommand is
-    Object.defineProperty(this.plugins, name, { value: plugin, enumerable: true })
-    return this as never
+  use<Result extends ICommand>(plugin: (cmd: this, mount: Mount<A, O, Subs, P>) => Result): Result {
+    return plugin(this, (name, object) => {
+      mountPlugin(this, name, object)
+      return this as never
+    })
   }
 
   /**
