@@ -8,8 +8,8 @@ import { withContentChecked } from '../../../src/internal/file/withContentChecke
 
 const SCHEMA = Type.Object({ size: Type.Number(), name: Type.Optional(Type.String()) })
 
-/** Checks a content by the schema, and finds `name` mistaken when it is there. */
-const checked = (isRefused: (place: string) => boolean) => {
+/** A validator that checks a schema, and then finds a mistake in `name` when the content has one. */
+const checked = (isFatal: (place: string) => boolean) => {
   return withContentChecked<object>(
     {
       applyDefaults: (content) => {
@@ -26,10 +26,10 @@ const checked = (isRefused: (place: string) => boolean) => {
     },
     {
       furtherMistakesOf: (config) => {
-        return 'name' in config ? [{ place: ['name'], problem: 'Not that.' }] : []
+        return 'name' in config ? [{ place: ['name'], message: 'Not that.' }] : []
       },
-      isRefused: ({ place }) => {
-        return isRefused(place[0])
+      isFatal: ({ place }) => {
+        return isFatal(place[0])
       },
     }
   )

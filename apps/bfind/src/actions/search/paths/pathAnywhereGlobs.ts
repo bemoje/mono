@@ -6,22 +6,28 @@ import { readPathGlob } from './pathGlobs'
 import { splitNegation } from '../../../util/splitNegation'
 import upath from 'upath'
 
-/** An alternative of a glob without an option: a text that is found anywhere in a path, or one with `*` or `?`. */
+/**
+ * One alternative of a glob that was typed without an option: a text that is found anywhere in a path, or a glob when it
+ * has a `*` or a `?`.
+ */
 export type AnywhereAlternative = string | PathGlob
 
 /**
- * The globs of a search of which an alternative is found anywhere in a path: a path found has every one wanted, by any
- * of its alternatives, and none ignored.
+ * The globs of a search that can be found anywhere in a path. A path is found when it matches an alternative of every
+ * wanted glob, and no ignored alternative.
  */
 export type PathAnywhereGlobs = { wanted: AnywhereAlternative[][]; ignored: AnywhereAlternative[] }
 
 /**
- * The globs that a search finds anywhere: one that starts with `!` is ignored. A backslash is a slash, and each
- * alternative of `a|b` is read as if it were written alone: one with `*` or `?` as `--glob` reads it.
+ * Reads the globs of a search that can be found anywhere in a path. A glob that starts with `!` is for paths to leave
+ * out. A backslash is a slash.
+ *
+ * Each alternative of `a|b` means what it means when it is written alone. An alternative with a `*` or a `?` means what
+ * it means in `--glob`.
  */
 export function pathAnywhereGlobsOf({ anywhereGlobs = [], caseInsensitive }: SearchOptions): PathAnywhereGlobs {
   const read = (alternative: string): AnywhereAlternative => {
-    // a set of the separator is that character in a text too
+    // in a text, `[|]` is the character too
     return hasStarOrQuestionMark(alternative)
       ? readPathGlob(alternative, { nocase: caseInsensitive })
       : alternative.replaceAll('[|]', '|')

@@ -3,7 +3,6 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 
-// a long option is read only as it is declared
 describe(`${Command.name} long names`, () => {
   const search = () => {
     return new Command('search')

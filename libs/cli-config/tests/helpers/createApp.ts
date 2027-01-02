@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
 
-// of its own for each test file: they run side by side
+// test files run at the same time, so each has its own directory
 export const testDir = getTempDataPath(`cli-config-presets-${randomUUID()}`)
 
 let n = 0
@@ -19,26 +19,26 @@ type Cli = ReturnType<typeof createCli>
 
 type App = {
   cli: Cli
-  /** the search command */
+  /** The command `search`. */
   cmd: Cli['commands']['search']
-  /** its options, its commands complete, also those it inherits */
+  /** The options of the command `search`, with the inherited ones. Reading them makes the app ready. */
   options: Option[]
-  /** its presets */
+  /** The presets of the command `search`. */
   presets: ReturnType<Cli['plugins']['config']['presetsOf']>
   filepath: string
-  /** the config file as it is now */
+  /** The content that the config file has now. */
   saved: () => { presets: Record<string, Record<string, string>>; defaults?: unknown }
   parse: (...argv: string[]) => ReturnType<Cli['parseArgv']>
-  /** what it logged */
+  /** Runs a command line, and returns what the app logged. */
   run: (...argv: string[]) => Promise<string>
 }
 
-/** The presets of a config, those of the search alone. */
+/** The presets of a config in which only the command `app search` has any. */
 export function ofSearch(lines: object): { 'app search': object } {
   return { 'app search': lines }
 }
 
-/** A CLI with presets and defaults in a config file of its own: `run` gives what it logged. */
+/** Creates an app with defaults and presets, and a config file that no other test uses. */
 export function createApp(content?: object | string, settings: PresetsSettings = {}): App {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')

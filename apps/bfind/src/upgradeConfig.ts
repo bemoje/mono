@@ -1,8 +1,9 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
+import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import { IGNORE_LISTS_OF_BEFORE } from './IGNORE_LISTS_OF_BEFORE'
 import { IGNORE_LISTS_SHIPPED_BEFORE } from './IGNORE_LISTS_SHIPPED_BEFORE'
-import type { PresetsPlugin } from '@bemoje/cli-config/PresetsPlugin'
+import type { CommandPresets } from '@bemoje/cli-config/CommandPresets'
 import type { cli as bfind } from './cli'
 import { defaultsKeyOf } from '@bemoje/cli-config/defaultsKeyOf'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
@@ -19,7 +20,7 @@ import { omit } from 'es-toolkit/object/omit'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { pick } from 'es-toolkit/object/pick'
 import { pickBy } from 'es-toolkit/object/pickBy'
-import { readOptions } from '@bemoje/cli/readOptions'
+import { parseOptions } from '@bemoje/cli/parseOptions'
 import { toError } from '@bemoje/fn/toError'
 import { withRootdirsMoved } from './withRootdirsMoved'
 import { union } from 'es-toolkit/array/union'
@@ -50,7 +51,7 @@ const SETTINGS_NAMED_APART: Readonly<Record<string, string>> = {
   contentSearchMaxSizeMb: 'contentSearchMaxSizeMB',
 }
 
-// The settings of a config of before, which were all at its top
+// a config from an earlier version has these at its top
 const TOP_SETTINGS_OF_BEFORE = [
   ...[...INDEX_SETTINGS, ...SEARCH_SETTINGS].map(settingOf),
   ...IGNORE_LISTS_OF_BEFORE,
@@ -61,13 +62,20 @@ const TOP_SETTINGS_OF_BEFORE = [
 type Content = Record<string, unknown>
 
 /**
- * Makes a config of the shape before into that of now: each setting of the index becomes a default of `bfind index`,
- * each of the search and the words of the default preset those of `bfind search`. What is the default of bfind already
- * is not kept, and a default that the config has wins. The root directories of before are the includes of now. An
- * empty default of `--presets` of bfind itself, which has no such option, is taken out. The ignore lists become one of
- * globs and one of regexes, with those that bfind shipped before where a config of before names none of its own: where
- * one cannot, they are kept aside, for the check of the config to refuse it, and so is a value of the search that
- * nothing written now finds the same by, which stays where it is. Throws for a default preset that cannot be read.
+ * Turns a config from an earlier version into a config of this version.
+ *
+ * Each setting of the index becomes a default of `bfind index`. Each setting of the search, and the options of the
+ * default preset, become defaults of `bfind search`. A default that the config already has wins, and a value that equals
+ * the default of bfind is left out. The root directories become includes, and the ignore lists become one list of globs
+ * and one of regexes. An empty default of `--presets` in the section of `bfind`, which has no such option, is taken out.
+ *
+ * A config from an earlier version that has no ignore list indexed by what bfind ignored by default then. Those globs
+ * are written into the list that `--ignore` takes its default from, so that it indexes the same files.
+ *
+ * An ignore list that cannot be moved is kept aside, and a value of the search that cannot be written now stays where it
+ * is. The check of the config then lists each as a mistake.
+ *
+ * @throws When the default preset cannot be parsed.
  */
 export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   if (!isPlainObject(content)) {
@@ -80,8 +88,9 @@ export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   return withIgnoreListsMoved(moved, cli, { isOfBefore: isConfigOfBefore(content as Content, cli) })
 }
 
-// A config of before has what none of now has: a setting at the top, the one
-// list of presets, or a name of before under a command
+// A config from an earlier version has something that no config of this version
+// has: a setting at the top, one list of presets for the whole app, or an old
+// name in the section of a command
 function isConfigOfBefore(content: Content, cli: typeof bfind): boolean {
   const { index, search } = cli.commands
   const presets = isPlainObject(content.presets) ? Object.values(content.presets as Content) : []
@@ -101,8 +110,8 @@ function isConfigOfBefore(content: Content, cli: typeof bfind): boolean {
   )
 }
 
-// It has none where the part is no object, which the check of the config tells
-// of
+// This gives an empty object for a section that is not an object. The check of
+// the config lists that as a mistake
 function partOfDefaults({ defaults }: Content, cmd: ICommand): Content {
   const part = isPlainObject(defaults) ? (defaults as Content)[defaultsKeyOf(cmd)] : undefined
   return isPlainObject(part) ? (part as Content) : {}
@@ -150,7 +159,7 @@ function withUnmoved(content: Content, unmoved: readonly UnmovedSearchValue[]): 
 
 function givesOptionOfBefore(line: string, search: ICommand): boolean {
   const names: readonly string[] = OPTIONS_OF_BEFORE
-  return readOptions(writtenWordsOf(line), getCommandOptions(search)).given.some(({ option }) => {
+  return parseOptions(writtenWordsOf(line), getCommandOptions(search)).options.some(({ option }) => {
     return names.includes(option.name)
   })
 }
@@ -166,14 +175,14 @@ function withSearchDefaultsMoved(content: Content, search: ICommand): Content {
   if (!ofBefore.length) {
     return content
   }
-  const given = ofBefore.map((name): GivenOption => {
+  const given = ofBefore.map((name): ParsedOption => {
     // there is one: the search has each still, to answer it with
     const option = getCommandOptions(search).find((own) => {
       return own.name === name
     })!
     return { option, rawName: `--${name}`, isNegated: false, values: part[name] as string[] }
   })
-  const ofGiven = movedSearchGiven(given, { search, isArgumentAllowed: false })
+  const ofGiven = movedSearchGiven({ options: given, args: [] }, { search, isArgumentAllowed: false })
   if (ofGiven.unwritable.length) {
     const unmoved = ofGiven.unwritable.map((value) => {
       const name = ofBefore.find((candidate) => {
@@ -183,7 +192,7 @@ function withSearchDefaultsMoved(content: Content, search: ICommand): Content {
     })
     return withUnmoved(content, unmoved)
   }
-  const moved = optionValuesOf(ofGiven.moved)
+  const moved = optionValuesOf(ofGiven.moved.options)
   const added = mapValues(moved as Content, (values, name) => {
     return addedTo(part[name], values as string[])
   })
@@ -252,8 +261,8 @@ function withIgnoreListsMoved(
     : withListsSet(withoutLists, key, moved)
 }
 
-// Also an empty list, which is the default and would else be left out: a
-// config that says to ignore nothing goes on saying so
+// This writes an empty list too, although it is the default of the option, so
+// that a config that ignores nothing still says so
 function withListsSet(content: Content, key: string, lists: Content): Content {
   const { defaults = {} } = content
   if (!isPlainObject(defaults) || !Object.keys(lists).length) {
@@ -299,7 +308,7 @@ function valuesIn(content: Content, names: readonly string[]): Content {
 // those of the presets read in become ones of --glob: a default holds options
 function defaultPresetValuesIn(
   content: Content,
-  { search, ofLines }: { search: ICommand; ofLines: PresetsPlugin['ofLines'] }
+  { search, ofLines }: { search: ICommand; ofLines: CommandPresets['ofLines'] }
 ): Content {
   const { defaultPreset: written, presets } = content
   if (written === undefined || written === '') {
@@ -308,10 +317,10 @@ function defaultPresetValuesIn(
   const presetNames = isPlainObject(presets) ? Object.keys(presets as Content) : []
   try {
     const line = typeof written === 'string' ? movedDefaultLine(written, { search, presetNames }) : written
-    const given = readDefaultPreset(line, content, ofLines)
-    const { moved, unwritable } = movedSearchGiven(given, { search, isArgumentAllowed: false })
+    const input = readDefaultPreset(line, content, ofLines)
+    const { moved, unwritable } = movedSearchGiven(input, { search, isArgumentAllowed: false })
     assertNoneUnwritable(unwritable)
-    return optionValuesOf(moved)
+    return optionValuesOf(moved.options)
   } catch (error) {
     throw asErrorOfConfig(toError(error))
   }
@@ -338,8 +347,8 @@ function assertNoneUnwritable([value]: readonly string[]): void {
 function readDefaultPreset(
   line: unknown,
   { presets: lines }: Content,
-  ofLines: PresetsPlugin['ofLines']
-): GivenOption[] {
+  ofLines: CommandPresets['ofLines']
+): ParsedInput {
   if (typeof line !== 'string') {
     throw new TypeError('The defaultPreset is no text.')
   }
@@ -348,41 +357,38 @@ function readDefaultPreset(
         return typeof preset === 'string'
       }) as Record<string, string>)
     : {}
-  const { read, expand } = ofLines(presetLines)
-  const given = read('The defaultPreset', line)
-  const word = given.find(({ option }) => {
-    return option.isArgument
-  })?.values[0]
+  const { parse: read, expand } = ofLines(presetLines)
+  const input = read('The defaultPreset', line)
+  const [word] = input.args
   if (word !== undefined) {
-    throw new Error(`The defaultPreset has ${word}, which is no option nor the value of one.`)
+    throw new Error(`The defaultPreset has an argument too many: ${word}`)
   }
-  if (!given.some(isNaming)) {
-    return given
+  if (!input.options.some(isNaming)) {
+    return input
   }
-  const expanded = expand(given)
-  const isSaidTwice = expanded.some((entry) => {
+  const expanded = expand(input)
+  const isSaidTwice = expanded.options.some((entry) => {
     return (
-      !given.includes(entry) &&
-      given.some((own) => {
+      !input.options.includes(entry) &&
+      input.options.some((own) => {
         return !isNaming(own) && own.option.name === entry.option.name
       })
     )
   })
-  return isSaidTwice
-    ? expanded.filter((entry) => {
-        return !isNaming(entry)
-      })
-    : given
+  const unnamed = expanded.options.filter((entry) => {
+    return !isNaming(entry)
+  })
+  return isSaidTwice ? { options: unnamed, args: expanded.args } : input
 }
 
 // as one of what the config holds, which the commands that mend it go on after
 function asErrorOfConfig(failure: Error): Error {
   const message = failure.message.startsWith('The defaultPreset')
     ? failure.message
-    : `The defaultPreset cannot be read: ${failure.message}`
+    : `The defaultPreset cannot be parsed: ${failure.message}`
   return new Error(message, { cause: new SyntaxError(message, { cause: failure }) })
 }
 
-function isNaming({ option }: GivenOption): boolean {
+function isNaming({ option }: ParsedOption): boolean {
   return option.long === 'presets'
 }

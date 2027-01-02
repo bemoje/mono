@@ -5,14 +5,16 @@ import { getCommandOptions } from '../../getCommandOptions'
 import { startCase } from 'es-toolkit/string/startCase'
 
 /**
- * The lines of what the help says of the command after its usage, a section each: the description, the arguments, the
- * options, the subcommands and the examples. All is asked of the help, as an extension may have replaced its methods.
+ * Gives the lines of the help after the usage line, in sections: the description, the arguments, the options, the
+ * subcommands and the examples.
+ *
+ * Every text comes from a method of `help`, because an extension of the help may have replaced it.
  */
 export function sectionLinesOf(help: Help, cmd: ICommand, termWidth: number): string[] {
   return [
     ...descriptionLines(help),
     ...argumentLines(help, termWidth),
-    ...optionLines(help, help.takingCommand(), termWidth),
+    ...optionLines(help, help.effectiveCommand(), termWidth),
     ...commandLines(help, cmd, termWidth),
     ...exampleLines(help),
   ]

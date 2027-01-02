@@ -4,7 +4,10 @@ import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import { loadWithMistakes } from '../file/loadWithMistakes'
 
-/** The default that the config file sets of an option of the command, as it is written, whatever mistakes there are. */
+/**
+ * Reads the default that the config file has for an option in the section of the command itself. The value is as it is
+ * written, also when the config has mistakes.
+ */
 export function writtenDefaultOf(cmd: ICommand, name: string, file: ConfigFile<object>): unknown {
   return ['defaults', defaultsKeyOf(cmd), name].reduce<unknown>((value, key) => {
     return isPlainObject(value) ? value[key] : undefined

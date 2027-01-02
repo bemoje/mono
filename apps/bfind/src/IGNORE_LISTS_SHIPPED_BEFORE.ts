@@ -1,8 +1,8 @@
 import { isWindows } from '@bemoje/os/isWindows'
 
 /**
- * The directories that bfind ignored by default before, by name and by path, as the lists of a config of then held
- * them. Only the moves of a config and of an index of before use them.
+ * The directories that bfind ignored by default in earlier versions, by name and by path, in the form of the lists that
+ * a config had then. It is used only to move a config and an index from those versions.
  */
 export const IGNORE_LISTS_SHIPPED_BEFORE = {
   ignoreDirnamesGlob: [

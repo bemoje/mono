@@ -45,10 +45,10 @@ const HOW_ALL_BUT_DIRECTORIES_IS_WRITTEN =
 // `!(...)`, or a set as `[!a]` or `[^a]`
 const ALL_BUT = /!\(|\[[!^]/
 
-// A set with a `|` among other characters, which a glob is cut at
+// a set with a `|` and other characters: a glob is cut at that `|` now
 const SET_WITH_BAR = /\[(?!\|\])[^\]]*\|/
 
-// A `|` as a character of a glob
+// a `|` that is a plain character in a glob
 const BAR_CHARACTER = '[|]'
 
 // A class, a run of stars, a `?` or a letter
@@ -113,8 +113,9 @@ function movedGlobListsOf(lists: Readonly<Record<string, unknown>>, namesAtTop: 
   return { globs, problems }
 }
 
-// The library of before read a `|` of some globs as either, each of which is
-// moved by itself, and of others as the character
+// In an earlier version, the glob library took a `|` for a separator in some
+// globs, and each alternative is then moved on its own. In other globs it was a
+// plain character
 function alternativesOfBefore(list: ListName, pattern: string): string[] {
   const cut = cutAtBars(pattern)
   if (cut.length < 2 || SET_WITH_BAR.test(pattern)) {
@@ -126,7 +127,7 @@ function alternativesOfBefore(list: ListName, pattern: string): string[] {
   const [first, ...others] = cut
   const isOfPath = GLOB_LISTS[list].moved === movedPath
   const read = others.map(afterBarOfBefore).filter((alternative) => {
-    // one of a path alone took no slash either, and a path has one
+    // such an alternative of a path did not match a slash, which every path has
     return isOfPath ? alternative !== '**' : !alternative.includes('/')
   })
   return [first, ...read].filter(Boolean)

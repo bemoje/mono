@@ -6,7 +6,6 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 import { recordSource } from './helpers/recordSource'
 
-// --no- turns off a flag, and an option that takes an implicit value
 describe(`${Command.name} negation`, () => {
   const search = () => {
     return new Command('search')

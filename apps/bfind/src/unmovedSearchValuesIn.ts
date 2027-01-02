@@ -14,6 +14,6 @@ export function unmovedSearchValuesIn({
   unmovedSearchValues?: readonly UnmovedSearchValue[]
 }): ConfigMistake[] {
   return unmovedSearchValues.map(({ place, value }) => {
-    return { place, problem: `It has ${value}, ${NOT_MOVED}` }
+    return { place, message: `It has ${value}, ${NOT_MOVED}` }
   })
 }

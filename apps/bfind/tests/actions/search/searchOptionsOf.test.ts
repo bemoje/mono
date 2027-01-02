@@ -38,8 +38,8 @@ describe(searchOptionsOf.name, () => {
   }
 
   it('should read each preset where it is named, and let --no- turn a flag off', () => {
-    const given = typedLine('foo -p docs --no-line-numbers')
-    expect(searchOptionsOf(given, from)).toEqual(expected)
+    const input = typedLine('foo -p docs --no-line-numbers')
+    expect(searchOptionsOf(input, from)).toEqual(expected)
   })
 
   it('should read a glob without an option that has * or ? as --glob does, typed or of a preset', () => {
@@ -62,7 +62,7 @@ describe(searchOptionsOf.name, () => {
       pluginBuilder.addValueSource({
         name: 'config',
         replacesDefault: true,
-        valueOf: ({ name }) => {
+        valueFor: ({ name }) => {
           return name === 'glob' ? ['!dist/'] : undefined
         },
       })
@@ -111,14 +111,14 @@ describe(searchOptionsOf.name, () => {
   })
 
   it('should take another number that is not whole as it is, and zero', () => {
-    const given = typedLine('--max-prompt-results 0 --content-search-max-size-mb 0.5')
-    expect(searchOptionsOf(given, from)).toMatchObject({ maxPromptResults: 0, contentSearchMaxSizeMb: 0.5 })
+    const input = typedLine('--max-prompt-results 0 --content-search-max-size-mb 0.5')
+    expect(searchOptionsOf(input, from)).toMatchObject({ maxPromptResults: 0, contentSearchMaxSizeMb: 0.5 })
   })
 
   it('should throw for a name that is no preset', () => {
-    const given = typedLine('-p nosuch')
+    const input = typedLine('-p nosuch')
     expect(() => {
-      return searchOptionsOf(given, from)
+      return searchOptionsOf(input, from)
     }).toThrow('nosuch')
   })
 })

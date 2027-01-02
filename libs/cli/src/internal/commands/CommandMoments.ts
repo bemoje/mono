@@ -9,8 +9,8 @@ type Moment = (typeof MOMENTS)[number]
 
 type Addition = 'command' | 'argument' | 'option' | 'option override'
 
-// what an earlier callback of the moment may have relied on not being added
-const REFUSED_IN: Readonly<Record<Moment, readonly Addition[]>> = {
+// an earlier callback of the moment may rely on these not being added
+const FORBIDDEN_IN: Readonly<Record<Moment, readonly Addition[]>> = {
   onSetup: [],
   onCommandsAdded: ['command'],
   onReady: ['command', 'argument', 'option', 'option override'],
@@ -19,27 +19,34 @@ const REFUSED_IN: Readonly<Record<Moment, readonly Addition[]>> = {
 type MomentCallback = { moment: Moment; callback: () => unknown; isCalled?: boolean }
 
 /**
- * The callbacks of a command for the moments that an app goes through once, before it parses its first command line or
- * renders its first help. How far the app is, is kept by the root.
+ * Runs the callbacks that plugins add for the moments before an app is ready: `'onSetup'`, `'onCommandsAdded'` and
+ * `'onReady'`.
+ *
+ * Every command has one of these objects. The object of the root runs the callbacks of the whole app once, before the
+ * first command line is parsed or the first help is rendered.
  */
 export class CommandMoments {
   readonly #cmd: ICommand
   readonly #momentsOf: (cmd: ICommand) => CommandMoments
   readonly #callbacks: MomentCallback[] = []
-  // used on the root alone: the first runs now, or is the next to run
+  // only the list of the root is used: its first moment runs now, or runs next
   readonly #momentsToCome: Moment[] = [...MOMENTS]
   #isRunning = false
 
   constructor(
     cmd: ICommand,
-    /** gives the callbacks of another command of the app */
+    /** Gives the object of another command of the app. */
     momentsOf: (cmd: ICommand) => CommandMoments
   ) {
     this.#cmd = cmd
     this.#momentsOf = momentsOf
   }
 
-  /** Adds a callback, and gives what takes it out again. Throws for a moment that has ended. */
+  /**
+   * Adds a `callback` for a moment, and returns the function that takes it out again.
+   *
+   * @throws When the moment has ended, because the callback would never run.
+   */
   add(moment: Moment, callback: () => unknown): () => void {
     if (this.#ofRoot().#hasEnded(moment)) {
       throw new Error(
@@ -49,15 +56,24 @@ export class CommandMoments {
     return addRemovable(this.#callbacks, { moment, callback })
   }
 
-  /** Runs the callbacks of the whole app that did not run yet. Called by one of them, it does nothing. */
+  /**
+   * Runs every callback of the app that has not run yet. It does nothing when one of those callbacks calls it.
+   *
+   * @throws What a callback throws, and when a callback returns a promise, because nothing waits for it.
+   */
   run(): void {
     this.#ofRoot().#runMoments()
   }
 
-  /** Throws for an addition that the callbacks of the running moment may not make. */
+  /**
+   * Checks that something may be added now.
+   *
+   * @throws When a callback is running that may not add it: no command can be added in `'onCommandsAdded'`, and nothing
+   * in `'onReady'`.
+   */
   assertCanAdd(addition: Addition, name: string): void {
     const running = this.#ofRoot().#runningMoment()
-    if (running && REFUSED_IN[running].includes(addition)) {
+    if (running && FORBIDDEN_IN[running].includes(addition)) {
       throw new Error(
         `Cannot add the ${addition} "${name}" to "${this.#cmd.name}" in a callback of ${running}: ` +
           'add a command in onSetup, and anything else in onSetup or onCommandsAdded.'
@@ -65,7 +81,12 @@ export class CommandMoments {
     }
   }
 
-  /** Throws for a command made elsewhere, or one below it, with a callback for a moment that has ended here. */
+  /**
+   * Checks that the callbacks of a command that was created on its own, and of the commands below it, can still run in
+   * this app.
+   *
+   * @throws When one of them is for a moment that has ended.
+   */
   assertCanAdopt(made: ICommand): void {
     const root = this.#ofRoot()
     const late = this.#callbacksWithin(made).find(({ moment, isCalled }) => {
@@ -106,12 +127,12 @@ export class CommandMoments {
     }
   }
 
-  // in rounds: a callback may add others, and commands that have some
+  // the callbacks run in rounds, as one of them may add a callback or a command
   #runMoment(moment: Moment): void {
     let round = this.#waitingFor(moment)
     while (round.length) {
       for (const waiting of round) {
-        // first: one that throws is not called again
+        // this is set first, so that a callback that throws is not called again
         waiting.isCalled = true
         if (waiting.callback() instanceof Promise) {
           throw new TypeError(

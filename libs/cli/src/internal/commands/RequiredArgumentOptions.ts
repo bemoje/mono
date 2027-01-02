@@ -1,4 +1,4 @@
 import type { ExtendArgumentOptionsBase } from './ExtendArgumentOptionsBase'
 
-/** Required positional argument descriptor. Usage: `<name>` */
+/** What can be set for an argument that has to be typed, which is declared as `<name>`. */
 export type RequiredArgumentOptions = ExtendArgumentOptionsBase

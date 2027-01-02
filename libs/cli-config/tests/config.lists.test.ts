@@ -12,7 +12,7 @@ import upath from 'upath'
 import { vi } from 'vitest'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
-// no editor is opened
+// the tests must not open an editor
 vi.mock('@bemoje/run/runProgram', () => {
   return { runProgram: vi.fn() }
 })
@@ -22,7 +22,7 @@ let n = 0
 
 const LISTS = { 'app run': { skip: ['.git'], only: [] } } as const
 
-/** An app with lists that add to their default, and a config of its own that holds `kept`. */
+/** An app with options whose lists add to their default. `kept` is the content of its config file. */
 function create(kept?: object) {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')
@@ -42,7 +42,7 @@ function create(kept?: object) {
         .addOption('--tags [tags...]', { defaultValue: ['a'] })
         .setAction(() => {})
     })
-    // a list without a default: there is none to write
+    // this list has no default, so there is nothing to write into the config
     .addCommand('bare', (cmd) => {
       return cmd.addOption('--more <dirs...>', { addsToDefault: true, required: false })
     })
@@ -54,7 +54,7 @@ function create(kept?: object) {
     saved: () => {
       return fs.readJsonSync(filepath)
     },
-    // every file of the directory with what it holds
+    // lists every file in the directory of the config, with its content
     files: () => {
       if (!fs.existsSync(dirpath)) {
         return []

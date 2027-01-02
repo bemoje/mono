@@ -459,7 +459,7 @@ describe(Command.name, () => {
         expect(app().parseArgv(words).name, words.join(' ')).toBe('app')
       }
       expect(app().parseArgv(['search', '--help']).name).toBe('search')
-      // the value of an option of the default, not flags
+      // `h` is the value of an option of the default subcommand, and no flag
       expect(app().parseArgv(['-th']).name).toBe('search')
     })
 

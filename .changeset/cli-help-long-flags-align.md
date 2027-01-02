@@ -3,4 +3,4 @@
 '@bemoje/bfind': patch
 ---
 
-Help: the long flags of the options start in one column, also for an option without a short flag. `optionTerm` of `Help` pads its term to the options it is listed with, its new second argument.
+In the help, the long flags of the options start in the same column, also for an option without a short flag. `optionTerm` of `Help` has a new second parameter for this: the options that it is listed with.

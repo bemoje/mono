@@ -1,15 +1,20 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
-import type { KeptHistory } from './KeptHistory'
+import type { SavedHistory } from './SavedHistory'
 import { confirmOrYes } from './confirmOrYes'
 import fs from 'node:fs'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 
-/** Replaces the config with a file, a path or the name of a copy in the history, once the user agrees or with `yes`. */
+/**
+ * Replaces the config with a `file`, after the user agrees. The `file` is a path, or the name of a copy in the history.
+ * With `yes`, it does not ask.
+ *
+ * @throws When there is no such file or copy, and when its content is not a valid config. The config is then as it was.
+ */
 export async function restoreConfig(
   configFile: ConfigFile<unknown>,
-  { history, historyDirpath }: KeptHistory,
+  { history, historyDirpath }: SavedHistory,
   file: string,
   logger: ConsoleLike,
   { yes }: { yes: boolean | undefined }
@@ -27,9 +32,9 @@ export async function restoreConfig(
   logger.log(`The config is replaced with ${name}`)
 }
 
-// A file of the name goes before a copy. The name of a copy is only compared,
-// never read as a path
-function sourceOf(file: string, history: KeptHistory['history']): { name: string; read: () => string } {
+// when a file and a copy have the same name, the file is used. The name of a
+// copy is only compared, and never used as a path
+function sourceOf(file: string, history: SavedHistory['history']): { name: string; read: () => string } {
   const filepath = upath.resolve(file)
   if (fs.existsSync(file)) {
     const read = () => {

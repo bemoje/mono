@@ -1,11 +1,8 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
-import { givenArgumentsOf } from '@bemoje/cli/givenArgumentsOf'
-import { readOptions } from '@bemoje/cli/readOptions'
-import { commandWithSearchOptions } from './searchOptions'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
+import { parseOptions } from '@bemoje/cli/parseOptions'
 import { searchOptions } from './searchOptions'
 
 /** The globs and the options that the words of a command line of a search give. */
-export function givenOptions(...words: string[]): GivenOption[] {
-  const { given, args } = readOptions(words, searchOptions())
-  return [...givenArgumentsOf(commandWithSearchOptions(), args), ...given]
+export function givenOptions(...words: string[]): ParsedInput {
+  return parseOptions(words, searchOptions())
 }

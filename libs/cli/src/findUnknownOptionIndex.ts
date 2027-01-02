@@ -1,29 +1,34 @@
+import type { Command } from './Command'
 import type { ICommand } from './types/ICommand'
 import { getCommandOptions } from './getCommandOptions'
-import { isOptionLike } from './internal/words/isOptionLike'
-import { readWords } from './internal/words/readWords'
+import { isOptionLike } from './internal/parsing/isOptionLike'
+import { tokenize } from './internal/parsing/tokenize'
 
 /**
- * Returns the index in argv of the first word that reads as an option and is none of the command's (its own and those
- * it inherits): long (`--name`, `--name=value`, `--no-name` for a flag), short, or shorts given together (`-pf`). The
- * value of an option that takes one is skipped, as the parser takes it. -1 when there is no such word before `--`.
+ * Find the first option in `argv` that a command does not know, and get its index. The index is -1 when there is no
+ * such option before `--`.
  *
- * A caller can end the options there, with `--`, to hand what follows on to another program.
+ * Use it to hand the rest of a command line to another program: put a `--` at that index, and everything after it is an
+ * argument. A {@link Command} that is set to treat unknown options as arguments does this by itself.
+ *
+ * The command knows the options that it declares and inherits. The value of such an option is skipped. Short flags that
+ * are typed together, as in `-pf`, are one item of `argv`.
  */
 export function findUnknownOptionIndex(
-  /** the command the words are for */
+  /** The command that `argv` is for. */
   cmd: ICommand,
-  /** the words after the command's name */
+  /** What was typed after the name of the command. */
   argv: readonly string[]
 ): number {
-  for (const item of readWords(argv, getCommandOptions(cmd))) {
-    if ('isEndOfOptions' in item) {
+  for (const token of tokenize(argv, getCommandOptions(cmd))) {
+    if ('isEndOfOptions' in token) {
       return -1
     }
-    // a negation of what cannot be turned off is no option of the command
-    const isUnknown = 'unknown' in item || ('problem' in item && !!item.problem.isNoOption)
-    if (isUnknown && isOptionLike(argv[item.index])) {
-      return item.index
+    // turning off an option that cannot be turned off is unknown to the command
+    // too
+    const isUnknown = 'unknown' in token || ('error' in token && !!token.error.isNoOption)
+    if (isUnknown && isOptionLike(argv[token.index])) {
+      return token.index
     }
   }
   return -1

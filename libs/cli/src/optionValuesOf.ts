@@ -1,4 +1,4 @@
-import type { GivenOption } from './types/GivenOption'
+import type { ParsedOption } from './types/ParsedOption'
 import type { Option } from './types/Option'
 import type { Options } from './types/Options'
 import type { ICommand } from './types/ICommand'
@@ -8,24 +8,33 @@ import { defaultOf } from './defaultOf'
 type Value = Options[string]
 
 /**
- * The value of each option that is given, by its name: the later one wins, a list grows, and `--no-<long>` turns a flag
- * off. An option with a value that is turned off is in it as undefined. An option that is not given is not in it,
- * unless it is among those of `defaultsOf`.
+ * Get the value of each parsed option, by the name of the option.
+ *
+ * ```ts
+ * const { options } = parseOptions(['--ext', 'ts', '--ext', 'md'], declared)
+ * optionValuesOf(options) // { ext: ['ts', 'md'] }
+ * ```
+ *
+ * A later value replaces an earlier one, and the values of a list are put together. A flag that is turned off is false,
+ * and an option with a value that is turned off is undefined. An option that was not typed is left out, unless
+ * `defaultsOf` fills it in.
+ *
+ * @throws When `defaultsOf` is given, and a value source has a value that an option cannot use.
  */
 export function optionValuesOf(
-  given: readonly GivenOption[],
+  parsed: readonly ParsedOption[],
   {
     defaultsOf,
   }: {
     /**
-     * the options of a command whose value when not typed fills in what is not given, and comes first in a list that
-     * adds to it. Throws for one that cannot be used
+     * Fills in the options that were not typed with the value that they have on the command, from a value source or as
+     * their default. A list that adds to its default gets that value first, and then what was typed.
      */
     defaultsOf?: { cmd: ICommand; options: readonly Option[] }
   } = {}
 ): Options {
   const values = new Map<string, Value>()
-  for (const entry of given) {
+  for (const entry of parsed) {
     const { option, isNegated } = entry
     const value = valueAfter(entry, values.get(option.name))
     const isOff = isNegated && option.type !== 'boolean'
@@ -36,18 +45,19 @@ export function optionValuesOf(
   return Object.fromEntries(defaultsOf ? withDefaults(values, defaultsOf) : values)
 }
 
-// undefined: it says nothing, or turns off what has a value
-function valueAfter({ option, isNegated, values }: GivenOption, before: Value): Value {
+// it is undefined when nothing was typed, or when an option with a value is
+// turned off
+function valueAfter({ option, isNegated, values }: ParsedOption, before: Value): Value {
   if (option.type === 'boolean') {
     return !isNegated
   }
   if (isNegated) {
     return undefined
   }
-  const read = option.type === 'number' ? values.map(Number) : values
+  const converted = option.type === 'number' ? values.map(Number) : values
   return option.variadic
-    ? ([...((before ?? []) as (string | number)[]), ...read] as string[] | number[])
-    : (read[0] ?? option.implicitValue)
+    ? ([...((before ?? []) as (string | number)[]), ...converted] as string[] | number[])
+    : (converted[0] ?? option.implicitValue)
 }
 
 function withDefaults(
@@ -60,9 +70,9 @@ function withDefaults(
     if (filled.has(name) && !addsToDefault) {
       continue
     }
-    const { value, problem } = defaultOf(option, cmd)
-    if (problem) {
-      throw new Error(problem)
+    const { value, error } = defaultOf(option, cmd)
+    if (error) {
+      throw new Error(error)
     }
     const ends = filled.has(name) ? addedTo(value, filled.get(name)) : value
     if (ends !== undefined) {

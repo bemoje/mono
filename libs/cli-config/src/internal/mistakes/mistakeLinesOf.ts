@@ -2,8 +2,8 @@ import type { ConfigMistake } from '../../types/ConfigMistake'
 import type { ConfigState } from '../file/ConfigState'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { ListedMistake } from './ListedMistake'
-import { commandsOfTree } from '../defaults/commandsOfTree'
-import { completedOf } from '../file/completedOf'
+import { commandsWithin } from '../defaults/commandsWithin'
+import { readyStateOf } from '../file/readyStateOf'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { inFileOrder } from './inFileOrder'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
@@ -12,12 +12,12 @@ import { loadAsFarAsValid } from '../file/loadAsFarAsValid'
 import { textOfMistake } from './textOfMistake'
 
 /**
- * Each mistake of the config as it is on disk, a line each: its place, the problem and what it stops. Nothing is
- * written.
+ * Lists the mistakes that the config file has now, one line for each: the place, what is wrong, and the commands that
+ * it stops. Nothing is written.
  */
 export function mistakeLinesOf(cli: ICommand, state: ConfigState): string[] {
-  const content = loadAsFarAsValid(state, completedOf(cli, state).reader)
-  const commands = commandsOfTree(cli)
+  const content = loadAsFarAsValid(state, readyStateOf(cli, state).reader)
+  const commands = commandsWithin(cli)
   const stoppedBy = (mistake?: ConfigMistake): string => {
     const stopped = commands.filter((cmd) => {
       return isStoppedBy(cmd, mistake, state)
@@ -37,7 +37,8 @@ export function mistakeLinesOf(cli: ICommand, state: ConfigState): string[] {
   })
 }
 
-// a text of more lines has them after what is stopped
+// when the text has more than one line, the commands come at the end of the
+// first
 function lineOf(text: string, stops: string): string {
   const [first, ...rest] = text.split('\n')
   return [`${first} (stops ${stops})`, ...rest].join('\n')

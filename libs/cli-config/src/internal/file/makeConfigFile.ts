@@ -8,14 +8,16 @@ import { configFileOf } from './configFileOf'
 import { withListsWritten } from '../defaults/withListsWritten'
 
 /**
- * The config file of the CLI: it keeps a history, and writes the schema beside it and the lists that add to a default.
- * It refuses a content with a mistake, unless it is told which mistakes to refuse.
+ * Creates the config file that is written. Saving it also saves a copy of the config and the schema beside the file,
+ * and writes the whole list of each option that adds to its default.
+ *
+ * Loading it throws for a config with a mistake. `kind` can say which mistakes that holds for.
  */
 export function makeConfigFile(
   cli: CliWithConfig,
   state: ConfigState,
   commands: ReadonlyMap<string, CommandWithDefaults> | undefined,
-  kind: { isRefused?: (mistake: ConfigMistake) => boolean; upgrade?: ConfigSettings['upgrade'] } = {}
+  kind: { isFatal?: (mistake: ConfigMistake) => boolean; upgrade?: ConfigSettings['upgrade'] } = {}
 ): ConfigFile<object> {
   return configFileOf(cli, state, commands, {
     ...kind,

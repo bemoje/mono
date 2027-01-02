@@ -139,7 +139,7 @@ describe(`${Command.name} run`, () => {
       expect(cmd.parseArgv(['--color']).optionAction?.name).toBe('color')
       expect(cmd.parseArgv(['-c']).optionAction?.name).toBe('color')
       expect(cmd.parseArgv(['--no-color']).optionAction).toBeUndefined()
-      // an optional variadic option given without values is named too
+      // an option that takes a list may be typed without a value
       expect(cmd.parseArgv(['--include']).optionAction?.name).toBe('include')
     })
 
@@ -166,7 +166,7 @@ describe(`${Command.name} run`, () => {
       sub.setAction(() => {
         return void order.push('action')
       })
-      // added to the root after the subcommand
+      // this one is added to the root after the subcommand
       root.addMiddleware(mw('root 2'))
       await root.parseArgv(['sub']).execute()
       expect(order).toEqual(['root 1 in', 'root 2 in', 'sub in', 'action', 'sub out', 'root 2 out', 'root 1 out'])

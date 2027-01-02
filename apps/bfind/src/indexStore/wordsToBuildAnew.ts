@@ -4,25 +4,27 @@ import type { IndexRecipe } from './IndexRecipe'
 import { defaultOf } from '@bemoje/cli/defaultOf'
 import { movedIndexWords } from '../movedIndexWords'
 import { readIndexRecipe } from './readIndexRecipe'
-import { readOptions } from '@bemoje/cli/readOptions'
-import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
+import { parseOptions } from '@bemoje/cli/parseOptions'
+import { toArgv } from '@bemoje/cli/toArgv'
 
-// The first version of an index whose words are those of now
+// the first version of an index whose command line has the flag `--include`
 const FIRST_VERSION_OF_INCLUDE = 3
 
-// The first version of an index that was built with nothing ignored by default
+// the first version of an index that was built with nothing ignored by default
 const FIRST_VERSION_WITHOUT_DEFAULT_IGNORES = 4
 
 /**
- * The options that the index in `dirpath` was given, as words, those of before as those of now. Those that the options
- * of now cannot read are dropped: a build with them would fail for ever. The words of an index of before also name what
- * it left out by the defaults of then.
+ * Gives the command line to build the index in `dirpath` anew with: the options that it was built with. Options from an
+ * earlier version are rewritten, so that the index has the same files. That also adds the globs that bfind ignored by
+ * default then, which the options of such an index do not name.
+ *
+ * An option that cannot be parsed now is left out, because every build with it would fail.
  */
 export function wordsToBuildAnew(dirpath: string, indexCommand: ICommand): string[] {
   const recipe = readIndexRecipe(dirpath)
   const { version = 1, given: words = [] } = recipe
-  // one that is still answered would end the build with what to write
-  const read = readOptions(
+  // an option that the app no longer has would stop the build with its error
+  const { options } = parseOptions(
     version < FIRST_VERSION_OF_INCLUDE ? movedIndexWords(words) : words,
     indexCommand.options.filter((option) => {
       return !option.action
@@ -30,13 +32,15 @@ export function wordsToBuildAnew(dirpath: string, indexCommand: ICommand): strin
   )
   const ignores = ignoredByDefaultBefore(recipe, indexCommand)
   return [
-    ...writeOptionWords(read.given, { longNames: true }),
+    // a build takes no arguments
+    ...toArgv({ options, args: [] }, { longNames: true }),
     ...(ignores.length ? ['--ignore', ...ignores] : []),
   ]
 }
 
-// An index of before left out what bfind ignored by default, which its words do
-// not say. A list of the config was in place of that, and says it itself
+// This gives what an index from an earlier version left out because bfind
+// ignored it by default. A list in the config replaced that default, and it
+// still does, so there is nothing to add then
 function ignoredByDefaultBefore(
   { version = 1, settings }: Partial<IndexRecipe>,
   indexCommand: ICommand
@@ -51,14 +55,15 @@ function ignoredByDefaultBefore(
       return `${directory}/`
     })
     .filter((glob) => {
-      // one that does not say what it left out had all of them
+      // an index that does not say what it left out had all of them
       return leftOut?.includes(glob) ?? true
     })
 }
 
-// A config takes the place of the default, and a variable only adds to it
+// A value of the config replaces the default of the option, and a value of a
+// variable is only added to it
 function isIgnoreSetByConfig(indexCommand: ICommand): boolean {
-  // there is one: every build of the index has the option
+  // every build of the index has the option
   const ignore = indexCommand.options.find(({ name }) => {
     return name === 'ignore'
   })!

@@ -480,7 +480,7 @@ describe('bfind with a config', () => {
     expect(recipe.settings.include).toEqual([getHomeDirectory(), upath.resolve('src')])
   })
 
-  it('should take the defaults of a build without those of presets that cannot be read', async () => {
+  it('should take the defaults of a build without those of presets that cannot be parsed', async () => {
     const presets = { 'bfind index': { bad: '--gone' } }
     const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['bad'], ignore: ['x/'] } } })
 
@@ -526,7 +526,7 @@ describe('bfind with a config', () => {
   })
 
   it.each([
-    ['cannot be read', { bad: '--nosuch' }],
+    ['cannot be parsed', { bad: '--nosuch' }],
     ['is no text', { bad: 1 }],
   ])('should build while a preset %s, which does not concern a build', async (_what, presets) => {
     const from = await withConfig({ presets })
@@ -534,9 +534,9 @@ describe('bfind with a config', () => {
     await expect(from.parseArgv(['src']).execute()).rejects.toThrow('bad')
   })
 
-  it('should fail for a defaultPreset that cannot be read, naming it, and leave the file', async () => {
+  it('should fail for a defaultPreset that cannot be parsed, naming it, and leave the file', async () => {
     const from = await withConfig({ defaultPreset: '--nosuch' })
-    await expect(from.parseArgv(['index']).execute()).rejects.toThrow('The defaultPreset cannot be read')
+    await expect(from.parseArgv(['index']).execute()).rejects.toThrow('The defaultPreset cannot be parsed')
     expect(fs.readJsonSync(CONFIG_FILEPATH)).toEqual({ defaultPreset: '--nosuch' })
     expect(await printedBy(['shell', 'powershell'], from)).toEqual([[setupOf('powershell')]])
   })

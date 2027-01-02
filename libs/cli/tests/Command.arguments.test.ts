@@ -181,7 +181,8 @@ describe(Command.name, () => {
 
     it('should throw when adding required argument after required with defaultValue', () => {
       expect(() => {
-        // A required arg with defaultValue is unusual but possible via options spread
+        // the types do not allow a default on a required argument, but a cast
+        // does
         const cmd = new Command('test').addArgument('<first>', { defaultValue: 'x' } as never)
         ;(cmd as unknown as Command).addArgument('<second>' as never)
       }).toThrow(/after required argument with default value/)

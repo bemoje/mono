@@ -1,16 +1,22 @@
 import type { CompletionShell } from './CompletionShell'
+import type { completion } from '../completion'
 
-/** What an app says of its own to the plugin of Tab completion */
+/** The settings of the `completion` plugin. All of them may be left out. */
 export type CompletionSettings = {
-  /** what more the script of a shell holds, before what completes the app: the line in the profile loads both */
+  /**
+   * Gives code for the `shell` to load along with the completion, such as a function that changes the directory. It
+   * comes before the code that completes the app.
+   */
   addedScript?: (shell: CompletionShell) => string
-  /** the summary of the command completion, for a script that does more than complete */
+  /** The summary of the command `completion`. Set it when `addedScript` makes the script do more than complete. */
   summary?: string
-  /** the description of the command completion, a line each */
+  /** The description of the command `completion`, one item for each line. */
   description?: readonly string[]
   /**
-   * the name the command completion had before: it stays, hidden, with what printed and installed the script, as a
-   * profile may still run it
+   * The name that the command `completion` had in an earlier version of the app.
+   *
+   * A hidden command keeps that name. It still prints and installs the script, because the profile of a user may still
+   * run it.
    */
   formerName?: string
 }

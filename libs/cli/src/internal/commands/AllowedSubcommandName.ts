@@ -1,7 +1,7 @@
 import type { Arguments } from '../../types/Arguments'
 
 /**
- * The name of a subcommand to add. None is allowed on a command with arguments: a word after its name could then be
- * a subcommand or an argument, and nothing tells which.
+ * Allows the `Name` of a new subcommand only on a command without arguments. With both, nothing would tell whether an
+ * item of argv is the name of a subcommand or an argument.
  */
 export type AllowedSubcommandName<A extends Arguments, Name extends string> = A extends [] ? Name : never

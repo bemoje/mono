@@ -7,7 +7,7 @@ import { Command } from '@bemoje/cli/Command'
 import { config } from '../src/config'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { randomUUID } from 'node:crypto'
-import { readOptions } from '@bemoje/cli/readOptions'
+import { parseOptions } from '@bemoje/cli/parseOptions'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
@@ -17,7 +17,7 @@ const testDir = getTempDataPath(`cli-config-arguments-${randomUUID()}`)
 
 let n = 0
 
-/** A CLI whose `find` takes any number of words, and `copy` two, with these presets. */
+/** An app with these presets. Its command `find` takes any number of arguments, and `copy` takes two. */
 function createApp(presets: object) {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')
@@ -74,8 +74,8 @@ describe(`${config.name}() presets with arguments`, () => {
     const app = createApp({ 'app find': { a: 'one', b: 'two -p a' } })
     const presets = app.cli.plugins.config.presetsOf(app.cli.commands.find)
     app.cli.renderHelp()
-    const { given } = readOptions(['-p', 'b'], getCommandOptions(app.cli.commands.find))
-    expect(optionValuesOf(presets.expand(given))).toEqual({ presets: ['b'], word: ['two', 'one'] })
+    const { options, args } = presets.expand(parseOptions(['-p', 'b'], getCommandOptions(app.cli.commands.find)))
+    expect([optionValuesOf(options), args]).toEqual([{ presets: ['b'] }, ['two', 'one']])
   })
 
   it('should save the words typed as they are, before the options', async () => {
@@ -90,7 +90,7 @@ describe(`${config.name}() presets with arguments`, () => {
     await app.run('presets', 'set', '-c', 'copy', '--', 'two', 'a', 'b', '-f')
     expect(app.saved()['app copy'].two).toBe('a b --force')
     await expect(app.run('presets', 'set', '-c', 'copy', '--', 'three', 'a', 'b', 'c')).rejects.toThrow(
-      'The preset three has c, which is no option nor the value of one.'
+      'The preset three has an argument too many: c'
     )
     await expect(app.run('copy', 'a', 'b', 'c', '-s', 'more')).rejects.toThrow('A preset cannot hold c')
   })

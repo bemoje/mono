@@ -1,24 +1,27 @@
-/** What completion takes in one shell. */
+/** What differs between the shells in Tab completion. Each shell has one of these objects. */
 export type CompletionSetup = {
-  /** the name of the shell */
+  /** The name of the shell, as the help shows it. */
   title: string
-  /** the file that the shell loads at each start */
+  /** The file that the shell loads at each start, which is its profile, as a user writes it: `~/.bashrc`. */
   profile: string
-  /** where that file of the user is */
+  /** Finds the path of the profile of this user. */
   findProfile: () => Promise<string>
   /**
-   * what that file has, to run a command of the app that prints the script: as it is written to one, and without
-   * the check that the app is there
+   * Gives the line for the profile that runs the `command` of the app and loads the script that it prints. It has two
+   * forms: the first tests that the app is there before it runs it, and the second does not.
    */
   profileLines: (name: string, command: string) => readonly [checked: string, bare: string]
-  /** a text, a comment or an escape of the language of that file, each of which may span lines */
+  /** Matches a text, a comment or an escape in the language of the profile. Each can go on over several lines. */
   spans: RegExp
-  /** the end of a line that is not whole without the next one */
+  /** Matches the end of a line that goes on in the next line. */
   unfinished: RegExp
-  /** what loads a profile in a shell that is open: the default one without a path */
+  /** Gives the command that loads a profile in a shell that is open. Without a path, it loads the default profile. */
   loadCommand: (filepath?: string) => string
-  /** the script that completes the app when it is typed by one of the names, the first that of the program */
+  /**
+   * Gives the script that completes the app. The first of the `names` is that of the program, and the others are its
+   * aliases.
+   */
   script: (names: readonly string[]) => string
-  /** the words typed, of those that the script hands over */
-  wordsOf: (handed: readonly string[]) => string[]
+  /** Gets what was typed out of what the script hands over. */
+  argvOf: (handed: readonly string[]) => string[]
 }

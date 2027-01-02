@@ -4,17 +4,21 @@ import { isPartOfLineBefore } from './isPartOfLineBefore'
 import { lineEndOf } from './lineEndOf'
 
 type OwnLines = {
-  /** the line where the block is or goes */
+  /** The index of the line where the block is, or where it goes in place of a line of the app. */
   at?: number
-  /** every line of the app */
+  /** The index of every line of the app. */
   own: ReadonlySet<number>
-  /** the numbers of the lines that hold one of the app, but are more, or part of more: they stay */
+  /**
+   * The numbers of the lines that have a line of the app in them and stay, because they hold more, or are part of
+   * something longer.
+   */
   left: readonly number[]
 }
 
 /**
- * The lines of the block of an app, and those that load its script without one. A block that is not whole, or more than
- * one, is not guessed at.
+ * Finds the lines of an app in a profile: its block, and the lines that load its script without one.
+ *
+ * @throws When the profile has more than one block of the app, a part of one, or one inside a text or another comment.
  */
 export function findOwnLines(lines: readonly string[], block: ProfileBlock, filepath: string): OwnLines {
   const { spans, unfinished } = block.syntax
@@ -25,7 +29,7 @@ export function findOwnLines(lines: readonly string[], block: ProfileBlock, file
   const ends = indicesOf(lines, (line) => {
     return line.trim() === block.end
   })
-  // an indented one is part of what the user wrote around it
+  // an indented line is part of what the user wrote around it
   const loose = indicesOf(lines, (line, index) => {
     const isAlone = !inSpans.has(index) && !isPartOfLineBefore(lines, index, unfinished)
     return block.looseLines.includes(line.trimEnd()) && isAlone

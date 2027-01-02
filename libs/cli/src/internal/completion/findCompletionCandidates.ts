@@ -5,93 +5,97 @@ import type { ICommand } from '../../types/ICommand'
 import type { Option } from '../../types/Option'
 import { findCommand } from '../../findCommand'
 import { findDefaultCommand } from '../commands/findDefaultCommand'
-import { findFirstArgumentIndex } from '../words/findFirstArgumentIndex'
-import { findNamedSubcommand } from '../words/findNamedSubcommand'
-import { findSubcommandIndex } from '../words/findSubcommandIndex'
+import { findFirstArgumentIndex } from '../parsing/findFirstArgumentIndex'
+import { findTypedSubcommand } from '../parsing/findTypedSubcommand'
+import { findSubcommandIndex } from '../parsing/findSubcommandIndex'
 import { findUnknownOptionIndex } from '../../findUnknownOptionIndex'
 import { getCommandOptions } from '../../getCommandOptions'
-import { isOptionValue } from '../words/isOptionValue'
-import { markEndOfOptions } from '../words/markEndOfOptions'
+import { isOptionValue } from '../parsing/isOptionValue'
+import { markEndOfOptions } from '../parsing/markEndOfOptions'
 import { negationOf } from '../options/negationOf'
-import { readWords } from '../words/readWords'
+import { tokenize } from '../parsing/tokenize'
 
-// a word that no command line holds: which option takes it tells whose value
-// the next word would be
-const NEXT_WORD = '\0'
+// no command line holds this item, so the option that it is a value of is the
+// one whose value comes next
+const NEXT_ITEM = '\0'
 
 /**
- * What may be typed at the cursor of a command line of the command: the subcommands, the long flags or the choices of an
- * option or an argument, of the command that the words before reach. The last word is the one at the cursor, `''` where
- * none is typed yet, and each candidate starts with it.
+ * Finds what can be typed at the cursor: the subcommands, long flags and choices of the command that `argv` leads to.
+ *
+ * The last item of `argv` is the one at the cursor, which is `''` when nothing of it is typed yet. Every candidate
+ * starts with it.
  */
-export function findCompletionCandidates(root: AnyCommand, words: readonly string[]): CompletionCandidate[] {
-  const current = words.at(-1) ?? ''
-  const reached = reachCommand(root, words.slice(0, -1))
+export function findCompletionCandidates(root: AnyCommand, argv: readonly string[]): CompletionCandidate[] {
+  const current = argv.at(-1) ?? ''
+  const reached = reachCommand(root, argv.slice(0, -1))
   return candidatesAt(reached, current).filter(({ text }) => {
     return text !== '' && text.startsWith(current)
   })
 }
 
-// the command that gets the words, its help, and the words it reads
-type Reached = { cmd: AnyCommand; help: Help; words: readonly string[] }
+// the command that the command line is for, its help, and the argv that is for
+// it
+type Reached = { cmd: AnyCommand; help: Help; argv: readonly string[] }
 
-function reachCommand(cmd: AnyCommand, words: readonly string[]): Reached {
-  // first: it completes the commands too. What does only that is private to a
-  // command, and would have to be published to be called here
+function reachCommand(cmd: AnyCommand, argv: readonly string[]): Reached {
+  // This comes first, as it also runs the callbacks that plugins add commands
+  // in. A method for that alone would have to be public to be called here
   const help = cmd.createHelp()
   const byDefault = findDefaultCommand(cmd)
-  const named = findNamedSubcommand(cmd, words, byDefault)
-  if (named) {
-    return reachCommand(named.sub, named.words)
+  const typed = findTypedSubcommand(cmd, argv, byDefault)
+  if (typed) {
+    return reachCommand(typed.sub, typed.argv)
   }
-  // a word that names no subcommand is for the default one
-  return byDefault && findFirstArgumentIndex(byDefault, words) !== -1
-    ? reachCommand(byDefault, words)
-    : { cmd, help, words }
+  // an argument that names no subcommand is for the default one
+  return byDefault && findFirstArgumentIndex(byDefault, argv) !== -1
+    ? reachCommand(byDefault, argv)
+    : { cmd, help, argv }
 }
 
 function candidatesAt(reached: Reached, current: string): CompletionCandidate[] {
-  const { cmd, help, words } = reached
-  const taking = help.takingCommand()
-  // what follows -- is an argument
-  const marked = markEndOfOptions(taking, words)
+  const { cmd, help, argv } = reached
+  const effective = help.effectiveCommand()
+  // everything after `--` is an argument
+  const marked = markEndOfOptions(effective, argv)
   if (marked.includes('--')) {
-    return argumentCandidates(taking, marked)
+    return argumentCandidates(effective, marked)
   }
   if (current.startsWith('--') && current.includes('=')) {
     return valuesAfterEquals(help, current)
   }
-  const options = getCommandOptions(taking)
-  const taker = findValueTaker(options, words)
+  const options = getCommandOptions(effective)
+  const optionOfNextValue = findOptionOfNextValue(options, argv)
   if (current.startsWith('-')) {
-    return taker && isValueDue(taker, options, words) ? [] : flagCandidates(help, options, current)
+    return optionOfNextValue && isValueDue(optionOfNextValue, options, argv)
+      ? []
+      : flagCandidates(help, options, current)
   }
-  if (taker) {
-    // one that starts with a dash would not be read as the value
-    return valueCandidates(help, taker).filter(({ text }) => {
+  if (optionOfNextValue) {
+    // a choice that looks like an option would not be parsed as the value
+    return valueCandidates(help, optionOfNextValue).filter(({ text }) => {
       return isOptionValue(text)
     })
   }
-  const choices = argumentCandidates(taking, words).filter(({ text }) => {
+  const choices = argumentCandidates(effective, argv).filter(({ text }) => {
     return isOptionValue(text) && !findCommand(cmd, text)
   })
   return [...subcommandCandidates(reached), ...choices]
 }
 
-// the option that a next word would be a value of
-function findValueTaker(options: readonly Option[], words: readonly string[]): Option | undefined {
-  for (const item of readWords([...words, NEXT_WORD], options)) {
-    if ('given' in item && item.given.values.at(-1) === NEXT_WORD) {
-      return item.given.option
+// this finds the option that the next item would be a value of
+function findOptionOfNextValue(options: readonly Option[], argv: readonly string[]): Option | undefined {
+  for (const token of tokenize([...argv, NEXT_ITEM], options)) {
+    if ('parsed' in token && token.parsed.values.at(-1) === NEXT_ITEM) {
+      return token.parsed.option
     }
   }
   return undefined
 }
 
-// the option is the last word and has no value yet, which it needs
-function isValueDue(taker: Option, options: readonly Option[], words: readonly string[]): boolean {
-  const last = readWords(words, options).at(-1)
-  return !!last && 'problem' in last && last.problem.optionName === taker.name
+// this tells whether the option was typed last, and still needs its value
+function isValueDue(optionOfNextValue: Option, options: readonly Option[], argv: readonly string[]): boolean {
+  const last = tokenize(argv, options).at(-1)
+  return !!last && 'error' in last && last.error.optionName === optionOfNextValue.name
 }
 
 function valuesAfterEquals(help: Help, current: string): CompletionCandidate[] {
@@ -105,7 +109,7 @@ function valuesAfterEquals(help: Help, current: string): CompletionCandidate[] {
   })
 }
 
-// those of the choices that the help shows
+// the choices are the ones that the help shows
 function valueCandidates(help: Help, option: Option): CompletionCandidate[] {
   const choices = option.hideFromHelp ? [] : help.optionAsShown(option).choices
   return choiceCandidates(choices, option.description)
@@ -122,32 +126,33 @@ function flagCandidates(help: Help, options: readonly Option[], current: string)
   })
 }
 
-// only those whose name would be read as one here, and that take the options
-// before it, as one of the default command may not be
-function subcommandCandidates({ cmd, help, words }: Reached): CompletionCandidate[] {
-  const taking = help.takingCommand()
+// A subcommand counts only when its name would be found here, and when it has
+// the options before it, as an option of the default subcommand may be unknown
+// to it
+function subcommandCandidates({ cmd, help, argv }: Reached): CompletionCandidate[] {
+  const effective = help.effectiveCommand()
   return help
     .visibleCommands()
     .filter((sub) => {
-      const isRead = findSubcommandIndex(cmd, [...words, sub.name], taking) === words.length
-      return isRead && findUnknownOptionIndex(sub, words) === -1
+      const isFound = findSubcommandIndex(cmd, [...argv, sub.name], effective) === argv.length
+      return isFound && findUnknownOptionIndex(sub, argv) === -1
     })
     .map((sub) => {
       return { text: sub.name, description: help.subcommandDescription(sub) }
     })
 }
 
-// the choices of the argument that the next word would be
-function argumentCandidates(taking: ICommand, words: readonly string[]): CompletionCandidate[] {
-  const before = readWords(words, getCommandOptions(taking)).filter((item) => {
-    return 'word' in item
+// these are the choices of the argument that comes next
+function argumentCandidates(effective: ICommand, argv: readonly string[]): CompletionCandidate[] {
+  const before = tokenize(argv, getCommandOptions(effective)).filter((token) => {
+    return 'argument' in token
   })
-  const last = taking.arguments.at(-1)
-  const argument = taking.arguments[before.length] ?? (last?.variadic ? last : undefined)
+  const last = effective.arguments.at(-1)
+  const argument = effective.arguments[before.length] ?? (last?.variadic ? last : undefined)
   return choiceCandidates(argument?.choices, argument?.description)
 }
 
-// one of each choice of an option or argument, described as it is
+// each choice has the description of its option or argument
 function choiceCandidates(choices: readonly unknown[] = [], description: string = ''): CompletionCandidate[] {
   return choices.map((choice) => {
     return { text: String(choice), description }

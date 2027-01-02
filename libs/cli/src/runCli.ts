@@ -7,16 +7,17 @@ import { toError } from '@bemoje/fn/toError'
 import type * as example from '../examples/runCli.example'
 
 /**
- * Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what
- * that returned. An error, of a command line that is not valid or thrown by what ran, is logged in red with the
- * logger of the command that matched, that of `cli` when none did yet, and the exit code of the process is set to 1:
- * nothing is thrown, and the process is not ended, so what is still to be done is done. What `ansi-colors` colors, the
- * help too, has no color in a pipe or a file, nor where `NO_COLOR` is set and not empty; `FORCE_COLOR=1` keeps it.
- * Where the shell asks for the candidates of Tab completion, an error is no candidate: nothing is logged, and the exit
- * code stays 0.
+ * Run an app from its entry file: parse the command line of the process, run the command, and log an error. It gives
+ * back what the action of the command returned.
  *
- * It is what the entry file of a CLI ends with. A program that calls a command as a function parses the words and
- * executes the result itself, and decides what an error means.
+ * An error is logged in red by the logger of the command, and the exit code of the process is set to 1. Nothing is
+ * thrown, and the process is not ended, so that work that is still going on can finish.
+ *
+ * Text has no color in a pipe or a file, or when `NO_COLOR` is set and not empty. `FORCE_COLOR=1` keeps the color. When
+ * the script of Tab completion calls the app, an error is not logged, and the exit code stays 0.
+ *
+ * A program that uses a command as a function calls the methods of the {@link Command} itself, and decides what an
+ * error means.
  *
  * @see {@link example}
  */
@@ -24,30 +25,32 @@ export async function runCli(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   cli: Command<any, any, any, any>,
   options: {
-    /** the words to parse in place of those of the process, or what makes them of those: its error is logged too */
-    argv?: string[] | ((words: string[]) => string[])
     /**
-     * tells, by the options parsed, whether to log an error whole, with its stack, as for a `--debug` option; only its
-     * message is logged otherwise
+     * What to parse in place of the command line of the process, or a function that changes that command line. What the
+     * function throws is logged too.
+     */
+    argv?: string[] | ((argv: string[]) => string[])
+    /**
+     * Whether to log an error with its stack, such as for an option `--debug`. It gets the parsed options, which are
+     * empty when the command line could not be parsed. By default only the message is logged.
      */
     stack?: (opts: Options) => boolean
   } = {}
 ): Promise<unknown> {
-  // before the command line is parsed and anything is printed
+  // this is set before anything is parsed or printed
   colors.enabled = colors.enabled && isTerminalColorSupported()
-  // those of the CLI itself for an error of the parsing, which matched no
-  // command
+  // the logger of the app logs an error that comes before a command is found
   let matched: Pick<Command, 'logger'> = cli
   let opts: Options = {}
   const { argv, stack } = options
-  const words = Array.isArray(argv) ? argv : process.argv.slice(2)
+  const initialArgv = Array.isArray(argv) ? argv : process.argv.slice(2)
   try {
-    const parsed = cli.parseArgv(typeof argv === 'function' ? argv(words) : words)
+    const parsed = cli.parseArgv(typeof argv === 'function' ? argv(initialArgv) : initialArgv)
     matched = parsed.cmd
     opts = parsed.opts
     return await parsed.execute()
   } catch (error) {
-    if ('completion' in cli.plugins && isAskedAtTab(words)) {
+    if ('completion' in cli.plugins && isAskedAtTab(initialArgv)) {
       return undefined
     }
     matched.logger.error(stack?.(opts) ? error : colors.red(toError(error).message))

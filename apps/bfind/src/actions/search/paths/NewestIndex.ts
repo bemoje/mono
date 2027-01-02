@@ -84,7 +84,7 @@ export class NewestIndex implements LiveIndex {
 
   includes(): readonly string[] {
     const { settings } = this.open ? readIndexRecipe(this.open.dirpath) : {}
-    // not one that is ignored, as the home directory may be
+    // an include may be ignored, such as the home directory
     return settings?.include?.filter(new PathFilter(settings, () => {}).dir) ?? []
   }
 

@@ -4,7 +4,7 @@ import type { Option } from '@bemoje/cli/Option'
 import { defaultsKeyOf } from '@bemoje/cli-config/defaultsKeyOf'
 import { relativeIncludeProblems } from './util/relativeIncludeProblems'
 
-/** What is wrong with the includes that a config sets: each that is not absolute. */
+/** Lists a mistake for each include in the defaults of a config that is not absolute. */
 export function relativeIncludesIn(
   { defaults = {} }: { defaults?: Record<string, Record<string, Option['defaultValue']>> },
   { cli }: { cli: ICommand }
@@ -13,6 +13,6 @@ export function relativeIncludesIn(
   // the schema has checked that it is a list of texts
   const include = (defaults[key]?.include ?? []) as string[]
   return relativeIncludeProblems(include).map((problem) => {
-    return { place: ['defaults', key, 'include'], problem }
+    return { place: ['defaults', key, 'include'], message: problem }
   })
 }

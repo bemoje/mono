@@ -1,9 +1,8 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
-import { givenArgumentsOf } from '@bemoje/cli/givenArgumentsOf'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import { hintForRemoved } from '../removedOptions'
-import { readOptions } from '@bemoje/cli/readOptions'
+import { parseOptions } from '@bemoje/cli/parseOptions'
 import { splitWords } from '@bemoje/cli-config/splitWords'
 
 /**
@@ -14,17 +13,21 @@ import { splitWords } from '@bemoje/cli-config/splitWords'
 export function readSearchLine(
   line: string,
   { cmd, options }: { cmd: ICommand; options: readonly Option[] }
-): GivenOption[] {
+): ParsedInput {
   // those that are gone too, or a list would take one for a value
   const gone = cmd.options.filter(({ long }) => {
     return hintForRemoved(`--${long}`) !== undefined
   })
-  const { given, args, errors } = readOptions(splitWords(line), [...options, ...gone], { wholeWords: true })
+  const {
+    options: parsed,
+    args,
+    errors,
+  } = parseOptions(splitWords(line), [...options, ...gone], { wholeFlags: true })
   const problems = [
     ...errors.map(({ message }) => {
       return message
     }),
-    ...given.flatMap(({ rawName }) => {
+    ...parsed.flatMap(({ rawName }) => {
       return hintForRemoved(rawName) ?? []
     }),
     ...args.flatMap(hintsOfOption),
@@ -32,7 +35,7 @@ export function readSearchLine(
   if (problems.length) {
     throw new Error(problems.join('\n'))
   }
-  return [...givenArgumentsOf(cmd, args), ...given]
+  return { options: parsed, args }
 }
 
 // a word that is no option here, which one that is gone is

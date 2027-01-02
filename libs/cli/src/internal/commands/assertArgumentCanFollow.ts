@@ -1,6 +1,11 @@
 import type { Argument } from '../../types/Argument'
 
-/** Throws for an argument that cannot come after the one before it. */
+/**
+ * Checks that an argument can come after the `previous` one.
+ *
+ * @throws When the `previous` argument takes a list, or when a required argument comes after one that may be left out
+ * or has a default.
+ */
 export function assertArgumentCanFollow(argument: Argument, previous: Argument | undefined): void {
   const { usage, required } = argument
   if (previous?.variadic) {

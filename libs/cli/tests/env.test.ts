@@ -12,7 +12,7 @@ import { it } from 'vitest'
 import { recordSource } from './helpers/recordSource'
 import { vi } from 'vitest'
 
-// names of variables that no machine has
+// no machine has variables with this prefix
 const PREFIX = 'ZZ_CLI_ENV'
 
 const app = () => {

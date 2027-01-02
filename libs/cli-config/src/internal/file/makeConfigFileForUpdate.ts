@@ -8,8 +8,11 @@ import { makeConfigFile } from './makeConfigFile'
 import util from 'node:util'
 
 /**
- * The config file of the CLI to change the presets in. It refuses only the mistakes of the presets or of no command,
- * but any of a config of an earlier shape, which would lose what has no sound place in that of now.
+ * Creates the config file that a change of the presets is saved with. A mistake in the defaults of a command does not
+ * stop that. A mistake in the presets does, and so does a mistake that belongs to no command.
+ *
+ * For a config that the app upgrades, every mistake stops it. A value with a mistake could get lost when the upgraded
+ * config is saved.
  */
 export function makeConfigFileForUpdate(
   cli: CliWithConfig,
@@ -19,13 +22,14 @@ export function makeConfigFileForUpdate(
   const { upgrade, hasMoved } = watchedUpgradeOf(state.settings.upgrade)
   return makeConfigFile(cli, state, commands, {
     upgrade,
-    isRefused: (mistake) => {
+    isFatal: (mistake) => {
       return hasMoved() || isOfPresetsOrNoCommand(mistake, state)
     },
   })
 }
 
-// the upgrade of the app, and whether it has moved anything
+// this wraps the upgrade of the app, and remembers whether it changed the
+// config
 function watchedUpgradeOf(upgrade: ConfigSettings['upgrade']): {
   upgrade: ConfigSettings['upgrade']
   hasMoved: () => boolean
@@ -35,7 +39,7 @@ function watchedUpgradeOf(upgrade: ConfigSettings['upgrade']): {
     upgrade:
       upgrade &&
       ((content, app) => {
-        // also an upgrade that changes what it is handed
+        // a copy, because an upgrade may change the content that it gets
         const before = structuredClone(content)
         const upgraded = upgrade(content, app)
         isMoved = !util.isDeepStrictEqual(before, upgraded)

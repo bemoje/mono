@@ -11,7 +11,8 @@ import { testDir } from './helpers/createApp'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import upath from 'upath'
 
-// its commands complete
+// parsing a command line makes the app ready, and presets cannot be used before
+// that
 function appOf(content: object) {
   const app = createApp(content)
   app.parse()
@@ -34,11 +35,11 @@ describe(`${config.name}() presets assertValid`, () => {
     const of = appOf({ presets: ofSearch({ bad: 'src' }), defaults: { 'app search': { presets: ['gone'] } } })
     expect(() => {
       return of.assertValid()
-    }).toThrow('The default of --presets cannot be read')
+    }).toThrow('The default of --presets cannot be parsed')
     const other = appOf({ presets: ofSearch({ bad: 'src' }) })
     expect(() => {
       return other.assertValid()
-    }).toThrow('The preset bad has src')
+    }).toThrow('The preset bad has an argument too many: src')
   })
 
   it('should name the source of a default that is not of the config', () => {
@@ -48,7 +49,7 @@ describe(`${config.name}() presets assertValid`, () => {
       .use((cmd, pluginBuilder) => {
         pluginBuilder.addValueSource({
           name: 'environment',
-          valueOf: ({ long }) => {
+          valueFor: ({ long }) => {
             return long === 'presets' ? ['other'] : undefined
           },
         })
@@ -68,7 +69,7 @@ describe(`${config.name}() presets assertValid`, () => {
     cli.parseArgv([])
     expect(() => {
       return cli.plugins.config.presetsOf(cli.commands.search).assertValid()
-    }).toThrow('The default of --presets from environment cannot be read: There is no preset other')
+    }).toThrow('The default of --presets from environment cannot be parsed: There is no preset other')
   })
 
   it('should throw for presets that name each other', () => {
@@ -82,6 +83,6 @@ describe(`${config.name}() presets assertValid`, () => {
     const of = appOf({})
     expect(() => {
       return of.ofLines({ bad: 'src' }).assertValid()
-    }).toThrow('The preset bad has src')
+    }).toThrow('The preset bad has an argument too many: src')
   })
 })

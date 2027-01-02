@@ -2,8 +2,10 @@ import type { Option } from '../../types/Option'
 import { canBeTurnedOff } from './canBeTurnedOff'
 
 /**
- * The word that turns the option off, if the help says it: none for one that only does something, nor where another of
- * the options has that name and is then what is read
+ * Gives the flag that turns an option off, such as `--no-color`, as the help shows it.
+ *
+ * It is undefined for an option that cannot be turned off, for a built-in option and an option with an action, and when
+ * another option has that long flag.
  */
 export function negationOf(option: Option, options: readonly Option[]): string | undefined {
   const { long, builtin, action } = option

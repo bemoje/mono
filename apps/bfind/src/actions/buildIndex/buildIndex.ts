@@ -13,7 +13,8 @@ import { walkDirectory } from './walkDirectory'
 const INCLUDES_WALKED_AT_ONCE = 3
 
 /**
- * Builds the index anew: walks the included directories, saves the paths found with the recipe and prints what it did.
+ * Builds the index anew. It walks the included directories, saves the paths of the files with the recipe, and prints
+ * what it did.
  */
 export async function buildIndex(
   recipe: IndexRecipe,

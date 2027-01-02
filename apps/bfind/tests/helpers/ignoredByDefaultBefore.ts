@@ -1,6 +1,6 @@
 import { isWindows } from '@bemoje/os/isWindows'
 
-/** What bfind ignored by default before, as globs of `--ignore`, on this platform. */
+/** The globs that bfind ignored by default in earlier versions on this platform, in the form that `--ignore` takes. */
 export const IGNORED_BY_DEFAULT_BEFORE = [
   '.git/',
   'node_modules/',

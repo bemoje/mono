@@ -24,7 +24,7 @@ describe(assertNoRegexMadePath.name, () => {
       )
     }).not.toThrow()
     expect(() => {
-      return assertNoRegexMadePath([])
+      return assertNoRegexMadePath(givenOptions())
     }).not.toThrow()
     expect(() => {
       return assertNoRegexMadePath(givenOptions('-r', 'C:/x'))

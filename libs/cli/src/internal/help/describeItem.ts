@@ -1,10 +1,13 @@
 import type { Option } from '../../types/Option'
 import type { ValueSource } from '../../types/ValueSource'
 
-// of the choices and of the values of a default list
+// this limits the choices, and the values of a default that is a list
 const MAX_ITEMS_SHOWN = 5
 
-/** What the help says of an option or an argument: its description, and in brackets what more there is to know. */
+/**
+ * Gives what stands on the right of an option or an argument in the help: its description, then in brackets its
+ * choices, its default and the flag that turns it off.
+ */
 export function describeItem(
   item: Pick<Option, 'description' | 'choices' | 'defaultValue' | 'defaultValueDescription' | 'addsToDefault'> & {
     sources?: readonly ValueSource[]
@@ -18,9 +21,10 @@ export function describeItem(
   }
   const isEmptyList = Array.isArray(defaultValue) && defaultValue.length === 0
   const isShown = defaultValue !== undefined && defaultValue !== false && !isEmptyList
-  // also where the value is none here, as a default of another platform
+  // a default can have a description and no value here, as one that depends on
+  // the platform
   if (defaultValueDescription || isShown) {
-    extras.push(`default: ${defaultWords(item)}`)
+    extras.push(`default: ${describeDefault(item)}`)
   }
   if (addsToDefault) {
     extras.push('adds to the default')
@@ -39,8 +43,8 @@ function cutShort(items: readonly unknown[]): readonly unknown[] {
   return items.length > MAX_ITEMS_SHOWN ? [...items.slice(0, MAX_ITEMS_SHOWN), '...'] : items
 }
 
-// the value, unless a source of it hides it, and the names of those sources
-function defaultWords({
+// when one source hides its value, only the names of the sources are shown
+function describeDefault({
   defaultValue,
   defaultValueDescription,
   sources = [],
@@ -55,11 +59,12 @@ function defaultWords({
   return [...value, ...(names.length ? [`from ${names.join(' and ')}`] : [])].join(' ')
 }
 
-// an empty text would show as nothing
+// an empty text would not be seen
 function defaultText(value: unknown): string {
   if (value === '') {
     return '""'
   }
-  // as it is written: no backslash twice, as of a path or a regex
+  // the value is shown as it is, as an escaped path or regex would have each
+  // backslash twice
   return Array.isArray(value) ? `[${cutShort(value).join(',')}]` : String(value)
 }

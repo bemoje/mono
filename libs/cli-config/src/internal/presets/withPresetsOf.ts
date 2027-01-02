@@ -1,12 +1,14 @@
 import type { ICommand } from '@bemoje/cli/ICommand'
-import { commandsOfTree } from '../defaults/commandsOfTree'
+import { commandsWithin } from '../defaults/commandsWithin'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 
 /**
- * The content of a config with its presets under the command, where they are one list by name, also one with a mistake
- * in it. Any other content is as it is.
+ * Moves presets that are saved as one list to the command `cmd`, and returns the changed content of the config. It is
+ * offered to apps, which use it to upgrade a config.
+ *
+ * Any other content is returned as it is. A list with a mistake in it is moved too.
  */
 export function withPresetsOf(content: unknown, cmd: ICommand): unknown {
   if (!isPlainObject(content)) {
@@ -18,17 +20,18 @@ export function withPresetsOf(content: unknown, cmd: ICommand): unknown {
     : content
 }
 
-// a part of a command is an object, and has the key of one. A preset may be
-// named as the root, and no other key of a command is a name
+// in a config that has presets by command, the key of a command leads to an
+// object. In one list, each name leads to a line. A preset may have the name of
+// the root, so that key counts only when it leads to an object
 function isOneList(presets: Readonly<Record<string, unknown>>, cmd: ICommand): boolean {
   const root = getCommandAndAncestors(cmd).at(-1)!
-  const keys = new Set(commandsOfTree(root).map(defaultsKeyOf))
+  const keys = new Set(commandsWithin(root).map(defaultsKeyOf))
   const entries = Object.entries(presets)
-  const hasPart = entries.some(([key, value]) => {
+  const hasSection = entries.some(([key, value]) => {
     return keys.has(key) && (key !== defaultsKeyOf(root) || isPlainObject(value))
   })
   const hasLine = entries.some(([, value]) => {
     return !isPlainObject(value)
   })
-  return hasLine && !hasPart
+  return hasLine && !hasSection
 }

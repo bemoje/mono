@@ -2,8 +2,8 @@ import type { Options } from '../../types/Options'
 import { isNotNil } from 'es-toolkit/predicate/isNotNil'
 import { uniq } from 'es-toolkit/array/uniq'
 
-/** A list with the values of another after its own, no value twice. */
+/** Joins the values of `before` and of `value` into one list, without a value twice. */
 export function addedTo(before: Options[string], value: Options[string]): Options[string] {
-  // the values of one option are of one type
+  // both are values of one option, so they have one type
   return uniq([before, value].flat().filter(isNotNil)) as string[]
 }

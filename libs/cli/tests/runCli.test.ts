@@ -13,7 +13,7 @@ import { runCli } from '../src/runCli'
 import { stripVTControlCharacters } from 'node:util'
 import { vi } from 'vitest'
 
-/** The plugin whose setup throws. */
+/** This plugin throws in its callback of `onSetup`. */
 function failing<C extends ICommand>(cmd: C, pluginBuilder: { onSetup: (callback: () => void) => unknown }): C {
   pluginBuilder.onSetup(() => {
     throw new Error('No config')
@@ -21,7 +21,7 @@ function failing<C extends ICommand>(cmd: C, pluginBuilder: { onSetup: (callback
   return cmd
 }
 
-/** A CLI whose logger keeps what is logged as an error. */
+/** Creates an app, and a list of what it logs as errors. */
 function create() {
   const errors: unknown[] = []
   const cli = new Command('app')
@@ -51,7 +51,7 @@ function create() {
   return { cli, errors }
 }
 
-// Of a real terminal, stdout says by its depth whether it colors
+// a real terminal tells by its color depth whether it shows colors
 function fakeStdout(isTTY: boolean) {
   const getColorDepth = isTTY ? WriteStream.prototype.getColorDepth : undefined
   Object.assign(process.stdout, { isTTY, getColorDepth })
@@ -216,7 +216,7 @@ describe(runCli.name, () => {
     await runCli(cli, { argv })
     expect(errors).toEqual([])
     expect(process.exitCode).toBeUndefined()
-    // the words of an app without the plugin, and any other words, are as all are
+    // an app without the plugin logs the error, and so does any other argv
     const { cli: without, errors: errorsWithout } = broken()
     await runCli(without, { argv: atTab })
     expect(errorsWithout).toHaveLength(1)

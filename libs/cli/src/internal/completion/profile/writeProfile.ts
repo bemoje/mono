@@ -3,7 +3,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { toError } from '@bemoje/fn/toError'
 
-/** Writes a new text to a profile, in its encoding, unless the file is no longer as it was read. */
+/**
+ * Writes a new text to a profile, in the encoding that the file had.
+ *
+ * @throws When the file has changed since it was read.
+ */
 export function writeProfile(filepath: string, { bytes, encoding, mark }: Profile, text: string): void {
   const content = Buffer.concat([mark, Buffer.from(text, encoding)])
   if (bytes) {
@@ -14,9 +18,10 @@ export function writeProfile(filepath: string, { bytes, encoding, mark }: Profil
   createFile(filepath, content, { mode: 0o666, messageWhenThere: changedMeanwhile(filepath) })
 }
 
-// In place, not by a rename of a new file: that would make a link a file, and
-// lose its owner, its rights on Windows and its other names. What it held is in
-// a copy beside it until the new content is on the disk
+// The file is changed in place. A new file that is renamed would replace a link
+// by a file, and lose the owner, the rights on Windows and the other names.
+// What the file held is in a copy beside it until the new content is on the
+// disk
 function replaceContent(filepath: string, before: Buffer, content: Buffer): void {
   const handle = fs.openSync(filepath, 'r+')
   try {
@@ -25,7 +30,7 @@ function replaceContent(filepath: string, before: Buffer, content: Buffer): void
     }
     const copy = `${filepath}.before-completion`
     createFile(copy, before, {
-      // for the user only: a profile may hold a token
+      // only the user may read the copy, as a profile may hold a token
       mode: 0o600,
       messageWhenThere:
         `${copy} is there: a change of the profile broke off, and this is what it held. Nothing is changed: ` +
@@ -44,7 +49,7 @@ function replaceContent(filepath: string, before: Buffer, content: Buffer): void
   }
 }
 
-// whole, or not at all
+// the file is there with its whole content, or not at all
 function createFile(
   filepath: string,
   content: Buffer,
@@ -78,8 +83,8 @@ function restore(handle: number, before: Buffer, messageWhenNot: string): void {
   }
 }
 
-// never empty on the way, as a file that is opened to be written anew is: on a
-// full disk it keeps the place of what it held
+// The file is never empty on the way, as one that is opened to be written anew
+// is. On a full disk it keeps the room that its old content had
 function overwrite(handle: number, content: Buffer): void {
   for (let at = 0; at < content.length;) {
     at += fs.writeSync(handle, content, at, content.length - at, at)

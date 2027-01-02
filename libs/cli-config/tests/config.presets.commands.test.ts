@@ -23,8 +23,9 @@ let n = 0
 const PREFIX = 'ZZ_CLI_CONFIG_PRESETS'
 
 /**
- * app (takes none) > find (declares) > files (declares) and count (declares nothing), and beside find: other. `-d`
- * of find is its own, and `--flat` that of files and of other. files and other have `-p` and `-s`.
+ * An app with the commands app > find > files, app > find > count and app > other. find declares `-d`, and files and
+ * other declare `--flat`, so these three take presets. Of these, files and other have `-p` and `-s`. The root and count
+ * declare no option.
  */
 function create(content: object = {}, presets: PresetsSettings = {}) {
   const dirpath = upath.join(testDir, String(++n))
@@ -124,7 +125,7 @@ describe(`${config.name}() with presets by command`, () => {
       const app = create({ presets: { 'app find': { deep: '--flat' } } })
       expect(app.optsOf('find', 'files', '-p', 'deep')).toMatchObject({ flat: true })
       await expect(app.run('presets', 'set', '-c', 'find', 'x', '-p', 'deep')).rejects.toThrow(
-        'The preset deep cannot be read: Unknown option --flat'
+        'The preset deep cannot be parsed: Unknown option --flat'
       )
     })
 
@@ -140,7 +141,7 @@ describe(`${config.name}() with presets by command`, () => {
             saw(cmd)
             return undefined
           },
-          assertSavable: (_given, cmd) => {
+          assertSavable: (_input, cmd) => {
             saw(cmd)
           },
         }
@@ -154,14 +155,14 @@ describe(`${config.name}() with presets by command`, () => {
       const app = create(
         { presets: { 'app find': { flat: '--flat' } } },
         {
-          readsEveryPreset: (cmd) => {
+          parsesEveryPreset: (cmd) => {
             return cmd.name === 'find'
           },
         }
       )
       const printed = await app.run('config', 'check')
       expect(printed).toBe(
-        'presets/app find/flat: The preset flat cannot be read: Unknown option --flat (stops app find)'
+        'presets/app find/flat: The preset flat cannot be parsed: Unknown option --flat (stops app find)'
       )
       expect(app.errorsOf('find', 'files', '-p', 'flat')).toBeUndefined()
       expect(() => {
@@ -190,14 +191,14 @@ describe(`${config.name}() with presets by command`, () => {
       const app = create({ presets: nested.presets, defaults: { 'app find': { presets: ['gone'] } } })
       const printed = await app.run('config', 'check')
       expect(printed).toBe(
-        'defaults/app find/presets: Unexpected property, got ["gone"]. Set it in the part of: app find files ' +
+        'defaults/app find/presets: Unexpected property, got ["gone"]. Set it in the section of: app find files ' +
           '(stops app find, app find files)'
       )
     })
 
     it('should name no part for a default of a command that has none below it', async () => {
       const app = create({ defaults: { 'app find count': { presets: ['a'] }, 'app other': { presets: 5 } } })
-      expect(await app.run('config', 'check')).not.toContain('Set it in the part of')
+      expect(await app.run('config', 'check')).not.toContain('Set it in the section of')
     })
 
     it('should start a command from those of its own variable, not of that of a group', () => {

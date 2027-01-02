@@ -565,7 +565,7 @@ describe(interactiveSearch.name, () => {
       expect(open('-n --no-line-numbers ?').thisSearch()).toBe('')
     })
 
-    it('should tell it no line for what cannot be read', () => {
+    it('should tell it no line for what cannot be parsed', () => {
       expect(open('docs --clip x ?').thisSearch()).toBeUndefined()
       expect(open('docs -p nosuch ?').thisSearch()).toBeUndefined()
       expect(open(`docs -f 'guide ?`).thisSearch()).toBeUndefined()
@@ -643,7 +643,7 @@ describe(interactiveSearch.name, () => {
         expect(await handedFor('-e md ', '--ext md')).toEqual([])
       })
 
-      it('should be handed what was typed over a line that could not be read', async () => {
+      it('should be handed what was typed over a line that could not be parsed', async () => {
         expect(await handedFor("'docs", 'docs')).toEqual([['docs']])
         expect(await handedFor('--clip x', 'docs')).toEqual([['docs']])
       })

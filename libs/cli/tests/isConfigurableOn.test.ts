@@ -5,7 +5,7 @@ import { findOption } from '../src/findOption'
 import { isConfigurableOn } from '../src/isConfigurableOn'
 import { it } from 'vitest'
 
-// the option is added to app, then app > off > on > leaf
+// app adds the option; its subcommand off has the subcommand on, which has leaf
 const app = (hideOnRoot?: boolean) => {
   return new Command('app').addOption('--debug', { hideFromConfig: hideOnRoot }).addCommand('off', (off) => {
     return off.overrideOption('debug', { hideFromConfig: true }).addCommand('on', (on) => {

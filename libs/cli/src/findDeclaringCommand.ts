@@ -3,8 +3,10 @@ import type { Option } from './types/Option'
 import { getCommandAndAncestors } from './getCommandAndAncestors'
 
 /**
- * The command that an option of the command was added to: itself, or the nearest above it that has the long name.
- * A built-in option and one of your own with that name are two.
+ * Find the command that an option of a command was added to: the command itself, or else the nearest command above it
+ * that declares an option with that long flag.
+ *
+ * A built-in option and an option of your own are never the same one, also when they have the same long flag.
  */
 export function findDeclaringCommand(
   { long, builtin }: Pick<Option, 'long' | 'builtin'>,

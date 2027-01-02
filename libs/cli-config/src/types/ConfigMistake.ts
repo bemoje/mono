@@ -1,6 +1,10 @@
-/** Something wrong in the content of a config, and where it is. */
+/**
+ * A mistake in the content of a config, and its place. The command `config check` lists it, and it is in the error of
+ * each command that it stops.
+ */
 export type ConfigMistake = {
-  /** the keys that lead to it, as `['defaults', 'app search', 'dirs']` */
+  /** The keys that lead to the value, such as `['defaults', 'app search', 'ext']`. */
   place: readonly string[]
-  problem: string
+  /** What is wrong with the value, such as `'Expected array, got 5'`. */
+  message: string
 }

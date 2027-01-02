@@ -6,8 +6,8 @@ import upath from 'upath'
 
 const TRAILING_SLASHES = /\/+$/
 
-// Parentheses without alternatives, which names have, as the one of the 32-bit
-// programs of Windows. The library would match a path without them
+// Parentheses without a `|`, as in `Program Files (x86)`. The library would
+// take them for a group, and match a path without them
 const PLAIN_PARENTHESES = /(?<![!@+*?[])\(((?:\[[()]\]|[^()|])*)\)/g
 
 /** A glob as it is read: its slashes say what it is of. */
@@ -48,7 +48,8 @@ export function readGlob(pattern: string, { nocase = false }: { nocase?: boolean
 function expressionOf(pattern: string, { isBelowAny, nocase }: { isBelowAny: boolean; nocase: boolean }): RegExp {
   if (hasWildcard(pattern)) {
     const glob = pattern.replaceAll(PLAIN_PARENTHESES, '[(]$1[)]')
-    // posix: a set as `[!a]` is all but its characters
+    // without the last setting, the library takes the `!` of a set such as
+    // `[!a]` for one of its characters
     return picomatch.makeRe(isBelowAny ? `**/${glob}` : glob, { dot: true, nocase, nonegate: true, posix: true })
   }
   const start = isBelowAny ? '(?:^|/)' : '^'

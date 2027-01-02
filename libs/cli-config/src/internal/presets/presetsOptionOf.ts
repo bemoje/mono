@@ -2,8 +2,8 @@ import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 
-// of a command with subcommands, which runs nothing and whose presets may name
-// others too
+// this is for a command with subcommands. It has no such option, but a preset
+// that is saved for it can name other presets
 const OF_A_GROUP: Readonly<Option> = {
   type: 'string',
   flags: '-p, --presets <names...>',
@@ -14,10 +14,13 @@ const OF_A_GROUP: Readonly<Option> = {
   variadic: true,
 }
 
-/** `--presets` as the command has it. */
+/**
+ * Gives the option `--presets` of a command. For a command that does not have it, this is an option of the same form,
+ * so that its presets can be parsed.
+ */
 export function presetsOptionOf(cmd: ICommand): Option {
-  const own = getCommandOptions(cmd).find(({ long }) => {
+  const declared = getCommandOptions(cmd).find(({ long }) => {
     return long === 'presets'
   })
-  return own ?? OF_A_GROUP
+  return declared ?? OF_A_GROUP
 }

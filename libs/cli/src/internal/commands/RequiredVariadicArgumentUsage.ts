@@ -1,2 +1,2 @@
-/** The usage of an argument that takes one word or more, in angle brackets with dots */
+/** The usage of an argument that takes one value or more: `<name...>`. */
 export type RequiredVariadicArgumentUsage = `<${string}...>`

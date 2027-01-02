@@ -3,23 +3,26 @@ import type { DefaultValues } from './DefaultValues'
 import type { Option } from '@bemoje/cli/Option'
 import { configuredValueOf } from './configuredValueOf'
 import { mapValues } from 'es-toolkit/object/mapValues'
-import { readDefaultValues } from './readDefaultValues'
+import { parseDefaultValues } from './parseDefaultValues'
 import { valueWithoutDefault } from './valueWithoutDefault'
 
 /**
- * The default that holds now on each command of each of its options without the environment, in the shape that a config
- * sets it: what the config sets, as the option keeps it, else that of the app. A flag without one is off, a list empty,
- * and what else has none is left out, as JSON has no word for it.
+ * Lists the default that each configurable option has now on each command, in the form of the defaults in a config.
+ * `config defaults` prints this, so that the user can copy a line into the config.
+ *
+ * A default in the config wins over the default of the app, and is normalized as the option does it. Environment
+ * variables do not count. A flag without a default is `false`, and a list without one is empty. Any other option
+ * without a default is left out.
  */
 export function defaultValuesOf(
   commands: ReadonlyMap<string, CommandWithDefaults>,
   defaults: DefaultValues = {}
 ): DefaultValues {
-  const kept = asKept(commands, defaults)
+  const normalized = normalizedDefaults(commands, defaults)
   return Object.fromEntries(
     [...commands].map(([key, { cmd, options }]) => {
       const entries = options.flatMap((option): [string, DefaultValues[string][string]][] => {
-        const value = valueOn(cmd, option, kept)
+        const value = valueOn(cmd, option, normalized)
         return value === undefined ? [] : [[option.name, value]]
       })
       return [key, Object.fromEntries(entries)]
@@ -27,16 +30,19 @@ export function defaultValuesOf(
   )
 }
 
-// the defaults of the config, each value as its option keeps it
-function asKept(commands: ReadonlyMap<string, CommandWithDefaults>, defaults: DefaultValues): DefaultValues {
-  const kept = mapValues(defaults, (part) => {
-    return { ...part }
+// this normalizes each default in the config as its option does it
+function normalizedDefaults(
+  commands: ReadonlyMap<string, CommandWithDefaults>,
+  defaults: DefaultValues
+): DefaultValues {
+  const normalized = mapValues(defaults, (section) => {
+    return { ...section }
   })
-  for (const { place, value } of readDefaultValues(commands, defaults)) {
+  for (const { place, value } of parseDefaultValues(commands, defaults)) {
     const [, key, name] = place
-    kept[key][name] = value
+    normalized[key][name] = value
   }
-  return kept
+  return normalized
 }
 
 function valueOn(

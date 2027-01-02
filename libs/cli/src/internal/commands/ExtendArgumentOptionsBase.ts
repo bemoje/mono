@@ -6,5 +6,5 @@ type ArgumentOptionsBase = Omit<
   'name' | 'required' | 'variadic' | 'usage' | 'defaultValue' | 'defaultValueDescription'
 >
 
-/** The options of an argument, with the fields that only some kinds of argument take */
+/** What can be set for every kind of argument, together with the fields `T` that only one kind has. */
 export type ExtendArgumentOptionsBase<T extends object = object> = Simplify<ArgumentOptionsBase & T>

@@ -1,5 +1,8 @@
 import type { ConditionalExcept } from 'type-fest'
 import type { IHelp } from './IHelp'
 
-/** The settings of the help, its properties without its methods: those given are set, the others left as they are. */
+/**
+ * The settings that the help of a command can be given, such as its width. They are the properties of `IHelp` that are
+ * not methods. A setting that is left out keeps its value.
+ */
 export type HelpSettings = Partial<ConditionalExcept<IHelp, (...args: never[]) => unknown>>

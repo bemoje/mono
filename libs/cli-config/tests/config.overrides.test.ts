@@ -16,11 +16,12 @@ const testDir = getTempDataPath(`cli-config-overrides-${randomUUID()}`)
 let n = 0
 
 type Hidden = {
-  /** on `search`, which declares the options */
+  /** Hides `--ext` and `--cwd` from the config on the command `search`, which declares them. */
   onSearch?: boolean
 }
 
-// app > search (declares) > inner, which declares too. With presets.
+// this app has presets, and the commands app > search > inner. Both search and
+// inner declare options
 function createApp(content: object, { onSearch }: Hidden = {}) {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')
@@ -65,7 +66,8 @@ function createApp(content: object, { onSearch }: Hidden = {}) {
   }
 }
 
-// app > search > open (hides) > again (takes it back)
+// the commands are app > search > open > again. open hides an option, and again
+// shows it
 function createSwitching(content: object) {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')

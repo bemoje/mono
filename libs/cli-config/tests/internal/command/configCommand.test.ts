@@ -34,7 +34,7 @@ vi.mock('@bemoje/os/defaultOpenInEditorCommand', () => {
     },
   }
 })
-// The answer is given by the test: a symbol is a prompt that was cancelled
+// a test sets the answer. A symbol stands for a prompt that the user cancelled
 vi.mock('@clack/prompts', () => {
   return {
     confirm: vi.fn(),
@@ -45,11 +45,14 @@ vi.mock('@clack/prompts', () => {
 })
 
 const Schema = Type.Object({ name: Type.String({ default: 'x' }) })
-// of its own for each run: checkouts run side by side
+// checkouts run their tests at the same time, so each run has its own directory
 const testDir = getTempDataPath(`cli-config-${randomUUID()}`)
 let n = 0
 
-/** A config file of its own, with a history, and the command of it: `run` gives what it logged, without colors. */
+/**
+ * A config file with a history that no other test uses, and the command `config` for it. `run` returns what the command
+ * logged, without colors.
+ */
 function create(schema: typeof Schema = Schema) {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')
@@ -258,7 +261,8 @@ describe(configCommand.name, () => {
       const [id] = ids()
       const cwd = upath.join(testDir, 'cwd')
       fs.outputJsonSync(upath.join(cwd, id), { name: 'of the file' })
-      // as if the working directory were cwd, which a test cannot change
+      // a test cannot change the working directory, so this makes it look
+      // changed
       const exists = nodeFs.existsSync
       vi.spyOn(process, 'cwd').mockReturnValue(cwd)
       vi.spyOn(nodeFs, 'existsSync').mockImplementation((path) => {

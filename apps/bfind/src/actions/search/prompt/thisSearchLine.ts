@@ -1,14 +1,16 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
+import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import type { Option } from '@bemoje/cli/Option'
 import type { Options } from '@bemoje/cli/Options'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { defaultOf } from '@bemoje/cli/defaultOf'
-import type { PresetsOfLines } from '@bemoje/cli-config/PresetsOfLines'
+import type { PresetParser } from '@bemoje/cli-config/PresetParser'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { joinWords } from '@bemoje/cli-config/joinWords'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
-import { resolveGivenOptions } from '@bemoje/cli/resolveGivenOptions'
-import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
+import { simplifyOptions } from '@bemoje/cli/simplifyOptions'
+import { uniq } from 'es-toolkit/array/uniq'
+import { toArgv } from '@bemoje/cli/toArgv'
 
 /**
  * The fewest words that search as those given do. What the presets hold is in them, so their names are not. But while
@@ -16,33 +18,28 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
  * lists, and the other options come after them.
  */
 export function thisSearchLine(
-  given: readonly GivenOption[],
-  settings: { cmd: ICommand; presets: PresetsOfLines; options: readonly Option[] }
+  input: ParsedInput,
+  { cmd, presets: { expand }, options }: { cmd: ICommand; presets: PresetParser; options: readonly Option[] }
 ): string {
-  const {
-    cmd,
-    presets: { expand },
-  } = settings
-  // the globs without an option too, which the prompt has no option for, also
-  // those of a preset
-  const argument = expand(given).find(({ option }) => {
-    return option.isArgument
-  })?.option
-  const options = argument ? [argument, ...settings.options] : settings.options
+  // first, as it says which default of `--presets` cannot be parsed
+  const expanded = expand(input)
   const presetsOption = options.find(isNamingPresets)
   const namedByDefault = presetsOption && (defaultOf(presetsOption, cmd).value as string[] | undefined)
   if (!presetsOption || !namedByDefault?.length) {
     const ofSearch = options.filter((option) => {
       return !isNamingPresets(option)
     })
-    return lineOf(resolveGivenOptions(expand(given), ofSearch, valuesNotTyped(ofSearch, cmd)))
+    return lineOf({
+      options: simplifyOptions(expanded.options, ofSearch, valuesNotTyped(ofSearch, cmd)),
+      args: uniq(expanded.args),
+    })
   }
   const naming = { option: presetsOption, rawName: '--presets', isNegated: false, values: namedByDefault }
-  const expandAfterDefault = (entries: readonly GivenOption[]) => {
-    return expand(entries.some(isNaming) ? entries : [naming, ...entries])
+  const expandAfterDefault = (entries: readonly ParsedOption[]) => {
+    return expand({ options: entries.some(isNaming) ? entries : [naming, ...entries], args: [] }).options
   }
   const lists = fewestLists(
-    given.filter(({ option }) => {
+    input.options.filter(({ option }) => {
       return option.variadic
     }),
     options
@@ -51,7 +48,10 @@ export function thisSearchLine(
     return !variadic
   })
   const ofLists = { ...valuesNotTyped(single, cmd), ...optionValuesOf(expandAfterDefault(lists)) }
-  return lineOf([...lists, ...changesAfter(ofLists, expandAfterDefault(given), single)])
+  return lineOf({
+    options: [...lists, ...changesAfter(ofLists, expandAfterDefault(input.options), single)],
+    args: uniq(input.args),
+  })
 }
 
 // Of each option when nothing is typed. One that cannot be used, as by a wrong
@@ -60,7 +60,7 @@ export function thisSearchLine(
 function valuesNotTyped(options: readonly Option[], cmd: ICommand): Options {
   return Object.fromEntries(
     options.map((option) => {
-      const { value, problem } = defaultOf(option, cmd)
+      const { value, error: problem } = defaultOf(option, cmd)
       return [option.name, problem ?? value]
     })
   )
@@ -68,8 +68,8 @@ function valuesNotTyped(options: readonly Option[], cmd: ICommand): Options {
 
 // The presets that are named in a row are named at once. A list before one
 // stays before it: the first regex is the one that is placed
-function fewestLists(lists: readonly GivenOption[], options: readonly Option[]): GivenOption[] {
-  const parts: GivenOption[][] = [[]]
+function fewestLists(lists: readonly ParsedOption[], options: readonly Option[]): ParsedOption[] {
+  const parts: ParsedOption[][] = [[]]
   for (const [i, entry] of lists.entries()) {
     if (i && isNaming(entry) && !isNaming(lists[i - 1])) {
       parts.push([])
@@ -80,23 +80,27 @@ function fewestLists(lists: readonly GivenOption[], options: readonly Option[]):
     return Number(isNamingPresets(b)) - Number(isNamingPresets(a))
   })
   return parts.flatMap((part) => {
-    return resolveGivenOptions(part, presetsFirst, {})
+    return simplifyOptions(part, presetsFirst, {})
   })
 }
 
 // What those given say other than the values, which hold without them
-function changesAfter(values: Options, given: readonly GivenOption[], options: readonly Option[]): GivenOption[] {
+function changesAfter(
+  values: Options,
+  given: readonly ParsedOption[],
+  options: readonly Option[]
+): ParsedOption[] {
   const ends = optionValuesOf(given)
-  return resolveGivenOptions(given, options, values).filter(({ option }) => {
+  return simplifyOptions(given, options, values).filter(({ option }) => {
     return !isEqual(ends[option.name], values[option.name])
   })
 }
 
-function lineOf(given: readonly GivenOption[]): string {
-  return joinWords(writeOptionWords(given, { longNames: true }))
+function lineOf(input: ParsedInput): string {
+  return joinWords(toArgv(input, { longNames: true }))
 }
 
-function isNaming({ option }: GivenOption): boolean {
+function isNaming({ option }: ParsedOption): boolean {
   return isNamingPresets(option)
 }
 

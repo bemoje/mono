@@ -1,18 +1,21 @@
 import type { Option } from '@bemoje/cli/Option'
 import { isNamingPresets } from './isNamingPresets'
-import { readOptions } from '@bemoje/cli/readOptions'
+import { parseOptions } from '@bemoje/cli/parseOptions'
 import { splitWords } from '../../splitWords'
 
-/** The presets that a line names, also one that cannot be read whole. `options` are those that a preset is read by. */
+/**
+ * Lists the names of the presets that a line names, also when something else in the line cannot be parsed. `options`
+ * are the options that a preset of the command can have.
+ */
 export function presetNamesIn(line: string, options: readonly Option[]): string[] {
-  return readOptions(cutWords(line), options)
-    .given.filter(isNamingPresets)
+  return parseOptions(cutWords(line), options)
+    .options.filter(isNamingPresets)
     .flatMap(({ values }) => {
       return values
     })
 }
 
-// a line that cannot be cut into words names nothing
+// a line with a quote that is not closed names no preset
 function cutWords(line: string): string[] {
   try {
     return splitWords(line)

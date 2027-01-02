@@ -1,10 +1,10 @@
-/** A profile of a shell as it is read. */
+/** What the file of a profile holds. */
 export type Profile = {
-  /** none where there is no file */
+  /** The whole file. It is undefined when there is no file. */
   bytes?: Buffer
   encoding: 'utf8' | 'utf16le'
-  /** its byte order mark, empty without one */
+  /** The byte order mark that the file starts with, which is empty when there is none. */
   mark: Buffer
-  /** what follows the mark */
+  /** The text after the `mark`. */
   text: string
 }

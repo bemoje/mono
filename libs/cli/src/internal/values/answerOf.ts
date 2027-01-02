@@ -2,32 +2,35 @@ import type { ICommand } from '../../types/ICommand'
 import type { Option } from '../../types/Option'
 import type { Options } from '../../types/Options'
 import type { ValueSource } from '../../types/ValueSource'
-import { choiceProblem } from './choiceProblem'
+import { choiceError } from './choiceError'
 import { toError } from '@bemoje/fn/toError'
 
-/** What a source answers for an option of a command, taken and checked as a typed value is. */
+/**
+ * Asks a value source for the value of an option on a command, and then normalizes and checks the value as a typed one.
+ * What the source throws is given back as an error.
+ */
 export function answerOf(
   source: ValueSource,
   option: Option,
   cmd: ICommand
-): { value: Options[string]; problem?: string } {
-  const wrong = (why: string) => {
+): { value: Options[string]; error?: string } {
+  const messageFrom = (why: string) => {
     return `Invalid option value ${option.flags} from ${source.name}: ${why}`
   }
   try {
-    const value = normalized(option, source.valueOf(option, cmd))
+    const value = normalized(option, source.valueFor(option, cmd))
     const why =
       value === undefined
         ? undefined
-        : (typeProblem(option, value) ?? choiceProblem(value, option.choices) ?? refusalOf(option, value))
-    return { value, problem: why && wrong(why) }
+        : (typeError(option, value) ?? choiceError(value, option.choices) ?? assertionError(option, value))
+    return { value, error: why && messageFrom(why) }
   } catch (error) {
-    return { value: undefined, problem: wrong(toError(error).message) }
+    return { value: undefined, error: messageFrom(toError(error).message) }
   }
 }
 
-// what the option says of it, asked of a value that is of its kind
-function refusalOf({ assertSourceValue }: Option, value: NonNullable<Options[string]>): string | undefined {
+// a value has the right type before the option gets to check it
+function assertionError({ assertSourceValue }: Option, value: NonNullable<Options[string]>): string | undefined {
   try {
     assertSourceValue?.(value)
     return undefined
@@ -50,11 +53,11 @@ function normalized({ normalizeValue }: Option, value: Options[string]): Options
       throw new Error(`Got \`${one}\`. ${toError(error).message}`, { cause: error })
     }
   }
-  // each value keeps its type, or has the wrong one before and after
+  // a value of another type stays one, so it is still found after this
   return (Array.isArray(value) ? value.map(normalizedOne) : normalizedOne(value)) as Options[string]
 }
 
-function typeProblem({ type, variadic }: Option, value: NonNullable<Options[string]>): string | undefined {
+function typeError({ type, variadic }: Option, value: NonNullable<Options[string]>): string | undefined {
   const isOfType =
     Array.isArray(value) === !!variadic &&
     [value].flat().every((one) => {

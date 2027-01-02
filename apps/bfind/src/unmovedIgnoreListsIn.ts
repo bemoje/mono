@@ -19,6 +19,6 @@ export function unmovedIgnoreListsIn(
   const key = defaultsKeyOf(cli.commands.index)
   const { lists, namesAtTop } = unmovedIgnoreLists
   return movedIgnoreListsOf(lists, { namesAtTop }).problems.map(({ list, problem }) => {
-    return { place: ['defaults', key, list], problem }
+    return { place: ['defaults', key, list], message: problem }
   })
 }

@@ -2,6 +2,6 @@
 '@bemoje/cli': major
 ---
 
-A long option is read only as it is declared. `--lineNumbers` and `--no-lineNumbers` of `--line-numbers` are unknown options, and the error names the one meant: `Unknown option --lineNumbers. Did you mean --line-numbers?`. Also in a stored line, and with `wholeWords`. The keys of the parsed options stay camelCase (`opts.lineNumbers`).
+A long flag has to be typed as it is declared. For the option `--line-numbers`, `--lineNumbers` and `--no-lineNumbers` are unknown options, and the error names the right flag: `Unknown option --lineNumbers. Did you mean --line-numbers?`. This also holds for a saved command line, and with `wholeFlags`. The names of the parsed options stay in camel case: `opts.lineNumbers`.
 
-New: `normalizeValue`, of an option that takes a value, makes a value as it is written into the one that is kept. It is applied to every value given in words and to those of a value source, not to a default or an implicit value; `choices` are checked against what it makes. What it throws is an error of the command line.
+New: `normalizeValue` of an option with a value changes each typed value to the form that the program uses. It also runs on the values of a value source, but not on a default or an implicit value. It runs before the `choices` are checked. What it throws is an error of the command line.

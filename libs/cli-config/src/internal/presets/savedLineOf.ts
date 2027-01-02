@@ -1,8 +1,11 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import { joinWords } from '../../joinWords'
-import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
+import { toArgv } from '@bemoje/cli/toArgv'
 
-/** The line that a preset of the options is saved as: each option by its long flag. */
-export function savedLineOf(given: readonly GivenOption[]): string {
-  return joinWords(writeOptionWords(given, { longNames: true }))
+/**
+ * Writes options and arguments as the line of a preset. Each option is written with its long flag, also when its short
+ * flag was typed.
+ */
+export function savedLineOf(input: ParsedInput): string {
+  return joinWords(toArgv(input, { longNames: true }))
 }

@@ -1,7 +1,7 @@
-/** What the profile of a shell knows an app by. */
+/** The names that a line in a profile may call an app by. */
 export type CompletionApp = {
-  /** the name of the program, then its aliases */
+  /** The name of the program, and then its aliases. */
   names: readonly string[]
-  /** the name the command completion had before */
+  /** The name that the command for completion had in an earlier version of the app. */
   formerName?: string
 }

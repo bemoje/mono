@@ -1,4 +1,4 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 
 // The start of a Windows path, as `C:/`: Git Bash makes one of a word that
 // starts with `/`, also after `!`
@@ -9,11 +9,11 @@ const WINDOWS_PATH = /^!*[A-Za-z]:\//
  * command line: `/usememo/i` becomes `C:/Program Files/Git/usememo/i`, and its backslashes slashes. It leaves
  * `\/usememo/i` as it is.
  */
-export function assertNoRegexMadePath(given: readonly GivenOption[]): void {
+export function assertNoRegexMadePath({ options }: ParsedInput): void {
   if (!process.env.MSYSTEM) {
     return
   }
-  const madePath = given
+  const madePath = options
     .flatMap(({ option, values }) => {
       return option.name === 'contentRegex' || option.name === 'regex' ? values : []
     })

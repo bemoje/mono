@@ -1,24 +1,29 @@
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { ICommand } from '@bemoje/cli/ICommand'
-import type { KeptPresets } from './KeptPresets'
+import type { PresetStore } from './PresetStore'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
-import { namersOfPreset } from './namersOfPreset'
+import { referencesToPreset } from './referencesToPreset'
 import { omit } from 'es-toolkit/object/omit'
 
-/** Removes the preset of the name of the command, and says so. Throws when there is none, and while something names it. */
-export function removePreset(kept: KeptPresets, cmd: ICommand, name: string, logger: ConsoleLike): void {
-  const parts = kept.read()
+/**
+ * Removes a preset that is saved for the command `cmd`, and prints that it did.
+ *
+ * @throws When the command has no preset of that `name`, and when another preset or the default of `--presets` names
+ * it.
+ */
+export function removePreset(presetStore: PresetStore, cmd: ICommand, name: string, logger: ConsoleLike): void {
+  const sections = presetStore.read()
   const key = defaultsKeyOf(cmd)
-  if (!Object.hasOwn(parts[key] ?? {}, name)) {
+  if (!Object.hasOwn(sections[key] ?? {}, name)) {
     throw new Error(`There is no preset ${name} of "${key}".`)
   }
-  const namers = namersOfPreset(kept, parts, cmd, name)
-  if (namers.length) {
-    throw new Error(`The preset ${name} is named by ${namers.join(' and ')}: change that first.`)
+  const references = referencesToPreset(presetStore, sections, cmd, name)
+  if (references.length) {
+    throw new Error(`The preset ${name} is named by ${references.join(' and ')}: change that first.`)
   }
-  kept.update((current) => {
+  presetStore.update((current) => {
     const rest = omit(current[key], [name])
-    // a command with no preset has no key
+    // the section of a command is removed with its last preset
     return Object.keys(rest).length ? { ...current, [key]: rest } : omit(current, [key])
   })
   logger.log(`Removed the preset ${name}.`)

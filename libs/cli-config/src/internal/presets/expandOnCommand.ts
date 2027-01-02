@@ -1,27 +1,31 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import type { ICommand } from '@bemoje/cli/ICommand'
-import type { KeptPresets } from './KeptPresets'
+import type { PresetStore } from './PresetStore'
 import { isNamingPresets } from './isNamingPresets'
 import { linesIfReadable } from './linesIfReadable'
-import { presetsPluginOf } from './presetsPluginOf'
+import { presetsOnCommand } from './presetsOnCommand'
 
-/** The options given on a command line of the command, with what its presets hold. */
+/**
+ * Adds what the presets hold to the options and arguments that the user typed for a command. Nothing is added for a
+ * command without the option `--presets`.
+ */
 export function expandOnCommand(
-  kept: KeptPresets,
-  given: readonly GivenOption[],
+  presetStore: PresetStore,
+  input: ParsedInput,
   cmd: ICommand,
   errorFor: (cmd: ICommand) => Error | undefined
-): GivenOption[] {
-  if (!kept.hasOptions(cmd)) {
-    return [...given]
+): ParsedInput {
+  if (!presetStore.hasOptions(cmd)) {
+    return input
   }
-  const presets = presetsPluginOf(kept, cmd)
-  // one that is not stopped may have a default of --presets of its own
+  const presets = presetsOnCommand(presetStore, cmd)
+  // only a command that the config does not stop uses the default of
+  // `--presets`
   const lines = errorFor(cmd) ? undefined : linesIfReadable(presets)
   if (lines) {
-    return presets.ofLines(lines).expand(given)
+    return presets.ofLines(lines).expand(input)
   }
-  // else only a preset that is named has to be read, and the middleware tells
-  // why a command is stopped
-  return given.some(isNamingPresets) ? presets.expand(given) : [...given]
+  // otherwise only a typed `--presets` is expanded, which is an error when the
+  // presets cannot be read. The middleware says why a command is stopped
+  return input.options.some(isNamingPresets) ? presets.expand(input) : input
 }

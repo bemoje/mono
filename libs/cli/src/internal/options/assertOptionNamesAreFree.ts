@@ -2,8 +2,10 @@ import type { Option } from '../../types/Option'
 import { haveOneShortFlag } from './haveOneShortFlag'
 
 /**
- * Throws for an option whose long name or short flag another one has. A built-in one does not count: it gives way to
- * one of the user.
+ * Checks that an option can be added next to `others`.
+ *
+ * @throws When one of `others` has the same long name or short flag. A built-in option does not count, because it gives
+ * way to an option of the user.
  */
 export function assertOptionNamesAreFree(option: Option, others: readonly Option[]): void {
   for (const other of others) {

@@ -10,13 +10,15 @@ import { withoutGroups } from './util/withoutGroups'
 
 const TRAILING_SLASHES = /\/*$/
 
-// A set with a `|` and other characters, which a glob is cut at now. It goes
-// without: no name on Windows has one
+// A set with a `|` and other characters. A glob is cut at that `|` now, so it
+// is taken out of the set. No file on Windows has a `|` in its name
 const SET_WITH_BAR = /\[([^\]|]+)\|([^\]|]*)\]|\[\|([^\]|]+)\]/g
 
 /**
- * A glob of `--ignore` of before as that of now, which is of the same. One with a `|` was read whole: without
- * wildcards it was the name or path as it is written, and with them its slashes said what all of it was of.
+ * Rewrites a glob that `--ignore` had in an earlier version, so that it still ignores the same paths.
+ *
+ * In that version, a glob was not cut at a `|`. Without wildcards, it was the name or the path exactly as it was
+ * written. With wildcards, the slashes in the whole glob decided whether it was for a name or for a path.
  */
 export function ignoreGlobOfBefore(written: string): string {
   const { pattern, isNegated } = splitNegation(written)
@@ -39,7 +41,8 @@ function movedWithBar(glob: string): string {
   if (!whole.includes('/')) {
     return alternatives.join(isBarReadAsText(whole) ? '[|]' : `${slashes}|`) + slashes
   }
-  // the first was of a path below any directory, each after it of a whole one
+  // the first alternative was for a path below any directory, and each of the
+  // others was for a whole path
   const [first, ...others] = alternatives
   const ofWholePaths = others.map(afterBarOfBefore).filter((alternative) => {
     return readGlob(alternative).isAbsolute

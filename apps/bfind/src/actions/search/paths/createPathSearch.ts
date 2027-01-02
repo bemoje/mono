@@ -21,18 +21,18 @@ import upath from 'upath'
 
 type PathMatcher = (fspath: string) => boolean
 
-// Takes all of the path, and its part below the directory searched, which is
-// all of it without one: both in the case of the search. A glob with a
-// wildcard takes the path as it is
+// It gets the whole path and the part below the searched directory, both in
+// lower case when the search ignores the case. The last parameter is the path
+// as it is, for a glob with a wildcard
 type AnywhereGlobMatcher = (casedPath: string, casedBelow: string, fspath: string) => boolean
 
 /**
- * Searches the paths of the index in `indexDirpath`, which are in memory: the files whose path has the globs found anywhere,
- * that the globs are of and the regexes match, of the extensions asked for, in the directory of the search, which is
- * the current working directory unless one is given. Every path is looked at for every search: nothing is missed, and it
- * takes a few milliseconds for 50 000 paths. Not by the contents of the files: those are read for the files found
- * here. A path below the current working directory is given relative to it, any other one absolute, as all are when
- * that is asked for.
+ * Searches the paths of the index in `indexDirpath`, which are in memory: the files whose path has the globs found
+ * anywhere, that the globs are of and the regexes match, of the extensions asked for, in the directory of the search,
+ * which is the current working directory unless one is given. Every path is looked at for every search: nothing is
+ * missed, and it takes a few milliseconds for 50 000 paths. Not by the contents of the files: those are read for the
+ * files found here. A path below the current working directory is given relative to it, any other one absolute, as all
+ * are when that is asked for.
  */
 export function createPathSearch(indexDirpath: string): (options: SearchOptions) => string[] {
   const fspaths = readJsonFile(upath.join(indexDirpath, FILE_LIST_FILENAME)) as string[]
@@ -130,9 +130,9 @@ function not(isMatch: PathMatcher | undefined): PathMatcher | undefined {
     : undefined
 }
 
-// Found anywhere below the directory searched. An absolute one is the start of
-// all of the path. Those of texts alone are also told apart: every path can be
-// asked for them first
+// A text is found anywhere below the searched directory, and an absolute text
+// at the start of the whole path. The globs that have only texts are returned
+// on their own too, because they are fast to look for in every path first
 function anywhereGlobMatchersOf(
   options: SearchOptions,
   ofGlob: (glob: PathGlob) => PathMatcher

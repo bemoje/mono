@@ -16,19 +16,22 @@ import upath from 'upath'
 import { vi } from 'vitest'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
-// of its own for each run: checkouts run side by side
+// checkouts run their tests at the same time, so each run has its own directory
 const testDir = getTempDataPath(`cli-config-defaults-${randomUUID()}`)
 let n = 0
 
 type Settings = {
-  /** what the config file holds before the app runs */
+  /** The content of the config file before the app runs. */
   kept?: object | string
   store?: (kept: ConfigStore<object>) => ConfigStore<object>
   upgrade?: (content: unknown, app: { cli: CliWithConfig }) => unknown
   check?: (config: object, app: { cli: CliWithConfig }) => ConfigMistake[]
 }
 
-/** An app with defaults and presets in a config file of its own. `run` gives what it logged, without colors. */
+/**
+ * An app with defaults and presets, and a config file that no other test uses. `run` returns what the app logged,
+ * without colors.
+ */
 function create({ kept, store, upgrade, check }: Settings = {}) {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')
@@ -130,7 +133,7 @@ describe(config.name, () => {
     return removeWhenFree(testDir)
   })
 
-  /** An app of nothing but what is given, with a config file of its own. */
+  /** An app with only these settings, and a config file that no other test uses. */
   const bare = (kept?: object, { defaults }: { defaults?: boolean } = {}) => {
     const filepath = upath.join(testDir, String(++n), 'config.json')
     if (kept !== undefined) {
@@ -314,7 +317,8 @@ describe(config.name, () => {
       await run('config', 'path')
       const schema = fs.readJsonSync(filepath.replace(/json$/, 'schema.json'))
       const { defaults } = schema.properties
-      // each command, as every one has --debug of the root
+      // every command has a section, because each inherits `--debug` from the
+      // root
       expect(Object.keys(defaults.properties)).toEqual([
         'app',
         'app search',
@@ -335,7 +339,7 @@ describe(config.name, () => {
         'app presets remove',
       ])
       const search = defaults.properties['app search'].properties
-      // none for a command with subcommands
+      // the root has no `--presets`, because it has subcommands
       expect(Object.keys(defaults.properties.app.properties)).toEqual(['debug'])
       expect(Object.keys(search)).toEqual([
         'debug',
@@ -697,7 +701,7 @@ describe(config.name, () => {
       const check = vi.fn((content: object, { cli }: { cli: CliWithConfig }) => {
         const { presets = {} } = content as { presets?: { app?: object } }
         const isSeven = presets.app && 'seven' in presets.app
-        return isSeven ? [{ place: ['presets', 'app', 'seven'], problem: `not in ${cli.name}` }] : []
+        return isSeven ? [{ place: ['presets', 'app', 'seven'], message: `not in ${cli.name}` }] : []
       })
       const { run, file, saved } = create({ kept: { presets: { app: { seven: '' } } }, check })
       await expect(run('search')).rejects.toThrow('Invalid config.\n  presets/app/seven: not in app')

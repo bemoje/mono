@@ -9,7 +9,7 @@ import { findOption } from '../src/findOption'
 import { it } from 'vitest'
 import { recordSource } from './helpers/recordSource'
 
-// app > shell > install, and beside shell: run
+// app has the subcommands shell and run, and shell has the subcommand install
 const app = () => {
   return new Command('app')
     .addOption('--debug')

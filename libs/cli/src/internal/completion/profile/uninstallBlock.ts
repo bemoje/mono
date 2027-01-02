@@ -7,7 +7,12 @@ import { sayWhatIsLeft } from './sayWhatIsLeft'
 import { withoutBlock } from './withoutBlock'
 import { writeProfile } from './writeProfile'
 
-/** Takes what the profile has of the app out of it, after showing it and asking. Nothing else in the file changes. */
+/**
+ * Takes the lines that complete an app out of a profile, after showing them and asking the user. Nothing else in the
+ * file changes.
+ *
+ * @throws When the profile is neither UTF-8 nor UTF-16 LE.
+ */
 export async function uninstallBlock(request: ProfileRequest): Promise<void> {
   const { app, shell, logger } = request
   const block = profileBlockOf(app, shell)

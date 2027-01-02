@@ -3,8 +3,8 @@ import type { SearchOptions } from './SearchOptions'
 import upath from 'upath'
 
 /**
- * What to tell when the index holds nothing in the directory searched, as in one that is not below what it
- * includes. Nothing when it holds a file there, or while there is no index.
+ * Gives the notice for a search in a directory that has no file in the index, such as a directory that the index does
+ * not include. It is undefined when the index has a file there, and while there is no index.
  */
 export function unindexedNotice(index: LiveIndex, { cwd }: SearchOptions): string | undefined {
   // Every path of the directory: nothing else is asked for

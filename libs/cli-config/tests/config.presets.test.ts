@@ -17,7 +17,8 @@ const silent = { log: () => {}, info: () => {}, warn: () => {}, error: () => {},
 
 let n = 0
 
-// a config file of its own, with the presets of the content
+// creates the plugin with a config file that no other test uses, which has this
+// content
 function configOfOwn(content: object) {
   const dirpath = upath.join(testDir, `own-${++n}`)
   const filepath = upath.join(dirpath, 'config.json')
@@ -79,7 +80,7 @@ describe(`${config.name} with presets`, () => {
 
   it('should make a preset that cannot be read an error of the command line', async () => {
     const app = createApp({ presets: ofSearch({ bad: 'src' }) })
-    await expect(app.run('-p', 'bad')).rejects.toThrow('The preset bad has src')
+    await expect(app.run('-p', 'bad')).rejects.toThrow('The preset bad has an argument too many: src')
   })
 
   it('should say of a typed name that is no preset what reading the words says of it', () => {
@@ -204,7 +205,7 @@ describe(`${config.name} with presets`, () => {
         [['--last'], 'A preset cannot hold --last'],
         [['--nosuch'], 'Unknown option --nosuch'],
         [['-p', 'nope'], 'Got `nope`. Accepted values: [`bad`]'],
-        [['-p', 'bad'], 'The preset bad has src'],
+        [['-p', 'bad'], 'The preset bad has an argument too many: src'],
         [['-p', 'mine'], 'Got `mine`'],
       ]
       for (const [words, message] of cases) {

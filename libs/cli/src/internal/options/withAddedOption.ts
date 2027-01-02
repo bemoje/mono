@@ -3,9 +3,11 @@ import { haveOneShortFlag } from './haveOneShortFlag'
 import { withoutShort } from './withoutShort'
 
 /**
- * The options and one that the user adds, which those that are there give way to: it comes in place of one with its
- * long name, and one with its short flag keeps only its long name, as a copy. Only a built-in option can have either,
- * as two options of the user with one name or one letter are refused when the second is added.
+ * Adds an option of the user to a list, and makes a built-in option give way to it. A built-in option with the same
+ * long flag is left out, and a copy of one with the same short flag has only its long flag.
+ *
+ * No other option can have one of these flags: adding a second option of the user with the same flag is an error
+ * earlier on.
  */
 export function withAddedOption(options: readonly Option[], added: Option): Option[] {
   const others = options

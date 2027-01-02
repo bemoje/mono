@@ -14,7 +14,6 @@ describe(Command.name, () => {
 
   it('examples', () => {
     expect(() => {
-      // Basic command setup
       const cmd = new Command('myapp')
         .setDescription('A test application')
         .setVersion('1.0.0')
@@ -27,13 +26,11 @@ describe(Command.name, () => {
       assert.deepStrictEqual(cmd.version, '1.0.0')
       assert.deepStrictEqual(cmd.description, 'A test application')
 
-      // Test parsing
       const result = cmd.parseArgv(['input.txt', '-v', '-f', 'json'])
       assert.deepStrictEqual(result.args, ['input.txt', 'out.txt'])
       assert.deepStrictEqual(result.opts.verbose, true)
       assert.deepStrictEqual(result.opts.format, 'json')
 
-      // Variadic arguments
       const cmd2 = new Command('myapp2')
         .addArgument('<files...>')
         .addOption('-o, --output [dir]', { description: 'output directory', defaultValue: 'dist' })
@@ -42,7 +39,6 @@ describe(Command.name, () => {
       assert.deepStrictEqual(result2.args, [['file1.txt', 'file2.txt', 'file3.txt']])
       assert.deepStrictEqual(result2.opts.output, 'dist')
 
-      // Variadic options
       const cmd3 = new Command('myapp3')
         .addArgument('<input>')
         .addOption('-i, --include <patterns...>', { description: 'include patterns' })

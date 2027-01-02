@@ -1,7 +1,7 @@
 import type { ConfigMistake } from '../../types/ConfigMistake'
 
-/** A mistake that only `config check` tells of: no command is stopped by it as the config loads. */
+/** A mistake that only `config check` lists, with the commands that it stops. Loading the config does not find it. */
 export type ListedMistake = ConfigMistake & {
-  /** what it stops, as words that follow "stops" */
+  /** What the mistake stops, as the end of a sentence that starts with "stops". */
   stops: string
 }

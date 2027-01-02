@@ -17,7 +17,10 @@ import { vi } from 'vitest'
 const testDir = getTempDataPath(`cli-config-parts-${randomUUID()}`)
 let n = 0
 
-/** app > search (declares) > middle > leaf, and beside middle: other, which declares too. With presets. */
+/**
+ * An app with presets, and the commands app > search > middle > leaf and app > search > other. All but middle and leaf
+ * declare an option.
+ */
 function create(content: object = {}) {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')
@@ -186,7 +189,8 @@ describe(`${config.name}() with an inherited option in the part of a command`, (
   describe('and a list that adds to its default, overridden', () => {
     type App = ReturnType<typeof create>
 
-    // what the leaf has at the first run and, by what that wrote, at the second
+    // gives the value on the leaf at the first run, and at a second run with
+    // what the first wrote into the config
     const extsOfTwoRuns = async (override: (app: App) => void, content?: object) => {
       const first = create(content)
       override(first)

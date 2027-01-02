@@ -5,8 +5,11 @@ import type { TSchema } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 
 /**
- * The schema of the defaults that a config sets, every property of which may be left out. With `showsDefaults` it says
- * the default of each option, for an editor.
+ * Creates the schema of the defaults in a config: a section for each command, with a property for each of its options.
+ * Every property may be left out.
+ *
+ * With `showsDefaults`, the schema has the default of each option, which an editor shows. Use it only for the schema
+ * that is saved as a file: a validator would write these defaults into the config.
  */
 export function defaultsSchemaOf(
   commands: ReadonlyMap<string, CommandWithDefaults>,
@@ -34,11 +37,14 @@ function valueSchemaOf(option: Option, shownDefault: Option['defaultValue']): TS
   if (option.type === 'boolean') {
     return Type.Boolean(described)
   }
-  return option.variadic ? Type.Array(wordSchemaOf(option), described) : wordSchemaOf(option, described)
+  return option.variadic
+    ? Type.Array(singleValueSchemaOf(option), described)
+    : singleValueSchemaOf(option, described)
 }
 
-// of one value. What is normalized is not yet so where it is written
-function wordSchemaOf({ type, choices, normalizeValue }: Option, described: object = {}): TSchema {
+// this is the schema of one value. An option that normalizes its values checks
+// the choices after that, so the schema lets any text through
+function singleValueSchemaOf({ type, choices, normalizeValue }: Option, described: object = {}): TSchema {
   if (choices && !normalizeValue) {
     const literals = choices.map((choice) => {
       return Type.Literal(choice)

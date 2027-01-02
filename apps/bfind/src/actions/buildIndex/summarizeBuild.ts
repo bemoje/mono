@@ -4,11 +4,12 @@ import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
 import fs from 'node:fs'
 import { round } from 'es-toolkit/math/round'
 import upath from 'upath'
-import { sort } from '@bemoje/iter/sort'
 
 /**
- * What a build of the index did: how many files it indexed, how large the index is and how long it took. Before
- * those, when the build counted them, how many files there are of each extension, the most first.
+ * Gives what a build of the index did: how many files it indexed, how large the index is and how long it took.
+ *
+ * When the build counted the files of each extension, those counts come first. The extension with the most files is
+ * first, and extensions with the same count are in alphabetical order.
  */
 export async function summarizeBuild(
   build: IndexBuild,
@@ -25,7 +26,9 @@ export async function summarizeBuild(
 }
 
 function mostFirst(counts: Readonly<Record<string, number>>): Record<string, number> {
-  return sort(counts, (a, b) => {
-    return b - a
+  const entries = Object.entries(counts).sort(([one, a], [other, b]) => {
+    // the walk finds the files in an order that is not the same twice
+    return b - a || (one < other ? -1 : 1)
   })
+  return Object.fromEntries(entries)
 }

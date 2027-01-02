@@ -9,7 +9,8 @@ import { promptOptionsOf } from '../../../../src/actions/search/promptOptionsOf'
 describe(readSearchLine.name, () => {
   const cmd = commandWithSearchOptions()
   const valuesOf = (line: string) => {
-    return optionValuesOf(readSearchLine(line, { cmd, options: promptOptionsOf(cmd) }))
+    const { options, args } = readSearchLine(line, { cmd, options: promptOptionsOf(cmd) })
+    return { globs: args, ...optionValuesOf(options) }
   }
 
   it('should read the words without an option as globs of the argument', () => {
@@ -18,7 +19,7 @@ describe(readSearchLine.name, () => {
       contentRegex: ['a b'],
       lineNumbers: true,
     })
-    expect(valuesOf('')).toEqual({})
+    expect(valuesOf('')).toEqual({ globs: [] })
   })
 
   it('should take an option only as a word of its own or with its value', () => {

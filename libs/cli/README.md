@@ -1,74 +1,90 @@
 # @bemoje/cli
 
-A type-safe CLI framework for building command-line interfaces with typed arguments, options, subcommands, and auto-generated help - without execution coupling.
+Build command-line apps with subcommands, typed arguments and options, and generated help. Parsing a command line runs nothing: you decide when the command runs.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
+
+```ts
+import { Command, runCli } from '@bemoje/cli'
+
+const cli = new Command('greet')
+  .addArgument('<name>')
+  .addOption('-l, --loud', { description: 'Shout the greeting.' })
+  .setAction((name, opts) => {
+    console.log(opts.loud ? `HELLO ${name.toUpperCase()}` : `Hello ${name}`)
+  })
+
+await runCli(cli)
+```
+
+`greet Ann --loud` prints `HELLO ANN`, and `greet --help` prints the help. The types come from the declarations: `name` is a `string`, and `opts.loud` is a `boolean | undefined`.
 
 ## Exports
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**Command**](./src/Command.ts): a type-safe CLI composer that can parse argv and generate help without execution coupling.
-- [**CommandLineError**](./src/CommandLineError.ts): What running a parsed command line rejects with when it is not valid: an option that is not known, an argument that is missing, a value that is not allowed. The message of the error has a line for each problem.
-- [**Help**](./src/Help.ts): This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the expected interface of the Command instance to parse, are both similar, but different and not compatible without custom adaptations.
-- [**completion**](./src/completion.ts): The plugin of the root of a CLI whose commands, flags and choices Tab completes in PowerShell and bash, from the commands as they are at that moment. It adds the command completion, which prints the script of a shell, and puts the line that loads it into the profile of the shell and takes it out again. The script completes the app by its name and its aliases.
-- [**defaultOf**](./src/defaultOf.ts): What an option of a command has when it is not typed: the answer of the first source that gives one, else the default of the developer, as it holds on the command. A list that adds to its default has that and every answer, the developer's first, down to a source that replaces the default.
-- [**env**](./src/env.ts): The plugin of the root of a CLI whose options each have an environment variable, which is their value when they are not typed. It is named by the prefix, the names of the commands to the one that declared the option, and the long name of the option. An option that has an action or is hidden from the config, there or on the command, has none.
-- [**findCommand**](./src/findCommand.ts): Finds subcommand by name or alias
-- [**findDeclaringCommand**](./src/findDeclaringCommand.ts): The command that an option of the command was added to: itself, or the nearest above it that has the long name. A built-in option and one of your own with that name are two.
-- [**findOption**](./src/findOption.ts): Finds option by name, short name or long name, among the options that apply to the command: its own and those it inherits
-- [**findUnknownOptionIndex**](./src/findUnknownOptionIndex.ts): Returns the index in argv of the first word that reads as an option and is none of the command's (its own and those it inherits): long (`--name`, `--name=value`, `--no-name` for a flag), short, or shorts given together (`-pf`). The value of an option that takes one is skipped, as the parser takes it. -1 when there is no such word before `--`.
-- [**getCommandAncestors**](./src/getCommandAncestors.ts): Returns all ancestor commands excluding this command
-- [**getCommandAndAncestors**](./src/getCommandAndAncestors.ts): Returns command and all ancestor commands in hierarchy
-- [**getCommandAndSiblings**](./src/getCommandAndSiblings.ts): Returns all sibling commands of the given command, including the command itself if it has a parent
-- [**getCommandOptions**](./src/getCommandOptions.ts): Returns the options that apply to a command: its own and those it inherits, the options of the root first. A built-in option (--help, --version) gives way to an option with its long name or its short flag, whichever of the two was added first: it is replaced, or keeps its long name only (as a copy: the option of the ancestor is not changed). Of two built-ins with one long name, the nearer counts. Each is as the overrides of the command and of those above it leave it.
-- [**getCommandSiblings**](./src/getCommandSiblings.ts): Returns all sibling commands of the given command, excluding the command itself.
-- [**getOwnOptions**](./src/getOwnOptions.ts): The options added to the command, without those it inherits, each as it holds on it.
-- [**givenArgumentsOf**](./src/givenArgumentsOf.ts): The words that a command takes as arguments, given as an option is, so that they can be handed on with the options, as those of a preset. They are named as its first argument is, and no value source answers for them. None of a command without arguments.
-- [**isConfigurable**](./src/isConfigurable.ts): Whether the option may be set for good, as by a config or an environment variable: then a preset may hold it too. Not one that is built in, has an action or is hidden from the config.
-- [**isConfigurableOn**](./src/isConfigurableOn.ts): Whether an option of the command may be set for good, as it holds on the command that declared it and on this one. Not one that the command does not have.
-- [**optionValuesOf**](./src/optionValuesOf.ts): The value of each option that is given, by its name: the later one wins, a list grows, and `--no-<long>` turns a flag off. An option with a value that is turned off is in it as undefined. An option that is not given is not in it, unless it is among those of `defaultsOf`.
-- [**parseOptionFlags**](./src/parseOptionFlags.ts): Parses option flags string into its components. The long name is words of letters, digits and underscores, a letter first, with one dash between two words.
-- [**readOptions**](./src/readOptions.ts): Reads words as the command line reads them: the options given, in their order, and what is wrong with them. A required option that is not given is no error. To read several lines in a row, read each on its own and join the lists.
-- [**resolveGivenOptions**](./src/resolveGivenOptions.ts): The options given as they end up, as few entries as say it: a later value has replaced an earlier one, a list has no value twice, and what ends off is gone. An option is named by its short flag where it has one, and its implicit value is left out. The entries are in the order of `options`, and an option that is not among those is left out. What turns an option off is said only where it would else be on.
-- [**runCli**](./src/runCli.ts): Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what that returned. An error, of a command line that is not valid or thrown by what ran, is logged in red with the logger of the command that matched, that of `cli` when none did yet, and the exit code of the process is set to 1: nothing is thrown, and the process is not ended, so what is still to be done is done. What `ansi-colors` colors, the help too, has no color in a pipe or a file, nor where `NO_COLOR` is set and not empty; `FORCE_COLOR=1` keeps it. Where the shell asks for the candidates of Tab completion, an error is no candidate: nothing is logged, and the exit code stays 0.
-- [**writeOptionWords**](./src/writeOptionWords.ts): Writes options as the words that give them, the inverse of reading them: the order and the names are kept, also of what is turned off. A value that starts with a dash is written in one word with its long name, and an implicit value is not written. Arguments come before the options, which would else take them for values, or after them and `--` when one starts with a dash.
+- [**Command**](./src/Command.ts): A command of a CLI app, with its arguments, its options, its subcommands and the function that it runs. The command that you create yourself is the root of the app.
+- [**CommandLineError**](./src/CommandLineError.ts): The error of a command line that is not valid, such as one with an unknown option or without a required argument. Executing the `ParseArgvResult` of such a command line rejects with it.
+- [**Help**](./src/Help.ts): Renders the help text of a command. To change how the help looks, change its settings or replace its methods in the callback that extends the help of a `Command`.
+- [**completion**](./src/completion.ts): The plugin that completes commands, options and choices when the user presses Tab in PowerShell or bash. Use it on the root of the app.
+- [**defaultOf**](./src/defaultOf.ts): Get the value that an option has on a command when the user does not type it: the value of a value source, or else the default of the option. The result also says which sources the value is from.
+- [**env**](./src/env.ts): The plugin that gives each option an environment variable, which sets the option when the user does not type it.
+- [**findCommand**](./src/findCommand.ts): Find a subcommand of a command by its name or by one of its aliases. Commands further down are not searched.
+- [**findDeclaringCommand**](./src/findDeclaringCommand.ts): Find the command that an option of a command was added to: the command itself, or else the nearest command above it that declares an option with that long flag.
+- [**findOption**](./src/findOption.ts): Find an option that a command has, declared or inherited, by its name or one of its flags: `'dryRun'`, `'--dry-run'` or `'-d'`.
+- [**findUnknownOptionIndex**](./src/findUnknownOptionIndex.ts): Find the first option in `argv` that a command does not know, and get its index. The index is -1 when there is no such option before `--`.
+- [**getCommandAncestors**](./src/getCommandAncestors.ts): List the commands above a command, its parent first and the root last.
+- [**getCommandAndAncestors**](./src/getCommandAndAncestors.ts): List a command and the commands above it, the command itself first and the root last.
+- [**getCommandAndSiblings**](./src/getCommandAndSiblings.ts): List the subcommands of the parent of a command, which include the command itself. For the root, the list has only the root.
+- [**getCommandOptions**](./src/getCommandOptions.ts): List the options that a command has: those that it declares and those that it inherits, as its command line is parsed with them. The options of the root come first.
+- [**getCommandSiblings**](./src/getCommandSiblings.ts): List the other subcommands of the parent of a command. The list is empty for the root.
+- [**getDeclaredOptions**](./src/getDeclaredOptions.ts): List the options that were added to a command itself, without the options that it inherits. Each has the changes that were made by overrides on the command or on a command above it.
+- [**isConfigurable**](./src/isConfigurable.ts): Whether an option can be set in a config file or in a preset, and not only be typed. A built-in option, an option with an action and an option that is hidden from the config cannot.
+- [**isConfigurableOn**](./src/isConfigurableOn.ts): Whether an option can have an environment variable on a command. It has to be configurable on two commands, with the overrides of each: on the command itself, and on the command that declares the option, whose name is in the variable.
+- [**optionValuesOf**](./src/optionValuesOf.ts): Get the value of each parsed option, by the name of the option.
+- [**parseOptionFlags**](./src/parseOptionFlags.ts): Split the declaration of an option, such as `-o, --out-dir <path>`, into its short flag, its long flag, its name in camel case and the name of its value.
+- [**parseOptions**](./src/parseOptions.ts): Parse options and arguments without running a command, such as a command line that is saved or that is still being typed.
+- [**runCli**](./src/runCli.ts): Run an app from its entry file: parse the command line of the process, run the command, and log an error. It gives back what the action of the command returned.
+- [**simplifyOptions**](./src/simplifyOptions.ts): Get the fewest options that have the same effect as the ones that were typed, such as to show a command line again or to save it.
+- [**toArgv**](./src/toArgv.ts): Write options and arguments as argv, which is the opposite of `parseOptions`. Use it to save a command line, or to hand it to another program.
 
 Types:
 
-- [**ActionHandler**](./src/types/ActionHandler.ts): Action handler function type, which receives parsed arguments and options as well as the context of the run. What it returns, or what that resolves to, is what running the parse result gives back.
-- [**Argument**](./src/types/Argument.ts): Base descriptor for command-line arguments with shared properties
-- [**Arguments**](./src/types/Arguments.ts): Parsed command-line arguments
-- [**CompletionCandidate**](./src/types/CompletionCandidate.ts): A word that may be typed at the cursor, and what the help says of it
-- [**CompletionPlugin**](./src/types/CompletionPlugin.ts): What the plugin of Tab completion puts on a command
-- [**CompletionSettings**](./src/types/CompletionSettings.ts): What an app says of its own to the plugin of Tab completion
-- [**CompletionShell**](./src/types/CompletionShell.ts): A shell that can complete a CLI: PowerShell is 7 and Windows PowerShell 5.1
-- [**ConsoleLike**](./src/types/ConsoleLike.ts): What a command logs with: `console`, or a logger of the same methods.
-- [**EnvPlugin**](./src/types/EnvPlugin.ts): What the plugin of the environment puts on the root.
-- [**Example**](./src/types/Example.ts): An example of a command: a command line, and what it does
-- [**GivenOption**](./src/types/GivenOption.ts): An option as it is named in the words, with the values given to it there.
-- [**HelpSettings**](./src/types/HelpSettings.ts): The settings of the help, its properties without its methods: those given are set, the others left as they are.
-- [**ICommand**](./src/types/ICommand.ts): A command as it is read: what the help, the parser and the helpers that walk the tree of commands take. Any command is one, whatever its typed arguments, options and action, which make two command types unassignable.
-- [**IHelp**](./src/types/IHelp.ts): The settings and methods that render the help text of a command.
-- [**InferActionArgs**](./src/types/InferActionArgs.ts): Infer the argument type of the action of a command.
-- [**InferActionOptions**](./src/types/InferActionOptions.ts): Infer the options type of the action of a command.
-- [**Middleware**](./src/types/Middleware.ts): A function around the action of a command and of every command below it; not around the action of an option, as that of `--help`. `next()` runs what is inside and resolves to what the action returned; a middleware that does not call it ends the run. What the middleware returns is awaited and otherwise ignored.
-- [**Option**](./src/types/Option.ts): Base descriptor for command-line options with shared properties
-- [**OptionActionHandler**](./src/types/OptionActionHandler.ts): The action of an option, which runs in place of the action of the command when the option is given, as `--help` does. What it returns (or resolves to) is what running the parse result gives back.
-- [**OptionChanges**](./src/types/OptionChanges.ts): What a command may change of an option it has: how it is shown and what it has by default, nothing of how it is read. What is left out stays as it is.
-- [**OptionDefault**](./src/types/OptionDefault.ts): What an option has on a command when it is not typed.
-- [**OptionOverride**](./src/types/OptionOverride.ts): What a command changes of an option it has, for itself and for the commands below it.
-- [**OptionUsage**](./src/types/OptionUsage.ts): Union of all option usage pattern types. The short flag may be left out: `--long`
-- [**OptionValueOf**](./src/types/OptionValueOf.ts): One value of an option of that type
-- [**OptionValueType**](./src/types/OptionValueType.ts): What the words of an option that takes a value are read as
-- [**Options**](./src/types/Options.ts): Parsed command-line options
-- [**ParseArgvResult**](./src/types/ParseArgvResult.ts): What parsing a command line gives: the command that matched, its parsed arguments and options, and a function that runs its action.
-- [**PluginBuilder**](./src/types/PluginBuilder.ts): What only a plugin can do: offer an object to other code, wait until the app has declared its commands and options, change the options that the user typed, and look up those that the user did not type. A plugin gets it as its second parameter, beside the command that uses the plugin.
-- [**Plugins**](./src/types/Plugins.ts): The plugins of a command by their names: what each put on it
-- [**RunContext**](./src/types/RunContext.ts): What an action, the action of an option and a middleware are given of the run they are part of: the command that matched, what was parsed for it, and a logger. The context of any command is one of this type, so a function that takes one takes the context of every command.
-- [**RunContextOf**](./src/types/RunContextOf.ts): The context of a run of a command: its arguments, its options with those it inherits, its subcommands and plugins.
-- [**SubCommands**](./src/types/SubCommands.ts): The subcommands of a command, by their names: any command is one, whatever its typed arguments and options
-- [**ValueSource**](./src/types/ValueSource.ts): Where the value of an option comes from when it is not typed, as the environment or a config.
+- [**ActionHandler**](./src/types/ActionHandler.ts): The function that a command runs. It gets the arguments in the order they were declared, then the options, then the `RunContext`.
+- [**Argument**](./src/types/Argument.ts): One argument that a command declares: a value that is typed without a flag, such as the file in `cat notes.txt`.
+- [**Arguments**](./src/types/Arguments.ts): The values that a command gets for its arguments, in the order they were declared. An argument that was not typed and has no default is undefined.
+- [**CompletionApi**](./src/types/CompletionApi.ts): What the `completion` plugin offers to other code: the candidates at the cursor, and the script of each shell.
+- [**CompletionCandidate**](./src/types/CompletionCandidate.ts): One suggestion at the cursor: the text that goes on the command line, and what the shell says about it.
+- [**CompletionSettings**](./src/types/CompletionSettings.ts): The settings of the `completion` plugin. All of them may be left out.
+- [**CompletionShell**](./src/types/CompletionShell.ts): A shell that the `completion` plugin supports. `'powershell'` is both PowerShell 7 and Windows PowerShell 5.1.
+- [**ConsoleLike**](./src/types/ConsoleLike.ts): What a command can log with: `console`, or a logger with the same methods.
+- [**EnvApi**](./src/types/EnvApi.ts): What the `env` plugin offers to other code: the environment variable of each option.
+- [**Example**](./src/types/Example.ts): An example for the help of a command: a command line, and what it does.
+- [**HelpSettings**](./src/types/HelpSettings.ts): The settings that the help of a command can be given, such as its width. They are the properties of `IHelp` that are not methods. A setting that is left out keeps its value.
+- [**ICommand**](./src/types/ICommand.ts): Any command, without the types of its own arguments, options and action. Use it as the parameter type of a function that works on every command.
+- [**IHelp**](./src/types/IHelp.ts): The settings and methods that render the help text of a command. To change how help looks, set or replace them in the callback that extends the help of a `Command`.
+- [**InferActionArgs**](./src/types/InferActionArgs.ts): Gets the types of the arguments of a command. Use it to write the action of the command apart from the command.
+- [**InferActionOptions**](./src/types/InferActionOptions.ts): Gets the types of the options of a command. Use it to write the action of the command apart from the command.
+- [**InputTransform**](./src/types/InputTransform.ts): Changes what the user typed, before it is checked. A plugin adds one with its `PluginBuilder`, for example to let one option stand for others.
+- [**Middleware**](./src/types/Middleware.ts): Code that runs around the action of a command, such as timing, or setup and cleanup.
+- [**Option**](./src/types/Option.ts): One option that a command declares, such as `-o, --output <path>`.
+- [**OptionActionHandler**](./src/types/OptionActionHandler.ts): The function that an option runs in place of the action of the command, as `--help` does. It gets the `RunContext`, which holds the errors when the command line has any.
+- [**OptionChanges**](./src/types/OptionChanges.ts): What a command may change about an option that it has: how the help shows it, its default, and whether it can be configured. A property that is left out stays as it is. How the option is parsed cannot change.
+- [**OptionDefault**](./src/types/OptionDefault.ts): The value that an option has when the user does not type it, and where that value is from. `defaultOf` gives it.
+- [**OptionOverride**](./src/types/OptionOverride.ts): One change that a command makes to an option it has. It applies to the commands below it too.
+- [**OptionUsage**](./src/types/OptionUsage.ts): How an option is declared: `-v, --verbose`, `-o, --output <path>`. The short flag may be left out.
+- [**OptionValueOf**](./src/types/OptionValueOf.ts): The type of one value of an option: a number for the type `'number'`, and else a string.
+- [**OptionValueType**](./src/types/OptionValueType.ts): The types that an option with a value can be declared with. For `'number'`, the typed text is converted to a number.
+- [**Options**](./src/types/Options.ts): The values that a command gets for its options, by the name of each option in camel case. An option without a value is undefined.
+- [**ParseArgvResult**](./src/types/ParseArgvResult.ts): A parsed command line: the command that it is for, the values, the errors, and a function that runs the command. Nothing has run yet.
+- [**ParsedInput**](./src/types/ParsedInput.ts): What the user typed after the name of a command, parsed: the options and the arguments. `parseOptions` gives it, and `toArgv` writes it back as argv.
+- [**ParsedOption**](./src/types/ParsedOption.ts): One option that the user typed, matched to the option that the command declares.
+- [**PluginApis**](./src/types/PluginApis.ts): What the plugins of a command offer to other code: one object for each plugin, by its name. A plugin puts it there with its `PluginBuilder`.
+- [**PluginBuilder**](./src/types/PluginBuilder.ts): What only a plugin can do: offer an object to other code, wait until the app has declared its commands and options, change the options and the arguments that the user typed, and look up the options that the user did not type. A plugin gets it as its second parameter, beside the command that uses the plugin.
+- [**RunContext**](./src/types/RunContext.ts): What an action gets to know about its run: the command, the values of its arguments and options, and a logger. A middleware and the action of an option get it too.
+- [**RunContextOf**](./src/types/RunContextOf.ts): Gets the type of the `RunContext` of one command. Use it for a function that the action of the command calls with its context.
+- [**SubCommands**](./src/types/SubCommands.ts): The subcommands of a command, by name. Any command fits, whatever the types of its arguments and options.
+- [**ValueSource**](./src/types/ValueSource.ts): A place to look up the value of an option that the user did not type, such as the environment or a config file. A plugin adds one with its `PluginBuilder`.
 
 <!-- EXPORTS_END -->
 
@@ -80,28 +96,26 @@ npm install @bemoje/cli
 
 ## Features
 
-- **Full type inference** - Arguments, options, and parsed results are fully typed. The types update as you chain `.addArgument()` and `.addOption()` calls.
-- **Declarative, chainable API** - Build commands fluently with method chaining; each call returns a narrowed type.
-- **Subcommand hierarchies** - Nest commands arbitrarily deep. A subcommand inherits the options, middleware, logger and help settings of its ancestors, also those added after it.
-- **Auto-generated help** - Colorized, grouped, and wrapped help output from your command definitions. Fully customizable via the `Help` class.
-- **Built-in `--help` and `--version` flags** - `--help` is added to every root command, `--version` with `setVersion()`. An option of your own with the same long name replaces one, and one of your own may take its short flag.
-- **Options with an action** - An option can carry an action that runs in place of the action of the command when it is given, as `--help` does.
-- **Middleware** - Wrap the work of a command and of every command below it: timing, setup and teardown, a guard.
-- **Plugins** - One `use` adds a feature to a command, with its types: options, commands, middleware, and an object that other code can call.
-- **Completion** - Tab completes the commands, flags and choices of an app in PowerShell and bash, by one plugin.
-- **Parse-only design** - `parseArgv()` returns a result object with `args`, `opts`, `errors`, `optionAction`, and an `execute()` method. You control when and whether execution happens.
-- **Validation** - Missing required arguments and options, options given without their value, unknown options and subcommands, arguments no definition takes, and invalid choices are reported as errors on the result.
-- **Variadic arguments and options** - Both arguments and options support variadic (`...`) syntax to collect multiple values into arrays.
-- **Value sources** - Where an option that is not typed gets its value is a list that plugins add to: the `env` plugin gives each option an environment variable.
-- **Argument and option choices** - Restrict allowed values with `choices` arrays; violations are reported as validation errors.
-- **Number options** - `type: 'number'` gives numbers, and refuses a word that is none.
-- **Negation** - `--no-<long>` turns off a flag, and an option with an implicit value.
-- **Reading and writing options** - `readOptions`, `optionValuesOf` and `writeOptionWords` read words as a command does, and write them again.
-- **kebab-case to camelCase mapping** - Multi-word option names like `--output-dir` are automatically available as `opts.outputDir`.
-- **Hidden commands and options** - Exclude items from help output while keeping them functional.
-- **Grouped help sections** - Organize options and subcommands into named groups in the help output.
+- **Types from your declarations** - The types of the arguments and the options follow each `.addArgument()` and `.addOption()` in the chain, and the action gets them.
+- **Subcommands** - Commands nest to any depth. A subcommand inherits the options, the middleware, the logger and the help settings of the commands above it, also when they are added later.
+- **Help** - The help is made from the declarations, with colors, groups and wrapped lines. Its settings and every part of it can be changed.
+- **`--help` and `--version`** - A root command has `--help`, and `setVersion()` adds `--version`. An option of your own can replace each of them, or take its short flag.
+- **Parsing runs nothing** - `parseArgv()` returns a result with the values and the errors. The command runs when you call `execute()` on the result.
+- **Errors** - A missing argument or option, a missing value, an unknown option or subcommand, an argument too many and a value that is not among the choices are each an error on the result.
+- **Lists, choices and numbers** - An argument or an option can take a list (`...`) or only some values (`choices`), and an option can take numbers (`type: 'number'`).
+- **Turning an option off** - `--no-<long>` turns off a flag, and an option with an implicit value.
+- **Options with an action** - An option can run an action of its own in place of the command, as `--help` does.
+- **Middleware** - Code can run around the action of a command and of every command below it, for timing, for setup and cleanup, or to stop the command.
+- **Plugins** - `use` adds a feature to a command together with its types. The lib has one for environment variables and one for Tab completion in PowerShell and bash.
+- **Command lines as data** - `parseOptions`, `optionValuesOf` and `toArgv` parse a command line without a command, and write one.
 
 ## Usage
+
+These words are used for a command line, such as `app build src --out dist --watch`:
+
+- **argv** is the list of items typed after the name of the program: `build`, `src`, `--out`, `dist`, `--watch`.
+- An **option** is typed with a **flag**, which starts with a dash: `--out dist`, or `-o dist` with its short flag. An option that takes no value is typed as a flag alone, so it is called a flag too: `--watch`.
+- An **argument** is a value that is typed without a flag: `src`.
 
 ### Basic Command
 
@@ -122,7 +136,7 @@ await cli.parseArgv().execute()
 
 ### Arguments
 
-Arguments are positional values parsed from `argv`. They support required (`<name>`), optional (`[name]`), and variadic (`<name...>`, `[name...]`) forms.
+An argument is required (`<name>`) or may be left out (`[name]`). With dots, it takes a list (`<name...>`, `[name...]`).
 
 ```ts
 const cmd = new Command('copy')
@@ -136,7 +150,7 @@ cmd.parseArgv(['file.txt'])
 // args: ['file.txt', '.']
 ```
 
-**Variadic arguments** collect all remaining positional values into an array. Only the last argument may be variadic.
+**An argument with dots** takes every argument that is left, as a list:
 
 ```ts
 const cmd = new Command('concat').addArgument('<files...>').setAction((files, opts) => {
@@ -148,24 +162,33 @@ cmd.parseArgv(['a.txt', 'b.txt', 'c.txt'])
 // args: [['a.txt', 'b.txt', 'c.txt']]
 ```
 
-**Choices** can restrict which values are accepted:
+**Choices** say which values are allowed:
 
 ```ts
 const cmd = new Command('deploy').addArgument('<env>', { choices: ['dev', 'staging', 'prod'] })
 ```
 
-**Ordering rules** are enforced at both the type level and at runtime:
+**What goes together** is checked by the types, and again when the app runs:
 
-- Required arguments must come before optional ones
-- Only the last argument may be variadic
-- An argument that is left out is its default, else `undefined` (`[]` when variadic): the action gets one parameter per argument, always
-- A command with arguments cannot have subcommands, and a command with subcommands cannot have arguments: a word after its name could then be either. It can have options and an action.
+- A required argument comes before every argument that may be left out.
+- Only the last argument takes a list.
+- A command has arguments or subcommands, not both. Otherwise nothing would tell whether an item after the name of the command is a subcommand or an argument.
+
+The action always gets one parameter for each argument. An argument that was not typed is its default, or else `undefined`, or else an empty list for an argument with dots.
 
 ### Options
 
-Options are named flags parsed from `argv`. The format is `-<short>, --<long> [value-syntax]`, or `--<long> [value-syntax]` for an option without a short flag.
+An option is declared by its flags and what it takes: `-o, --output <dir>`. The short flag may be left out: `--output <dir>`.
 
-An option written with `<value>` is required: when it is not given and has no `defaultValue` and no value of a source, `parseArgv()` reports `Missing option ...` in `errors`. Write it `[value]` when it may be left out, or give it `required: false`, which keeps `<value>` in the help. In every case, an option that takes a value must be given one: `--output` at the end of argv, or followed by another option, is the error `Option --output requires a value`. A `[value]` option with an `implicitValue` is the exception: given without a value, it has that one (`.addOption('-c, --cwd [dir]', { implicitValue: '.' })`: `--cwd` is `.`). So is a `[values...]` option: given without a value, it is an empty list, also when it has a `defaultValue`, which is how that is cleared. A value is given as `--output dist`, `--output=dist`, `-o dist`, `-odist` or `-o=dist`; a negative number or a lone `-` is taken as a value, and any value that starts with `-` can be given with `=` (`--output=-x`).
+| Declared as            | The option                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| `-v, --verbose`        | is a flag, which takes no value                                                     |
+| `-o, --output <dir>`   | is required, unless it has `required: false`                                        |
+| `-o, --output [dir]`   | may be left out                                                                     |
+| `-e, --ext <names...>` | is required, unless it has `required: false`, and takes a list of one value or more |
+| `-e, --ext [names...]` | may be left out, and takes a list of any number of values                           |
+
+A required option is an error when it is not typed and has no `defaultValue` and no value from a value source: `Missing option -o, --output <dir>`.
 
 ```ts
 const cmd = new Command('build')
@@ -179,7 +202,14 @@ const cmd = new Command('build')
   })
 ```
 
-**Variadic options** collect multiple values into an array, up to the next option or `--`. Given more than once, they keep the values of every time. An optional one (`[patterns...]`) given with no value is `[]`:
+**A value** is typed as `--output dist`, `--output=dist`, `-o dist`, `-odist` or `-o=dist`. A negative number and a lone `-` are values. Any other value that starts with a dash needs the `=`: `--output=-x`.
+
+An option that is typed without its value is the error `Option --output requires a value`. There are two exceptions:
+
+- An option `[dir]` with an `implicitValue` then has that value. With `.addOption('-c, --cwd [dir]', { implicitValue: '.' })`, `--cwd` alone is `.`.
+- An option `[names...]` is then an empty list. This is how a user clears its `defaultValue`.
+
+**A list** has the values up to the next option or `--`. When the option is typed more than once, the list has the values of every time.
 
 ```ts
 const cmd = new Command('lint')
@@ -191,15 +221,7 @@ cmd.parseArgv(['-i', 'src', 'lib', '-e', 'test'])
 // opts.exclude: ['test']
 ```
 
-**Numbers** - with `type: 'number'`, the values, the `defaultValue`, the `implicitValue`, the `choices` and `opts.<name>` of an option that takes a value are numbers, a list `number[]`. A word that is no plain decimal, as `12`, `-3` and `0.5` are (not `1e3`, `0x10`, `.5` or `+1`), is an error that names the flag, also in a variable. Choices are compared as numbers. Such an option takes no `normalizeValue`; whether a number is whole or in range is yours to check.
-
-```ts
-const cmd = new Command('serve').addOption('-p, --port [n]', { type: 'number', defaultValue: 8080 })
-
-cmd.parseArgv(['--port', '3000']).opts.port // number: 3000
-```
-
-**A list that adds** - what is given replaces the default of a list. With `addsToDefault`, it comes after the default instead, no value twice. The help says `adds to the default`.
+**A list that adds to its default** has `addsToDefault`. What is typed comes after the default, and no value is there twice. Without it, what is typed replaces the default. The help says `adds to the default`.
 
 ```ts
 const cmd = new Command('scan').addOption('-i, --ignore [globs...]', {
@@ -210,7 +232,17 @@ const cmd = new Command('scan').addOption('-i, --ignore [globs...]', {
 cmd.parseArgv(['-i', 'tmp', '.git']).opts.ignore // ['.git', 'tmp']
 ```
 
-**Option choices** restrict valid values:
+**Numbers** come from `type: 'number'`. The values, the `defaultValue`, the `implicitValue` and the `choices` of the option are then numbers.
+
+```ts
+const cmd = new Command('serve').addOption('-p, --port [n]', { type: 'number', defaultValue: 8080 })
+
+cmd.parseArgv(['--port', '3000']).opts.port // number: 3000
+```
+
+Only a plain decimal number is allowed, such as `12`, `-3` and `0.5`. Anything else is an error, such as `1e3`, `0x10`, `.5` and `+1`. Check in the action whether a number is whole or in range.
+
+**Choices** say which values are allowed:
 
 ```ts
 const cmd = new Command('format').addOption('-f, --format <type>', {
@@ -219,7 +251,7 @@ const cmd = new Command('format').addOption('-f, --format <type>', {
 })
 ```
 
-**Normalized values** - `normalizeValue`, of an option that takes a value, makes a value as it is written into the one that is kept, so that a list and what is written again see that one. It is applied to every value given in words and to those of a value source, not to a `defaultValue` or an `implicitValue`. `choices` are checked against the normalized value. It leaves what it has made as it is, as that is read again. What it throws is an error of the command line:
+**Normalized values** have the form that the program uses. `normalizeValue` changes each typed value, and each value of a value source, before the `choices` are checked. It does not change a `defaultValue` or an `implicitValue`.
 
 ```ts
 const cmd = new Command('find').addOption('-e, --ext [exts...]', {
@@ -230,74 +262,9 @@ cmd.parseArgv(['-e', 'ts', '.md'])
 // opts.ext: ['.ts', '.md']
 ```
 
-**Value sources** say what an option has when it is not typed. A [plugin](#plugins) adds one to a command, and it holds on the commands below it. For a source of your own, write the plugin where you use it:
+A command line that is saved and parsed again is normalized again, so `normalizeValue` must leave its own result as it is. What it throws is an error of the command line. An option with numbers cannot have it.
 
-```ts
-const fromFile: Record<string, string> = { region: 'eu' }
-
-const cmd = new Command('deploy')
-  .use((cmd, pluginBuilder) => {
-    pluginBuilder.addValueSource({ name: 'file', valueOf: (option) => fromFile[option.name] })
-    return cmd
-  })
-  .addOption('--region <name>', { defaultValue: 'us' })
-
-cmd.parseArgv([]).opts.region // 'eu'
-```
-
-- What is typed wins, then the sources in the order added, those of the root first, then `defaultValue`, as [overridden](#subcommands) on the command.
-- A list that adds has them all, no value twice: the `defaultValue`, each answer, the last added first, then what is typed. With `replacesDefault`, the answer of a source takes the place of the `defaultValue` and of the sources after it.
-- `valueOf(option, cmd)` answers with the value in the type of the option, or nothing. It is checked as a typed value is (type, `choices`, `normalizeValue`). What it throws, or what is wrong, is an error of the command line that names the option and the source.
-- A check of your own is said the same way when the option has it: `assertSourceValue(value)` is given each value of a source and throws for one the option does not take. A typed value is not given to it.
-
-  ```ts
-  cmd.addOption('--depth <n>', {
-    type: 'number',
-    assertSourceValue: (depth) => {
-      if (Number(depth) < 0) throw new Error('No number below zero.')
-    },
-  })
-  // Invalid option value --depth <n> from environment: No number below zero.
-  ```
-
-- The help shows `(default: eu from file)`, or `(default: from file)` with `hidesValue`.
-- `defaultOf(option, cmd)` gives that value, what it is from and what is wrong with it.
-
-**Environment variables** - `env` is the plugin of the root that adds the source `environment`:
-
-```ts
-import { env } from '@bemoje/cli/env'
-
-const cli = new Command('app')
-  .use(env({ prefix: 'APP' }))
-  .addCommand('serve', (cmd) => cmd.addOption('-p, --port [n]', { type: 'number' }))
-
-// APP_SERVE_PORT=80 app serve: opts.port is 80
-```
-
-The variable of an option is the prefix, the commands from below the root to the one that declared it, and its long name. An option that has an action or is hidden from the config, there or on the command, has none, and two options with one variable are an error, checked once the app has all its options. A flag is on for `true`, `t`, `yes`, `y` and `1` in any case. A comma always parts a list, so a glob such as `{.,}cache` is for a config or the command line. The help never shows a value of the environment, and ends with one line that says the rule.
-
-**Hidden from the config** - an option with `hideFromConfig: true` has no property in the config file of an app that takes its defaults from one, and no environment variable.
-
-**Hidden from the help** - the help leaves out an option with `hideFromHelp: true`, and a command after `setHideFromHelp()`:
-
-```ts
-const cmd = new Command('tool').addOption('-x, --experimental', {
-  description: 'Experimental feature',
-  hideFromHelp: true,
-})
-```
-
-**Grouped options** appear under custom headings in help: the group in start case, ending in `Options` (`Network Options`). A group of commands (`setGroup`) is `<Group> Commands`; the rest are under `Options` and `Commands`.
-
-```ts
-const cmd = new Command('server')
-  .addOption('-p, --port <n>', { description: 'Port number', group: 'Network' })
-  .addOption('-H, --host [addr]', { description: 'Host address', group: 'Network' })
-  .addOption('-v, --verbose', { description: 'Verbose logging', group: 'Logging' })
-```
-
-**Negation** - `--no-<long>` turns a flag off, and an option written `[value]` that has an `implicitValue`, no list: it then has no value, neither its default nor that of a source. It takes no value (`--color=false` is an error), and a later word wins. The help says so after the description, but not for `--help`, `--version` and an option with an `action`:
+**Turn an option off** with `--no-<long>`. It works for a flag, and for an option `[value]` that has an `implicitValue`. The option then has no value, not even its default or the value of a value source. When an option is typed more than once, the last one wins.
 
 ```ts
 const cmd = new Command('build')
@@ -309,25 +276,9 @@ cmd.parseArgv(['--color', '--no-color', '--no-open'])
 // opts: { color: false }
 ```
 
-Any other option that takes a value cannot be negated: a later value replaces an earlier one, and a list only grows. An option with a `[value]`, a `defaultValue` and an `implicitValue` is typed as one that may have no value.
+Any other option with a value cannot be turned off, and `--no-<long>` is then an error. So is `--color=false`, as a flag takes no value. The help shows the `--no-` flag of an option, but not for `--help`, `--version` and an option with an `action`.
 
-**Reading words yourself**, as of a line that is stored or typed:
-
-- `readOptions(words, options)` gives the options in their order (`given`), the words that are no option nor the value of one (`args`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`); a long name in another case (`--lineNumbers`) is still an unknown option.
-- `optionValuesOf(given)` gives the value of each option given: one with a value that is turned off is `undefined`, one that is not given is not there. With `{ defaultsOf: { cmd, options } }`, what those options have on the command when not typed fills in the rest.
-- `writeOptionWords(given)` writes them as words again, with `{ longNames: true }` each option by its long flag.
-- `givenArgumentsOf(cmd, words)` gives the words a command takes as arguments as an entry among those given, so that they can be handed on with the options: `writeOptionWords` writes them first, and a `transformInput` of a plugin that gives such an entry adds to the arguments.
-- `resolveGivenOptions(given, options, otherwise)` gives them as they end up, in the order of `options`: written, the shortest words that say the same. `otherwise` is what each option has when nothing is given, by name: what turns one off is said only where that is on.
-
-```ts
-const { given } = readOptions(['-e', 'ts', '-n', '--no-line-numbers'], cmd.options)
-
-optionValuesOf(given) // { ext: ['ts'], lineNumbers: false }
-writeOptionWords(given) // ['-e', 'ts', '-n', '--no-line-numbers']
-writeOptionWords(given, { longNames: true }) // ['--ext', 'ts', '--line-numbers', '--no-line-numbers']
-```
-
-**kebab-case to camelCase** - multi-word option names are automatically camelCased:
+**The name in `opts`** is the long flag in camel case. On the command line, only the long flag itself is known: `--outputDir` is an unknown option, and the error says `Did you mean --output-dir?`.
 
 ```ts
 const cmd = new Command('build').addOption('-o, --output-dir <path>', { description: 'Output directory' })
@@ -336,35 +287,103 @@ cmd.parseArgv(['--output-dir', '/tmp'])
 // opts.outputDir: '/tmp'
 ```
 
-The long flag is read only as it is declared: `--outputDir` is an unknown option, and the error says `Did you mean --output-dir?`.
+**Hide an option** from the help and from Tab completion with `hideFromHelp: true`. A command is hidden with `setHideFromHelp()`. Both can still be typed.
+
+```ts
+const cmd = new Command('tool').addOption('-x, --experimental', {
+  description: 'Experimental feature',
+  hideFromHelp: true,
+})
+```
+
+An option with `hideFromConfig: true` can only be typed: it has no environment variable, and no place in the config file of an app that has one.
+
+**Group options** in the help by `group`. The heading is the group in start case, followed by "Options": "Network Options". `setGroup` does the same for a command: "Build Commands".
+
+```ts
+const cmd = new Command('server')
+  .addOption('-p, --port <n>', { description: 'Port number', group: 'Network' })
+  .addOption('-H, --host [addr]', { description: 'Host address', group: 'Network' })
+  .addOption('-v, --verbose', { description: 'Verbose logging', group: 'Logging' })
+```
+
+### Value sources
+
+A value source is a place to look up an option that the user did not type, such as the environment or a config file. A [plugin](#plugins) adds one to a command, and it is used for the commands below it too. For a source of your own, write the plugin where you use it:
+
+```ts
+const fromFile: Record<string, string> = { region: 'eu' }
+
+const cmd = new Command('deploy')
+  .use((cmd, pluginBuilder) => {
+    pluginBuilder.addValueSource({ name: 'file', valueFor: (option) => fromFile[option.name] })
+    return cmd
+  })
+  .addOption('--region <name>', { defaultValue: 'us' })
+
+cmd.parseArgv([]).opts.region // 'eu'
+```
+
+- What is typed wins over every source, and a source wins over the `defaultValue`. The sources of the root are asked first, and the sources of one command in the order they were added. The first that has a value wins.
+- A list that [adds to its default](#options) has the values of all of them: first the `defaultValue`, then the sources, the one that was asked last first, and then what is typed. When a source with `replacesDefault` has a value, the `defaultValue` and the sources after it are left out.
+- `valueFor(option, cmd)` returns a value of the type of the option, or `undefined`. The value is normalized and checked as a typed one is. When it is not valid, or when `valueFor` throws, the command line has an error that names the option and the source.
+- The help shows `(default: eu from file)`. For a source with `hidesValue`, it shows `(default: from file)`.
+- `defaultOf(option, cmd)` gives the value that an option has when it is not typed, the sources it is from, and its error.
+
+An option can refuse a value of a source with `assertSourceValue`. It is not called for a typed value: check that in the action.
+
+```ts
+cmd.addOption('--depth <n>', {
+  type: 'number',
+  assertSourceValue: (depth) => {
+    if (Number(depth) < 0) throw new Error('No number below zero.')
+  },
+})
+// Invalid option value --depth <n> from environment: No number below zero.
+```
+
+### Environment variables
+
+The plugin `env` gives each option an environment variable. Use it on the root:
+
+```ts
+import { env } from '@bemoje/cli/env'
+
+const cli = new Command('app')
+  .use(env({ prefix: 'APP' }))
+  .addCommand('serve', (cmd) => cmd.addOption('-p, --port [n]', { type: 'number' }))
+
+// APP_SERVE_PORT=80 app serve: opts.port is 80
+```
+
+- The name of a variable is the prefix, the names of the commands below the root down to the command that declares the option, and the long flag.
+- An option with an `action`, a built-in option and an option with `hideFromConfig` have no variable. Neither has an option whose name every JavaScript object has as a property, such as `--to-string`.
+- A variable wins over a config file when `env` is used before the plugin that reads the file.
+- Two options with the same variable are an error, which comes before the first command line is parsed or the first help is rendered.
+- A flag is on for `true`, `t`, `yes`, `y` and `1` in any case, and off for any other text.
+- A list is split at every comma, so a glob such as `{.,}cache` cannot be set by a variable.
+- The help never shows the value of a variable. The help of a command ends with a line that names the variable of one of its options as an example.
+
+### Parsing without a command
+
+Four functions work on options and arguments as data. Use them for a command line that is saved, or that the user is still typing.
+
+```ts
+const input = parseOptions(['-e', 'ts', '-n', '--no-line-numbers'], cmd.options)
+
+optionValuesOf(input.options) // { ext: ['ts'], lineNumbers: false }
+toArgv(input) // ['-e', 'ts', '-n', '--no-line-numbers']
+toArgv(input, { longNames: true }) // ['--ext', 'ts', '--line-numbers', '--no-line-numbers']
+```
+
+- `parseOptions(argv, options)` gives the typed `options`, the `args` and the `errors`, each in the order they were typed. With `wholeFlags`, for text that is still being typed, an item is an option only when it is a whole flag (`-t`) or a flag with its value (`-t=x`).
+- `optionValuesOf(parsed)` gives the value of each typed option, by name. An option with a value that is turned off is `undefined`, and an option that was not typed is left out. With `{ defaultsOf: { cmd, options } }`, it also has the value that each of those options has on the command when it is not typed.
+- `toArgv({ options, args })` writes both as argv. With `{ longNames: true }`, every option is written with its long flag. The arguments come first, or last after `--` when one starts with a dash.
+- `simplifyOptions(parsed, options, otherwise)` gives the fewest options with the same effect, in the order of `options`. `otherwise` holds the value that each option has when it is not typed: an option that is turned off is left out, unless it would be on without that. `optionValuesOf([], { defaultsOf: { cmd, options } })` gives these values.
 
 ### Subcommands
 
-`.addCommand()` adds a subcommand, configured by an optional callback, and returns the parent with the subcommand typed in `commands`: `cli.addCommand('clone').commands.clone`.
-
-Options defined on the parent are inherited by subcommands, also those added to the parent after the subcommand, and may be given before the subcommand's name (`git -v clone url`). `cmd.options` holds the options added to that command; `getCommandOptions(cmd)` gives these and the inherited ones. An unknown subcommand name is reported as ``Unknown command `name` `` in `errors`.
-
-**A command overrides an option it has**, its own, an inherited one or one of a plugin, without declaring it anew:
-
-```ts
-new Command('app')
-  .addOption('--debug')
-  .addCommand('shell', (cmd) =>
-    cmd
-      .overrideOption('debug', { hideFromHelp: true, hideFromConfig: true })
-      .addCommand('install', (cmd) => cmd.overrideOption('debug', { hideFromHelp: false }))
-  )
-```
-
-- **What changes:** `description`, `group`, `defaultValue` (of the type of the option), `defaultValueDescription`, `hideFromHelp` and `hideFromConfig`. Anything else is an error, as how a word is read and what is allowed do not change. A new `defaultValue` drops the description of the one before. `undefined` is as left out: a default can be replaced below, not taken away, and `group: ''` is no group.
-- **Where:** on that command and below it, never above or beside it. The nearest wins, property by property, and of two on one command the later.
-- **A hidden option is still read** when it is typed. `hideFromHelp` also takes it out of Tab completion. `hideFromConfig` takes away its environment variable and config there; `false` further down brings them back. Where the command that declared the option hides it, `false` further down brings back the config alone: a variable is named by the declaring command.
-- **A name** is the one `opts` has the option under. One the command has no option of, or a built-in `--help` or `--version`, does not compile, and where the types cannot say it, is an error when a command line is read.
-- `getCommandOptions`, `findOption` and `defaultOf` give the option as it holds on the command, and `getOwnOptions(cmd)` those it declares. `cmd.options` holds them as declared.
-
-An action that needs only the context of the run takes it alone with `onlyCtx`: `.setAction((ctx) => run(ctx.opts), { onlyCtx: true })`. A function outside the command takes `RunContextOf<typeof cmd>`, typed as the action's, or `RunContext`, which the context of any command is. `ctx.cmd` is the command as it is read (`ICommand`), with its subcommands and [plugins](#plugins) typed and `renderHelp()`.
-
-A command has an action or subcommands, not both: `setAction()` on a command with subcommands throws, and so does adding a subcommand to a command with an action. A command without an action prints its help.
+`.addCommand()` adds a subcommand, which the callback declares and returns. It returns the command above, so that the calls chain.
 
 ```ts
 const cli = new Command('git')
@@ -394,14 +413,22 @@ const cli = new Command('git')
 cli.parseArgv(['clone', 'https://github.com/user/repo', '-d', '1'])
 ```
 
-**Aliases** are those a command is given. The help lists the shortest of them in a column before the names, and all of them in the command's own help.
+- A subcommand inherits the options of the commands above it, also an option that is added later. Such an option can be typed before the name of the subcommand: `git -v clone url`.
+- `cmd.options` has the options that were added to the command, and `getCommandOptions(cmd)` has the inherited ones too.
+- The subcommand is found, with its types, as `cli.commands.clone`.
+- An unknown subcommand is the error ``Unknown command `name` ``.
+- A command has an action or subcommands, not both. A command without an action prints its help.
+
+**An action that needs only its context** gets it alone with `onlyCtx`: `.setAction((ctx) => run(ctx.opts), { onlyCtx: true })`. A function outside the command takes the context as `RunContextOf<typeof cmd>`, with the types of that command, or as `RunContext`, which fits every command.
+
+**Aliases** are other names of a command. The help of the command shows all of them, and a list of subcommands shows the shortest in a column of its own.
 
 ```ts
 new Command('app').addCommand('install', (cmd) => cmd.setAliases('i', 'add'))
 new Command('app').addCommand('i | add | install') // the same: the aliases, each before a |, then the name
 ```
 
-**A default subcommand** runs a command line that names no subcommand, as if it were named: `app src` runs `app search src`. The help of the parent lists its arguments, options, description and examples, and `--help` and `--version` stay the parent's.
+**A default subcommand** runs when the command line names no subcommand: `app src` runs `app search src`. The help of the app also shows the arguments, options, description and examples of that subcommand. `--help` and `--version` stay options of the app.
 
 ```ts
 new Command('app')
@@ -410,16 +437,36 @@ new Command('app')
   .setDefaultCommand('search')
 ```
 
-**A command made elsewhere** can be given to `.addCommand()` in place of the callback. It gets the name given, and is then as one made there: it inherits `--help` in place of its own.
+**A command that was created on its own** can be added in place of a callback. It is called by the name that it is added under, and inherits `--help` in place of its own.
 
 ```ts
 const install = new Command('install').addArgument('<name>')
 const cli = new Command('app').addCommand('install', install)
 ```
 
+**Override an option** to change how it is shown, or its default, on one command and the commands below it. It can be an option that the command declares, that it inherits, or that a plugin added.
+
+```ts
+new Command('app')
+  .addOption('--debug')
+  .addCommand('shell', (cmd) =>
+    cmd
+      .overrideOption('debug', { hideFromHelp: true, hideFromConfig: true })
+      .addCommand('install', (cmd) => cmd.overrideOption('debug', { hideFromHelp: false }))
+  )
+```
+
+- You can change `description`, `group`, `defaultValue`, `defaultValueDescription`, `hideFromHelp` and `hideFromConfig`. Anything else is an error, because the option is still parsed as it was declared.
+- The commands above keep the option as it was. When two overrides change the same property, the override of the nearer command wins, and on one command the later override.
+- A new `defaultValue` drops the description of the old one. `undefined` changes nothing, so a default can be replaced but not removed. `group: ''` takes the option out of its group.
+- A hidden option can still be typed.
+- `hideFromConfig: false` takes back what a command above changed. When the option was declared with `true`, it gives the option a place in the config file again, but no environment variable.
+- The name is the one that the option has in `opts`. A name that the command has no option of is an error, and so are the built-in `--help` and `--version`. The types refuse most of them, and the rest is an error when a command line is parsed.
+- `getCommandOptions`, `findOption`, `defaultOf` and `getDeclaredOptions` give the option as it is with the overrides. `cmd.options` has it as it was declared.
+
 ### Parsing and Execution
 
-`parseArgv()` does not execute the action - it returns a result object:
+`parseArgv()` does not run the command. It returns a result:
 
 ```ts
 const cli = new Command('tool')
@@ -431,31 +478,40 @@ const cli = new Command('tool')
 
 const result = cli.parseArgv(['file.txt', '-v'])
 
-result.path // string[] - the names of the ancestors of the command, the root first
-result.name // string   - command name
-result.argv // string[] - the words as they were written, without the names of the subcommands
-result.args // [string] - typed parsed arguments
-result.opts // { verbose: true } - typed parsed options
-result.errors // string[] | undefined - validation errors
-result.optionAction // { name, action } | undefined - the option given whose action runs in place of the command
-result.cmd // Command - the matched command instance
+result.path // string[] - the names of the commands above the command, the root first
+result.name // string   - the name of the command
+result.argv // string[] - what was typed, without the names of the subcommands
+result.args // [string] - the values of the arguments
+result.opts // { verbose: true } - the values of the options
+result.errors // string[] | undefined - a message for each error
+result.optionAction // { name, action } | undefined - the typed option whose action runs in place of the command
+result.cmd // Command - the command that the command line is for
 
-// Run the command when you're ready. It gives back what the action returned:
+// Run the command when you are ready. It gives back what the action returned:
 await result.execute()
 ```
 
-`execute()` is a `Promise<unknown>`: an action may return anything, a value or a promise of one. The action of an option that returns a value gives that value.
+`parseArgv()` goes through these steps in order:
 
-`execute()` goes through these in order, and prints nothing of its own:
+1. The callbacks of the [plugins](#plugins) run, once for the whole app.
+2. The command is found: the subcommand that the command line names, or else the default subcommand, or else the command itself.
+3. What was typed is split into options and arguments, and the values of the options are normalized.
+4. The plugins change the typed options and arguments, such as to expand a preset.
+5. An option that was not typed gets the value of a [value source](#value-sources), or else its default.
+6. The values are checked. Each error of the command line is in `result.errors`, and is not thrown.
 
-1. The action of the first option given that has one (`--help`, `--version`) runs, and the run is over. Errors do not prevent it.
-2. A command line that is not valid rejects with `CommandLineError`, and the run is over.
-3. The middleware runs, of the root first and down to the command, around
-4. the action. A command without one prints its help.
+`execute()` goes through these steps in order:
 
-`process.exitCode` is never read or set. `runCli(cli)`, for the entry file of a CLI, parses and executes: it logs an error in red, sets `process.exitCode` to 1 and throws nothing. `argv` is the words to parse, or a function that makes them of those of the process.
+1. When an option with an action was typed, such as `--help`, its action runs and the run is over. This happens also when the command line has errors.
+2. When the command line has errors, `execute()` rejects with a `CommandLineError`, and the run is over.
+3. The middleware runs, from the root down to the command.
+4. The action runs, inside the middleware. A command without an action prints its help.
 
-**Validation errors** are collected by `parseArgv()`, not thrown, and `execute()` rejects for them. To have them without a throw, look at `result.errors` first:
+`execute()` resolves to what the action returned, as an `unknown`. It logs no error, and it does not change `process.exitCode`.
+
+**In the entry file of an app**, use `runCli(cli)`. It parses the command line and executes the result. It logs an error in red, sets `process.exitCode` to 1 and throws nothing. Its setting `argv` is what to parse in place of the command line of the process, or a function that changes that command line.
+
+**To handle the errors yourself**, look at `result.errors` first:
 
 ```ts
 const result = cli.parseArgv([])
@@ -469,7 +525,7 @@ if (result.errors) {
 
 ### Options with an action
 
-An option with an `action` runs it in place of the action of the command when the option is named on the command line and not negated (`--no-x`), also when the command line is invalid, as `--help` and `--version` do. A default or a value of a source does not run it. What it returns is what `execute()` gives. It applies to the command it was added on and to the commands below it, until one of them replaces the option.
+An option with an `action` runs it in place of the action of the command, as `--help` and `--version` do. It runs when the option is typed, also when the command line has errors. It does not run when the option is turned off, or for a default or a value of a value source. `execute()` resolves to what it returns.
 
 ```ts
 const cli = new Command('tool')
@@ -477,7 +533,7 @@ const cli = new Command('tool')
   .setAction(() => console.log('Running tool...'))
 ```
 
-An option that does some work before the action is read in a middleware:
+For an option that does some work before the action of the command, use a middleware:
 
 ```ts
 cli.addOption('-c, --clean', { description: 'Clean before running' }).addMiddleware(async (ctx, next) => {
@@ -486,9 +542,17 @@ cli.addOption('-c, --clean', { description: 'Clean before running' }).addMiddlew
 })
 ```
 
+**Replace a built-in option** by adding an option of your own with the long flag `--help` or `--version`. An option of your own can also take the short flag of a built-in option, which then has only its long flag:
+
+```ts
+const cli = new Command('server')
+  .addOption('-v, --version <v>', { description: 'The version to deploy' }) // replaces -V, --version
+  .addOption('-h, --host <addr>', { defaultValue: 'localhost' }) // --help keeps working, without -h
+```
+
 ### Logger
 
-`ctx.logger` is `cmd.logger`: `console`, or a logger of the same methods (`log`, `info`, `warn`, `error`, `debug`) set on the command or on an ancestor, with `setLogger` or `cmd.logger = ...`. The help, the version and the errors are printed with it too.
+An action logs with `ctx.logger`, and the help, the version and the errors are logged with it too. It is `console` by default. Set another logger with `setLogger`, for a command and the commands below it. It needs the methods `log`, `info`, `warn`, `error` and `debug`.
 
 ```ts
 const cli = new Command('tool').setLogger(myLogger)
@@ -496,7 +560,7 @@ const cli = new Command('tool').setLogger(myLogger)
 
 ### Middleware
 
-A middleware wraps the action of a command and of every command below it. `next()` runs what is inside and resolves to what the action returned. Not calling it ends the run.
+Middleware runs code around the action of a command and of every command below it. `next()` runs the rest, and resolves to what the action returned. A middleware that does not call `next()` stops the command from running.
 
 ```ts
 const cli = new Command('tool')
@@ -517,15 +581,9 @@ const cli = new Command('tool')
   })
 ```
 
-Middleware does not run for the action of an option (`--help`), nor on an invalid command line: write what has to be around those around `execute()`. That of the root runs outermost, each command's in the order added. What a middleware throws leaves `execute()`.
-
-**Replacing a built-in** - an option of your own with the long name of a built-in (`--help`, `--version`) replaces it, its action included, and its type replaces the built-in's. An option of your own may also take a built-in's short flag; the built-in then keeps only its long name:
-
-```ts
-const cli = new Command('server')
-  .addOption('-v, --version <v>', { description: 'The version to deploy' }) // replaces -V, --version
-  .addOption('-h, --host <addr>', { defaultValue: 'localhost' }) // --help keeps working, without -h
-```
+- The middleware of the root is outermost. On one command, the middleware that was added first is outermost.
+- Middleware does not run for an option with its own action, such as `--help`, or when the command line has errors. Put code that has to run then around `execute()`.
+- When a middleware throws, `execute()` rejects with that error.
 
 ### Plugins
 
@@ -538,7 +596,7 @@ const cli = new Command('app').use(env({ prefix: 'APP' })).use(completion())
 **Write a plugin** as a function that takes a command, adds to it, and returns it. With the type parameters, the plugin fits any command, and the types of the command include what the plugin added:
 
 ```ts
-function verbose<A extends Arguments, O extends Options, S extends SubCommands, P extends Plugins>(
+function verbose<A extends Arguments, O extends Options, S extends SubCommands, P extends PluginApis>(
   cmd: Command<A, O, S, P>
 ) {
   return cmd.addOption('-v, --verbose', { description: 'Say more.' })
@@ -549,6 +607,8 @@ new Command('tool').use(verbose).setAction((opts) => {
 })
 ```
 
+A plugin that adds a command takes a `Command<[], O, S, P>`, without the type parameter for the arguments: a command with arguments has no subcommands.
+
 **Use the plugin builder** for what only a plugin does. `use` passes it as the second parameter, of the type `PluginBuilder`. Each member but `mount` returns the plugin builder, so the calls chain. When the plugin throws, `use` takes out again what the plugin added with the plugin builder, but not what it added with the methods of the command.
 
 | To                                    | Call                        | It runs                                     |
@@ -557,15 +617,15 @@ new Command('tool').use(verbose).setAction((opts) => {
 | add a command late                    | `onSetup(callback)`         | once, first                                 |
 | add options to the commands of others | `onCommandsAdded(callback)` | once, when every command is there           |
 | read or check the finished app        | `onReady(callback)`         | once, when every option is there too        |
-| change the options the user typed     | `transformInput(transform)` | on every command line, before it is checked |
-| look up an option not typed           | `addValueSource(source)`    | on every command line, for each such option |
+| change what the user typed            | `transformInput(transform)` | on every command line, before it is checked |
+| look up what the user did not type    | `addValueSource(source)`    | on every command line, for each such option |
 
 **Offer an object** to other code with `mount`. The object is then `cmd.plugins.<name>` on the command and on every command below it. In an action it is `ctx.cmd.plugins.<name>`.
 
 ```ts
-type PluginsBefore = Plugins & { greeter?: never } // the name must be free
+type PluginApisBefore = PluginApis & { greeter?: never } // the name must be free
 
-function greeter<A extends Arguments, O extends Options, S extends SubCommands, P extends PluginsBefore>(
+function greeter<A extends Arguments, O extends Options, S extends SubCommands, P extends PluginApisBefore>(
   cmd: Command<A, O, S, P>,
   pluginBuilder: PluginBuilder<A, O, S, P>
 ) {
@@ -577,80 +637,90 @@ new Command('tool')
   .setAction((ctx) => ctx.logger.log(ctx.cmd.plugins.greeter.greet()), { onlyCtx: true })
 ```
 
-- `mount` returns the command, typed with the object. Call `mount` before you add anything else: a name that is taken is an error, and then nothing is added. A name is taken when the command, or a command above or below it, has it.
+- `mount` returns the command, typed with the object. Call `mount` before you add anything else: a name that is taken is an error, and then nothing is added. A name is taken when the command, or a command above or below it, has a plugin of that name.
 - Create the object inside the plugin, so that two commands never share one.
-- A plugin that needs another plugin says so in its type: `P extends Plugins & { greeter: { greet: () => string } }`. Without the other plugin, `use` does not compile.
-- Use a plugin before you add the commands that need it. The type of a command has the plugins that were there when the command was added. A plugin that is used later, and the plugins above a command that was made elsewhere, are there when the app runs, but not in the type.
+- A plugin that needs another plugin says so in its type: `P extends PluginApis & { greeter: { greet: () => string } }`. Without the other plugin, `use` does not compile.
+- Use a plugin before you add the commands that need it. The type of a command has the plugins that were there when the command was added. A plugin that is used later is there when the app runs, but not in the type. So are the plugins above a command that was created on its own.
 
-**Wait for the app.** A plugin runs at once, often before the app has declared its commands. What has to wait goes in a callback. This plugin gives an option to every command directly below its own, also to those that other plugins add:
+**Wait for the app.** A plugin runs at once, often before the app has declared its commands. What has to wait goes in a callback for one of three moments. Each moment happens once for the whole app, in this order, before any command parses its first command line or renders its first help:
+
+1. `onSetup`: the app has declared its commands. Add a command here.
+2. `onCommandsAdded`: every command is there. Add options to the commands of the app and of other plugins here.
+3. `onReady`: every command and every option is there. Read or check the app here, and add nothing.
+
+This plugin gives an option to every command directly below its own, also to the commands that other plugins add:
 
 ```ts
 cli.use((cmd, pluginBuilder) => {
   pluginBuilder.onCommandsAdded(() => {
-    // instanceof, as the type of a command that was found says only what can be read of it
+    // the type of a command in `commands` has no methods, and instanceof gives them
     for (const sub of Object.values(cmd.commands)) if (sub instanceof Command) sub.addOption('--dry-run')
   })
   return cmd
 })
 ```
 
-- The app goes through three moments: `onSetup`, `onCommandsAdded` and `onReady`. Each moment happens once for the whole app, before any command parses its first command line or renders its first help.
 - In each moment, the callbacks of the root run first, then the callbacks of the commands below it, depth first. The callbacks of one command run in the order they were added.
 - A callback that is added while its moment runs still runs, after the others. A callback that is added after its moment has ended is an error, because it would never run.
 - Adding a command in `onCommandsAdded` is an error. So is adding a command, an argument, an option, a version or an override of an option in `onReady`. Only the methods of a command check this: a write straight to `cmd.options` or `cmd.commands` is not seen.
 - The order in which you use the plugins does not matter to `onReady`: its callbacks see every command and option, whichever plugin added it.
 - A callback that parses a command line or renders help does so with what the app has at that point.
 - An error that a callback throws reaches the code that called `parseArgv` or `renderHelp`. That callback does not run again. The callbacks after it run at the next command line.
-- Nothing waits for an async callback, so one is an error.
+- An async callback is an error, because nothing waits for it.
 
-**Change the input** with `transformInput`. The transform gets the options that the user typed, as `readOptions` gives them, and the command that the command line is for. The arguments that the user typed are not in the list. The transform returns the options to use in their place:
+**Change the input** with `transformInput`. The transform gets the options and the arguments that the user typed, as a `ParsedInput`, and the command that the command line is for. An option that the command does not have is not among them: it is an error. The transform returns the options and the arguments to use in their place:
 
 ```ts
 cli.use((cmd, pluginBuilder) => {
-  pluginBuilder.transformInput((given) => given.filter(({ option }) => option.name !== 'legacy'))
+  pluginBuilder.transformInput(({ options, args }) => {
+    return { options: options.filter(({ option }) => option.name !== 'legacy'), args }
+  })
   return cmd
 })
 ```
 
-A transform holds on its command and on the commands below it. The transforms of the root run first, and each transform gets what the one before it returned. An error that a transform throws is an error of the command line.
+A transform is used for its command and for the commands below it. The transforms of the root run first, and each transform gets what the one before it returned. An error that a transform throws is an error of the command line.
 
-[Value sources](#options) say how `addValueSource` works.
+[Value sources](#value-sources) says how `addValueSource` works.
 
 ### Completion
 
-The plugin `completion()`, used on the root, has Tab complete the app in PowerShell and bash:
+The plugin `completion` lets Tab complete the app in PowerShell and bash. Use it on the root, which has subcommands and no arguments or action of its own:
 
 ```ts
 new Command('app').use(completion())
 ```
 
-It adds the command `completion`, for the shells `bash` and `powershell`. The root is one that takes subcommands, without an action or arguments of its own.
+It adds the command `completion`, for the shells `bash` and `powershell`:
 
-- `app completion print <shell>` prints the script of the shell, which a line in its profile loads.
-- `app completion install <shell>` puts that line into the profile, after showing it and asking. `-y, --yes` does not ask, `--profile <file>` names another file than the default one of the shell; neither is read from a config or the environment. Without a terminal to ask in and without `--yes`, nothing changes.
-- `app completion uninstall <shell>` takes it out, the same way.
+- `app completion install <shell>` adds a line to the profile of the shell, which loads the completion in every new terminal. It shows the change and asks first. `--yes` does not ask, and `--profile <file>` names another file than the default profile. Both can only be typed. Without `--yes` and without a terminal to ask in, nothing changes.
+- `app completion uninstall <shell>` takes the line out, in the same way.
+- `app completion print <shell>` prints the script that the line loads.
 
-The line stands between the comments `# >>> app completion >>>` and `# <<< app completion <<<`. `install` replaces a block that is there, and a line that loads the script without the comments; `uninstall` removes them. A line that is part of more, as of a here-string or the only one of an `if` of bash, stays, and is named. A block that is not whole, or more than one, is not guessed at. Nothing else in the file changes, and a file that is neither UTF-8 nor UTF-16 LE is not written. A write that breaks off leaves what the profile held in `<profile>.before-completion`.
+The script asks the app for the candidates at every Tab. For the command that the items before the cursor lead to, Tab completes:
 
-`app completion <shell>` still prints the script, hidden, for the profiles that run it. The settings of the plugin:
+- the names of its subcommands, but not their aliases;
+- its long flags, declared and inherited, after a dash, and the `--no-<long>` flags after `--no`;
+- the choices of an option or an argument, where its value is typed.
 
-- `addedScript(shell)`: what more the script of a shell holds, before what completes the app;
-- `summary` and `description`: of the command `completion`;
-- `formerName`: the name the command had before, which stays, hidden, with `<shell>` and `install <shell>`.
+A command or an option that is hidden from the help is not completed. Where the app has no candidate, the shell completes file names. Windows PowerShell 5.1 asks for nothing after `-` or `--` alone. At a Tab, `runCli` logs no error and exits with 0. Each Tab starts the app, so import what only an action needs inside that action.
 
-The script asks the app at every Tab, by its name and its aliases, also where a function of the shell stands in front of the program. For the command that the words reach, it offers:
+A menu of PowerShell, such as `MenuComplete` or PSFzf, shows each candidate with its description, cut to the width of the terminal. bash shows the candidates alone.
 
-- its subcommands, by name, where one can be named. Not an alias, and none hidden from the help;
-- for a word that starts with a dash, its long flags, own and inherited, and `--no-<long>` once `--no` is typed. None hidden from the help;
-- the choices of an option, as the help shows them, after the option or `--long=`, and those of an argument.
+**In the profile**, the line stands between the comments `# >>> app completion >>>` and `# <<< app completion <<<`.
 
-With none of these the shell completes the files. Windows PowerShell 5.1 asks for nothing after `-` or `--` alone. Run by `runCli`, the app writes no error at a Tab and exits with 0, whatever fails.
+- `install` replaces a block that is there, and a line that loads the script without the comments. `uninstall` removes both.
+- A line that is part of something longer stays, and the command names it, such as the only line in an `if` of bash.
+- When a block is not whole, or when there is more than one, the command changes nothing and says so. So it does for a file that is neither UTF-8 nor UTF-16 LE.
+- Nothing else in the file changes. When a write is interrupted, `<profile>.before-completion` has what the profile held.
 
-In PowerShell a menu, as that of `MenuComplete` or of PSFzf, shows a line each: the flags as the help shows them, the name or the choice, then the description, cut to the width of the terminal. The whole description is the tooltip, and what is put on the line stays the long flag, the name or the choice. bash shows words only.
+**Settings** of the plugin:
 
-Each Tab starts the app: what only an action needs is best imported in the action.
+- `addedScript(shell)` gives code that the shell loads along with the completion.
+- `summary` and `description` are for the help of the command `completion`.
+- `formerName` is the name that the command had in an earlier version of the app. A hidden command keeps that name, because a profile may still run it. For the same reason, `app completion <shell>` still prints the script.
 
-`plugins.completion.script(shell)` is the script that is printed. A plugin gives choices that are known only at run time by replacing `optionAsShown` of the help:
+**Choices that are only known when the app runs** come from a plugin that replaces `optionAsShown` of the help. Both the help and Tab completion use them. `plugins.completion.script(shell)` gives the script to other code.
 
 ```ts
 cmd.extendHelp((help) => {
@@ -663,7 +733,7 @@ cmd.extendHelp((help) => {
 
 ### Help Output
 
-Help is auto-generated with ANSI color support, word wrapping, and section grouping.
+The help is made from the declarations of a command. `--help` prints it, and `renderHelp()` returns it.
 
 ```ts
 const cli = new Command('my-tool')
@@ -672,32 +742,28 @@ const cli = new Command('my-tool')
   .addArgument('<input>')
   .addOption('-v, --verbose', { description: 'Verbose output' })
 
-// An example: what follows the command's name on the command line, and what it does. The help lists those of the
-// command and of the commands below it last, each after the names from the root: 'my-tool in.txt -v'
+// The help puts the name of the app in front: 'my-tool in.txt -v'
 cli.addExample('in.txt -v', 'Read in.txt, verbosely.')
 
-// Render help string (with ANSI colors)
-console.log(cli.renderHelp())
-
-// Render plain text (no ANSI)
-console.log(cli.renderHelp({ noColor: true }))
+cli.renderHelp() // with colors
+cli.renderHelp({ noColor: true }) // without colors
 ```
 
-**Customize help rendering** via `.setHelpSettings()`:
+The help of a command ends with its examples and the examples of the commands below it.
+
+**Change the settings of the help** with `.setHelpSettings()`, for a command and the commands below it:
 
 ```ts
 cli.setHelpSettings({
-  sortSubcommands: false,
-  sortOptions: false,
+  sortSubcommands: false, // in the order they were added, and not by group and name
+  sortOptions: false, // in the order they were added, and not by flag
   helpWidth: 120,
-  recursive: true, // list every subcommand below, indented, with the alias path
-  truncateOrWrap: 'truncate', // cut a line too long, ending in ' ...', in place of wrapping it
+  recursive: true, // list the commands at every depth, indented, with the path of their aliases
+  truncateOrWrap: 'truncate', // cut a line that is too long, and end it in ' ...'
 })
 ```
 
-With `sortSubcommands`, the commands without a group come first, then the groups by name, each sorted by name.
-
-The settings of a command reach the commands below it. For more than settings, `.extendHelp()` is called with the `Help` of each render, whose methods it may replace:
+**Change more than settings** with `.extendHelp()`. Its callback runs each time help is rendered, and can replace the methods of the `Help` object that it gets:
 
 ```ts
 cli.extendHelp((help) => {
@@ -705,23 +771,23 @@ cli.extendHelp((help) => {
 })
 ```
 
-The `Help` class exposes many styleable and overridable methods for full control over the output format:
+Some of the methods to replace:
 
-| Method                      | Purpose                                     |
-| --------------------------- | ------------------------------------------- |
-| `optionAsShown(option)`     | The option as the help says it              |
-| `styleTitle(str)`           | Style section headings ("Usage", "Options") |
-| `styleUsage(str)`           | Style the usage line                        |
-| `styleOptionTerm(str)`      | Style option flags                          |
-| `styleSubcommandTerm(str)`  | Style subcommand entries                    |
-| `styleArgumentTerm(str)`    | Style argument entries                      |
-| `styleDescriptionText(str)` | Base style for all descriptions             |
-| `formatItem(term, w, desc)` | Format a term/description pair with padding |
-| `boxWrap(str, width)`       | Wrap text at whitespace to fit width        |
+| Method                      | What it gives                                                       |
+| --------------------------- | ------------------------------------------------------------------- |
+| `optionAsShown(option)`     | the option that the help describes, such as with other choices      |
+| `styleTitle(str)`           | a heading, such as "Usage" or "Options", with its style             |
+| `styleUsage(str)`           | the usage line with its style                                       |
+| `styleOptionTerm(str)`      | the flags of an option with their style                             |
+| `styleSubcommandTerm(str)`  | the alias, name, options and arguments of a subcommand with a style |
+| `styleArgumentTerm(str)`    | an argument with its style                                          |
+| `styleDescriptionText(str)` | a description of any kind with its style                            |
+| `formatItem(term, w, desc)` | one line of a list: the term, padded, and its description           |
+| `boxWrap(str, width)`       | a text, wrapped at whitespace                                       |
 
 ### Type Safety
 
-The `Command` class tracks argument and option types through generics that update with each chained call. This means your action handler receives correctly typed parameters:
+Each call in the chain returns a command with a new type, so the action gets the types of what was declared:
 
 ```ts
 const cmd = new Command('example')
@@ -734,9 +800,11 @@ const cmd = new Command('example')
   })
 ```
 
-Invalid argument orderings (e.g., required after optional, anything after variadic) are caught at the **type level** - TypeScript will reject the code before it runs.
+Arguments in an order that cannot work do not compile, such as a required argument after one that may be left out.
 
 ### Helpers
+
+These functions find commands and options. They take any command.
 
 ```ts
 import {
@@ -748,25 +816,25 @@ import {
   getCommandAndAncestors,
 } from '@bemoje/cli'
 
-// Find a subcommand by name or alias
+// Find a subcommand by its name or an alias
 const sub = findCommand(cli, 'clone') // Command | undefined
-const sub2 = findCommand(cli, 'cl') // also by an alias the command was given
+const sub2 = findCommand(cli, 'cl') // by an alias
 
-// Find an option by name, short flag, or long flag
+// Find an option by its name, its short flag or its long flag
 const opt = findOption(cli, 'verbose') // Option | undefined
 const opt2 = findOption(cli, '-v') // by short flag
 const opt3 = findOption(cli, '--verbose') // by long flag
 
 if (sub) {
-  // The options that apply to a command: its own and those it inherits
+  // List the options that a command declares and inherits
   getCommandOptions(sub) // Option[]
 
-  // Navigate command hierarchy
-  getCommandAncestors(sub) // parent commands (excluding self)
-  getCommandAndAncestors(sub) // [self, parent, grandparent, ...]
+  // List the commands above a command
+  getCommandAncestors(sub) // [parent, grandparent, ...]
+  getCommandAndAncestors(sub) // [sub, parent, grandparent, ...]
 }
 
-// Parse raw flag syntax into components
+// Split the flags of an option into their parts
 parseOptionFlags('-o, --output <dir>')
 // => { short: 'o', long: 'output', name: 'output', argName: 'dir' }
 ```

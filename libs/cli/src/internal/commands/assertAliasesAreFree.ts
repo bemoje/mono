@@ -2,7 +2,12 @@ import type { ICommand } from '../../types/ICommand'
 import { findCommand } from '../../findCommand'
 import { valuesOf } from '@bemoje/iter/valuesOf'
 
-/** Throws for an alias of the subcommand of the name, one that is there or is to be added, that a sibling is called by. */
+/**
+ * Checks the aliases of a subcommand before they change. The `name` is that of the subcommand, and the `parent` is the
+ * command above it.
+ *
+ * @throws When another subcommand of the `parent` has one of the `aliases` as its name or alias.
+ */
 export function assertAliasesAreFree(parent: ICommand, name: string, aliases: readonly string[]): void {
   for (const alias of aliases) {
     const owner = findCommand(parent, alias)

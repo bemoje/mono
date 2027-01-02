@@ -1,23 +1,27 @@
 import type { ListedMistake } from '../mistakes/ListedMistake'
 import type { PresetView } from './PresetView'
-import { defaultNamesProblem } from './defaultNamesProblem'
+import { defaultNamesError } from './defaultNamesError'
 import { presetsOptionOf } from './presetsOptionOf'
 
-/** Each default of `--presets` that names what a command has no preset of, with what it stops. */
+/**
+ * Lists each default of `--presets` in the config that names a preset the command does not have, with the runs that it
+ * stops.
+ */
 export function defaultMistakesOfViews(views: readonly PresetView[]): ListedMistake[] {
   return views.flatMap((view) => {
-    const problem = problemOfDefault(view)
-    return problem ? [{ place: ['defaults', view.key, 'presets'], problem, stops: stopsOf(view) }] : []
+    const message = defaultErrorOf(view)
+    return message ? [{ place: ['defaults', view.key, 'presets'], message, stops: stopsOf(view) }] : []
   })
 }
 
-function problemOfDefault({ command, lines, namesByDefault }: PresetView): string | undefined {
+function defaultErrorOf({ command, lines, namesByDefault }: PresetView): string | undefined {
   const option = presetsOptionOf(command)
   const naming = { option, rawName: '--presets', isNegated: false, values: [...namesByDefault] }
-  return defaultNamesProblem(naming, Object.keys(lines))
+  return defaultNamesError(naming, Object.keys(lines))
 }
 
-// every run of a command that reads all presets reads its default
-function stopsOf({ key, isReadingAll }: PresetView): string {
-  return isReadingAll ? key : `${key} when no preset is named`
+// a command that checks all its presets checks the default of `--presets` each
+// time it runs
+function stopsOf({ key, isParsingAll }: PresetView): string {
+  return isParsingAll ? key : `${key} when no preset is named`
 }

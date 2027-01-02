@@ -4,7 +4,7 @@ import { it } from 'vitest'
 import { joinWords } from '../src/joinWords'
 import { splitWords } from '../src/splitWords'
 
-/** Every word of up to three of the characters that the rule of the words is about. */
+/** Lists every word of up to three characters, made of the characters that quotes depend on. */
 function shortWords(): string[] {
   const characters = ['a', ' ', `'`, '"', '\\', '\n']
   let longest = ['']
@@ -20,7 +20,8 @@ function shortWords(): string[] {
   return words
 }
 
-// Neither quote can hold it: it needs quotes, and each closes in it
+// no line can hold a word that needs quotes and has both kinds before
+// whitespace
 const hasNoLine = (word: string) => {
   return /\s|^["']/.test(word) && /'\s/.test(word) && /"\s/.test(word)
 }

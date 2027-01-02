@@ -1,4 +1,4 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import { afterAll } from 'vitest'
 import { config } from '../src/config'
 import { afterEach } from 'vitest'
@@ -15,7 +15,7 @@ import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 const NAMED = 'only a command line that names it'
 const BY_DEFAULT = 'app search when no preset is named, and a command line that names it'
-const UNKNOWN = 'cannot be read: Unknown option --nonsense'
+const UNKNOWN = 'cannot be parsed: Unknown option --nonsense'
 const everyRun = () => {
   return true
 }
@@ -55,7 +55,7 @@ describe(`${config.name}() presets in config check`, () => {
 
   it('should say that every run is stopped, of a command that reads every preset', async () => {
     const content = { presets: ofSearch({ old: '--nonsense' }), defaults: { 'app search': { presets: ['gone'] } } }
-    expect(await linesOf(content, { readsEveryPreset: everyRun })).toEqual([
+    expect(await linesOf(content, { parsesEveryPreset: everyRun })).toEqual([
       `presets/app search/old: The preset old ${UNKNOWN} (stops app search)`,
       expect.stringMatching(/^defaults\/app search\/presets: The default of --presets .+ \(stops app search\)$/),
     ])
@@ -68,7 +68,7 @@ describe(`${config.name}() presets in config check`, () => {
     })
     expect((await app.run('config', 'check')).split('\n')).toEqual([
       `presets/app search/old: The preset old ${UNKNOWN} (stops ${BY_DEFAULT})`,
-      `presets/app search/apart: The preset apart cannot be read: Unknown option -x (stops ${NAMED})`,
+      `presets/app search/apart: The preset apart cannot be parsed: Unknown option -x (stops ${NAMED})`,
     ])
     await expect(app.run('search', '-f', 'a')).rejects.toThrow(`The preset old ${UNKNOWN}`)
   })
@@ -76,9 +76,9 @@ describe(`${config.name}() presets in config check`, () => {
   it('should list a default of --presets that names none, and stop what it says', async () => {
     const app = createApp({ presets: ofSearch({ a: '' }), defaults: { 'app search': { presets: ['gone', 'a'] } } })
     const printed = await app.run('config', 'check')
-    expect(printed).toMatch(/^defaults\/app search\/presets: The default of --presets cannot be read: /)
+    expect(printed).toMatch(/^defaults\/app search\/presets: The default of --presets cannot be parsed: /)
     expect(printed).toContain('(stops app search when no preset is named)')
-    await expect(app.run('search')).rejects.toThrow('The default of --presets cannot be read')
+    await expect(app.run('search')).rejects.toThrow('The default of --presets cannot be parsed')
     await expect(app.run('search', '-p', 'a')).resolves.toBe('')
   })
 
@@ -114,9 +114,9 @@ describe(`${config.name}() presets in config check`, () => {
   })
 
   it('should list a preset with a value that the app refuses, which stops only what names it', async () => {
-    const assertValues = vi.fn((given: readonly GivenOption[]) => {
+    const assertValues = vi.fn(({ options }: ParsedInput) => {
       if (
-        given.some(({ values }) => {
+        options.some(({ values }) => {
           return values.includes('no')
         })
       ) {
@@ -133,7 +133,7 @@ describe(`${config.name}() presets in config check`, () => {
       }),
       defaults: { 'app search': { presets: ['docs'] } },
     }
-    const lines = await linesOf(content, { assertValues, readsEveryPreset: everyRun })
+    const lines = await linesOf(content, { assertValues, parsesEveryPreset: everyRun })
     expect(lines).toEqual([
       'presets/app search/bad: Not that. (stops app search when no preset is named, and a command line that names it)',
       'presets/app search/apart: Not that. (stops only a command line that names it)',
@@ -141,7 +141,7 @@ describe(`${config.name}() presets in config check`, () => {
       expect.stringMatching(/^presets\/app search\/self: The preset self names itself: .+ \(stops app search\)$/),
       'presets/app search/self: Not that. (stops only a command line that names it)',
     ])
-    // not for a line that cannot be read
+    // it is not called for a line that cannot be parsed
     expect(assertValues).toHaveBeenCalledTimes(4)
   })
 
@@ -152,7 +152,7 @@ describe(`${config.name}() presets in config check`, () => {
         defaults: { 'app search': { presets: ['gone', 'docs'] }, 'app stats': { presets: ['docs'] } },
       },
       {
-        readsEveryPreset: ({ name }) => {
+        parsesEveryPreset: ({ name }) => {
           return name === 'search'
         },
       }

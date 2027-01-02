@@ -65,7 +65,7 @@ describe(addSearchOptions.name, () => {
       pluginBuilder.addValueSource({
         name: 'config',
         replacesDefault: true,
-        valueOf: ({ name }) => {
+        valueFor: ({ name }) => {
           return name === 'regex' ? ['a('] : undefined
         },
       })

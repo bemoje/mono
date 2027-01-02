@@ -2,4 +2,6 @@
 '@bemoje/cli-config': major
 ---
 
-`configCommand` is gone: the app says where its config and its history are to `config({ filepath, history })`, which adds the `config` command. `restore <file>` takes the path of a file or the name of a copy in the history.
+`configCommand` is gone. The plugin `config({ filepath, history })` adds the command `config`, and gets the paths of the config file and of the copies.
+
+`config restore <file>` takes the path of a file, or the name of a copy in the history.

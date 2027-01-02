@@ -1,4 +1,4 @@
-/** The lines that start within a text or a comment, which `spans` finds: they are no code of their own. */
+/** Finds the lines that start inside a text or a comment, which `spans` matches. Such a line is no code. */
 export function findLinesInSpans(lines: readonly string[], spans: RegExp): ReadonlySet<number> {
   const found = [...lines.join('').matchAll(spans)]
   const inSpans = new Set<number>()

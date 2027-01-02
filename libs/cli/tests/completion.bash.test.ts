@@ -12,8 +12,9 @@ import { runBashCommand } from '@bemoje/run/runBashCommand'
 import upath from 'upath'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
-// Tab on a line: its words as bash cuts them, which is also at = and :, the
-// last the one at the cursor, and what of it a candidate replaces
+// Each case is a line, the words that bash cuts it into, which it also does at
+// = and :, and the text that a candidate replaces. The last word is the one at
+// the cursor
 const CASES = {
   subcommands: ['app ', ['app', ''], ''],
   flags: ['app deploy --', ['app', 'deploy', '--'], '--'],
@@ -37,7 +38,7 @@ function nulSeparated(filepath: string): string[] {
   return fs.readFileSync(filepath, 'utf8').split('\0').slice(0, -1)
 }
 
-// bash and what it runs take seconds when the machine is busy
+// bash and the programs that it runs take seconds on a busy machine
 describe('completion in bash', { timeout: 60_000 }, () => {
   const root = makeProgramDir('app', upath.join(import.meta.dirname, 'helpers/completionApp.ts'))
   const replies = {} as Record<Case, string[]>
@@ -90,7 +91,8 @@ describe('completion in bash', { timeout: 60_000 }, () => {
   })
 })
 
-// In place of the app: offers the one candidate of a file, or notes its words
+// this stands for the app: it offers the candidate that a file holds, or it
+// writes down what it was called with
 const FAKE_APP = `#!/bin/sh
 case $1 in
   completion) cat "$ROOT/offered" ;;
@@ -98,7 +100,7 @@ case $1 in
 esac
 `
 
-// each typed, then Tab, then enter
+// each line is typed, and then Tab and enter are pressed
 describe('a candidate on the line of bash', { timeout: 120_000 }, () => {
   const root = makeTempDir()
   fs.mkdirSync(`${root}/bin`)
@@ -110,7 +112,10 @@ describe('a candidate on the line of bash', { timeout: 120_000 }, () => {
     return removeWhenFree(root)
   })
 
-  /** What the app is run with after Tab and enter on each line, where the candidate beside it is offered. */
+  /**
+   * Gives what the app was called with after Tab and enter on each line, when the app offers the candidate beside the
+   * line.
+   */
   async function runAfterTab(tabs: readonly (readonly [typed: string, candidate: string])[]): Promise<string[]> {
     const keys = tabs.map(([typed, candidate]) => {
       return `printf '%s\\t\\n' ${quoted(encodeURIComponent(candidate))} > "$ROOT/offered"\n${typed}\t\n`
@@ -143,7 +148,7 @@ describe('a candidate on the line of bash', { timeout: 120_000 }, () => {
 
   it('should be read as one word where the word typed has a quote that is closed, or not at its start', async () => {
     const choice = "d'\n$(touch ran)"
-    // the third with the cursor moved back into the quotes
+    // in the third line, the cursor is moved back into the quotes
     const typed = ["app 'd'", 'app "d"', `app ''\u0002d`, "app d'", 'app d"', 'app \\d']
     const ran = await runAfterTab(
       typed.map((line) => {

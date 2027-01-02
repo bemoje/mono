@@ -2,7 +2,7 @@ import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { confirmOrYes } from './confirmOrYes'
 
-/** Resets the config to the defaults, once the user agrees or with `yes`. */
+/** Resets the config to the defaults, after the user agrees. With `yes`, it does not ask. */
 export async function resetConfig(
   configFile: ConfigFile<unknown>,
   historyDirpath: string,

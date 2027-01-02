@@ -6,31 +6,46 @@ import { declaresConfigurableOption } from '../defaults/declaresConfigurableOpti
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
 import { isOfPresetsOrNoCommand } from './isOfPresetsOrNoCommand'
+import type { config } from '../../config'
 
 type Line = ReturnType<typeof getCommandAndAncestors<ICommand>>
 
 /**
- * Whether the mistake stops the command, by what the command declares or reads. No mistake is that of a config that
- * cannot be read. None stops the config command or one below it.
+ * Whether a `mistake` in the config stops a command. Without a `mistake`, it says whether a config that cannot be read
+ * stops the command.
+ *
+ * A mistake in the section of a command stops that command. It also stops the commands below it that declare a
+ * configurable option, because they inherit the options and the presets. A mistake that belongs to no command stops
+ * every command that declares a configurable option.
+ *
+ * The command that lists presets, and the commands below it, are stopped by a mistake in the presets or of no command.
+ * The command `config` is never stopped.
  */
 export function isStoppedBy(cmd: ICommand, mistake: ConfigMistake | undefined, state: ConfigState): boolean {
   const line = getCommandAndAncestors(cmd)
   return line.includes(state.command)
     ? false
-    : isStoppedByParts(line, mistake, state) || isStoppedAsPresetsCommand(line, mistake, state)
+    : isStoppedBySection(line, mistake, state) || isStoppedAsPresetsCommand(line, mistake, state)
 }
 
-// by what is in the part of a command, or in that of none
-function isStoppedByParts([cmd, ...above]: Line, mistake: ConfigMistake | undefined, state: ConfigState): boolean {
+// whether the mistake is in the section of the command, or in a section that
+// the command inherits from
+function isStoppedBySection(
+  [cmd, ...commandsAbove]: Line,
+  mistake: ConfigMistake | undefined,
+  state: ConfigState
+): boolean {
   const key = mistake && commandKeyOf(mistake, state)
-  // one with options of its own inherits the options and presets of those above
+  // a command that declares no configurable option runs with the defaults that
+  // are left
   return (
     key === defaultsKeyOf(cmd) ||
-    (declaresConfigurableOption(cmd, state) && (key === undefined || above.map(defaultsKeyOf).includes(key)))
+    (declaresConfigurableOption(cmd, state) &&
+      (key === undefined || commandsAbove.map(defaultsKeyOf).includes(key)))
   )
 }
 
-// it reads the presets of every command
+// the commands for presets read the presets of every command
 function isStoppedAsPresetsCommand(line: Line, mistake: ConfigMistake | undefined, state: ConfigState): boolean {
   const { presets } = state
   return !!presets && line.includes(presets.command) && (!mistake || isOfPresetsOrNoCommand(mistake, state))

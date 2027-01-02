@@ -1,7 +1,7 @@
-// What a glob reads as other than itself
+// the characters that have a meaning in a glob
 const SYNTAX = /[[(){}|"*?+,]/g
 
-/** A text as a glob that is of it alone: each character of the syntax of one is a set of itself. */
+/** Writes a text as a glob that matches only that text. A character with a meaning in a glob becomes a set: `[*]`. */
 export function escapedAsGlob(text: string): string {
   return text.replaceAll(SYNTAX, '[$&]')
 }

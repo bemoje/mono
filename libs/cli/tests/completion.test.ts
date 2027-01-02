@@ -1,6 +1,6 @@
 import { AWKWARD_CHOICES } from './helpers/completionApp'
 import { Command } from '../src/Command'
-import type { CompletionPlugin } from '../src/types/CompletionPlugin'
+import type { CompletionApi } from '../src/types/CompletionApi'
 import { afterEach } from 'vitest'
 import assert from 'node:assert'
 import { completion } from '../src/completion'
@@ -10,8 +10,11 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-/** The texts of the candidates for a command line after the name of the app, the last word the one at the cursor. */
-function offered(line: string, cli: { plugins: { completion: CompletionPlugin } } = app()) {
+/**
+ * Gives the texts of the candidates for what was typed after the name of the app. The last word of the line is the item
+ * at the cursor.
+ */
+function offered(line: string, cli: { plugins: { completion: CompletionApi } } = app()) {
   return cli.plugins.completion.candidates(line.split(' ')).map(({ text }) => {
     return text
   })
@@ -80,16 +83,17 @@ describe(completion.name, () => {
     })
 
     it('should offer none where the word would not be read as one', () => {
-      // an argument of the default command, and a word that is no command
+      // an argument of the default subcommand, and the name of no subcommand
       expect(offered('src ')).toEqual([])
       expect(offered('config nope ')).toEqual([])
-      // the value of an option, and one more of a list
+      // the value of an option, and one more value of a list
       expect(offered('--cwd ')).toEqual([])
       expect(offered('--ext .ts c')).toEqual([])
-      // an option of the default command, which the others do not take
+      // an option of the default subcommand, which the other subcommands do not
+      // have
       expect(offered('-c ')).toEqual([])
       expect(offered('-c config e')).toEqual([])
-      // what follows --
+      // everything after `--` is an argument
       expect(offered('-- ')).toEqual([])
       expect(offered('config -- ')).toEqual([])
     })
@@ -133,9 +137,9 @@ describe(completion.name, () => {
     it('should offer no flag where the value of an option is due', () => {
       expect(offered('--mode --')).toEqual([])
       expect(offered('-vm --')).toEqual([])
-      // one that may be given without its value
+      // an option that may be typed without its value
       expect(offered('--open --c')).toEqual(['--color', '--cwd'])
-      // a list that has one
+      // an option with a list that has a value already
       expect(offered('--ext .ts --mo')).toEqual(['--mode'])
     })
 
@@ -169,7 +173,7 @@ describe(completion.name, () => {
       expect(offered('--mode=')).toEqual(['--mode=fast', '--mode=safe'])
       expect(offered('--mode=s')).toEqual(['--mode=safe'])
       expect(offered('--ext .ts ')).toEqual(['.ts', '.md'])
-      // a value with a dash is read after = only
+      // a value that starts with a dash is offered only after =
       expect(offered('--ext=')).toEqual(['--ext=.ts', '--ext=.md', '--ext=-x'])
     })
 
@@ -240,8 +244,8 @@ describe(completion.name, () => {
   })
 
   describe('the commands', () => {
-    /** What a command line of the app logs. */
-    const loggedBy = async (cli: Command<[], {}, {}, { completion: CompletionPlugin }>, words: string) => {
+    /** Gives what the app logs for a command line. */
+    const loggedBy = async (cli: Command<[], {}, {}, { completion: CompletionApi }>, words: string) => {
       const log = vi.fn()
       await cli
         .setLogger({ ...console, log })
@@ -255,7 +259,7 @@ describe(completion.name, () => {
       for (const shell of ['powershell', 'bash'] as const) {
         const script = [[cli.plugins.completion.script(shell)]]
         expect(await loggedBy(cli, `completion print ${shell}`)).toEqual(script)
-        // the words of before
+        // an earlier version printed the script with this command
         expect(await loggedBy(cli, `completion ${shell}`)).toEqual(script)
       }
       expect(cli.plugins.completion.script('powershell')).toContain("-CommandName 'app', 'ap' -ScriptBlock")
@@ -327,7 +331,8 @@ describe(completion.name, () => {
       expect(lineOf('PowerShell', "my app's")).toContain(
         "(Get-Command 'my app''s' -ErrorAction SilentlyContinue) { & 'my app''s' completion print powershell |"
       )
-      // Windows PowerShell reads a profile in the code page: a quote in this
+      // Windows PowerShell reads a profile in a code page, in which this letter
+      // can become a quote
       const name = "([System.Uri]::UnescapeDataString('%D1%91'))"
       expect(lineOf('PowerShell', '\u0451')).toContain(
         `(Get-Command ${name} -ErrorAction SilentlyContinue) { & ${name} completion print powershell |`
@@ -348,7 +353,7 @@ describe(completion.name, () => {
       expect(help('completion')).not.toMatch(/^ +(bash|powershell)/m)
     })
 
-    /** What the command that the scripts call writes to stdout for these words. */
+    /** Gives what the command that the scripts call writes to stdout for this argv. */
     async function written(words: string[], cli = completionApp()) {
       const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
       await cli.parseArgv(['completion', 'candidates', '--at-tab', ...words]).execute()
@@ -401,7 +406,8 @@ describe(completion.name, () => {
       expect(process.exitCode).toBeUndefined()
     })
 
-    // the scripts of before give no width, and would read a third field as the description
+    // the scripts of an earlier version give no width, and would take a third
+    // field for a part of the description
     it('should write what a menu shows as a third field, where the width of the menu is given', async () => {
       const words = ['deploy', '--mo'].map(hex)
       expect(await written(['powershell', '--menu-width', '80', ...words])).toBe(
@@ -409,7 +415,8 @@ describe(completion.name, () => {
           '-m, --mode <mode>  How. (choices: fast, safe)'
         )}\n`
       )
-      // a width of 0 is of a terminal that says none, and still asks
+      // a terminal that does not say its width gives 0, and gets the third
+      // field too
       expect((await written(['powershell', '--menu-width', '0', ...words])).split('\t')).toHaveLength(3)
       expect((await written(['powershell', ...words])).split('\t')).toHaveLength(2)
     })

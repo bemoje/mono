@@ -6,13 +6,16 @@ import { presetsOptionOf } from './presetsOptionOf'
 import { isConfigurable } from '@bemoje/cli/isConfigurable'
 
 /**
- * The options that the words of a preset are read by on the command: each that the command has and that is configurable
- * there or on a command above, so that one which the command hides is told as such, and `--presets`.
+ * Lists the options that a preset can have when it is used on a command: the configurable options of the command, and
+ * `--presets`.
+ *
+ * An option that is hidden from the config on the command itself, but not on a command above, is in the list too. A
+ * preset from above may hold it, and the error can then say that it is hidden here.
  */
 export function presetOptionsOf(cmd: ICommand): Option[] {
   const configurable = new Set(
-    getCommandAndAncestors(cmd).flatMap((holder) => {
-      return getCommandOptions(holder)
+    getCommandAndAncestors(cmd).flatMap((command) => {
+      return getCommandOptions(command)
         .filter(isConfigurable)
         .map(({ long }) => {
           return long

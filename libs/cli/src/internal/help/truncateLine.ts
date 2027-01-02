@@ -2,12 +2,12 @@ import { STYLE_CODE } from './STYLE_CODE'
 
 const ELLIPSIS = ' ...'
 
-// by code point: half of a pair is no character, and cannot be percent-encoded
+// it matches whole code points, as half of one cannot be percent-encoded
 const STYLE_CODE_OR_CHARACTER = new RegExp(`${STYLE_CODE.source}|.`, 'gsu')
 
 /**
- * The line cut to `width`, the ellipsis included: `'some info ab ...'`. The style codes are all kept, so a style that
- * is cut still ends.
+ * Cuts a line to `width`, with ` ...` at its end: `'some info ab ...'`. Every style code is kept, so that a style that
+ * started before the cut still ends.
  */
 export function truncateLine(line: string, width: number, displayWidth: (text: string) => number): string {
   if (displayWidth(line) <= width) {
@@ -16,7 +16,7 @@ export function truncateLine(line: string, width: number, displayWidth: (text: s
   const isStyleCode = (token: string) => {
     return displayWidth(token) === 0
   }
-  // it matches: the line is longer than the width
+  // the pattern matches, as the line is longer than `width`
   const tokens = line.match(STYLE_CODE_OR_CHARACTER)!
   let room = width - ELLIPSIS.length
   const cut = tokens.findIndex((token) => {
@@ -24,7 +24,7 @@ export function truncateLine(line: string, width: number, displayWidth: (text: s
     return room < 0
   })
   const head = tokens.slice(0, cut)
-  // the text before the ellipsis ends in a character that is not whitespace
+  // no space is left before the ellipsis, which starts with one
   let end = head.length
   while (end > 0 && (isStyleCode(head[end - 1]) || /\s/.test(head[end - 1]))) {
     end--

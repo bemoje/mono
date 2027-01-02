@@ -3,7 +3,12 @@ import type { ConfigState } from './ConfigState'
 import { assertConfigFailure } from './assertConfigFailure'
 import { loadWithMistakes } from './loadWithMistakes'
 
-/** Loads the file and keeps what is wrong with it. Gives what it says, nothing of a config that cannot be read. */
+/**
+ * Loads the config file, and saves its mistakes in the `state`. It returns the content, also when the content has
+ * mistakes, and undefined when the file cannot be read.
+ *
+ * @throws When the error is not about the config, which is a bug.
+ */
 export function loadAsFarAsValid(state: ConfigState, file: ConfigFile<object>): unknown {
   try {
     const { content, mistakes } = loadWithMistakes(file)

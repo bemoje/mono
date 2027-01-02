@@ -17,7 +17,7 @@ export function refusedSearchNumbersIn(
       assertSearchNumbers({ [name]: value } as Parameters<typeof assertSearchNumbers>[0])
       return []
     } catch (error) {
-      return [{ place: ['defaults', key, name], problem: toError(error).message }]
+      return [{ place: ['defaults', key, name], message: toError(error).message }]
     }
   })
 }

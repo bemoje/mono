@@ -2,14 +2,13 @@ import type { CompletionCandidate } from '../../types/CompletionCandidate'
 import { STYLE_CODE } from '../help/STYLE_CODE'
 import { truncateLine } from '../help/truncateLine'
 
-// the width of a terminal that does not say its own
+// this is used for a terminal that does not say how wide it is
 const DEFAULT_TERMINAL_WIDTH = 80
 
-// what is not of a line of a menu, as fzf draws a border, a pointer and a
-// scrollbar beside it
+// a menu such as fzf draws a border, a pointer and a scrollbar in this room
 const MENU_FRAME_WIDTH = 8
 
-// also in a narrow terminal, and after a long term
+// a narrow terminal or a long term leaves at least this much
 const MIN_DESCRIPTION_WIDTH = 20
 
 // a longer term would leave the descriptions of the whole list little room
@@ -18,8 +17,9 @@ const MAX_TERM_COLUMN = 40
 const SPACER = '  '
 
 /**
- * What a menu shows for each candidate of one list: its term, and its description on one line, the descriptions lined up
- * and cut where the line would be too long for the terminal.
+ * Gives the text that a menu shows for each candidate: its term, and its description on the same line.
+ *
+ * The descriptions start in the same column. Each is cut where the line would be too long for the terminal.
  */
 export function listTextsOf(candidates: readonly CompletionCandidate[], terminalWidth: number): string[] {
   const lineWidth = (terminalWidth || DEFAULT_TERMINAL_WIDTH) - MENU_FRAME_WIDTH
@@ -40,7 +40,8 @@ export function listTextsOf(candidates: readonly CompletionCandidate[], terminal
   })
 }
 
-// the width of the longest term that a description is lined up after
+// the longest term sets the column, but for a term without a description or one
+// that is too long
 function termColumn(candidates: readonly CompletionCandidate[]): number {
   const widths = candidates
     .filter(({ description }) => {

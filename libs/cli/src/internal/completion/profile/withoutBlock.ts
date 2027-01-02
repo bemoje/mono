@@ -5,7 +5,11 @@ import { isPartOfLineBefore } from './isPartOfLineBefore'
 import { lineEndOf } from './lineEndOf'
 import { linesOf } from './linesOf'
 
-/** The text of a profile without what it has of the app. Every other line stays as it is, with its line end. */
+/**
+ * Takes the lines of an app out of the text of a profile. Every other line stays as it is, with its line end.
+ *
+ * @throws When the code before the block would not be whole without it.
+ */
 export function withoutBlock(text: string, block: ProfileBlock, filepath: string): ProfileChange {
   const lines = linesOf(text)
   const { at, own, left } = findOwnLines(lines, block, filepath)
@@ -18,12 +22,12 @@ export function withoutBlock(text: string, block: ProfileBlock, filepath: string
   const taken = lines.filter((_, index) => {
     return own.has(index)
   })
-  const kept = lines
+  const remaining = lines
     .filter((_, index) => {
       return !own.has(index)
     })
     .join('')
   const last = lines.at(-1) ?? ''
-  const added = last === `${block.endAfterAdded}${lineEndOf(last)}` ? lineEndOf(kept) : ''
-  return { text: kept.slice(0, kept.length - added.length), taken: taken.join(''), left }
+  const added = last === `${block.endAfterAdded}${lineEndOf(last)}` ? lineEndOf(remaining) : ''
+  return { text: remaining.slice(0, remaining.length - added.length), taken: taken.join(''), left }
 }

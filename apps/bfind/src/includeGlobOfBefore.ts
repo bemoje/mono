@@ -1,12 +1,12 @@
 import { cutAtBars } from './util/cutAtBars'
 
-// Parentheses with alternatives and no other parentheses in them, and not those
-// of `@(...)` and the like
+// This matches a group of alternatives, such as `(a|b)`, without a group inside
+// it. A group with a character before it, such as `@(a|b)`, does not match
 const GROUP_OF_ALTERNATIVES = /(?<![!@+*?[])\(((?:\[[|()]\]|[^()])*\|(?:\[[|()]\]|[^()])*)\)/g
 
 /**
- * A root directory of before as an include, which names the same: a `|` and the parentheses around one were
- * characters of the path.
+ * Rewrites a root directory from an earlier version as an include that names the same directories. In that version, a
+ * `|` and the parentheses around it were characters of the path, so they are escaped here.
  */
 export function includeGlobOfBefore(rootdir: string): string {
   const withoutGroups = rootdir.replaceAll(GROUP_OF_ALTERNATIVES, (_group, text: string) => {

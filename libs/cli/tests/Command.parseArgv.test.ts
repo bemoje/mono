@@ -364,8 +364,8 @@ describe(Command.name, () => {
         .addArgument('[files...]')
         .addOption('-i, --include <patterns...>', { description: 'include patterns' })
 
-      // Note: When using variadic options, the option consumes the following arguments
-      // until another option or end of args. The remaining args go to variadic arguments.
+      // the option with a list takes the items up to the next option, so the
+      // variadic argument gets none
       const result = cmd.parseArgv(['build', '-i', 'src', 'lib'])
       expect(result.args).toEqual(['build', []])
       expect(result.opts.include).toEqual(['src', 'lib'])
@@ -401,7 +401,8 @@ describe(Command.name, () => {
         .addOption('-i, --iii', { description: 'bool opt 5' })
         .addOption('-j, --jjj', { description: 'bool opt 6' })
 
-      // aaa,bbb,ccc = defined strings; ddd,eee = true; fff = false (negated); ggg,iii,jjj = undefined (not passed)
+      // aaa, bbb and ccc have a value, ddd and eee are true, fff is false, and
+      // ggg, iii and jjj are not typed
       const result = cmd.parseArgv(['-a', 'x', '-b', 'y', '-c', 'z', '-d', '-e', '--no-fff'])
       const keys = Object.keys(result.opts)
 
@@ -417,7 +418,7 @@ describe(Command.name, () => {
       expect(cIdx).toBeLessThan(dIdx)
       expect(dIdx).toBeLessThan(fIdx) // true before false
       expect(eIdx).toBeLessThan(fIdx) // true before false
-      // undefined options are filtered out of opts
+      // an option without a value is left out
       expect(keys).not.toContain('ggg')
       expect(keys).not.toContain('iii')
       expect(keys).not.toContain('jjj')
@@ -521,7 +522,6 @@ describe(Command.name, () => {
         .addOption('-a, --aaa <val>', { description: 'string opt 1' })
         .addOption('-b, --bbb <val>', { description: 'string opt 2' })
       const result = sub.parseArgv(['-a', 'x', '-b', 'y'])
-      // Both defined, order is stable (original order preserved)
       expect(Object.keys(result.opts)).toContain('aaa')
       expect(Object.keys(result.opts)).toContain('bbb')
     })
@@ -534,7 +534,6 @@ describe(Command.name, () => {
         .addOption('-b, --bbb', { description: 'bool opt 2' })
       const result = sub.parseArgv(['--no-aaa', '--no-bbb'])
       const keys = Object.keys(result.opts)
-      // Both false, order is stable (original order preserved)
       expect(keys).toContain('aaa')
       expect(keys).toContain('bbb')
     })

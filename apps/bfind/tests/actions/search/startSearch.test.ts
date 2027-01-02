@@ -163,9 +163,9 @@ describe(startSearch.name, () => {
     it('should read the same from what is typed in it as from the command line', async () => {
       withConfig(DATA)
       await search('foo', '-p', 'docs', '--no-line-numbers', '-i')
-      const given = readSearchLine(typed(), { cmd: settings().cmd, options: settings().options })
+      const input = readSearchLine(typed(), { cmd: settings().cmd, options: settings().options })
       const from = { cmd: settings().cmd, presets: settings().presets }
-      expect(said(searchOptionsOf(given, from))).toEqual({
+      expect(said(searchOptionsOf(input, from))).toEqual({
         interactive: true,
         anywhereGlobs: ['foo', 'docs'],
         presets: ['docs'],
@@ -290,7 +290,7 @@ describe(startSearch.name, () => {
       await search('a')
       await search('a', '-p', 'ts')
       expect([searched(0).options, searched(1).options]).toEqual([
-        { anywhereGlobs: ['docs', 'a'], ext: ['.ts', '.tsx'], lineNumbers: true, presets: ['docs'] },
+        { anywhereGlobs: ['a', 'docs'], ext: ['.ts', '.tsx'], lineNumbers: true, presets: ['docs'] },
         { anywhereGlobs: ['a'], ext: ['.ts', '.tsx'], lineNumbers: true, presets: ['ts'] },
       ])
       expect(searched(0).commandLine).toEqual(['a'])
@@ -438,7 +438,7 @@ describe(startSearch.name, () => {
       expect(searched().commandLine).toEqual(['src', 'index'])
     })
 
-    it('should mend in the prompt what was searched last and cannot be read, when -i is given', async () => {
+    it('should mend in the prompt what was searched last and cannot be parsed, when -i is given', async () => {
       searchedBefore(`-t 'a`)
       await search('-l', '-i')
       expect(typed()).toBe(`-t 'a -i `)
@@ -477,14 +477,14 @@ describe(startSearch.name, () => {
       await expect(search('-p', 'docs', 'foo')).rejects.toThrow('foo')
     })
 
-    it('should search by presets that can all be read, also one that names another', async () => {
+    it('should search by presets that can all be parsed, also one that names another', async () => {
       withConfig({ presets: { docs: 'docs', regex: `-t '/a b/i' -a -c`, both: '-p docs regex' } })
       await search('src')
       expect(started.searchOnce).toHaveBeenCalledOnce()
     })
 
     it.each([
-      [{ docs: 'docs', broken: '--nosuch' }, 'The preset broken cannot be read: Unknown option --nosuch'],
+      [{ docs: 'docs', broken: '--nosuch' }, 'The preset broken cannot be parsed: Unknown option --nosuch'],
       [{ a: '-p b', b: '-p a' }, 'names itself: a > b > a'],
       [{ a: '-t \b' }, 'A backslash in a JSON string is written twice'],
     ])('should fail for %j, naming what is wrong', async (presets, message) => {
@@ -492,7 +492,7 @@ describe(startSearch.name, () => {
       await expect(search('src')).rejects.toThrow(message)
     })
 
-    it('should fail for any preset that cannot be read, also one not named', async () => {
+    it('should fail for any preset that cannot be parsed, also one not named', async () => {
       withConfig({ presets: { old: '-a openInEditor' } })
       await expect(search('src')).rejects.toThrow('Write --open, --pipe or --clip [paths|command] for --action.')
     })

@@ -1,9 +1,9 @@
 import type { ICommand } from '@bemoje/cli/ICommand'
 
-/** How many words the command takes as arguments: without end where one of them is a list. */
-export function roomForArguments({ arguments: taken }: ICommand): number {
-  const isEndless = taken.some(({ variadic }) => {
+/** Gives how many arguments the command can have. It is infinite when one of them takes a list. */
+export function roomForArguments({ arguments: declared }: ICommand): number {
+  const isEndless = declared.some(({ variadic }) => {
     return variadic
   })
-  return isEndless ? Infinity : taken.length
+  return isEndless ? Infinity : declared.length
 }

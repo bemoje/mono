@@ -5,30 +5,30 @@ import { findCommand } from '../../findCommand'
 import { getCommandAndAncestors } from '../../getCommandAndAncestors'
 import { getCommandOptions } from '../../getCommandOptions'
 import { haveOneShortFlag } from '../options/haveOneShortFlag'
-import { pluginNamesWithin } from './pluginNamesWithin'
+import { apiNamesWithin } from './apiNamesWithin'
 
-/** Throws where a command that was made elsewhere cannot be a subcommand of the parent, under the name given. */
+/**
+ * Checks that a command that was created on its own can become a subcommand of the `parent`, under this `name`.
+ *
+ * @throws When the command is a subcommand already, when the `parent` is below it, or when the name of one of its
+ * options, plugins or aliases is taken.
+ */
 export function assertCanAdopt(parent: AnyCommand, name: string, made: AnyCommand): void {
-  const problem =
-    placeProblem(parent, made) ??
-    optionProblem(parent, made) ??
-    pluginProblem(parent, made) ??
-    aliasProblem(parent, made)
-  if (problem) {
-    throw new Error(
-      `Cannot add the command "${made.name}" as subcommand "${name}" of "${parent.name}": ${problem}`
-    )
+  const error =
+    placeError(parent, made) ?? optionError(parent, made) ?? pluginError(parent, made) ?? aliasError(parent, made)
+  if (error) {
+    throw new Error(`Cannot add the command "${made.name}" as subcommand "${name}" of "${parent.name}": ${error}`)
   }
 }
 
-function placeProblem(parent: AnyCommand, made: AnyCommand): string | undefined {
+function placeError(parent: AnyCommand, made: AnyCommand): string | undefined {
   if (made.parent) {
     return `it is a subcommand of "${made.parent.name}"`
   }
   return getCommandAndAncestors(parent).includes(made) ? `"${parent.name}" is below it` : undefined
 }
 
-function optionProblem(parent: AnyCommand, made: AnyCommand): string | undefined {
+function optionError(parent: AnyCommand, made: AnyCommand): string | undefined {
   const inherited = getCommandOptions(parent).filter(isOfUser)
   const added = commandsWithin(made).flatMap(({ options }) => {
     return options.filter(isOfUser)
@@ -48,8 +48,8 @@ function isOfUser(option: Option): boolean {
   return !option.builtin
 }
 
-function pluginProblem(parent: AnyCommand, made: AnyCommand): string | undefined {
-  const taken = pluginNamesWithin(made).find((plugin) => {
+function pluginError(parent: AnyCommand, made: AnyCommand): string | undefined {
+  const taken = apiNamesWithin(made).find((plugin) => {
     return plugin in parent.plugins
   })
   return taken === undefined
@@ -57,7 +57,7 @@ function pluginProblem(parent: AnyCommand, made: AnyCommand): string | undefined
     : `it or a command below it has a plugin "${taken}", as "${parent.name}" has`
 }
 
-function aliasProblem(parent: AnyCommand, made: AnyCommand): string | undefined {
+function aliasError(parent: AnyCommand, made: AnyCommand): string | undefined {
   for (const alias of made.aliases) {
     const owner = findCommand(parent, alias)
     if (owner) {
