@@ -93,6 +93,11 @@ describe(`${config.name}() presets in config check`, () => {
     ])
   })
 
+  it('should list a preset that names one that does not exist, and no circle', async () => {
+    const lines = await linesOf({ presets: ofSearch({ docs: '--presets gone' }) })
+    expect(lines).toEqual([expect.stringMatching(/^presets\/app search\/docs: .+`gone`.+ \(stops only /)])
+  })
+
   it('should say once what a circle through a preset that cannot be read meets first', async () => {
     const lines = await linesOf({ presets: ofSearch({ a: '--presets old a', old: '--nonsense' }) })
     expect(lines).toEqual([expect.stringMatching(/^presets\/app search\/old: /)])

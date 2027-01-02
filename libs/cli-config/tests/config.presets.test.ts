@@ -8,6 +8,8 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
+import nodeFs from 'node:fs'
+import { onTestFinished } from 'vitest'
 import { testDir } from './helpers/createApp'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -236,6 +238,22 @@ describe(`${config.name} with presets`, () => {
         await expect(app.run(...words, '-s', 'mine')).rejects.toThrow('nothing to save as the preset mine')
       }
       expect(app.saved().presets).toEqual(ofSearch({ mine: '-n' }))
+    })
+
+    it('should throw the error of the file system for a preset that cannot be written', async () => {
+      const app = createApp({ presets: ofSearch({}) })
+      const writeFileSync = nodeFs.writeFileSync
+      const spy = vi.spyOn(nodeFs, 'writeFileSync').mockImplementation((filepath, ...rest) => {
+        if (upath.resolve(String(filepath)) === upath.resolve(app.filepath)) {
+          throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' })
+        }
+        writeFileSync(filepath, ...rest)
+      })
+      onTestFinished(() => {
+        spy.mockRestore()
+      })
+      await expect(app.run('-n', '-s', 'mine')).rejects.toMatchObject({ code: 'EACCES' })
+      expect(app.saved().presets).toEqual(ofSearch({}))
     })
 
     it('should save a name that every object has as a property', async () => {

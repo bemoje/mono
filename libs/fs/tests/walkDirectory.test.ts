@@ -6,6 +6,7 @@ import { expect } from 'vitest'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
+import path from 'node:path'
 import { removeWhenFree } from '../src/removeWhenFree'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -200,6 +201,12 @@ describe(walkDirectory.name, () => {
         )
       }
     )
+
+    it('should give the paths as written of what leads to the root of a file system', () => {
+      // the root is not walked: what is listed is the directory of the test
+      vi.spyOn(fs.realpathSync, 'native').mockReturnValueOnce(path.parse(path.resolve(base)).root)
+      expect(walk('outside', { followSymlinks: true })).toEqual(['outside/d.txt'])
+    })
 
     it('should list a directory again where a link leads to it higher up than it was found', () => {
       // without the link, `sub` is at the limit
