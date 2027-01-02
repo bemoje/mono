@@ -1,5 +1,11 @@
 # pkg-runner
 
+## 1.1.15
+
+### Patch Changes
+
+- d12cbf1: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 1.1.14
 
 ### Patch Changes

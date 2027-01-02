@@ -1,5 +1,12 @@
 # linkedin-resume
 
+## 1.2.13
+
+### Patch Changes
+
+- 2aed1c4: A config file that is no JSON is reported with its line and column. linkedin-resume leaves one that has every setting as it is written.
+- 614cf5f: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 1.2.12
 
 ### Patch Changes

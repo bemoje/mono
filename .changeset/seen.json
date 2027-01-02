@@ -60,15 +60,6 @@
       "why": "only the list of exports in the README is shorter: it shows the first paragraph of each TSDoc; no code or type differs"
     }
   ],
-  "@bemoje/run": [
-    {
-      "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",
-      "files": {
-        "libs/run/src/internal/startChildHeldInHiddenConsoleOnWindows.ts": "f2362a3726e2aa1c36f665a1fadb5106d5e32972026628ae451b3a10d86f104a"
-      },
-      "why": "only a comment that disables a lint rule; nothing that is built behaves differently"
-    }
-  ],
   "@bemoje/table": [
     {
       "since": "b0b08e401f89c738c2bae41b20bdea0dabfab925",

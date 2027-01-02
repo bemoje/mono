@@ -1,5 +1,113 @@
 # @bemoje/cli
 
+## 12.0.0
+
+### Major Changes
+
+- 7091adf: A long flag has to be typed as it is declared. For the option `--line-numbers`, `--lineNumbers` and `--no-lineNumbers` are unknown options, and the error names the right flag: `Unknown option --lineNumbers. Did you mean --line-numbers?`. This also holds for a saved command line, and with `wholeFlags`. The names of the parsed options stay in camel case: `opts.lineNumbers`.
+
+  New: `normalizeValue` of an option with a value changes each typed value to the form that the program uses. It also runs on the values of a value source, but not on a default or an implicit value. It runs before the `choices` are checked. What it throws is an error of the command line.
+
+- d0575ac: `--no-<long>` turns off every flag, so the setting `negate` is gone. The help shows the flag as `--<long>`, with `(negate: --no-<long>)` after its description, but not for `--help`, `--version` and a flag with an `action`. A flag no longer gets an uppercase short flag that turns it off (`-I` for `-i, --interactive`), so that letter is free for another option, and `negatingShortOf` is gone. `--no-<long>` also turns off an option that is declared as `[value]` with an `implicitValue`. For any other option with a value it is an error.
+
+  New:
+
+  - `parseOptions`, `optionValuesOf`, `toArgv` and the type `ParsedOption`: parse argv as a command does, into `{ options, args, errors }`, and write it back. With `longNames`, every option is written with its long flag.
+  - `ParsedInput`: the options and the arguments of a command line, as `{ options, args }`. `toArgv` takes one.
+  - `transformInput` of the plugin builder that `use` passes to a plugin: it takes an `InputTransform`, which gets the `ParsedInput` that the user typed and returns the one to use. Presets work this way.
+
+  Fixed:
+
+  - A subcommand, and the first argument with `setFirstArgumentEndsOptions`, is found after a list that another option ended (`--ext a -v sub`), and is no longer found among the values of a list (`--ext=a sub`).
+  - `--no-<flag>=value` is the error `Option --no-<flag> does not take a value`, and not an unknown option.
+
+- daca452: Options can have numbers. With `type: 'number'`, the values of an option are numbers, and a value that is not a plain decimal number, such as `1e3` or `0x10`, is an error. The values of `optionValuesOf`, `Option` and `Options` can be numbers, or `undefined` for an option that is turned off.
+
+  - `addsToDefault` adds the values of a list to its default. Without it, they replace the default.
+  - `hideFromConfig` marks an option that can only be typed, for a plugin that gets defaults from a config.
+  - `optionValuesOf` takes `defaultsOf: { cmd, options }`.
+  - An option that is declared as `[value]`, with a default and an implicit value, has a type that includes `undefined`.
+  - A flag has no `choices`.
+  - The help shows a default of `0` and of an empty text, cuts a long default list short, and writes a backslash of a default once.
+
+  `Command` has four type parameters, and the last is for its plugins. The type parameter for what the action returns is gone, and so is the type `ActionResult`: `execute()` and `runCli` give `unknown`.
+
+  `hidden` of an option and of a command is `hideFromHelp`, and `setHidden` is `setHideFromHelp`.
+
+- 58b3ec9: `Command.use` takes a plugin: a function that gets the command, adds to it, and returns it. To add a middleware, call `addMiddleware`: write `cmd.addMiddleware(fn)` in place of `cmd.use(fn)`.
+
+  `use` passes the plugin a second parameter, the plugin builder, whose type is `PluginBuilder` of `@bemoje/cli/PluginBuilder`. It is for what only a plugin does:
+
+  - `mount(name, api)` offers an object to other code. The object is `cmd.plugins.<name>` on that command and the commands below it, and `ctx.cmd.plugins.<name>` in an action. A name that the command, or a command above or below it, already has is an error.
+  - `onSetup`, `onCommandsAdded` and `onReady` each take a callback that runs once for the whole app, in this order, before the first command line is parsed or the first help is rendered. Add commands in `onSetup`, add options to the commands of others in `onCommandsAdded`, and read or check the finished app in `onReady`.
+  - `transformInput` changes the options and the arguments that the user typed, before they are checked.
+  - `addValueSource` adds a place to look up the options that the user did not type.
+
+  `Command` has a type parameter for its plugins, and so have the types of its context, actions, middleware, parse result and option settings. A plugin that needs another plugin does not compile without it, and a plugin whose type says that its name must be free does not compile where the name is taken. A generic function that takes any command has to name that type parameter too.
+
+  `runCli` also logs what the parsing of the command line throws, and then sets the exit code. It no longer rejects. Its `argv` can be a function that changes the command line of the process.
+
+  New: the plugin `completion()` of `@bemoje/cli/completion` completes commands, flags and choices at Tab, in PowerShell and bash. Use it on the root.
+
+  - `app completion install <shell>` adds a line that loads the completion to the profile of the shell, and `app completion uninstall <shell>` takes it out. Both ask first, and have the options `--yes` and `--profile <file>`.
+  - `app completion print <shell>` prints the script.
+  - A menu of PowerShell shows each flag with its short flag and its description.
+  - The settings of the plugin add to the script, and describe the command `completion`.
+  - At a Tab, `runCli` logs no error and exits with 0.
+
+  New: `Command.createHelp()` gives the object that renders the help of a command, with its extensions. `Help.optionAsShown(option)` gives the option that the help describes: replace it to add what is only known when the app runs, such as choices.
+
+- 07b3193: `Command` has no protected members any more: a subclass can use only what is public. 22 types are no longer exported. They were only the types of the parameters of `addOption`, `addArgument` and `addCommand`, or of what these return:
+
+  - `OptionOptions`, `BooleanOptionOptions`, `OptionalOptionOptions`, `OptionalVariadicOptionOptions`, `RequiredOptionOptions`, `RequiredVariadicOptionOptions`
+  - `ArgumentOptions`, `OptionalArgumentOptions`, `OptionalArgumentOptionsWithDefaultValue`, `OptionalVariadicArgumentOptions`, `RequiredArgumentOptions`, `RequiredVariadicArgumentOptions`
+  - `ArgumentUsage`, `OptionalArgumentUsage`, `OptionalVariadicArgumentUsage`, `RequiredArgumentUsage`, `RequiredVariadicArgumentUsage`, `AllowedArgumentUsage`
+  - `AllowedSubcommandName`, `SubcommandNameOf`, `InferAddOptionResult`, `InferAddedArgumentType`
+
+  `takingCommand()` of `Help` is `effectiveCommand()`.
+
+- c4f5369: `@bemoje/cli` reads no environment variables by itself any more, and the setting `env` of an option is gone. An option that is not typed gets its value from value sources, which plugins add with `addValueSource` of the plugin builder that `use` passes to them.
+
+  - `defaultOf(option, cmd)` gives the value that an option has when it is not typed.
+  - A list that adds to its default also gets the values of each source, also when it is typed. When a source has `replacesDefault`, its value replaces the default.
+
+  New:
+
+  - The plugin `env({ prefix })` of `@bemoje/cli/env` gives each option an environment variable, such as `APP_SERVE_PORT`. The help no longer shows a variable for each option: it ends with one line that gives an example, and shows `(default: from environment)` without the value.
+  - `assertSourceValue` of an option refuses a value of a source. The error names the source.
+  - `isConfigurable` and `findDeclaringCommand`.
+
+  The errors, the help and what `completion install` and `uninstall` print are worded anew.
+
+### Minor Changes
+
+- 1655a5a: `overrideOption(name, changes)` changes how an option is shown, and its default, on one command and the commands below it. The option can be declared on the command, inherited or added by a plugin. You can change `description`, `group`, `defaultValue`, `defaultValueDescription`, `hideFromHelp` and `hideFromConfig`. Any other change is an error, and so is a name that the command has no option of. An option that is hidden can still be typed.
+
+  `getCommandOptions`, `findOption`, `defaultOf`, the help and Tab completion use the option with the changes that hold on the command.
+
+  New: `getDeclaredOptions` lists the options that were added to a command itself, and `isConfigurableOn(option, cmd)` says whether an option can have an environment variable, by the overrides on the command that declares it and on `cmd`.
+
+- 85ef56e: New: `simplifyOptions(parsed, options, otherwise)` gives the fewest options that have the same effect as the typed ones. `toArgv` then writes the shortest command line that does the same. `otherwise` holds the value that each option has when it is not typed, by name: an option that is turned off is left out, unless it would be on without that.
+
+### Patch Changes
+
+- 81c098c: The types give an option whose long flag has capitals the name that it has in `opts`: `includePATH` for `--include-PATH`, and not `includePath`.
+- 29bf147: Fixed:
+
+  - A method `compareOptions` that replaces the one of the help is called as a method of the help, so `this` works in it.
+  - An alias that another subcommand has is an error that changes nothing: `addCommand` adds no subcommand, `addAliases` adds no alias, and `setAliases` leaves the aliases as they are.
+  - `addCommand` adds no subcommand when its callback throws.
+  - `setHideFromHelp`, `setUnknownOptionsAsArguments` and `setFirstArgumentEndsOptions` turn their setting off when they are passed `undefined`. Without a parameter they turn it on.
+  - The error for a required argument after an argument with a default says that the argument before it is required.
+  - Help that truncates its lines does not cut a character in half, such as an emoji.
+
+- 5ba4edf: The help shows the `defaultValueDescription` of an option also when the default is `false`, an empty list or not there. It sorts by English rules on every machine.
+- 5d55b0a: In the help, the long flags of the options start in the same column, also for an option without a short flag. `optionTerm` of `Help` has a new second parameter for this: the options that it is listed with.
+- 57d3978: In the help, the value that an option takes (`<name>`, `[regexes...]`) is dimmed, as the arguments of a subcommand are.
+- Updated dependencies [b188490]
+- Updated dependencies [d12cbf1]
+  - @bemoje/run@0.3.1
+
 ## 11.0.0
 
 ### Major Changes

@@ -1,5 +1,14 @@
 # @bemoje/os
 
+## 4.0.1
+
+### Patch Changes
+
+- 1c0b0e9: No longer depends on `fs-extra`: `node:fs` is used, so loading the package loads less.
+- Updated dependencies [b188490]
+- Updated dependencies [d12cbf1]
+  - @bemoje/run@0.3.1
+
 ## 4.0.0
 
 ### Major Changes

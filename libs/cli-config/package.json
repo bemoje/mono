@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/cli-config",
-  "version": "0.0.6",
+  "version": "1.0.0",
   "description": "A config file for command-line apps built with @bemoje/cli: defaults for the options of each command, presets, and commands that open, check and restore the file.",
   "keywords": [
     "cli",

@@ -1,5 +1,67 @@
 # @bemoje/bfind
 
+## 6.0.0
+
+### Major Changes
+
+- 5163f0a: A search prints the paths it finds: the prompt starts only with `-i, --interactive`, and `bfind` alone prints the help. To always have the prompt, set `"defaults": { "bfind search": { "interactive": true } }` by `bfind config edit`.
+
+  - A word without an option before it is a glob: `bfind foo '*.ts'`. With `*` or `?` it is read as `-g` reads it, and without it is found anywhere in the path. `a|b` is either, there as in `-g`.
+  - `-f, --filepath` is `-g, --glob`, read as in a `.gitignore` below the directory searched: a name (`*.test.ts`), with a `/` a path (`src/**`), with a trailing `/` a directory (`docs/`). One without wildcards is that name or path exactly. `-b, --basename` is gone: a glob with no `/` says the name. `-r, --regex` is new: regexes of the path below the directory searched. `-t, --text` is `-t, --content-regex`. `--case-insensitive` holds for the words without an option, the globs and the regexes of the path. Typed, each option that is gone says what to write.
+  - A preset of the search and the `defaultPreset` of before are moved to find what they found. A value that cannot be is a mistake of the config that names it.
+  - `--open [launch]`, `--pipe` and `--clip [paths|command]` say what is done with the files, with and without the prompt. They replace `-a, --action` and `defaultActions` of the config: a default of `--clip` of `command` has a search copy its command.
+  - `-a` is `--absolute` now, and `-A` is gone.
+  - A preset that bfind saves, and the command of `--clip command`, name each option by its long flag, also where the short one is typed.
+  - Presets are named by `-p <names...>`, not `+name`, and may name each other.
+  - `--no-<long>` turns off a flag, `--open`, `--clip` or `--cwd`, also what a preset or a default turns on, and the help says so of each: `(negate: --no-<long>)`. `-I` and `-N` are gone. Any other option that takes a value cannot be negated.
+
+  - Presets are kept by command, and every command with options of its own and no subcommands takes them, but not `bfind config`: `bfind index --save-preset nightly` and `bfind index -p nightly`. `bfind presets` lists them by command, and `presets set` and `presets remove` are of the search unless `-c, --command <name>` says another. A search builds an index of `bfind index -p nightly` anew with what that preset held. A config with one list of presets is moved as it loads: they are those of the search.
+
+  A preset with a word that is gone, such as an action after `-a`, fails and says what to write: edit it by `bfind config edit`. A line of the history of the prompt with such a word is left out.
+
+  The errors and the lines of help are worded anew.
+
+- 7091adf: A long flag is read only as it is written: `--lineNumbers` is an unknown option, also in a preset, and the error says `Did you mean --line-numbers?`.
+
+  `--ext` keeps each extension with its dot, also after `!`: `-e ts '!json'` is `--ext .ts !.json` in the `?` help, a saved preset and the history of your shell.
+
+- dc17161: The config sets the default of any option of any command, as `"defaults": { "bfind search": { "lineNumbers": true } }`; `bfind config defaults` prints those that hold. A command also takes the options it inherits, as `"bfind index": { "debug": true }`, which goes before what `bfind` sets. It replaces `defaultPreset` and `presets default`. Each such option has an environment variable too, as `BFIND_SEARCH_LINE_NUMBERS`, which goes before the config and after what is typed; a comma always parts a list in one. An error about a value of one says `from environment`.
+
+  - The settings of what is indexed are options of `bfind index` now. `rootdirs` is `--include`, which adds to your home directory (to leave that out, ignore it: `--ignore C:/Users/you`), and `rootdirsIncludePATH` is `--include-PATH`, for the files directly in the directories of the PATH environment variable. Typed, `--rootdirs` and `--rootdirs-include-path` say to write those. An old config keeps the root directories it named, without your home directory added. The ten ignore lists are two: `--ignore`, globs read as in a `.gitignore` (a name, a path, an absolute path, with a trailing `/` a directory), and `--ignore-regex`, regexes of whole paths with forward slashes, where that of a directory ends in `/`. Both add to their default, and `!pattern` says that what it matches is not ignored after all. In the config each is whole, and bfind writes what it does not have with its own, to add a line to or delete one from. `--print-scan-ignored` names the glob or regex that ignored each path.
+  - Nothing is ignored until you say so, also not `.git`, `node_modules` or `AppData`: a first build walks all of your home directory. Set your own in the config, such as `"defaults": { "bfind index": { "ignore": [".git/", "node_modules/"] } }`. A config and an index from an earlier version keep what they ignored.
+  - The ignore lists of an old config become `ignore` and `ignoreRegex`. A file name, a file path and an extension now also ignore a directory so named. A config is not moved, and `bfind index` does not build until it is written anew, when it holds a regex of a part of a path (directory path, directory name, file name, extension), a `!pattern`, a `!(...)` or a negated set as `[!a]` in a list of file names, file paths or extensions, a `!pattern` in a directory list at the top of the config (it meant all but that, and would now mean the opposite), or a glob that would mean something else: a backslash, a relative path that starts with a wildcard, or a `!` that would now take out what another list ignores. `bfind config check` says which.
+  - A search that builds the index anew uses the options that the index was built with.
+  - The other settings are options of a search now, and a preset can hold them: `caseInsensitive` is `--case-insensitive`, `contentSearchMaxSizeMB` is `--content-search-max-size-mb`, `reindexAfterMinutes` is `--reindex-after-minutes`, and `maxResults` is `--max-prompt-results`, which limits what the prompt shows. A number below zero is an error, and so is a number of results that is not whole, also in the config.
+  - The ignore patterns of the index match the case as the platform does, whatever `caseInsensitive` said, and extensions with them on Windows alone (a moved one ignores in any case everywhere). An index of before is built anew once.
+  - A config of before is moved when a command runs, never by the help or the version, and kept in the history. Its words of `defaultPreset` are defaults of `bfind search`.
+  - In `--include` and `--ignore`, as in every glob, `a|b` is either, and `[|]` is the character. A regex is not split. Parentheses without a `|` are characters, as in `Files (x86)/*`, and `[!a]` is any character but `a`.
+  - A value that is given replaces a default, but not of `--include`, `--ignore` and `--ignore-regex`, where the default preset added to it: with `--ext md` moved, a typed `--ext ts` finds only `.ts`.
+  - A preset that is named replaces those that the default of `--presets` names.
+  - A `!` at the start of a pattern now says what is not ignored after all, where it meant all but the pattern: a glob of an old config that has one is not moved. A `!regex` of file paths is moved, and now takes back out.
+  - An include in the config or in `BFIND_INDEX_INCLUDE` has to be absolute: one that is not is an error that names it.
+  - `--clip` alone copies the paths.
+  - A mistake in the config stops only what it concerns: one in the defaults of `bfind index` leaves a search to the index there is, and `bfind completion print powershell` and `bfind completion print bash` run with any config but one with a mistake in their own defaults.
+  - A preset with a number that its option does not take is not saved.
+  - No config file is written before something is saved to it, or `bfind config edit` opens it.
+  - `bfind config check` lists every mistake of the config with the commands that each stops, and exits with 1 when there is one. The error of a stopped command ends with it. It also lists each preset that cannot be parsed, and each with a number that a search refuses.
+
+### Minor Changes
+
+- 614cf5f: The `?` help of the prompt starts with `This search`: the command line that searches as what is typed does, with the presets read in and nothing said twice. While `--presets` has a default, the names typed stay in it.
+- 2dadbd0: A search typed in the prompt can be a command of the history of your shell, PowerShell or bash: up-arrow gives `bfind --interactive --ext .txt`, not `bfind -i`. `bfind completion install <powershell|bash>` adds the one line this takes to the profile of the shell, after asking, and `bfind completion uninstall` takes it out; `bfind completion print` prints what the line loads. `--clip command` quotes more safely for PowerShell, as a word with a curly quote or a comma, and for Git Bash when bfind runs by that line.
+
+  Tab completes the commands, the flags and their values, as the names of the presets, in PowerShell and bash: the same line of the profile adds it at the next start of the shell. The help and the other commands that are no search start faster. `completion` is a command now: search for the word with `bfind search completion`.
+
+### Patch Changes
+
+- 7a2f455: `bfind` and `open-repo` no longer load `fs-extra`, and `resolveDirpathGlobs` does not either: `node:fs` is used, so a search, a build of the index and opening a repo load less.
+- 4a0c429: The search, the prompt and the ignore globs of `bfind index` are faster. What they find is the same.
+- 21207ac: `bfind index` lists the file types that have the same number of files in alphabetical order. Before, their order differed from one build to the next.
+- 5ba4edf: The help says the defaults that differ by platform or user in words, the same on every machine. The README lists every command with its help.
+- ed614d0: The index holds every file: some were left out without a word, among them hard links, files with the name of an ignored directory (`dist`) and, on Windows, files that share their name with another. A volume mounted inside itself is indexed once. A failing disk behind a link or in the `PATH` no longer stops a build. The order is now the same for the same files. An index built before is built anew at the next search.
+- 5d55b0a: In the help, the long flags of the options start in the same column, also for an option without a short flag. `optionTerm` of `Help` has a new second parameter for this: the options that it is listed with.
+- 57d3978: In the help, the value that an option takes (`<name>`, `[regexes...]`) is dimmed, as the arguments of a subcommand are.
+
 ## 5.0.1
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @bemoje/run
 
+## 0.3.1
+
+### Patch Changes
+
+- b188490: On Windows, the exit of a process no longer fails when the status file of the job helper cannot be removed, as when the helper still writes it.
+- d12cbf1: On Windows, stopping Git's bash or sh now ends what it started on a busy machine too: its first run waits for the job helper until it is ready, at most 20 s (before: 2 s), and no longer when the helper ends or does not start.
+
 ## 0.3.0
 
 ### Minor Changes

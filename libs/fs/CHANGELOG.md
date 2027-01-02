@@ -1,5 +1,16 @@
 # @bemoje/fs
 
+## 5.1.0
+
+### Minor Changes
+
+- ba58444: `removeWhenFree` removes a file or directory and `renameWhenFree` renames a file, each waiting while another process holds it.
+- ed614d0: `walkDirectory` gives every path: some were left out, among them hard links and, on Windows, files that share their name with another. `ignoreInodes` has no effect any more. With `followSymlinks`, a circle of links ends, and what a link leads to outside the directory walked is given by its real path. It does not go into a directory that it is in already, as a volume mounted inside itself, and a very deep tree no longer overflows the stack. A directory that cannot be read itself throws the error of the file system. No longer depends on `walkdir`. New `createLoopDetector`: tells a walk of your own of a directory that it is in already.
+
+### Patch Changes
+
+- 7a2f455: `bfind` and `open-repo` no longer load `fs-extra`, and `resolveDirpathGlobs` does not either: `node:fs` is used, so a search, a build of the index and opening a repo load less.
+
 ## 5.0.1
 
 ### Patch Changes

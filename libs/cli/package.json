@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/cli",
-  "version": "11.0.0",
+  "version": "12.0.0",
   "description": "Build command-line apps with subcommands, typed arguments and options, and generated help. Parsing a command line runs nothing: you decide when the command runs.",
   "packageManager": "yarn@4.19.0",
   "type": "module",

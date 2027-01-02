@@ -1,5 +1,11 @@
 # @bemoje/queue
 
+## 5.0.1
+
+### Patch Changes
+
+- 43f44c4: Giving up on a task that does not stop clears its other pending timers, so none keeps the process alive after `run()` has resolved.
+
 ## 5.0.0
 
 ### Major Changes
