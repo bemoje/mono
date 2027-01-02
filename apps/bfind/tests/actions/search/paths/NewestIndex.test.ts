@@ -132,7 +132,7 @@ describe(NewestIndex.name, () => {
     const before = { ...recipe, version: 2, settings: ofThen, defaults: ofThen }
     await saveIndex(before as unknown as IndexRecipe, 1, [OLD])
     open()
-    const words = ['--without-default-include', '--include', '/a', '--ignore', 'node_modules/']
+    const words = ['--without-default-include', '--include', '/a', '--ignored-by-default-before', 'node_modules/']
     expect(builds.words).toEqual([words])
 
     // the build that those words start

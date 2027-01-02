@@ -5,4 +5,5 @@ export type IndexSettings = {
   includePATH?: boolean
   ignore: string[]
   ignoreRegex: string[]
+  ignoredByDefaultBefore?: string[]
 }

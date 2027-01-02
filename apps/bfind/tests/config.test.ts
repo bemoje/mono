@@ -5,6 +5,8 @@ import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
+import { indexRecipeOf } from '../src/actions/buildIndex/indexRecipeOf'
+import { INDEX_VERSION } from '../src/indexStore/INDEX_VERSION'
 import { it } from 'vitest'
 import { IGNORED_BY_DEFAULT_BEFORE } from './helpers/ignoredByDefaultBefore'
 import { testIndexOptions } from './helpers/testIndexOptions'
@@ -284,8 +286,28 @@ describe('config', () => {
     const dirpath = upath.join(appData, 'index-of-before')
     fs.outputJsonSync(upath.join(dirpath, 'config.json'), {})
 
-    expect(wordsToBuildAnew(dirpath, cli.commands.index)).toEqual(['--ignore', ...IGNORED_BY_DEFAULT_BEFORE])
+    expect(wordsToBuildAnew(dirpath, cli.commands.index)).toEqual([
+      '--ignored-by-default-before',
+      ...IGNORED_BY_DEFAULT_BEFORE,
+    ])
     vi.unstubAllEnvs()
+  })
+
+  it.each([
+    ['end', ['mine/'], []],
+    // bfind writes that one by itself
+    ['not end, when it is empty,', [], ['--ignored-by-default-before', 'node_modules/']],
+  ])('should %s what an index of before carries by the list of the config', async (_what, ignore, kept) => {
+    const cli = await withConfig({ defaults: { 'bfind index': { ignore } } })
+    const given = ['--ignore', 'typed/', '--ignored-by-default-before', 'node_modules/']
+    const dirpath = upath.join(appData, 'index-of-now')
+    fs.outputJsonSync(upath.join(dirpath, 'config.json'), { version: INDEX_VERSION, given })
+
+    const words = wordsToBuildAnew(dirpath, cli.commands.index)
+
+    expect(words).toEqual(['--ignore', 'typed/', ...kept])
+    const { settings } = indexRecipeOf({ cmd: cli.commands.index, argv: words })
+    expect(settings.ignore).toEqual([...ignore, 'typed/', ...kept.slice(1)])
   })
 
   it('should restore a config of before in the new shape', async () => {

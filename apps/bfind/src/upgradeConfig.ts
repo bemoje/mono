@@ -51,14 +51,6 @@ const SETTINGS_NAMED_APART: Readonly<Record<string, string>> = {
   contentSearchMaxSizeMb: 'contentSearchMaxSizeMB',
 }
 
-// a config from an earlier version has these at its top
-const TOP_SETTINGS_OF_BEFORE = [
-  ...[...INDEX_SETTINGS, ...SEARCH_SETTINGS].map(settingOf),
-  ...IGNORE_LISTS_OF_BEFORE,
-  ...REMOVED_SETTINGS,
-  'defaultPreset',
-] as const
-
 type Content = Record<string, unknown>
 
 /**
@@ -85,36 +77,19 @@ export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   const present = withoutEmptyPresets(omit(content as Content, REMOVED_SETTINGS), defaultsKeyOf(cli))
   const kept = withSearchPresetsMoved(withRootdirsMoved(present, cli), search)
   const moved = withSearchDefaultsMoved(withSettingsMoved(kept, cli), search)
-  return withIgnoreListsMoved(moved, cli, { isOfBefore: isConfigOfBefore(content as Content, cli) })
+  // a config of now has nothing to move
+  const isOfBefore = !isEqual(moved, content) || hasPresetsInOneList(content as Content)
+  return withIgnoreListsMoved(moved, cli, { isOfBefore })
 }
 
-// A config from an earlier version has something that no config of this version
-// has: a setting at the top, one list of presets for the whole app, or an old
-// name in the section of a command
-function isConfigOfBefore(content: Content, cli: typeof bfind): boolean {
-  const { index, search } = cli.commands
-  const presets = isPlainObject(content.presets) ? Object.values(content.presets as Content) : []
-  const hasAny = (part: Content, names: readonly string[]) => {
-    return names.some((name) => {
-      return Object.hasOwn(part, name)
-    })
-  }
+// A preset of a config of now is in the section of its command
+function hasPresetsInOneList({ presets }: Content): boolean {
   return (
-    hasAny(content, TOP_SETTINGS_OF_BEFORE) ||
-    hasAny(partOfDefaults(content, index), IGNORE_LISTS_OF_BEFORE) ||
-    hasAny(partOfDefaults(content, search), OPTIONS_OF_BEFORE) ||
-    presets.some((line) => {
+    isPlainObject(presets) &&
+    Object.values(presets as Content).some((line) => {
       return typeof line === 'string'
-    }) ||
-    withRootdirsMoved(content, cli) !== content
+    })
   )
-}
-
-// This gives an empty object for a section that is not an object. The check of
-// the config lists that as a mistake
-function partOfDefaults({ defaults }: Content, cmd: ICommand): Content {
-  const part = isPlainObject(defaults) ? (defaults as Content)[defaultsKeyOf(cmd)] : undefined
-  return isPlainObject(part) ? (part as Content) : {}
 }
 
 // A preset list of before is one list, of the search alone. Of one that is kept
@@ -229,11 +204,12 @@ function withIgnoreListsMoved(
   const defaults = isPlainObject(content.defaults) ? (content.defaults as Content) : {}
   const part = partOfDefaults(content, cli.commands.index)
   const lists: Content = { ...pick(content, IGNORE_LISTS_OF_BEFORE), ...pick(part, IGNORE_LISTS_OF_BEFORE) }
-  // a config that has the list of now has said what it holds
-  const filled = isOfBefore && part.ignore === undefined ? { ...IGNORE_LISTS_SHIPPED_BEFORE, ...lists } : lists
-  if (!Object.keys(filled).length) {
+  const hasLists = Object.keys(lists).length > 0
+  if (!hasLists && !isOfBefore) {
     return content
   }
+  // a config that has the list of now has said what it holds
+  const filled = part.ignore === undefined ? { ...IGNORE_LISTS_SHIPPED_BEFORE, ...lists } : lists
   const rest = omit(content, IGNORE_LISTS_OF_BEFORE)
   const hasGlobLists = Object.keys(filled).some((name) => {
     return name.endsWith('Glob')
@@ -259,6 +235,13 @@ function withIgnoreListsMoved(
   return problems.length
     ? { ...withoutLists, unmovedIgnoreLists: { lists: filled, namesAtTop } }
     : withListsSet(withoutLists, key, moved)
+}
+
+// This gives an empty object for a section that is not an object. The check of
+// the config lists that as a mistake
+function partOfDefaults({ defaults }: Content, cmd: ICommand): Content {
+  const part = isPlainObject(defaults) ? (defaults as Content)[defaultsKeyOf(cmd)] : undefined
+  return isPlainObject(part) ? (part as Content) : {}
 }
 
 // This writes an empty list too, although it is the default of the option, so

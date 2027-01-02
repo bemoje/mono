@@ -197,7 +197,7 @@ describe(wordsToBuildAnew.name, () => {
 
   it('should name what bfind ignored by default for an index of the shape before, which does not say', () => {
     expect(wordsToBuildAnew(makeIndex('1', true, {}), testIndexCommand())).toEqual([
-      '--ignore',
+      '--ignored-by-default-before',
       ...IGNORED_BY_DEFAULT_BEFORE,
     ])
   })
@@ -205,9 +205,14 @@ describe(wordsToBuildAnew.name, () => {
   it('should name what an index of before left out by the defaults of then, and no other', () => {
     const before = { ...testRecipe({ ignore: ['node_modules/', 'mine/'] }), version: 3 }
     expect(wordsToBuildAnew(makeIndex('1', true, before), testIndexCommand())).toEqual([
-      '--ignore',
+      '--ignored-by-default-before',
       'node_modules/',
     ])
+  })
+
+  it('should keep naming it for the index that this built', () => {
+    const given = ['--ignored-by-default-before', 'node_modules/']
+    expect(wordsOf(given)).toEqual(given)
   })
 
   it('should name nothing ignored for an index of now', () => {

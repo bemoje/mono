@@ -7,4 +7,5 @@ export const INDEXED_OPTION_NAMES = [
   'includePATH',
   'ignore',
   'ignoreRegex',
+  'ignoredByDefaultBefore',
 ] as const satisfies readonly (keyof IndexSettings)[]

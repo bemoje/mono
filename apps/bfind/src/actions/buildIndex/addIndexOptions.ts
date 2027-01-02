@@ -47,6 +47,9 @@ export function addIndexOptions<T extends Command<any, any, any, any>>(cmd: T): 
     // This is added to a command line or a preset that had root directories in
     // an earlier version. They replaced the home directory
     .addOption('--without-default-include', { hideFromHelp: true })
+    // This is given to a build anew of an index from an earlier version, which
+    // had more in the default of `--ignore`
+    .addOption('--ignored-by-default-before [globs...]', { hideFromHelp: true, hideFromConfig: true })
     // given to a build anew of an index whose presets were named: its words
     // have what those held
     .addOption('--without-default-presets', { hideFromHelp: true, hideFromConfig: true })

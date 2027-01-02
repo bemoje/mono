@@ -96,7 +96,7 @@ describe(upgradeConfig.name, () => {
   it('should take out an empty default of --presets of bfind itself, and leave any other', () => {
     const search = { 'bfind search': { presets: [] } }
     expect(upgrade({ defaults: { bfind: { presets: [], debug: true }, ...search } })).toEqual({
-      defaults: { bfind: { debug: true }, ...search },
+      defaults: { bfind: { debug: true }, ...search, ...defaultsOfBefore },
     })
     for (const presets of [['ts'], null]) {
       expect(upgrade({ defaults: { bfind: { presets } } })).toEqual({ defaults: { bfind: { presets } } })
@@ -266,6 +266,7 @@ describe(upgradeConfig.name, () => {
       const kept = { presets: { 'bfind search': { ...ofNow, b: '-f *.ts' }, 'bfind index': { c: '-f' } } }
       expect(upgrade(kept)).toEqual({
         presets: { 'bfind search': { ...ofNow, b: '--glob *.ts' }, 'bfind index': { c: '-f' } },
+        defaults: defaultsOfBefore,
       })
     })
 
