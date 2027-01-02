@@ -17,7 +17,8 @@ const silent = { log: () => {}, info: () => {}, warn: () => {}, error: () => {},
 
 let n = 0
 
-// a config file of its own, with the presets of the content
+// creates the plugin with a config file that no other test uses, which has this
+// content
 function configOfOwn(content: object) {
   const dirpath = upath.join(testDir, `own-${++n}`)
   const filepath = upath.join(dirpath, 'config.json')

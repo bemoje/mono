@@ -15,7 +15,7 @@ import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 const testDir = getTempDataPath(`cli-config-source-${randomUUID()}`)
 let n = 0
 
-/** An app with a config of its own. `earlier` is what a source that is asked before the config answers. */
+/** An app with these defaults in its config. `earlier` has the values of a source that is asked before the config. */
 function create(defaults: object, earlier: Options = {}) {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')
@@ -36,7 +36,8 @@ function create(defaults: object, earlier: Options = {}) {
       return cmd
         .addOption('--name <name>', {
           required: false,
-          // not the same when it is applied twice
+          // applying this twice gives another value, so a test sees when that
+          // happens
           normalizeValue: (name) => {
             return `<${name}>`
           },

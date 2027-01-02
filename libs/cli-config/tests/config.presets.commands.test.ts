@@ -23,8 +23,9 @@ let n = 0
 const PREFIX = 'ZZ_CLI_CONFIG_PRESETS'
 
 /**
- * app (takes none) > find (declares) > files (declares) and count (declares nothing), and beside find: other. `-d`
- * of find is its own, and `--flat` that of files and of other. files and other have `-p` and `-s`.
+ * An app with the commands app > find > files, app > find > count and app > other. find declares `-d`, and files and
+ * other declare `--flat`, so these three take presets. Of these, files and other have `-p` and `-s`. The root and count
+ * declare no option.
  */
 function create(content: object = {}, presets: PresetsSettings = {}) {
   const dirpath = upath.join(testDir, String(++n))

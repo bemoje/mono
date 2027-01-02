@@ -17,7 +17,7 @@ const testDir = getTempDataPath(`cli-config-arguments-${randomUUID()}`)
 
 let n = 0
 
-/** A CLI whose `find` takes any number of words, and `copy` two, with these presets. */
+/** An app with these presets. Its command `find` takes any number of arguments, and `copy` takes two. */
 function createApp(presets: object) {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')

@@ -16,7 +16,7 @@ import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 const testDir = getTempDataPath(`cli-config-mistakes-${randomUUID()}`)
 let n = 0
 
-/** An app whose commands each declare an option of their own, or none. `run` gives what the action returned. */
+/** An app in which some commands declare an option and some do not. `run` returns what the action returned. */
 function create(kept?: unknown) {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')
@@ -143,7 +143,8 @@ describe(`${config.name}() with a mistake`, () => {
   })
 
   describe('in the presets', () => {
-    // find takes presets and has commands below it: files takes them, count declares nothing
+    // find takes presets and has two subcommands: files takes presets too, and
+    // count declares no option
     function createTree(kept: object) {
       const dirpath = upath.join(testDir, String(++n))
       const filepath = upath.join(dirpath, 'config.json')

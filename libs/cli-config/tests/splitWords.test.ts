@@ -49,7 +49,8 @@ describe(splitWords.name, () => {
     }).toThrow(`The quote that starts ' is not closed.`)
   })
 
-  // As the shell reads the two, typed with these quotes
+  // a shell gives the same words when these two presets are typed with these
+  // quotes
   it('should cut the --text preset with a regex in quotes into the words the terminal gives', () => {
     const regex = String.raw`/(\s+\*+|\s*[/][/])\s+[^\n]*\b([/a-z0-9-]+[.])[a-z]{2,4}\b/i`
     expect(splitWords(`--text '${regex}'`)).toEqual(['--text', regex])

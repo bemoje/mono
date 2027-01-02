@@ -141,7 +141,7 @@ describe(`${config.name}() presets in config check`, () => {
       expect.stringMatching(/^presets\/app search\/self: The preset self names itself: .+ \(stops app search\)$/),
       'presets/app search/self: Not that. (stops only a command line that names it)',
     ])
-    // not for a line that cannot be read
+    // it is not called for a line that cannot be parsed
     expect(assertValues).toHaveBeenCalledTimes(4)
   })
 

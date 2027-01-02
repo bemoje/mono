@@ -11,7 +11,8 @@ import { testDir } from './helpers/createApp'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import upath from 'upath'
 
-// its commands complete
+// parsing a command line makes the app ready, and presets cannot be used before
+// that
 function appOf(content: object) {
   const app = createApp(content)
   app.parse()

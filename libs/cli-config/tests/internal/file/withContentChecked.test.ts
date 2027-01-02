@@ -8,7 +8,7 @@ import { withContentChecked } from '../../../src/internal/file/withContentChecke
 
 const SCHEMA = Type.Object({ size: Type.Number(), name: Type.Optional(Type.String()) })
 
-/** Checks a content by the schema, and finds `name` mistaken when it is there. */
+/** A validator that checks a schema, and then finds a mistake in `name` when the content has one. */
 const checked = (isFatal: (place: string) => boolean) => {
   return withContentChecked<object>(
     {
