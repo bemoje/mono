@@ -8,13 +8,15 @@ import { commandsAcceptingPresets } from '../presets/commandsAcceptingPresets'
 import { soundContentOf } from '../mistakes/soundContentOf'
 
 /**
- * Makes the config file of the commands and reads it, and keeps the defaults that it sets, those of each command
- * without a mistake. Nothing is written, as the command that runs is not known yet. What is wrong with the config is
- * kept.
+ * Loads the config for the first time, and sets what the `state` has from then on: the config file, the defaults
+ * without a mistake, the commands that take presets, and the mistakes.
+ *
+ * It writes nothing, because it is not known yet which command runs.
  */
 export function loadConfig(cli: CliWithConfig, state: ConfigState): void {
   const commands = state.settings.defaults ? configurableCommandsOf(cli) : undefined
-  // none while the file is read, as for an upgrade that asks for one
+  // the upgrade of the app runs while the file is read, and must find no
+  // default of the config then
   state.defaults = undefined
   state.commandsAcceptingPresets = state.settings.presets ? commandsAcceptingPresets(cli, state) : undefined
   const file = makeConfigFile(cli, state, commands)

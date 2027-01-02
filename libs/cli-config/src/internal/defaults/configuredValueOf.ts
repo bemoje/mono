@@ -6,17 +6,20 @@ import { commandsUpToDeclaring } from './commandsUpToDeclaring'
 import { isConfigurable } from '@bemoje/cli/isConfigurable'
 
 /**
- * What the defaults of a config set of an option of the command: the value of the nearest part that has one, from that
- * of the command up to that of the command that declared the option. None of an option that is not configurable on the
- * command.
+ * Finds the value that the defaults of a config set for an option on a command. The section of the command itself is
+ * looked at first, then the sections of the commands above it, up to the command that declares the option. The first
+ * value that is found wins.
+ *
+ * An option that is not configurable on the command has no value here.
  */
 export function configuredValueOf(
-  /** as it holds on the command */
+  /** The option with the overrides of the command. */
   option: Option,
   cmd: ICommand,
   defaults: DefaultValues = {}
 ): DefaultValues[string][string] | undefined {
-  // a part above may set what is hidden here
+  // the section of a command above may set an option that is hidden from the
+  // config on this command
   if (!isConfigurable(option)) {
     return undefined
   }

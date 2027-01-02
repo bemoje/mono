@@ -4,7 +4,10 @@ import type { CommandPresets } from '../../types/CommandPresets'
 import { presetLinesOn } from './presetLinesOn'
 import { createPresetParser } from './createPresetParser'
 
-/** The presets of the command as the config file has them, read at each call. */
+/**
+ * Gives the presets that a command can use, as the config file has them. Each use of the result reads the file again,
+ * but for a parser of other lines.
+ */
 export function presetsOnCommand({ read, settings }: PresetStore, command: ICommand): CommandPresets {
   const linesNow = () => {
     return presetLinesOn(read(command), command)

@@ -13,10 +13,12 @@ import { partition } from 'es-toolkit/array/partition'
 import { presetsOptionOf } from './presetsOptionOf'
 
 /**
- * The options given, each that names presets followed by the options those hold, those of the default when none names
- * any. The arguments that the presets hold come after those given. A preset may hold an option that is hidden from the
- * config on the command: one that is given throws, and of one of the default, which no one typed, that option is left
- * out.
+ * Adds what the presets hold to the options and arguments that the user typed. The options of a preset come right after
+ * the option that names it, and its arguments come after the typed ones. When the user names no preset, the presets of
+ * the default of `--presets` come first.
+ *
+ * @throws When a preset cannot be used, and when a typed preset holds an option that is hidden from the config on the
+ * command. In a preset of the default, such an option is left out, because the user did not ask for the preset.
  */
 export function expandByPresets(presets: PresetsByLines, input: ParsedInput): ParsedInput {
   const isByDefault = !input.options.some(isNamingPresets)
@@ -30,9 +32,11 @@ export function expandByPresets(presets: PresetsByLines, input: ParsedInput): Pa
 
 function namedByDefault({ command, lines }: PresetsByLines): ParsedOption[] {
   const option = presetsOptionOf(command)
-  // also one that no config sets: the app's own default names presets too
+  // the default may also be set by the app itself or by a variable, and not by
+  // the config
   const { value, sources } = defaultOf(option, command)
-  // the schema of a config and the reading of a variable give a list
+  // the value is a list: the schema of the config and the plugin for variables
+  // make sure of that
   const naming = { option, rawName: '--presets', isNegated: false, values: [...((value as string[]) ?? [])] }
   if (!naming.values.length) {
     return []
@@ -47,7 +51,7 @@ function namedByDefault({ command, lines }: PresetsByLines): ParsedOption[] {
   return [naming]
 }
 
-// what each of the presets named holds
+// this gives what each named preset holds
 function optionsNamedBy(
   presets: PresetsByLines,
   named: ParsedOption,

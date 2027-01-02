@@ -9,21 +9,25 @@ type Value = DefaultValues[string][string]
 
 type ParsedDefault = {
   option: Option
-  /** where it is in the config */
+  /** The keys that lead to the value in the config. */
   place: string[]
-  /** as the option keeps it */
+  /** The value after the option normalized it. */
   value: Value
   messages: string[]
 }
 
-/** Each value of the `defaults` of a config, read for its option as if it were typed. */
+/**
+ * Parses each value of the `defaults` in a config as if the user typed it for its option. This normalizes the value,
+ * and finds what is wrong with it.
+ */
 export function parseDefaultValues(
   commands: ReadonlyMap<string, CommandWithDefaults>,
   defaults: DefaultValues
 ): ParsedDefault[] {
   return Object.entries(defaults).flatMap(([key, values]) => {
     return Object.entries(values).map(([name, written]) => {
-      // there is one: the schema takes no command or option that there is not
+      // both are there, because the schema lets no unknown command or option
+      // through
       const option = commands.get(key)!.options.find((o) => {
         return o.name === name
       })!
@@ -33,7 +37,8 @@ export function parseDefaultValues(
 }
 
 function parseAsTyped(option: Option, written: Value): Pick<ParsedDefault, 'value' | 'messages'> {
-  // the schema has checked a flag and a number, and no words say an empty list
+  // the schema has checked a flag and a number already, and an empty list
+  // cannot be typed
   if (option.type !== 'string' || (Array.isArray(written) && !written.length)) {
     return { value: written, messages: [] }
   }

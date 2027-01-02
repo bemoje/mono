@@ -7,6 +7,7 @@ import { printConfigHistory } from './printConfigHistory'
 import { printMistakes } from './printMistakes'
 import { resetConfig } from './resetConfig'
 import { restoreConfig } from './restoreConfig'
+import type { config } from '../../config'
 
 type Plain = Command<[], { help?: boolean }, {}>
 type Confirmed = { yes?: boolean | undefined; help?: boolean | undefined }
@@ -16,9 +17,9 @@ type Subcommands = { edit: Plain } & { path: Plain } & { check: Plain } & { hist
 } & { reset: Command<[], Confirmed, {}> }
 
 /**
- * Makes the config command of a CLI: its subcommands open the file in a text editor, print where it is, list what is
- * wrong with it and the copies of earlier configs, replace it with one of them or another file, reset it to the
- * defaults and, with `defaults`, print those of the options.
+ * Creates the command `config` of an app. Its subcommands open the file in a text editor, print its path, list its
+ * mistakes, list the copies of earlier configs, replace it with a copy or another file, and reset it. With `defaults`,
+ * a subcommand also prints the defaults of the options.
  */
 export function configCommand({
   file,
@@ -28,12 +29,12 @@ export function configCommand({
   mistakeLines,
   defaults,
 }: SavedHistory & {
-  /** there once the commands are complete */
+  /** Gives the config file. It throws before the app has all its commands and options. */
   file: () => ConfigFile<unknown>
   filepath: string
-  /** a line for each mistake of the config */
+  /** Gives one line for each mistake of the config. */
   mistakeLines: () => string[]
-  /** the default that holds now of every configurable option */
+  /** Gives the default that each configurable option has now. */
   defaults?: () => DefaultValues | undefined
 }): Command<[], { help?: boolean }, Subcommands> {
   const savedHistory = { history, historyDirpath }
@@ -65,7 +66,8 @@ export function configCommand({
       return (
         sub
           .setSummary('Print where the copies of earlier configs are, and the newest of them.')
-          // The command that restores one, as the user writes it
+          // the action needs the command line that restores a copy, as the user
+          // types it
           .setAction((_opts, ctx) => {
             printConfigHistory(file(), savedHistory, `${ctx.path.join(' ')} restore <file>`, ctx.logger)
           })

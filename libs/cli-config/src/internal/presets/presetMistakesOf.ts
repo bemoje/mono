@@ -7,8 +7,9 @@ import { presetViewOf } from './presetViewOf'
 import { writtenSectionsOf } from './writtenSectionsOf'
 
 /**
- * Each preset that cannot be read with what it names or holds a value that a command refuses, and each default of
- * `--presets` that names none, with what each stops.
+ * Lists the mistakes of the presets that only `config check` looks for: a preset that cannot be parsed, a preset with a
+ * value that the app does not allow, and a default of `--presets` that names a preset which does not exist. `written`
+ * is what the config file has for the presets.
  */
 export function presetMistakesOf(presetStore: PresetStore, written: unknown): ListedMistake[] {
   const sections = writtenSectionsOf(written)

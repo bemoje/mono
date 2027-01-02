@@ -6,9 +6,11 @@ import { typedInputOf } from './typedInputOf'
 import { writePreset } from './writePreset'
 
 /**
- * Saves the command line of a run as the preset of the name of the command, its options in the order they are typed.
- * Throws for a command line that cannot be read, for one without options, and for a word or an option that a preset
- * cannot hold.
+ * Saves the options and the arguments of a command line as the preset `name` of the command `cmd`. This is what
+ * `--save-preset` does.
+ *
+ * @throws When there is no option and no argument to save, when the command line cannot be parsed, and when it has
+ * something that a preset cannot hold.
  */
 export function saveCommandLine(
   presetStore: PresetStore,

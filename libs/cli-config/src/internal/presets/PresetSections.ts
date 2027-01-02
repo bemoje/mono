@@ -1,2 +1,5 @@
-/** The presets of a config: by the key of the command, the line of each by its name. */
+/**
+ * The presets in a config. Under the key of each command, such as `'app search'`, it has the line of each preset, by
+ * the name of the preset.
+ */
 export type PresetSections = Record<string, Record<string, string>>

@@ -9,9 +9,12 @@ import { presetsOnCommand } from './presetsOnCommand'
 import { savedLineOf } from './savedLineOf'
 
 /**
- * Saves the options and arguments as the preset of the name of the command, in place of one of that name, and says so. Throws for a
- * name that a preset cannot have, and for options that cannot be read on the command with what they name: the rest of
- * the config is not checked, so that a preset that cannot be read can be replaced.
+ * Saves options and arguments as the preset `name` of the command `cmd`, and prints the line. A preset of that name is
+ * replaced.
+ *
+ * @throws When a preset cannot have that `name`, when the app does not let the preset be saved, and when the preset
+ * cannot be used on the command, such as one that names itself. Other presets are not checked, so that one that cannot
+ * be parsed can be replaced.
  */
 export function writePreset(
   presetStore: PresetStore,

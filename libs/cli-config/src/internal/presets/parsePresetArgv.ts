@@ -7,9 +7,10 @@ import { parseOptions } from '@bemoje/cli/parseOptions'
 import { roomForArguments } from './roomForArguments'
 
 /**
- * Reads the words of a preset, which the message calls `preset`. A word that is no option nor the value of one is an
- * argument of the command, where it takes one more. Throws for any other word that is no option it may hold nor the
- * value of one, and for a name that is none of `names`.
+ * Parses the argv of a preset into options and arguments. The presets that it names are not expanded.
+ *
+ * @throws When an option is unknown or its value is not valid, when there are more arguments than the command has, and
+ * when `--presets` has a name that is not among `names`. The message starts with `preset`.
  */
 export function parsePresetArgv(
   preset: string,
@@ -19,9 +20,9 @@ export function parsePresetArgv(
     options,
     hintFor,
   }: {
-    /** that whose preset it is read as */
+    /** The command that the preset is used on. */
     command: ICommand
-    /** those that a preset is read by */
+    /** The options that a preset of the command can have. */
     options: readonly Option[]
     hintFor?: (item: string) => string | undefined
   },

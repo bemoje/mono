@@ -8,8 +8,9 @@ import { createPresetStore } from '../presets/createPresetStore'
 import { presetsOnCommand } from '../presets/presetsOnCommand'
 import { withDefaultsOf } from '../defaults/withDefaultsOf'
 import { withPresetsOf } from '../presets/withPresetsOf'
+import type { config } from '../../config'
 
-/** What the config puts on the root, by the state of the plugin. */
+/** Creates the object that the `config` plugin offers to other code. Its members use the `state` of the plugin. */
 export function createConfigApi(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   cli: Command<any, any, any, any>,
@@ -24,7 +25,8 @@ export function createConfigApi(
       if (!state.settings.presets) {
         throw new Error(`The config of \`${cli.name}\` takes no presets.`)
       }
-      // it has the plugin by now
+      // the root has the plugin when this is called, which its type does not
+      // say
       return presetsOnCommand(createPresetStore(cli as CliWithConfig, state), cmd)
     },
     errorFor: (cmd) => {

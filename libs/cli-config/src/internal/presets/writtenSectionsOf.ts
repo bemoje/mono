@@ -4,8 +4,8 @@ import { mapValues } from 'es-toolkit/object/mapValues'
 import { pickBy } from 'es-toolkit/object/pickBy'
 
 /**
- * The parts of the presets as they are written, also those with a mistake: a line that is no text is empty, and its
- * name stays. What is no part is left out.
+ * Gives the presets of a config that may have mistakes, in the form of a config without them. A line that is not text
+ * becomes an empty line, so that its name still counts as a preset. A section that is not an object is left out.
  */
 export function writtenSectionsOf(written: unknown): PresetSections {
   const sections = isPlainObject(written) ? pickBy(written as Record<string, unknown>, isPlainObject) : {}

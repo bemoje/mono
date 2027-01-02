@@ -5,7 +5,10 @@ import { linesIfReadable } from './linesIfReadable'
 import { memoize } from 'es-toolkit/function/memoize'
 import { presetsOnCommand } from './presetsOnCommand'
 
-/** Has the help say the presets that a command has as the choices of its `--presets`. */
+/**
+ * Lets the help of each command show the names of its presets as the choices of `--presets`. Tab completion offers the
+ * same names.
+ */
 export function showPresetNames(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   cli: Command<any, any, any, any>,

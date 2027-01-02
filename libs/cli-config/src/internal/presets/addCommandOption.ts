@@ -7,7 +7,10 @@ import type { SubCommands } from '@bemoje/cli/SubCommands'
 import type { WithOption } from './WithOption'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 
-/** Adds the option that names the command whose preset is set or removed, by its names. */
+/**
+ * Adds the option `--command`, which names the command that a preset is saved for or removed from. Its short flag `-c`
+ * is left out when an option of the root has that short flag.
+ */
 export function addCommandOption<
   A extends Arguments,
   O extends Options,
@@ -18,7 +21,8 @@ export function addCommandOption<
     description:
       'The command, by its names below the root, or the root by its own. Left out: the default command, else the root.',
     required: false,
-    // no config nor preset says it, and the command takes no presets
+    // only the user can say which command is meant, so neither the config nor a
+    // preset sets this option
     hideFromConfig: true,
   } as const
   const isShortTaken = getCommandOptions(cli).some(({ short }) => {

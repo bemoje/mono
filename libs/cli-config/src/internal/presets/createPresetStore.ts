@@ -11,10 +11,14 @@ import { makeConfigFileForUpdate } from '../file/makeConfigFileForUpdate'
 import { stoppedErrorOf } from '../mistakes/stoppedErrorOf'
 import { acceptsPresets } from './acceptsPresets'
 import { writtenDefaultOf } from '../defaults/writtenDefaultOf'
+import type { config } from '../../config'
 
 type Content = { presets: PresetSections }
 
-/** The presets in the config of the CLI, by the state of its plugin. */
+/**
+ * Creates the object that reads and changes the presets in the config file of an app. It uses the `state` of the
+ * `config` plugin.
+ */
 export function createPresetStore(cli: CliWithConfig, state: ConfigState): PresetStore {
   const { presets } = state.settings
   const reader = () => {
@@ -23,17 +27,17 @@ export function createPresetStore(cli: CliWithConfig, state: ConfigState): Prese
   const accepts: PresetStore['accepts'] = (cmd) => {
     return acceptsPresets(cmd, state)
   }
-  // one with subcommands runs nothing itself
+  // a command with subcommands runs nothing itself
   const hasOptions: PresetStore['hasOptions'] = (cmd) => {
     return accepts(cmd) && !Object.keys(cmd.commands).length
   }
   return {
-    // made only for a config that takes presets
+    // the setting is there, because this is called only for an app with presets
     settings: presets === true ? {} : presets!,
     accepts,
     hasOptions,
     acceptingCommands: () => {
-      // there once the file is loaded, which comes before every run
+      // the map is there, because the config is loaded before any command runs
       return [...state.commandsAcceptingPresets!.values()]
     },
     read: (cmd) => {
@@ -54,7 +58,8 @@ export function createPresetStore(cli: CliWithConfig, state: ConfigState): Prese
         return { ...config, presets: change((config as Content).presets) }
       })
     },
-    // without defaults the file may still say some, which nothing reads
+    // an app without defaults in its config may still find some in the file,
+    // and ignores them
     writtenDefaultOf: (cmd) => {
       return state.settings.defaults && hasOptions(cmd) ? writtenDefaultOf(cmd, 'presets', reader()) : undefined
     },

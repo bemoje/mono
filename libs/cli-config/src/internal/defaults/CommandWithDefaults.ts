@@ -1,5 +1,5 @@
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
 
-/** A command that the config may set defaults of, and its options that it may, also those it inherits. */
+/** A command with the options that the config can set on it. The options that the command inherits are among them. */
 export type CommandWithDefaults = { cmd: ICommand; options: readonly Option[] }

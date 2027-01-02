@@ -11,6 +11,7 @@ import { presetMistakesOf } from './presetMistakesOf'
 import { presetsCommand } from './presetsCommand'
 import { saveCommandLine } from './saveCommandLine'
 import { showPresetNames } from './showPresetNames'
+import type { config } from '../../config'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyCommand = Command<any, any, any, any>
@@ -19,11 +20,11 @@ type AnyCommand = Command<any, any, any, any>
 type AnyPluginBuilder = PluginBuilder<any, any, any, any>
 
 /**
- * Adds the presets to a CLI with a config: the command of the presets to the root, and `-p, --presets <names...>` and
- * `-s, --save-preset <name>` to each command that has them.
+ * Adds presets to an app that uses the `config` plugin: the command that lists, sets and removes them, and the options
+ * `--presets` and `--save-preset` of each command that takes presets and has no subcommands.
  */
 export function addPresets(cli: AnyCommand, pluginBuilder: AnyPluginBuilder, state: ConfigState): void {
-  // it has the plugin of the config
+  // the root has the plugin by now, which its type does not say
   const presetStore = createPresetStore(cli as CliWithConfig, state)
   pluginBuilder
     .transformInput((input, cmd) => {
@@ -42,11 +43,13 @@ export function addPresets(cli: AnyCommand, pluginBuilder: AnyPluginBuilder, sta
       }
     })
     .onCommandsAdded(() => {
-      // added now, it runs after the others: an option that another plugin adds
-      // says too which commands take presets
+      // a callback that is added here runs after the callbacks of the other
+      // plugins. An option that another plugin adds also decides which commands
+      // take presets
       pluginBuilder.onCommandsAdded(() => {
         for (const cmd of commandsWithin(cli).filter(presetStore.hasOptions)) {
-          // only a command is in the tree
+          // each command of the app is of this class, which its type does not
+          // say
           addOptions(cmd as AnyCommand, state, presetStore)
         }
       })
@@ -64,12 +67,14 @@ function addOptions(cmd: AnyCommand, state: ConfigState, presetStore: PresetStor
       required: false,
       description: 'Save the command line as a preset, and run nothing.',
       action: (ctx) => {
-        // no middleware runs for it
+        // middleware does not run for the action of an option, so this checks
+        // the config
         const error = errorFor(ctx.cmd, state)
         if (error) {
           throw error
         }
-        // it runs only when the option is given, and so with a value
+        // the action runs only when the option is typed, and the option needs a
+        // value
         saveCommandLine(presetStore, ctx.cmd, ctx.opts.savePreset as string, ctx)
       },
     })

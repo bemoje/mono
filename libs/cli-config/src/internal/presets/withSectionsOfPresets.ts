@@ -2,8 +2,8 @@ import type { CommandWithDefaults } from '../defaults/CommandWithDefaults'
 import type { ConfigMistake } from '../../types/ConfigMistake'
 
 /**
- * The mistake, which for a default of `--presets` in the part of a command without the option also says in which parts
- * below it may be.
+ * Adds a hint to the mistake of a default of `--presets` that is set for a command without that option: the commands
+ * below it that have the option. Any other mistake is returned as it is.
  */
 export function withSectionsOfPresets(
   mistake: ConfigMistake,

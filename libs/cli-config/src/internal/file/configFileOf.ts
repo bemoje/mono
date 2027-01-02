@@ -18,19 +18,26 @@ import { soundContentOf } from '../mistakes/soundContentOf'
 import { withContentChecked } from './withContentChecked'
 import { withSectionsOfPresets } from '../presets/withSectionsOfPresets'
 
-// what one kind of the config file does its own way
+// what differs between the file that is written, the file that is only read,
+// and the file for a change of the presets
 type Kind = {
-  /** how it is read and written, of its JSON and of that with the schema beside it */
+  /**
+   * Gives the store that reads and writes the config. `json` handles only the file, and `withSchema` also writes the
+   * schema beside it. When this is left out, `withSchema` is used.
+   */
   storedBy?: (json: ConfigStore<object>, withSchema: ConfigStore<object>) => ConfigStore<object>
   history?: ConfigHistory
   upgrade?: ConfigSettings['upgrade']
-  /** which mistakes it refuses, every one when left out */
+  /** Whether loading the config throws for the `mistake`. When this is left out, it throws for every mistake. */
   isFatal?: (mistake: ConfigMistake) => boolean
-  /** fills in what the defaults of a schema cannot say */
+  /** Adds to the `content` what the defaults of a schema cannot say. */
   withMore?: (content: object) => object
 }
 
-/** The config file of the CLI, of what its commands and the app say of it. */
+/**
+ * Creates the object that loads, checks and saves the config file of an app. `commands` are the commands whose defaults
+ * the config can set. They are undefined for an app without defaults in its config.
+ */
 export function configFileOf(
   cli: CliWithConfig,
   state: ConfigState,
@@ -70,7 +77,8 @@ export function configFileOf(
   })
 }
 
-// without either, no option has a default, so none is ever written
+// without `says`, the schema has no default of an option, so that loading a
+// config never writes one into it
 function schemaOf(
   { commandsAcceptingPresets }: ConfigState,
   commands: ReadonlyMap<string, CommandWithDefaults> | undefined,
@@ -83,7 +91,9 @@ function schemaOf(
   return Type.Object(properties, { default: {} })
 }
 
-// of the values as if typed, then of the app, each of what has no mistake yet
+// this finds the mistakes that the schema does not. The defaults are parsed
+// first, and the check of the app runs after that. Each gets only the sections
+// without a mistake
 function furtherMistakesOf(
   cli: CliWithConfig,
   settings: ConfigSettings,

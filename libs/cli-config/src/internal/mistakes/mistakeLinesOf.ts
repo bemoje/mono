@@ -12,8 +12,8 @@ import { loadAsFarAsValid } from '../file/loadAsFarAsValid'
 import { textOfMistake } from './textOfMistake'
 
 /**
- * Each mistake of the config as it is on disk, a line each: its place, the problem and what it stops. Nothing is
- * written.
+ * Lists the mistakes that the config file has now, one line for each: the place, what is wrong, and the commands that
+ * it stops. Nothing is written.
  */
 export function mistakeLinesOf(cli: ICommand, state: ConfigState): string[] {
   const content = loadAsFarAsValid(state, readyStateOf(cli, state).reader)
@@ -37,7 +37,8 @@ export function mistakeLinesOf(cli: ICommand, state: ConfigState): string[] {
   })
 }
 
-// a text of more lines has them after what is stopped
+// when the text has more than one line, the commands come at the end of the
+// first
 function lineOf(text: string, stops: string): string {
   const [first, ...rest] = text.split('\n')
   return [`${first} (stops ${stops})`, ...rest].join('\n')

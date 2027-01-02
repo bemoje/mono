@@ -4,7 +4,7 @@ import { expandByPresets } from './expandByPresets'
 import { optionsOfPreset } from './optionsOfPreset'
 import { parsePresetLine } from './parsePresetLine'
 
-/** Reads the presets by the lines that it is handed, of which a preset may name others. */
+/** Creates the parser of the presets of one command, from lines that are read already. */
 export function createPresetParser(presets: PresetsByLines): PresetParser {
   return {
     lines: presets.lines,

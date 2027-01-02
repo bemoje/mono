@@ -5,8 +5,10 @@ import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 
 /**
- * The content of a config with its presets under the command, where they are one list by name, also one with a mistake
- * in it. Any other content is as it is.
+ * Moves presets that are saved as one list to the command `cmd`, and returns the changed content of the config. It is
+ * offered to apps, which use it to upgrade a config.
+ *
+ * Any other content is returned as it is. A list with a mistake in it is moved too.
  */
 export function withPresetsOf(content: unknown, cmd: ICommand): unknown {
   if (!isPlainObject(content)) {
@@ -18,8 +20,9 @@ export function withPresetsOf(content: unknown, cmd: ICommand): unknown {
     : content
 }
 
-// a part of a command is an object, and has the key of one. A preset may be
-// named as the root, and no other key of a command is a name
+// in a config that has presets by command, the key of a command leads to an
+// object. In one list, each name leads to a line. A preset may have the name of
+// the root, so that key counts only when it leads to an object
 function isOneList(presets: Readonly<Record<string, unknown>>, cmd: ICommand): boolean {
   const root = getCommandAndAncestors(cmd).at(-1)!
   const keys = new Set(commandsWithin(root).map(defaultsKeyOf))

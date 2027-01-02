@@ -10,12 +10,16 @@ import { parsePresetArgv } from './parsePresetArgv'
 import { removePreset } from './removePreset'
 import { writePreset } from './writePreset'
 
-/** Makes the command of the presets of a CLI: it lists them, and its subcommands set and remove one. */
+/**
+ * Creates the command `app presets`, for an app of any name. It lists the presets, and its subcommands set and remove
+ * one.
+ */
 export function presetsCommand(cli: ICommand, presetStore: PresetStore): Command {
   const command = new Command('presets')
   command
     .setSummary('The presets: list, set or remove them.')
-    // A command with subcommands has no action: without one, this lists
+    // a command with subcommands cannot have an action, so the middleware
+    // prints the list
     .addMiddleware((ctx, next) => {
       return ctx.cmd === command
         ? printPresets(presetStore.read(), [...ctx.path, ctx.name].join(' '), ctx.logger)
@@ -27,11 +31,12 @@ export function presetsCommand(cli: ICommand, presetStore: PresetStore): Command
           .setSummary('Save options as a preset, in place of one of that name.')
           .addArgument('<name>', { description: 'What it is named by, after -p.' })
           .addArgument('<words...>', { description: 'Options and their values, as they are typed.' })
-          // The words are options of another command
+          // the items after the name are options of another command
           .setFirstArgumentEndsOptions()
           .setAction((name, argv, opts, ctx) => {
             const cmd = commandOfPresets(cli, presetStore, opts.command)
-            // a preset may name itself only to be told that it does
+            // the name itself is added, so that a preset that names itself gets
+            // the error for that, and not the error of an unknown name
             const names = [...new Set([...Object.keys(presetsOnCommand(presetStore, cmd).lines), name])]
             const settings = {
               command: cmd,

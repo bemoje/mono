@@ -1,7 +1,11 @@
 import type { ConfigState } from './ConfigState'
 import type { ICommand } from '@bemoje/cli/ICommand'
 
-/** What is there once the commands of the CLI are complete. Throws before. */
+/**
+ * Gives the part of the state that needs every command and option of the app.
+ *
+ * @throws When the app is not ready yet.
+ */
 export function readyStateOf(cli: ICommand, { ready }: ConfigState): NonNullable<ConfigState['ready']> {
   if (!ready) {
     throw new Error(

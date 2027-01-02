@@ -9,17 +9,20 @@ import { toError } from '@bemoje/fn/toError'
 type Filled<T> = { config: T; mistakes: ConfigMistake[] }
 
 type Checks<T> = {
-  /** says more of a mistake of the schema */
+  /** Adds an explanation to a mistake that the schema found. */
   explained?: (mistake: ConfigMistake) => ConfigMistake
+  /** Finds the mistakes that the schema does not. It gets the `mistakes` of the schema. */
   furtherMistakesOf: (config: T, mistakes: readonly ConfigMistake[]) => ConfigMistake[]
+  /** Whether the validator throws for the `mistake`. */
   isFatal: (mistake: ConfigMistake) => boolean
-  /** fills in what the defaults of a schema cannot say */
+  /** Adds to the config what the defaults of a schema cannot say. */
   withMore?: (config: T) => T
 }
 
 /**
- * A validator that finds the mistakes of a content: those of the schema, then those that `furtherMistakesOf` finds. It
- * throws for those that `isFatal`, and else gives the content as it is written, filled in.
+ * Creates a validator that lists every mistake of a config, and not only the mistakes that the schema finds. Of these
+ * mistakes, `isFatal` says which make it throw. When there is none of them, it returns the config with its defaults
+ * filled in.
  */
 export function withContentChecked<T>(
   validator: ConfigValidator<T>,
@@ -39,7 +42,7 @@ export function withContentChecked<T>(
   }
 }
 
-// also what the schema does not allow is filled in
+// the defaults are filled in also when the schema finds a mistake
 function filledIn<T>(validator: ConfigValidator<T>, content: unknown): Filled<T> {
   try {
     return { config: validator.applyDefaults(content), mistakes: [] }

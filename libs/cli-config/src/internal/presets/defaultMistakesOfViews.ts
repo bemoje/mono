@@ -3,7 +3,10 @@ import type { PresetView } from './PresetView'
 import { defaultNamesError } from './defaultNamesError'
 import { presetsOptionOf } from './presetsOptionOf'
 
-/** Each default of `--presets` that names what a command has no preset of, with what it stops. */
+/**
+ * Lists each default of `--presets` in the config that names a preset the command does not have, with the runs that it
+ * stops.
+ */
 export function defaultMistakesOfViews(views: readonly PresetView[]): ListedMistake[] {
   return views.flatMap((view) => {
     const message = defaultErrorOf(view)
@@ -17,7 +20,8 @@ function defaultErrorOf({ command, lines, namesByDefault }: PresetView): string 
   return defaultNamesError(naming, Object.keys(lines))
 }
 
-// every run of a command that reads all presets reads its default
+// a command that checks all its presets checks the default of `--presets` each
+// time it runs
 function stopsOf({ key, isParsingAll }: PresetView): string {
   return isParsingAll ? key : `${key} when no preset is named`
 }

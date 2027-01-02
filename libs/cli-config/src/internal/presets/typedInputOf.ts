@@ -13,9 +13,12 @@ import { parseOptions } from '@bemoje/cli/parseOptions'
 import { roomForArguments } from './roomForArguments'
 
 /**
- * The options of a command line that a preset of the command is saved with: without the option that saves it and those
- * of the root, which are of every command, and with the arguments. Throws for a command line that cannot be read, and
- * for a word or an option that a preset cannot hold.
+ * Parses a command line into the options and arguments to save as a preset. `--save-preset` itself is left out. On a
+ * command below the root, the options that the root declares are left out too, such as a `--debug` that every command
+ * has.
+ *
+ * @throws When the command line cannot be parsed, and when it has an option or an argument that a preset cannot hold.
+ * The error lists everything that is wrong.
  */
 export function typedInputOf(presetStore: PresetStore, cmd: ICommand, argv: readonly string[]): ParsedInput {
   const names = Object.keys(presetsOnCommand(presetStore, cmd).lines)
@@ -56,7 +59,8 @@ function isLeftOut(entry: ParsedOption, cmd: ICommand): boolean {
   return cmd !== root && findDeclaringCommand(entry.option, cmd) === root
 }
 
-// so that a name that is no preset is refused with the other problems
+// with the names as choices, a name that is no preset is listed with the other
+// errors
 function withNamesAsChoices(options: readonly Option[], names: string[]): Option[] {
   return options.map((option) => {
     return option.long === 'presets' && names.length ? { ...option, choices: names } : option

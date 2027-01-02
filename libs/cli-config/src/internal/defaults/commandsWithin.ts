@@ -1,6 +1,6 @@
 import type { ICommand } from '@bemoje/cli/ICommand'
 
-/** The command and every command below it. */
+/** Lists a command and every command below it, depth first. */
 export function commandsWithin(cmd: ICommand): ICommand[] {
   return [cmd, ...Object.values(cmd.commands).flatMap(commandsWithin)]
 }

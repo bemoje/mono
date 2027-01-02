@@ -1,14 +1,14 @@
 import type { ConfigMistake } from '../../types/ConfigMistake'
 
-/** The mistakes in the order of their places in the content, those of one place as they are handed. */
+/** Sorts mistakes in the order that their places have in the file. Mistakes with the same place keep their order. */
 export function inFileOrder<T extends ConfigMistake>(mistakes: readonly T[], content: unknown): T[] {
   return mistakes.toSorted((a, b) => {
     return compare(positionsOf(content, a.place), positionsOf(content, b.place))
   })
 }
 
-// the position of each key of a place among those beside it, one that is not
-// there after them
+// this gives the position of each key of the place in its object. A key that is
+// not there comes after the others
 function positionsOf(content: unknown, place: readonly string[]): number[] {
   let value = content
   return place.map((key) => {
@@ -21,7 +21,7 @@ function positionsOf(content: unknown, place: readonly string[]): number[] {
   })
 }
 
-// what is above goes before what is in it
+// a mistake in an object comes before a mistake in one of its properties
 function compare(a: readonly number[], b: readonly number[]): number {
   const at = a.findIndex((position, i) => {
     return position !== b[i]

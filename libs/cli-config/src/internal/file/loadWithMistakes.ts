@@ -5,13 +5,18 @@ import { inFileOrder } from '../mistakes/inFileOrder'
 import { toError } from '@bemoje/fn/toError'
 
 type Loaded = {
-  /** what the file says, filled in */
+  /** The content of the file, with the defaults of its schema filled in. */
   content: unknown
-  /** in the order of the file */
+  /** The mistakes, in the order of the file. */
   mistakes: readonly ConfigMistake[]
 }
 
-/** Loads the config file, also one with mistakes, which is left as it is. Throws for one that cannot be read. */
+/**
+ * Loads the config file, and returns the mistakes of its content in place of throwing them. A file with a mistake is
+ * not written.
+ *
+ * @throws When the file cannot be read, such as a file that is not JSON.
+ */
 export function loadWithMistakes(file: ConfigFile<object>): Loaded {
   try {
     return { content: file.loadOrDefaults(), mistakes: [] }

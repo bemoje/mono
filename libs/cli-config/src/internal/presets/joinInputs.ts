@@ -1,6 +1,6 @@
 import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 
-/** Joins inputs into one, as if what each holds were typed after what the one before it holds. */
+/** Joins what was typed on several command lines into one, in the same order. */
 export function joinInputs(inputs: readonly ParsedInput[]): ParsedInput {
   return {
     options: inputs.flatMap(({ options }) => {

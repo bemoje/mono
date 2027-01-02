@@ -9,8 +9,11 @@ import { presetOptionsOf } from './presetOptionsOf'
 import { uniq } from 'es-toolkit/array/uniq'
 
 /**
- * What names the preset of the command: the default of `--presets` and the other presets, also those from above, of each
- * command that has it by that name, its own and those below it.
+ * Lists what names a preset that is saved for the command `cmd`, so that the preset is not removed while something
+ * needs it. It can be the default of `--presets`, or another preset.
+ *
+ * Every command that can use the preset is looked at: the command itself, and the commands below it that have no preset
+ * of the same name nearer to them.
  */
 export function referencesToPreset(
   presetStore: PresetStore,

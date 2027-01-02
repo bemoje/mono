@@ -2,8 +2,8 @@ import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { PresetSections } from './PresetSections'
 
 /**
- * Prints each preset under the command that it is of: its name, and its line as it is saved. `command` is that of the
- * presets, as it is called.
+ * Prints the name and the line of each preset, under the key of the command that it is saved for. `command` is the
+ * command line of the command for presets, which is printed as a hint when there is no preset.
  */
 export function printPresets(sections: PresetSections, command: string, logger: ConsoleLike): void {
   const filled = Object.entries(sections).filter(([, lines]) => {

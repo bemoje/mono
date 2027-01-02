@@ -6,8 +6,8 @@ import type { ConfigStore } from '@bemoje/config/ConfigStore'
 import { configFileOf } from './configFileOf'
 
 /**
- * Reads the config file of the CLI and writes nothing, neither the file, its schema nor a copy. It refuses a content
- * with a mistake, and holds no list that the file does not.
+ * Creates a config file for reading only. It writes neither the file, nor the schema beside it, nor a copy. Loading it
+ * throws for a config with a mistake, and adds no list to the content.
  */
 export function makeConfigReader(
   cli: CliWithConfig,
@@ -17,7 +17,8 @@ export function makeConfigReader(
   return configFileOf(cli, state, commands, { storedBy: readOnlyStoreOf })
 }
 
-// the schema store parses, and only it writes the schema when it reads
+// the store with the schema writes the schema when it reads, so it is used only
+// to parse
 function readOnlyStoreOf(jsonStore: ConfigStore<object>, schemaStore: ConfigStore<object>): ConfigStore<object> {
   return {
     read: () => {
@@ -26,7 +27,7 @@ function readOnlyStoreOf(jsonStore: ConfigStore<object>, schemaStore: ConfigStor
     parse: (text) => {
       return schemaStore.parse(text)
     },
-    // the text of what is written, which nothing keeps
+    // the text that was written, which nothing uses here
     write: () => {
       return ''
     },

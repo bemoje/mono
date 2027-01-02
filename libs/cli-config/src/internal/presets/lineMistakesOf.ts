@@ -10,7 +10,8 @@ import { parsePresetLine } from './parsePresetLine'
 import { toError } from '@bemoje/fn/toError'
 import { uniqBy } from 'es-toolkit/array/uniqBy'
 
-// a preset of one command, with each command that has it
+// a preset with the command it is saved for, and a view for each command that
+// can use it
 type Preset = { commandKey: string; name: string; views: PresetView[] }
 
 type Failure = { view: PresetView; message: string }
@@ -20,8 +21,8 @@ type ErrorOf = (view: PresetView, name: string) => string | undefined
 const ONLY_NAMED = 'only a command line that names it'
 
 /**
- * Each preset that cannot be read with what it names, and each with a value that a command refuses, with what each
- * stops.
+ * Lists each preset that cannot be parsed or that names itself, and each preset with a value that the app does not
+ * allow. Each mistake says which runs it stops.
  */
 export function lineMistakesOf({ settings }: PresetStore, views: readonly PresetView[]): ListedMistake[] {
   const presets = presetsIn(views)
@@ -33,7 +34,8 @@ export function lineMistakesOf({ settings }: PresetStore, views: readonly Preset
   const ofInvalidValues = presets.flatMap((preset) => {
     return invalidValueMistakesOf(preset, settings.assertValues)
   })
-  // a circle through a preset that cannot be read meets that one first
+  // when one preset of a circle cannot be parsed, the others fail with its
+  // message. That message is listed once
   const once = uniqBy(unparsable, ({ place: [, commandKey], message }) => {
     return `${commandKey}\n${message}`
   })
@@ -60,7 +62,7 @@ function lineErrorOf(view: PresetView, name: string): string | undefined {
   })
 }
 
-// of one that names itself
+// this is about a preset that names itself, also through other presets
 function circleErrorOf(view: PresetView, name: string): string | undefined {
   const named = presetNamesIn(view.lines[name], presetOptionsOf(view.command))
   return namedThrough(view, named).has(name)
@@ -70,8 +72,9 @@ function circleErrorOf(view: PresetView, name: string): string | undefined {
     : undefined
 }
 
-// A preset that some command cannot read is no mistake where another can and
-// none is stopped by it: it is the error it is when typed
+// A preset can have an option that only some of its commands have. That is no
+// mistake when no run is stopped by it: the other commands give an error when
+// the preset is typed
 function unparsableMistakesOf({ commandKey, name, views }: Preset, errorOf: ErrorOf): ListedMistake[] {
   const failures = failuresOf(views, (view) => {
     return errorOf(view, name)
@@ -89,7 +92,7 @@ function unparsableMistakesOf({ commandKey, name, views }: Preset, errorOf: Erro
   })
 }
 
-// of the commands that can read the line, by what the app refuses
+// this asks the app about the values, on each command that can parse the line
 function invalidValueMistakesOf(
   { commandKey, name, views }: Preset,
   assertValues: PresetStore['settings']['assertValues']
@@ -110,7 +113,8 @@ function invalidValueMistakesOf(
   })
 }
 
-// whether the default of `--presets` of the command brings the preset
+// whether the preset is in use when the user names none, also through another
+// preset
 function isNamedByDefault(view: PresetView, name: string): boolean {
   return namedThrough(view, view.namesByDefault).has(name)
 }

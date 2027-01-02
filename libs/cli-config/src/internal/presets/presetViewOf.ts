@@ -7,7 +7,7 @@ import { mapValues } from 'es-toolkit/object/mapValues'
 import { commandKeyOfPreset } from './commandKeyOfPreset'
 import { presetLinesOn } from './presetLinesOn'
 
-/** The presets of the parts as the command has them. */
+/** Creates the view of one command on the presets in `sections`. */
 export function presetViewOf(presetStore: PresetStore, sections: PresetSections, cmd: ICommand): PresetView {
   const lines = presetLinesOn(sections, cmd)
   const written = presetStore.writtenDefaultOf(cmd)
@@ -16,7 +16,7 @@ export function presetViewOf(presetStore: PresetStore, sections: PresetSections,
     hintFor: presetStore.settings.hintFor,
     lines,
     key: defaultsKeyOf(cmd),
-    // there is one: the line is that of a part
+    // there is a key, because each line comes from one of the sections
     commandKeys: mapValues(lines, (_line, name) => {
       return commandKeyOfPreset(sections, cmd, name)!
     }),

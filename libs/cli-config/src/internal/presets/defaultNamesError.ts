@@ -1,11 +1,14 @@
 import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import { presetNamesError } from './presetNamesError'
 
-/** What is wrong with the names of presets that the default of `--presets` names, if any is no preset. */
+/**
+ * Says what is wrong with the default of `--presets`, when it names a preset that does not exist. It is undefined when
+ * every name is a preset.
+ */
 export function defaultNamesError(
   named: ParsedOption,
   names: readonly string[],
-  /** the value source of the default, when it is not the config */
+  /** The name of the value source that the default is from. It is left out for the config. */
   source?: string
 ): string | undefined {
   const message = presetNamesError(named, names)

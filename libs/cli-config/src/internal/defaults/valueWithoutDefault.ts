@@ -1,6 +1,9 @@
 import type { Option } from '@bemoje/cli/Option'
 
-/** What an option without a default has when it is not given: a flag is off, a list empty, any other has no value. */
+/**
+ * Gives the value that a config has for an option without a default: `false` for a flag, and an empty list for a list.
+ * Any other option has none.
+ */
 export function valueWithoutDefault({ type, variadic }: Option): false | [] | undefined {
   if (type === 'boolean') {
     return false

@@ -3,7 +3,10 @@ import type { ConfigMistake } from '../../types/ConfigMistake'
 import type { DefaultValues } from './DefaultValues'
 import { parseDefaultValues } from './parseDefaultValues'
 
-/** What the command line would refuse of the defaults of a config. */
+/**
+ * Lists the mistakes that the defaults of a config have when they are parsed as if the user typed them, such as a value
+ * that is not among the choices.
+ */
 export function defaultMistakesOf(
   commands: ReadonlyMap<string, CommandWithDefaults>,
   defaults: DefaultValues

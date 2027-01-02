@@ -1,4 +1,8 @@
-/** Whether to go on: yes with `yes` (-y), else the answer to a prompt. Without a terminal to ask in, an error. */
+/**
+ * Asks the user whether to go on, and gives the answer. With `yes`, it does not ask and the answer is yes.
+ *
+ * @throws When there is no terminal to ask in.
+ */
 export async function confirmOrYes(message: string, { yes }: { yes: boolean | undefined }): Promise<boolean> {
   if (yes) {
     return true
@@ -6,7 +10,8 @@ export async function confirmOrYes(message: string, { yes }: { yes: boolean | un
   if (!process.stdin.isTTY) {
     throw new Error('There is no terminal to ask in: give -y to go on without asking.')
   }
-  // loaded only to ask: the config of a CLI is there at each start of it
+  // imported here because each start of an app loads this file, and only this
+  // line needs the prompts
   const { confirm, isCancel } = await import('@clack/prompts')
   const answer = await confirm({ message, initialValue: false })
   return !isCancel(answer) && answer

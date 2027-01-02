@@ -5,8 +5,11 @@ import { omitBy } from 'es-toolkit/object/omitBy'
 import { pickBy } from 'es-toolkit/object/pickBy'
 
 /**
- * The content without what has a mistake: the settings that have one, and of the defaults the parts of commands that
- * have one, and of those that there are not. Without `commands` the config sets no defaults, and those stay.
+ * Gives the content of a config without what has a mistake, so that the rest can still be used. In the defaults, each
+ * section with a mistake is left out, and each section of a command that does not exist. Any other setting with a
+ * mistake is left out whole.
+ *
+ * `commands` is undefined for an app without defaults in its config. The defaults in the content then stay as they are.
  */
 export function soundContentOf(
   content: unknown,

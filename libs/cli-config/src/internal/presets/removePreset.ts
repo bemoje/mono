@@ -5,7 +5,12 @@ import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { referencesToPreset } from './referencesToPreset'
 import { omit } from 'es-toolkit/object/omit'
 
-/** Removes the preset of the name of the command, and says so. Throws when there is none, and while something names it. */
+/**
+ * Removes a preset that is saved for the command `cmd`, and prints that it did.
+ *
+ * @throws When the command has no preset of that `name`, and when another preset or the default of `--presets` names
+ * it.
+ */
 export function removePreset(presetStore: PresetStore, cmd: ICommand, name: string, logger: ConsoleLike): void {
   const sections = presetStore.read()
   const key = defaultsKeyOf(cmd)
@@ -18,7 +23,7 @@ export function removePreset(presetStore: PresetStore, cmd: ICommand, name: stri
   }
   presetStore.update((current) => {
     const rest = omit(current[key], [name])
-    // a command with no preset has no key
+    // the section of a command is removed with its last preset
     return Object.keys(rest).length ? { ...current, [key]: rest } : omit(current, [key])
   })
   logger.log(`Removed the preset ${name}.`)

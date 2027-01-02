@@ -5,7 +5,10 @@ import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { isConfigurable } from '@bemoje/cli/isConfigurable'
 
-/** Each command of the tree that has a configurable option, its own or an inherited one, by the key of the command. */
+/**
+ * Finds every command of the app that has a configurable option, declared on it or inherited, and lists those options.
+ * The key of each is the key that the command has in the config, such as `'app search'`.
+ */
 export function configurableCommandsOf(cli: ICommand): ReadonlyMap<string, CommandWithDefaults> {
   return new Map(
     commandsWithin(cli).flatMap((cmd): [string, CommandWithDefaults][] => {
