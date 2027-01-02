@@ -1,12 +1,14 @@
-// A set of a bar or of a parenthesis is that character, and neither
+// in a set, a bar or a parenthesis is only a character
 const SET_OF_SEPARATING = /\[[|()]\]/g
 
-// A pair of parentheses with none inside it
+// this matches a pair of parentheses without another pair inside it
 const INNERMOST_GROUP = /\([^()]*\)/g
 
 /**
- * A glob with all that is in a pair of parentheses, and each set of a bar or of a parenthesis, as characters that no
- * path has. It is as long as the glob, so a place in the one is the same in the other.
+ * Replaces each group in parentheses, and each set such as `[|]`, with characters that no path has. Use it to find the
+ * bars and the parentheses that are in no group.
+ *
+ * The result is as long as the glob, so a position in the result is the same position in the glob.
  */
 export function withGroupsMasked(glob: string): string {
   let [masked, before] = [glob.replaceAll(SET_OF_SEPARATING, maskOf), '']

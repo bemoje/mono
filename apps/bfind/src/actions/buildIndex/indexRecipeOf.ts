@@ -19,16 +19,19 @@ import { splitNegation } from '../../util/splitNegation'
 import upath from 'upath'
 import { toArgv } from '@bemoje/cli/toArgv'
 
-// The variables of before, each with that of now
+// the environment variables of an earlier version, each with the variable that
+// replaces it
 const RENAMED_VARIABLES: Readonly<Record<string, string>> = {
   BFIND_INDEX_ROOTDIRS: 'BFIND_INDEX_INCLUDE',
   BFIND_INDEX_ROOTDIRS_INCLUDE_PATH: 'BFIND_INDEX_INCLUDE_PATH',
 }
 
 /**
- * What the command line of a build says the index is built with. A relative include is made absolute: the
- * search that builds the index anew runs in another directory. Throws for a relative one of a value source, for a
- * regex of one that is none, and for a variable of before.
+ * Gives what the index is built with, for the command line of a build. A relative include on the command line is made
+ * absolute, because a search that builds the index anew runs in another directory.
+ *
+ * @throws When a value source has an include that is not absolute or a regex that is not valid, and when an environment
+ * variable of an earlier version is set.
  */
 export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): IndexRecipe {
   assertNoVariableOfBefore()
@@ -84,7 +87,7 @@ function ofOptions(given: readonly ParsedOption[], options: readonly Option[]): 
   })
 }
 
-// each alternative by itself: the cwd is before every one
+// the current directory is put before each alternative
 function withAbsoluteIncludes(given: ParsedOption): ParsedOption {
   if (!isInclude(given)) {
     return given
@@ -95,7 +98,8 @@ function withAbsoluteIncludes(given: ParsedOption): ParsedOption {
   return { ...given, values }
 }
 
-// Not set without a word: the index would hold other files
+// without this error, the variable would do nothing, and the index would have
+// other files
 function assertNoVariableOfBefore(): void {
   const name = Object.keys(RENAMED_VARIABLES).find((variable) => {
     return process.env[variable] !== undefined

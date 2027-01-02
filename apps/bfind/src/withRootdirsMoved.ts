@@ -20,8 +20,9 @@ import { parseOptions } from '@bemoje/cli/parseOptions'
 import { splitIfReadable } from './util/splitIfReadable'
 import { toArgv } from '@bemoje/cli/toArgv'
 
-// The settings of the root directories, each with its name of now where it was
-// a default of `bfind index`, and with its name at the top of the first layout
+// The settings of the root directories in earlier versions, each with two
+// names: the name as a default of `bfind index`, and the name at the top of the
+// config. The third name is that of the option that replaces it
 const NAMES = [
   { before: 'rootdirs', now: 'include', atTop: 'rootdirs' },
   { before: 'rootdirsIncludePath', now: 'includePATH', atTop: 'rootdirsIncludePATH' },
@@ -30,9 +31,11 @@ const NAMES = [
 type Content = Record<string, unknown>
 
 /**
- * A config that names the root directories of before, as that of now, which indexes and finds what it did: the
- * defaults of `bfind index` and the words of its presets by the names of now, and each glob in which a `|` was a
- * character written so that it still is one. One that names none is as it is.
+ * Moves the root directories in a config from an earlier version to `--include`, so that the config still indexes and
+ * finds the same files.
+ *
+ * It renames the settings in the defaults and in the presets of `bfind index`. In the globs of the index and of a
+ * search, it escapes a `|` that was a plain character. A config that names no root directories is returned as it is.
  */
 export function withRootdirsMoved(content: Content, cli: typeof bfind): Content {
   const { index, search } = cli.commands
@@ -76,7 +79,7 @@ function namesRootdirs(content: Content, part: Content, lines: Content): boolean
   )
 }
 
-// one that has the name of now too has said what holds
+// a setting that the config has under its new name too keeps that value
 function movedPart(part: Content): Content {
   const renamed = NAMES.filter(({ before }) => {
     return Object.hasOwn(part, before)
@@ -96,7 +99,8 @@ function movedPart(part: Content): Content {
   }
 }
 
-// what is no list stays as it is, for the check of the config to tell of
+// a value that is not a list of texts stays as it is, and the check of the
+// config lists it as a mistake
 function movedIncludes(includes: unknown): unknown {
   return isStringArray(includes) ? includes.map(includeGlobOfBefore) : includes
 }
@@ -114,8 +118,8 @@ function withIndexLinesMoved(presets: Content, key: string): Content {
   return { ...presets, [key]: moved }
 }
 
-// Only of presets that are kept by command: those of the one list of before are
-// moved as the lines of a search of before are
+// this is only for presets that are saved by command. The one list of presets
+// of an earlier version is moved with the other settings of the search
 function withSearchLinesMoved(presets: Content, search: ICommand): Content {
   const key = defaultsKeyOf(search)
   const lines = presets[key]
@@ -128,8 +132,8 @@ function withSearchLinesMoved(presets: Content, search: ICommand): Content {
   return { ...presets, [key]: moved }
 }
 
-// A word without an option that has no `*` or `?` was found as it is written,
-// and `--glob` read every alternative of one that has
+// An argument without `*` or `?` was found exactly as it was written. For an
+// argument with them, every alternative meant what it means in `--glob`
 function movedSearchWords(line: string, search: ICommand): string {
   const words = splitIfReadable(line)
   if (!words) {

@@ -64,8 +64,8 @@ export function addIndexOptions<T extends Command<any, any, any, any>>(cmd: T): 
       group: 'Scan',
       description: 'Tell of the files and directories that are ignored.',
     })
-    // given by what named root directories before, which were in place of the
-    // default: an index that is built anew, or a preset
+    // This is added to a command line or a preset that had root directories in
+    // an earlier version. They replaced the home directory
     .addOption('--without-default-include', { hideFromHelp: true })
     // given to a build anew of an index whose presets were named: its words
     // have what those held

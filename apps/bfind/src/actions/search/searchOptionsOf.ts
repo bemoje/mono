@@ -11,7 +11,7 @@ import { promptOptionsOf } from './promptOptionsOf'
 
 /**
  * What the globs and options given say, with each preset of the config read where it is named, and the default of each
- * option that is not given. Throws for a preset that is none or cannot be read, and for a number that its option does
+ * option that is not given. Throws for a preset that is none or cannot be parsed, and for a number that its option does
  * not take.
  */
 export function searchOptionsOf(
@@ -27,9 +27,9 @@ export function searchOptionsOf(
   return searchOptions
 }
 
-// Of the globs given without an option, those with a wildcard in every
-// alternative join the globs of `--glob`, also a default of it. Each other has
-// an alternative that is found anywhere in the path
+// A glob that was typed without an option is added to the globs of `--glob`
+// when every alternative has a wildcard. Any other glob has an alternative that
+// is found anywhere in a path
 function withArgumentGlobsSplit(options: Options, argumentGlobs: readonly string[]): Options {
   const [withWildcard, anywhereGlobs] = partition(argumentGlobs, hasWildcardInEach)
   return {

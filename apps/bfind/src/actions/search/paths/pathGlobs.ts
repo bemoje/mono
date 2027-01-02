@@ -31,7 +31,8 @@ const TEXT_END = '\0'
 export function pathGlobsOf({ glob = [], caseInsensitive }: SearchOptions): PathGlobs {
   const sided = glob.map((written): { side: Side; alternatives: PathGlob[] } => {
     const { pattern: unnegated, isNegated } = splitNegation(written)
-    // each by itself: a share starts with two slashes
+    // each alternative is converted on its own, because a path on a network
+    // share starts with two slashes
     const patterns = alternativesOfGlob(unnegated).map(upath.toUnix)
     return {
       side: isNegated ? 'ignored' : 'wanted',
@@ -52,7 +53,7 @@ export function pathGlobsOf({ glob = [], caseInsensitive }: SearchOptions): Path
   return { wanted: alternativesOf('wanted'), ignored: alternativesOf('ignored').flat() }
 }
 
-/** Reads one alternative of a glob of the path: with forward slashes, and without `!`. */
+/** Reads one alternative of a glob for a path. The `pattern` has forward slashes, and no `!` before it. */
 export function readPathGlob(pattern: string, { nocase }: { nocase?: boolean } = {}): PathGlob {
   return { ...readGlob(pattern, { nocase }), pattern }
 }
@@ -65,7 +66,7 @@ export function wantedLiteralsOf({ wanted }: PathGlobs): string[] {
   return wanted.flat().flatMap(literalsOf)
 }
 
-/** The texts that a glob is written with. */
+/** Lists the texts in a glob that a path has to have: the pattern itself, or the texts between its wildcards. */
 export function literalsOf({ pattern }: PathGlob): string[] {
   return hasWildcard(pattern) ? textsOf(pattern) : [pattern]
 }

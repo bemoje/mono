@@ -16,14 +16,16 @@ const ASSUMED_MEMORY_MB = 2000
 const MEMORY_ALARM_PERCENT = 85
 
 /**
- * Adds to the build every path in the directory and below it that is no directory, nor a link to one or to nothing,
- * and that the filter lets through. Goes into no link, nor into a directory that it is in already, as where a volume
- * is mounted inside itself, nor into one of those that are walked by themselves. Logs how far it is, and what could
- * not be read.
+ * Adds the files in a directory and below it to the build, without the paths that are ignored. A link to a directory or
+ * to nothing is not added.
+ *
+ * The walk goes into no link, into no directory of `walkedApart`, and into no directory that it is in already, as
+ * happens where a volume is mounted inside itself. It logs how far it is, and what cannot be read.
  */
 export function walkDirectory(
   build: IndexBuild,
   dirpath: string,
+  /** The directories that have a walk of their own. */
   walkedApart: ReadonlySet<string> = new Set()
 ): Promise<void> {
   const { settings, filter, log } = build

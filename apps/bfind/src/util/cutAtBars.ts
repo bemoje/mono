@@ -1,8 +1,10 @@
 import { withGroupsMasked } from './withGroupsMasked'
 
 /**
- * Cuts a glob at each `|` outside parentheses, which `[|]` is not: it is the character. Every piece is kept, also an
- * empty one, and a glob without one is the only piece.
+ * Cuts a glob at each `|` that separates two alternatives. A `|` inside parentheses does not, and neither does `[|]`,
+ * which is the character itself.
+ *
+ * An empty piece is in the list too. A glob without such a `|` is one piece.
  */
 export function cutAtBars(glob: string): string[] {
   const pieces: string[] = []

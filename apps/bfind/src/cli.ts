@@ -68,7 +68,7 @@ export const cli = new Command('bfind')
       history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
       defaults: true,
       presets: {
-        // a search and a build of the index had words that are gone
+        // a search and a build of the index had options that are gone
         hintFor: (word, cmd) => {
           if (isSearch(cmd)) {
             return hintForRemoved(word)

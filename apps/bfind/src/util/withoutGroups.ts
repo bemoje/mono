@@ -1,14 +1,14 @@
-// Parentheses without alternatives, and not those of `@(...)` and the like,
-// with what said how often they are matched
+// Parentheses without a `|`, and the `+` or `?` after them. A group with a
+// character before it, such as `@(a)`, does not match
 const PLAIN_PARENTHESES = /(?<![!@+*?[])\(([^()|]*)\)([+?](?!\())?/g
 
-// A set of all but its characters, which the library took for one of those and
-// of the mark before them
+// a set such as `[!a]`, in which the library took the `!` for one of the
+// characters
 const NEGATED_SET = /\[!([^\]]+)\]/g
 
 /**
- * A glob of before as it is written now: plain parentheses were a group, which matched without them, and the `!` of a
- * set was a character of it.
+ * Rewrites a glob from an earlier version, so that it still matches the same paths. In that version, plain parentheses
+ * were a group, which matched a path without them, and the `!` in a set such as `[!a]` was one of its characters.
  */
 export function withoutGroups(glob: string): string {
   let [written, before] = [glob.replaceAll(NEGATED_SET, '[$1!]'), '']

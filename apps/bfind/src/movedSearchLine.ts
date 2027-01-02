@@ -18,7 +18,7 @@ const ACTIONS: ReadonlySet<string> = new Set([
 
 /**
  * The line of a preset of a search of before as that of now, which finds the same files. A line that needs no change,
- * and one that cannot be read, is as it is written, for the check of the config to tell of. Of the line of a default,
+ * and one that cannot be parsed, is as it is written, for the check of the config to tell of. Of the line of a default,
  * which holds options only, each value of `--filepath` is a glob and a word with no option stays one. A line with a
  * value that nothing written now finds the same by is as it is written too.
  */
@@ -54,7 +54,7 @@ export function movedSearchLine(
 }
 
 // `+name` named a preset, which is named last, as its list takes every word
-// after it. An action after `-a` stays a line that cannot be read, which says
+// after it. An action after `-a` stays a line that cannot be parsed, which says
 // what to write
 function withoutOldWords(words: readonly string[], presetNames: readonly string[]): string[] {
   const isNaming = (word: string) => {

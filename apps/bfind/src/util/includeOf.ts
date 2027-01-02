@@ -1,9 +1,13 @@
 import { alternativesOfGlob } from './alternativesOfGlob'
 
-// One before `(` is of the glob itself, as in `!(a)`
+// a `!` before a `(` is part of the glob, as in `!(a)`
 const NEGATED = /^!+(?!\()/
 
-/** An include as it is written. Throws for one with `!`, which is of `--ignore` alone, and for one that is empty. */
+/**
+ * Checks an include, and gives it back as it was written.
+ *
+ * @throws When the include is empty, and when it starts with a `!`, which has a meaning only in `--ignore`.
+ */
 export function includeOf(written: string): string {
   const alternatives = alternativesOfGlob(written)
   if (!alternatives.length) {

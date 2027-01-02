@@ -59,7 +59,7 @@ export async function startSearch(
   const { lines, ofLines } = ctx.cmd.plugins.config.presetsOf(ctx.cmd)
   // one reading of the file for all that follows
   const presets = ofLines(lines)
-  // one that cannot be read fails here, named or not
+  // one that cannot be parsed fails here, named or not
   presets.assertValid()
   const options = promptOptionsOf(ctx.cmd)
   const input = parseOptions(ctx.argv, getCommandOptions(ctx.cmd))
@@ -98,9 +98,9 @@ function lastSearched(presets: Readonly<Record<string, string>>): string {
   return readSearchHistory(Object.keys(presets)).at(-1) ?? ''
 }
 
-// Nothing for what was searched last that cannot be read, as with a quote that
-// is not closed, when the prompt is asked for: it is mended there. Of all that
-// is given, `typed` is what the prompt reads too
+// Nothing for what was searched last that cannot be parsed, as with a quote
+// that is not closed, when the prompt is asked for: it is mended there. Of all
+// that is given, `typed` is what the prompt reads too
 function searchAfterLast(
   lastLine: string,
   { input, typed }: { input: ParsedInput; typed: ParsedInput },

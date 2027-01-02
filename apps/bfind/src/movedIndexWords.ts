@@ -2,16 +2,18 @@ import { RENAMED_INDEX_FLAGS } from './RENAMED_INDEX_FLAGS'
 import { ignoreGlobOfBefore } from './ignoreGlobOfBefore'
 import { includeGlobOfBefore } from './includeGlobOfBefore'
 
-// What a value of each of before is now
+// this rewrites a value of each flag whose globs had another meaning before
 const VALUES_OF: Readonly<Record<string, (value: string) => string>> = {
   '--include': includeGlobOfBefore,
   '--ignore': ignoreGlobOfBefore,
 }
 
 /**
- * The words of `bfind index` of before as those of now, which index the same: each flag by its name of now, and each
- * glob written so that it is of what it was. Root directories were in place of the home directory, which is so kept
- * out.
+ * Rewrites a command line of `bfind index` from an earlier version, so that it still indexes the same files. It renames
+ * the flags, and rewrites each glob whose meaning changed.
+ *
+ * In that version, root directories replaced the home directory. A command line that names any gets
+ * `--without-default-include`, so that the home directory is not added.
  */
 export function movedIndexWords(words: readonly string[]): string[] {
   let flag = ''

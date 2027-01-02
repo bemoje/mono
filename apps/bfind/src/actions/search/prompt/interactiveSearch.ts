@@ -85,11 +85,11 @@ export async function interactiveSearch(initialInput: string, settings: PromptSe
       return toError(error).message
     }
   }
-  // None for what cannot be read
+  // It is undefined for a line that cannot be parsed
   const commandLineOf = (input: string): string[] | undefined => {
     return problemOf(input) ? undefined : writeSearchWords(read(input).parsed, settings.cmd)
   }
-  // None for what cannot be read
+  // It is undefined for a line that cannot be parsed
   const thisSearchOf = (input: string): string | undefined => {
     return problemOf(input) ? undefined : thisSearchLine(read(input).parsed, settings)
   }

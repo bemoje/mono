@@ -21,7 +21,7 @@ export function thisSearchLine(
   input: ParsedInput,
   { cmd, presets: { expand }, options }: { cmd: ICommand; presets: PresetParser; options: readonly Option[] }
 ): string {
-  // first, as it says which default of `--presets` cannot be read
+  // first, as it says which default of `--presets` cannot be parsed
   const expanded = expand(input)
   const presetsOption = options.find(isNamingPresets)
   const namedByDefault = presetsOption && (defaultOf(presetsOption, cmd).value as string[] | undefined)

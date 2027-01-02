@@ -1,8 +1,10 @@
 import { cutAtBars } from './cutAtBars'
 
 /**
- * The globs that a glob is either of, as `a|b` is: every glob that bfind reads is read as these, each as if it were
- * written alone. None for one that has only bars.
+ * Cuts a glob such as `a|b` into its alternatives. Every glob of bfind means any of its alternatives, and each
+ * alternative means what it means when it is written alone.
+ *
+ * An empty alternative is left out, so a glob that has only bars has no alternatives.
  */
 export function alternativesOfGlob(glob: string): string[] {
   return cutAtBars(glob).filter(Boolean)

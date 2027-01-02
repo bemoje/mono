@@ -481,7 +481,7 @@ describe('bfind with a config', () => {
     expect(recipe.settings.include).toEqual([getHomeDirectory(), upath.resolve('src')])
   })
 
-  it('should take the defaults of a build without those of presets that cannot be read', async () => {
+  it('should take the defaults of a build without those of presets that cannot be parsed', async () => {
     const presets = { 'bfind index': { bad: '--gone' } }
     const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['bad'] } } })
 
@@ -527,7 +527,7 @@ describe('bfind with a config', () => {
   })
 
   it.each([
-    ['cannot be read', { bad: '--nosuch' }],
+    ['cannot be parsed', { bad: '--nosuch' }],
     ['is no text', { bad: 1 }],
   ])('should build while a preset %s, which does not concern a build', async (_what, presets) => {
     const from = await withConfig({ presets })

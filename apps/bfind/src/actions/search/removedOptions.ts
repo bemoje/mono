@@ -55,7 +55,7 @@ const ONLY_ACTIONS: ReadonlySet<string> = new Set(
 // What a preset was typed with before its name
 const PRESET_MARK = '+'
 
-/** Adds the options of a search that are gone: each throws what to write instead, when it is typed. */
+/** Adds the options that a search no longer has. Typing one is an error that says what to type in its place. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- whatever the command has already
 export function addRemovedOptions<T extends Command<any, any, any, any>>(cmd: T): T {
   return addAnsweredOptions(cmd, ANSWERED_OPTIONS, hintForRemoved)

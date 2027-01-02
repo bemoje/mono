@@ -70,13 +70,17 @@ const SETTINGS_NAMED_APART: Readonly<Record<string, string>> = {
 type Content = Record<string, unknown>
 
 /**
- * Makes a config of the shape before into that of now: each setting of the index becomes a default of `bfind index`,
- * each of the search and the words of the default preset those of `bfind search`. What is the default of bfind already
- * is not kept, and a default that the config has wins. The root directories of before are the includes of now. An
- * empty default of `--presets` of bfind itself, which has no such option, is taken out. The ignore lists become one of
- * globs and one of regexes: where one cannot, they are kept aside, for the check of the config to refuse it, and so is
- * a value of the search that nothing written now finds the same by, which stays where it is. Throws for a default
- * preset that cannot be parsed.
+ * Turns a config from an earlier version into a config of this version.
+ *
+ * Each setting of the index becomes a default of `bfind index`. Each setting of the search, and the options of the
+ * default preset, become defaults of `bfind search`. A default that the config already has wins, and a value that equals
+ * the default of bfind is left out. The root directories become includes, and the ignore lists become one list of globs
+ * and one of regexes. An empty default of `--presets` in the section of `bfind`, which has no such option, is taken out.
+ *
+ * An ignore list that cannot be moved is kept aside, and a value of the search that cannot be written now stays where it
+ * is. The check of the config then lists each as a mistake.
+ *
+ * @throws When the default preset cannot be parsed.
  */
 export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   if (!isPlainObject(content)) {
@@ -316,7 +320,7 @@ function readDefaultPreset(
   const input = read('The defaultPreset', line)
   const [word] = input.args
   if (word !== undefined) {
-    throw new Error(`The defaultPreset has ${word}, which is no option nor the value of one.`)
+    throw new Error(`The defaultPreset has an argument too many: ${word}`)
   }
   if (!input.options.some(isNaming)) {
     return input

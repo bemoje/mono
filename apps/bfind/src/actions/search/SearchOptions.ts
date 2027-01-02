@@ -1,14 +1,18 @@
 /** What a search asks for, as its command line and its prompt give it. */
 export type SearchOptions = {
   /**
-   * the globs given without an option that have an alternative without `*` or `?`, which is a text that the path of a
-   * file below the directory searched has, an absolute one at its start. It must have each glob, by any part of `a|b`,
-   * and none with `!` before it
+   * The globs that were typed without an option and have an alternative without `*` or `?`. Such an alternative is a
+   * text that is found anywhere in the path below the searched directory, or at the start of the path when it is
+   * absolute.
+   *
+   * A file is found when its path matches an alternative of every glob, and no glob that starts with `!`.
    */
   anywhereGlobs?: string[]
   /**
-   * those of `--glob`, and those given without an option that have `*` or `?` in every alternative: each must be of the path below the
-   * directory searched, by either part of `a|b`, none with `!`
+   * The globs of `--glob`, and the globs that were typed without an option and have `*` or `?` in every alternative.
+   *
+   * A file is found when its path below the searched directory matches an alternative of every glob, and no glob that
+   * starts with `!`.
    */
   glob?: string[]
   /** regexes that each must match the path below the directory searched, none with `!` before it */

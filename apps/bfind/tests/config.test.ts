@@ -194,7 +194,7 @@ describe('config', () => {
     expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(before)
   })
 
-  it('should say that a preset that cannot be read stops every search, which it does', async () => {
+  it('should say that a preset that cannot be parsed stops every search, which it does', async () => {
     fs.outputJsonSync(CONFIG_FILEPATH, { presets: { old: '-R' } })
     const { cli } = await import('../src/cli')
     await cli.parseArgv(['config', 'check']).execute()

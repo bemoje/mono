@@ -7,12 +7,15 @@ import { resolveDirpathGlobs } from '@bemoje/fs/resolveDirpathGlobs'
 import { uniq } from 'es-toolkit/array/uniq'
 
 /**
- * The directories to walk, each by itself: those that the includes name and match, each once, without those that are
- * ignored. Logs why one that cannot be read is left out, once, when asked to.
+ * Finds the directories that the includes of a build name or match. Each of them is walked on its own, so each is in
+ * the list once. A directory that is ignored is left out.
+ *
+ * A directory that cannot be read is left out too. Why it is left out is logged once, when the build prints scan errors.
  */
 export function resolveIncludes(build: IndexBuild): string[] {
   const onUnresolvable = tellingOnce(build)
-  // each glob by itself, or what one names inside another would be lost
+  // each glob is resolved on its own, because a directory inside another would
+  // be lost when they are resolved together
   const dirpaths = build.settings.include.flatMap(alternativesOfGlob).flatMap((glob) => {
     return resolveDirpathGlobs([asDirpathGlob(glob)], onUnresolvable)
   })
