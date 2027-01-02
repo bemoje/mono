@@ -46,7 +46,7 @@ describe(findCommand.name, () => {
 
   it('should give it as the type that is asked for, also one with plugins', () => {
     const cli = new Command('x').addCommand('a', (a) => {
-      return a.use((_, mount) => {
+      return a.use((_, { mount }) => {
         return mount('greeting', { text: 'hi' })
       })
     })

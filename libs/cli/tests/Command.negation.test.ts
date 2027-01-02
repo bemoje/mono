@@ -1,4 +1,5 @@
 import { Command } from '../src/Command'
+import { asPlugin } from './helpers/asPlugin'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
@@ -66,7 +67,7 @@ describe(`${Command.name} negation of an option with an implicit value`, () => {
   }
 
   it('should leave the option without a value, its default and the value of a source too', () => {
-    const sourced = cli().addValueSource(recordSource('config', { open: 'vim' }))
+    const sourced = cli().use(asPlugin(recordSource('config', { open: 'vim' })))
     expect(sourced.parseArgv(['--no-open']).opts).toEqual({})
     expect(sourced.parseArgv(['--no-open']).errors).toBeUndefined()
   })

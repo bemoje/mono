@@ -17,11 +17,11 @@ describe(renderCommandsHelp.name, () => {
           return sub
         })
       })
-    // as a plugin adds its command
-    return tool.beforeRead(() => {
-      tool.addCommand('config', (cmd) => {
-        return cmd
+    return tool.use((_, pluginBuilder) => {
+      pluginBuilder.onSetup(() => {
+        tool.addCommand('config')
       })
+      return tool
     })
   }
 

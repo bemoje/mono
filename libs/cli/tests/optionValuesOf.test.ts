@@ -1,6 +1,7 @@
 import type { Option } from '../src/types/Option'
 import assert from 'node:assert'
 import { Command } from '../src/Command'
+import { asPlugin } from './helpers/asPlugin'
 import { createOption } from '../src/internal/options/createOption'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -109,7 +110,7 @@ describe(optionValuesOf.name, () => {
     })
 
     it('should fill in what the sources of the command answer, and add it to a list that adds', () => {
-      const cmd = new Command('x').addValueSource(recordSource('config', { cwd: 'there', add: ['c'] }))
+      const cmd = new Command('x').use(asPlugin(recordSource('config', { cwd: 'there', add: ['c'] })))
       const { given } = readOptions(['--add', 'd'], OPTIONS)
       expect(optionValuesOf(given, { defaultsOf: { cmd, options: OPTIONS } })).toMatchObject({
         cwd: 'there',
@@ -118,7 +119,7 @@ describe(optionValuesOf.name, () => {
     })
 
     it('should throw for one whose value cannot be used', () => {
-      const cmd = new Command('x').addValueSource(recordSource('config', { size: 'x' }))
+      const cmd = new Command('x').use(asPlugin(recordSource('config', { size: 'x' })))
       expect(() => {
         return optionValuesOf([], { defaultsOf: { cmd, options: OPTIONS } })
       }).toThrow('Invalid option value --size [n] from config: Got `x`. Expected a number.')

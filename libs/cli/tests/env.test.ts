@@ -1,6 +1,7 @@
 import type { Option } from '../src/types/Option'
 import assert from 'node:assert'
 import { Command } from '../src/Command'
+import { asPlugin } from './helpers/asPlugin'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { env } from '../src/env'
@@ -100,11 +101,11 @@ describe(env.name, () => {
     it('should win over a source added after it, and lose to one added before it', () => {
       stub({ OUT_DIR: 'from-env' })
       const first = new Command('app')
-        .addValueSource(recordSource('first', { outDir: 'a' }))
+        .use(asPlugin(recordSource('first', { outDir: 'a' })))
         .use(env({ prefix: PREFIX }))
         .addOption('--out-dir <dir>')
       expect(first.parseArgv([]).opts.outDir).toBe('a')
-      const later = app().addValueSource(recordSource('later', { outDir: 'b' }))
+      const later = app().use(asPlugin(recordSource('later', { outDir: 'b' })))
       expect(later.parseArgv(['search']).opts).toMatchObject({ outDir: 'from-env' })
     })
 
@@ -167,48 +168,43 @@ describe(env.name, () => {
       }).toThrow(message)
     })
 
-    it('should be one also when a subcommand adds the option in its own beforeRead', () => {
-      const cli = app().addOption('--search-depth <n>')
-      cli.commands.search.beforeRead(() => {
-        cli.commands.search.addOption('--depth <n>')
-      })
-      expect(() => {
-        return cli.parseArgv([])
-      }).toThrow('The variable ZZ_CLI_ENV_SEARCH_DEPTH is of two options')
-    })
-
-    it('should be one also when another plugin adds the command later', () => {
-      const cli = new Command('app').use(env({ prefix: PREFIX })).addOption('--search-ext <e>')
-      cli.beforeRead(() => {
-        cli.addCommand('search', (search) => {
-          return search.addOption('--ext <e>')
+    it('should be one also when another plugin adds the command or the option late, used before it or after', () => {
+      type Builder = Record<'onSetup' | 'onCommandsAdded', (callback: () => void) => unknown>
+      const late = <C extends Command<[], any, any, any>>(cmd: C, pluginBuilder: Builder): C => {
+        pluginBuilder.onSetup(() => {
+          cmd.addCommand('search')
         })
-      })
-      expect(() => {
-        return cli.renderHelp()
-      }).toThrow(message)
-    })
-
-    it('should be one also when the option is added once the commands are complete', () => {
-      const cli = new Command('app')
+        pluginBuilder.onCommandsAdded(() => {
+          cmd.commands.search.addOption('--ext <e>')
+        })
+        return cmd
+      }
+      const cli = () => {
+        return new Command('app').addOption('--search-ext <e>')
+      }
+      const before = cli()
+        .use(late)
         .use(env({ prefix: PREFIX }))
-        .addOption('--search-ext <e>')
-        .addCommand('search', (search) => {
-          return search.whenComplete(() => {
-            search.addOption('--ext <e>')
-          })
-        })
+      const after = cli()
+        .use(env({ prefix: PREFIX }))
+        .use(late)
       expect(() => {
-        return cli.parseArgv([])
+        return before.renderHelp()
+      }).toThrow(message)
+      expect(() => {
+        return after.renderHelp()
       }).toThrow(message)
     })
 
-    it('should be none when one of them is hidden once the commands are complete', () => {
-      const cli = app().addOption('--search-ext <e>', { required: false })
-      const { search } = cli.commands
-      search.whenComplete(() => {
-        search.overrideOption('ext', { hideFromConfig: true })
-      })
+    it('should be none when another plugin hides one of them late', () => {
+      const cli = app()
+        .addOption('--search-ext <e>', { required: false })
+        .use((cmd, pluginBuilder) => {
+          pluginBuilder.onCommandsAdded(() => {
+            cmd.commands.search.overrideOption('ext', { hideFromConfig: true })
+          })
+          return cmd
+        })
       expect(cli.parseArgv([]).errors).toBeUndefined()
     })
   })

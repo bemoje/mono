@@ -3,9 +3,9 @@ import type { Command } from './Command'
 import type { EnvPlugin } from './types/EnvPlugin'
 import type { Help } from './Help'
 import type { ICommand } from './types/ICommand'
-import type { Mount } from './types/Mount'
 import type { Option } from './types/Option'
 import type { Options } from './types/Options'
+import type { PluginBuilder } from './types/PluginBuilder'
 import type { Plugins } from './types/Plugins'
 import type { SubCommands } from './types/SubCommands'
 import { commandsWithin } from './internal/commands/commandsWithin'
@@ -23,9 +23,8 @@ type PluginsBefore = Plugins & { env?: never }
  * not typed. It is named by the prefix, the names of the commands to the one that declared the option, and the long
  * name of the option. An option that has an action or is hidden from the config, there or on the command, has none.
  *
- * Two options with one variable are an error, thrown when the commands are first read or help is first rendered. It is
- * looked for when every command has added what it adds by then, whatever the order they and the plugins were declared
- * in: also an option that a subcommand or a plugin adds only then counts.
+ * Two options with one variable are an error, thrown before the first command line is parsed or the first help is
+ * rendered. An option that a plugin adds late counts too, whatever the order the plugins are used in.
  */
 export function env({
   prefix,
@@ -33,7 +32,7 @@ export function env({
   prefix: string
 }): <A extends Arguments, O extends Options, S extends SubCommands, P extends PluginsBefore>(
   cli: Command<A, O, S, P>,
-  mount: Mount<A, O, S, P>
+  pluginBuilder: PluginBuilder<A, O, S, P>
 ) => Command<A, O, S, P & { env: EnvPlugin }> {
   const variableOf: EnvPlugin['variableOf'] = (option, cmd) => {
     const declaring = isConfigurableOn(option, cmd) ? findDeclaringCommand(option, cmd) : undefined
@@ -42,9 +41,10 @@ export function env({
   }
   return <A extends Arguments, O extends Options, S extends SubCommands, P extends PluginsBefore>(
     cli: Command<A, O, S, P>,
-    mount: Mount<A, O, S, P>
+    pluginBuilder: PluginBuilder<A, O, S, P>
   ) => {
-    return mount('env', { variableOf })
+    const withEnv = pluginBuilder.mount('env', { variableOf })
+    pluginBuilder
       .addValueSource({
         name: 'environment',
         hidesValue: true,
@@ -55,15 +55,12 @@ export function env({
           return text === undefined ? undefined : valueOfText(option, text)
         },
       })
-      .whenComplete(() => {
-        // after the others, which may still add an option or hide one
-        cli.whenComplete(() => {
-          assertOneOptionEach(cli, variableOf)
-        })
+      .onReady(() => {
+        assertOneOptionEach(cli, variableOf)
       })
-      .extendHelp((help) => {
-        endWithTheRule(help, variableOf)
-      })
+    return withEnv.extendHelp((help) => {
+      endWithTheRule(help, variableOf)
+    })
   }
 }
 

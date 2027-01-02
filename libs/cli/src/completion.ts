@@ -3,8 +3,8 @@ import type { Command } from './Command'
 import type { CompletionPlugin } from './types/CompletionPlugin'
 import type { CompletionSettings } from './types/CompletionSettings'
 import type { CompletionShell } from './types/CompletionShell'
-import type { Mount } from './types/Mount'
 import type { Options } from './types/Options'
+import type { PluginBuilder } from './types/PluginBuilder'
 import type { Plugins } from './types/Plugins'
 import type { SubCommands } from './types/SubCommands'
 import { COMPLETION_SETUPS } from './internal/completion/COMPLETION_SETUPS'
@@ -29,11 +29,11 @@ export function completion(
   settings: CompletionSettings = {}
 ): <O extends Options, S extends SubCommands, P extends PluginsBefore>(
   cli: Command<[], O, S, P>,
-  mount: Mount<[], O, S, P>
+  pluginBuilder: PluginBuilder<[], O, S, P>
 ) => Command<[], O, S, P & { completion: CompletionPlugin }> {
   return <O extends Options, S extends SubCommands, P extends PluginsBefore>(
     cli: Command<[], O, S, P>,
-    mount: Mount<[], O, S, P>
+    pluginBuilder: PluginBuilder<[], O, S, P>
   ) => {
     const plugin: CompletionPlugin = {
       candidates: (words) => {
@@ -44,9 +44,11 @@ export function completion(
         return settings.addedScript ? `${settings.addedScript(shell)}\n${completing}` : completing
       },
     }
-    return mount('completion', plugin).beforeRead(() => {
+    const withCompletion = pluginBuilder.mount('completion', plugin)
+    pluginBuilder.onSetup(() => {
       addCompletionCommands(cli, plugin, settings)
     })
+    return withCompletion
   }
 }
 

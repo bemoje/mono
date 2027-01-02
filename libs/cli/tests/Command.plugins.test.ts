@@ -2,8 +2,8 @@ import type { Arguments } from '../src/types/Arguments'
 import { Command } from '../src/Command'
 import type { InferActionArgs } from '../src/types/InferActionArgs'
 import type { InferActionOptions } from '../src/types/InferActionOptions'
-import type { Mount } from '../src/types/Mount'
 import type { Options } from '../src/types/Options'
+import type { PluginBuilder } from '../src/types/PluginBuilder'
 import type { Plugins } from '../src/types/Plugins'
 import type { RunContextOf } from '../src/types/RunContextOf'
 import type { SubCommands } from '../src/types/SubCommands'
@@ -27,8 +27,8 @@ function greeter<
   O extends Options,
   S extends SubCommands,
   P extends Plugins & { greeter?: never },
->(cmd: Command<A, O, S, P>, mount: Mount<A, O, S, P>) {
-  return mount('greeter', {
+>(cmd: Command<A, O, S, P>, pluginBuilder: PluginBuilder<A, O, S, P>) {
+  return pluginBuilder.mount('greeter', {
     greet: () => {
       return `hello from ${cmd.name}`
     },
@@ -38,9 +38,9 @@ function greeter<
 // needs the greeter
 function shouter<A extends Arguments, O extends Options, S extends SubCommands, P extends { greeter: Greeter }>(
   cmd: Command<A, O, S, P>,
-  mount: Mount<A, O, S, P>
+  pluginBuilder: PluginBuilder<A, O, S, P>
 ) {
-  return mount('shouter', {
+  return pluginBuilder.mount('shouter', {
     shout: () => {
       return cmd.plugins.greeter.greet().toUpperCase()
     },
@@ -48,14 +48,14 @@ function shouter<A extends Arguments, O extends Options, S extends SubCommands, 
 }
 
 describe(Command.prototype.use.name, () => {
-  it('should hand the plugin the command, and return what it returns', () => {
+  it('should hand the plugin the command and a plugin builder, and return what it returns', () => {
     const cmd = new Command('x')
     const other = new Command('other')
     const plugin = vi.fn(() => {
       return other
     })
     expect(cmd.use(plugin)).toBe(other)
-    expect(plugin).toHaveBeenCalledWith(cmd, expect.any(Function))
+    expect(plugin).toHaveBeenCalledWith(cmd, expect.objectContaining({ mount: expect.any(Function) }))
   })
 
   it('should keep the types of the command, with those of what the plugin added', async () => {
@@ -90,7 +90,7 @@ describe('mount', () => {
       },
     }
     const cmd = new Command('x').addArgument('<file>').addOption('-c, --color')
-    const taken = cmd.use((_, mount) => {
+    const taken = cmd.use((_, { mount }) => {
       return mount('greeter', plugin)
     })
     expect(taken).toBe(cmd)
@@ -176,7 +176,7 @@ describe('mount', () => {
   it('should refuse a name that the command has', () => {
     const cli = new Command('x').use(greeter)
     expect(() => {
-      return cli.use((_, mount) => {
+      return cli.use((_, { mount }) => {
         return mount('greeter', {})
       })
     }).toThrow('Cannot add the plugin "greeter" to "x"')
@@ -187,7 +187,7 @@ describe('mount', () => {
     expect(() => {
       return cli.addCommand('a', (a) => {
         return a.addCommand('deep', (deep) => {
-          return deep.use((_, mount) => {
+          return deep.use((_, { mount }) => {
             return mount('greeter', {})
           })
         })
@@ -197,7 +197,7 @@ describe('mount', () => {
 
   it('should take every free name, also after use has returned', () => {
     let later: (name: string, plugin: object) => unknown = vi.fn()
-    const cmd = new Command('x').use((own, mount) => {
+    const cmd = new Command('x').use((own, { mount }) => {
       later = mount
       mount('one', {})
       mount('two', {})
@@ -210,10 +210,10 @@ describe('mount', () => {
   it('should take a name that every object has', () => {
     const plugin = {}
     const cmd = new Command('x')
-      .use((_, mount) => {
+      .use((_, { mount }) => {
         return mount('toString', plugin)
       })
-      .use((_, mount) => {
+      .use((_, { mount }) => {
         return mount('__proto__', plugin)
       })
     expect(Object.keys(cmd.plugins)).toEqual(['toString', '__proto__'])
@@ -233,7 +233,7 @@ describe('mount', () => {
   })
 
   it('should keep the plugins of a command out of its JSON, which one that holds the command would make circular', () => {
-    const cmd = new Command('x').use((_, mount) => {
+    const cmd = new Command('x').use((_, { mount }) => {
       return mount('self', {} as { cmd?: object })
     })
     cmd.plugins.self.cmd = cmd
@@ -248,7 +248,7 @@ describe('mount', () => {
       const made = new Command('made').use(greeter).addCommand('deep')
       const own = made.plugins.greeter
       const cli = new Command('x')
-        .use((_, mount) => {
+        .use((_, { mount }) => {
           return mount('root', {})
         })
         .addCommand('made', made)
@@ -422,157 +422,5 @@ describe('mount', () => {
         })
       }).not.toThrow()
     })
-  })
-})
-
-describe(Command.prototype.beforeRead.name, () => {
-  const tree = () => {
-    const calls: string[] = []
-    const note = (name: string) => {
-      return () => {
-        calls.push(name)
-      }
-    }
-    const cli = new Command('x')
-      .addCommand('a', (a) => {
-        return a.beforeRead(note('a')).addCommand('deep', (deep) => {
-          return deep.beforeRead(note('deep'))
-        })
-      })
-      .addCommand('b', (b) => {
-        return b.beforeRead(note('b'))
-      })
-      .beforeRead(note('root 1'))
-      .beforeRead(note('root 2'))
-    return { cli, calls }
-  }
-  const order = ['root 1', 'root 2', 'a', 'deep', 'b']
-
-  it('should call those of the whole tree once, root first, then depth first', () => {
-    const { cli, calls } = tree()
-    expect(calls).toEqual([])
-    cli.commands.a.commands.deep.parseArgv([])
-    cli.parseArgv(['b'])
-    cli.renderHelp()
-    expect(calls).toEqual(order)
-  })
-
-  it('should call them before help is rendered', () => {
-    const { cli, calls } = tree()
-    cli.commands.b.renderHelp()
-    expect(calls).toEqual(order)
-  })
-
-  it('should call them before a subcommand is looked for and a word is read', () => {
-    const cli = new Command('x')
-    cli.beforeRead(() => {
-      cli.addCommand('late', (late) => {
-        return late.addOption('-c, --color').beforeRead(() => {
-          late.addOption('-q, --quiet')
-        })
-      })
-    })
-    expect(cli.parseArgv(['late', '-c', '-q']).opts).toMatchObject({ color: true, quiet: true })
-  })
-
-  it('should let a default that is set there hold and be shown', () => {
-    const cli = new Command('x').addOption('-s, --size [n]', { defaultValue: '1' })
-    cli.beforeRead(() => {
-      cli.options.at(-1)!.defaultValue = '7'
-    })
-    expect(cli.renderHelp({ noColor: true })).toContain('default: 7')
-    expect(cli.parseArgv([]).opts.size).toBe('7')
-  })
-
-  it('should call each once when one renders help', () => {
-    const prepare = vi.fn()
-    const cli = new Command('x')
-    cli.beforeRead(() => {
-      cli.renderHelp()
-      prepare()
-    })
-    cli.parseArgv([])
-    expect(prepare).toHaveBeenCalledTimes(1)
-  })
-
-  it('should throw on what is thrown, and not call it again', () => {
-    const prepare = vi.fn(() => {
-      throw new Error('No config')
-    })
-    const cli = new Command('x').beforeRead(prepare)
-    expect(() => {
-      return cli.parseArgv([])
-    }).toThrow('No config')
-    expect(cli.parseArgv([]).errors).toBeUndefined()
-    expect(prepare).toHaveBeenCalledTimes(1)
-    expect(() => {
-      return new Command('y').beforeRead(prepare).renderHelp()
-    }).toThrow('No config')
-  })
-})
-
-describe(Command.prototype.whenComplete.name, () => {
-  it('should be called once, after every beforeRead of the tree, root first, then depth first', () => {
-    const calls: string[] = []
-    const note = (name: string) => {
-      return () => {
-        calls.push(name)
-      }
-    }
-    const cli = new Command('x')
-      .addCommand('a', (a) => {
-        return a.whenComplete(note('a complete')).addCommand('deep', (deep) => {
-          return deep.beforeRead(note('deep'))
-        })
-      })
-      .whenComplete(note('root complete'))
-    // rendering help comes back to the tree while it is prepared
-    cli.beforeRead(() => {
-      cli.renderHelp()
-      note('root')()
-    })
-    cli.parseArgv(['a', 'deep'])
-    cli.parseArgv([])
-    expect(calls).toEqual(['deep', 'root', 'root complete', 'a complete'])
-  })
-
-  it('should call one added while they run once, after all of them, and let it see what they added', () => {
-    const seen: string[][] = []
-    const cli = new Command('x')
-      .whenComplete(() => {
-        cli.whenComplete(() => {
-          seen.push(
-            cli.commands.a.options.map(({ long }) => {
-              return long
-            })
-          )
-        })
-      })
-      .addCommand('a', (a) => {
-        return a.whenComplete(() => {
-          a.addOption('-q, --quiet')
-        })
-      })
-    expect(cli.parseArgv(['a', '-q']).opts).toMatchObject({ quiet: true })
-    cli.parseArgv([])
-    expect(seen).toEqual([['quiet']])
-  })
-
-  it('should wait for a command that is added where the beforeRead of the tree has passed', () => {
-    const cli = new Command('x').addCommand('a').addCommand('b')
-    cli.commands.b.beforeRead(() => {
-      cli.commands.a.addCommand('late', (late) => {
-        return late.beforeRead(() => {
-          late.addOption('-q, --quiet')
-        })
-      })
-    })
-    const seen = vi.fn()
-    cli.whenComplete(() => {
-      seen(cli.commands.a.commands)
-      expect(Object.values(cli.commands.a.commands as Record<string, Command>)[0].options).toHaveLength(1)
-    })
-    cli.parseArgv([])
-    expect(seen).toHaveBeenCalledTimes(1)
   })
 })

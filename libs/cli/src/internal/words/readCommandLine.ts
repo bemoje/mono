@@ -1,6 +1,7 @@
 import type { CommandLine } from './CommandLine'
 import type { GivenOption } from '../../types/GivenOption'
 import type { ICommand } from '../../types/ICommand'
+import type { InputTransform } from './InputTransform'
 import type { Option } from '../../types/Option'
 import type { Options } from '../../types/Options'
 import type { ReadWord } from './ReadWord'
@@ -23,14 +24,14 @@ type Problem = { message: string; optionName?: string }
 export function readCommandLine(
   cmd: ICommand,
   argv: readonly string[],
-  /** what make more of the options given before their values are made, each of what the one before returned */
-  expansions: readonly ((given: readonly GivenOption[], taking: ICommand) => GivenOption[])[] = []
+  /** change the options typed before their values are made, each what the one before returned */
+  inputTransforms: readonly InputTransform[] = []
 ): CommandLine {
   const options = getCommandOptions(cmd)
   const read = readGivenWords(argv, options)
-  const expanded = expandGiven(givenOf(read), expansions, cmd)
-  const { expansionError } = expanded
-  const given = expanded.given.filter(({ option }) => {
+  const transformed = transformInput(givenOf(read), inputTransforms, cmd)
+  const { inputTransformError } = transformed
+  const given = transformed.given.filter(({ option }) => {
     return !option.isArgument
   })
   const givenValues = optionValuesOf(given)
@@ -38,8 +39,8 @@ export function readCommandLine(
   const isKeptByName = keptByName(options)
   const unknown = unknownOf(read, isKeptByName)
   const problems = [...problemsOf(read, isKeptByName), ...notTyped.problems]
-  // those that an expansion brings, as a preset, come after those typed
-  const positionals = [...positionalsOf(read), ...argumentsOf(expanded.given)]
+  // those that an input transform brings, as a preset, come after those typed
+  const positionals = [...positionalsOf(read), ...argumentsOf(transformed.given)]
   const values = {
     ...noValueOfInheritedNames(options),
     ...givenValues,
@@ -55,7 +56,7 @@ export function readCommandLine(
     unknownMessages: unknown.messages,
     valueErrors: messagesOf(problems),
     invalid: optionNamesOf(problems),
-    expansionError,
+    inputTransformError,
   }
 }
 
@@ -71,20 +72,19 @@ function givenOf(read: readonly ReadWord[]): GivenOption[] {
   })
 }
 
-// what is not expanded for an error keeps what was typed, for the action of an
-// option
-function expandGiven(
+// where one throws, what was typed is kept, for the action of an option
+function transformInput(
   typed: GivenOption[],
-  expansions: readonly ((given: readonly GivenOption[], taking: ICommand) => GivenOption[])[],
-  taking: ICommand
-): { given: GivenOption[]; expansionError?: string } {
+  inputTransforms: readonly InputTransform[],
+  cmd: ICommand
+): { given: GivenOption[]; inputTransformError?: string } {
   try {
-    const given = expansions.reduce((made, expand) => {
-      return expand(made, taking)
+    const given = inputTransforms.reduce((current, transform) => {
+      return transform(current, cmd)
     }, typed)
     return { given }
   } catch (error) {
-    return { given: typed, expansionError: toError(error).message }
+    return { given: typed, inputTransformError: toError(error).message }
   }
 }
 

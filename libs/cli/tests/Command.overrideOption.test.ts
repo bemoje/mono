@@ -1,5 +1,6 @@
 import type { ICommand } from '../src/types/ICommand'
 import { Command } from '../src/Command'
+import { asPlugin } from './helpers/asPlugin'
 import { completion } from '../src/completion'
 import { defaultOf } from '../src/defaultOf'
 import { describe } from 'vitest'
@@ -181,7 +182,7 @@ describe(Command.prototype.overrideOption.name, () => {
       })
     }
     expect(valuesOnSub()).toEqual(['warn', ['.ts']])
-    cli.addValueSource(recordSource('record', { level: 'error', ext: ['.js'] }))
+    cli.use(asPlugin(recordSource('record', { level: 'error', ext: ['.js'] })))
     expect(valuesOnSub()).toEqual(['error', ['.ts', '.js']])
   })
 

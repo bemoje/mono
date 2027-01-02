@@ -4,9 +4,9 @@
 
 `Command.use` takes a plugin, a function of the command that returns it with what it added. What adds a middleware is `addMiddleware` now: write `cmd.addMiddleware(fn)` where `cmd.use(fn)` was.
 
-What a plugin gives, it mounts with `mount(name, object)`, the second parameter that `use` hands it, of the type `Mount` of `@bemoje/cli/Mount`: that is `cmd.plugins.<name>` on that command and below it, also as `ctx.cmd.plugins`. A name that the command, one above it or one below it has is an error. `Command`, and the types of its context, actions, middleware, parse result and option settings, have a type parameter for the plugins, so a plugin that needs another does not compile without it, nor one that says its name must be free where it is taken. A generic function of any command names that parameter too.
+`use` hands the plugin a second parameter, the plugin builder, of the type `PluginBuilder` of `@bemoje/cli/PluginBuilder`. Its `mount(name, api)` offers an object to other code: that is `cmd.plugins.<name>` on that command and below it, also as `ctx.cmd.plugins`. A name that the command, one above it or one below it has is an error. `Command`, and the types of its context, actions, middleware, parse result and option settings, have a type parameter for the plugins, so a plugin that needs another does not compile without it, nor one that says its name must be free where it is taken. A generic function of any command names that parameter too.
 
-A plugin registers for the moments, which hold for its command and the commands below it: `beforeRead`, called once before the first word is read or help is rendered, and `expand`, which makes more of the options given.
+The plugin builder has more. Three callbacks each run once for the whole app, in this order, before the first command line is parsed or help is rendered: `onSetup` adds commands, `onCommandsAdded` adds options to the commands of others, and `onReady` reads or checks the finished app. `transformInput` changes the options that the user typed before they are checked, and `addValueSource` looks up those that the user did not type.
 
 `runCli` also logs what the parsing of the command line throws, and sets the exit code, in place of rejecting. Its `argv` may be a function that makes the words to parse of those of the process.
 

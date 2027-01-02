@@ -10,17 +10,16 @@ import type { BooleanOptionOptions } from './internal/options/BooleanOptionOptio
 import type { CamelCase } from 'type-fest'
 import type { CommandLine } from './internal/words/CommandLine'
 import { CommandLineError } from './CommandLineError'
-import { CommandPreparation } from './internal/commands/CommandPreparation'
+import { CommandMoments } from './internal/commands/CommandMoments'
 import type { ConsoleLike } from './types/ConsoleLike'
 import type { Example } from './types/Example'
-import type { GivenOption } from './types/GivenOption'
 import { Help } from './Help'
 import type { HelpSettings } from './types/HelpSettings'
 import type { ICommand } from './types/ICommand'
 import type { InferAddOptionResult } from './internal/commands/InferAddOptionResult'
 import type { InferAddedArgumentType } from './internal/commands/InferAddedArgumentType'
+import type { InputTransform } from './internal/words/InputTransform'
 import type { Middleware } from './types/Middleware'
-import type { Mount } from './types/Mount'
 import type { Option } from './types/Option'
 import type { OptionActionHandler } from './types/OptionActionHandler'
 import type { OptionChanges } from './types/OptionChanges'
@@ -37,6 +36,7 @@ import type { OptionalVariadicOptionOptions } from './internal/options/OptionalV
 import type { Options } from './types/Options'
 import type { OverridableName } from './internal/options/OverridableName'
 import type { ParseArgvResult } from './types/ParseArgvResult'
+import type { PluginBuilder } from './types/PluginBuilder'
 import type { Plugins } from './types/Plugins'
 import type { RequiredArgumentOptions } from './internal/commands/RequiredArgumentOptions'
 import type { RequiredOptionOptions } from './internal/options/RequiredOptionOptions'
@@ -78,7 +78,6 @@ import { runMiddleware } from './internal/commands/runMiddleware'
 import { setName } from '@bemoje/fn/setName'
 import { toError } from '@bemoje/fn/toError'
 import { uniq } from 'es-toolkit/array/uniq'
-import { valuesOf } from '@bemoje/iter/valuesOf'
 import { withAddedOption } from './internal/options/withAddedOption'
 import { withBuiltinOption } from './internal/options/withBuiltinOption'
 
@@ -123,13 +122,11 @@ export class Command<
   /** main action handler executed when command is invoked */
   action?: ActionHandler<A, O, Subs, P>
   #logger?: ConsoleLike
-  readonly #preparation: CommandPreparation = new CommandPreparation(() => {
-    // only a command is added as a subcommand
-    return (valuesOf(this.commands) as unknown as AnyCommand[]).map((sub) => {
-      return sub.#preparation
-    })
+  readonly #moments: CommandMoments = new CommandMoments(this, (cmd) => {
+    // every command of an app is one of this class
+    return (cmd as AnyCommand).#moments
   })
-  #expansions: ((given: readonly GivenOption[], taking: ICommand) => GivenOption[])[] = []
+  #inputTransforms: InputTransform[] = []
   // a subcommand runs those of its ancestors around its own
   private middleware: Middleware<O, P>[]
   // in the order added
@@ -190,7 +187,7 @@ export class Command<
 
   /** what renders the help of the command, made anew, as the extensions of it and of those above it leave it */
   createHelp(): Help {
-    this.prepareTree()
+    this.#moments.run()
     const help = new Help(this)
     for (const extend of this.helpExtensionsFor()) {
       extend(help)
@@ -239,6 +236,7 @@ export class Command<
     version: string,
     { short = 'V' }: { short?: 'v' | 'V' } = {}
   ): InferAddOptionResult<A, O, { version?: boolean }, Subs, P> {
+    this.#moments.assertCanAdd('option', '--version')
     this.version = version
     this.options = this.options.filter((option) => {
       return !(option.builtin && option.name === 'version')
@@ -320,19 +318,59 @@ export class Command<
   }
 
   /**
-   * extend the command by a plugin: a function of it, which adds to it as anyone does and returns it, so that the
-   * types of what it added follow. Returns what the plugin returns.
+   * Add a feature that is made as a plugin, such as environment variables, a config file or Tab completion.
    *
-   * The plugin is handed a second function too, given a name and an object: it puts the object on `plugins.<name>` of
-   * the command and of every command below it, and returns the command typed with it. A name that the command, one
-   * above it or one below it has is an error, and nothing is added. It takes every free name, also after the plugin has
-   * returned.
+   * ```ts
+   * new Command('app').use(env({ prefix: 'APP' })).use(completion())
+   * ```
+   *
+   * A plugin is a function. It gets this command, adds options, commands or middleware to it as an app does, and returns
+   * it. Its second parameter is the plugin builder, for what only a plugin does: offer an object to other code, wait
+   * until the app has declared its commands, change what the user typed, or look up what the user did not type.
+   *
+   * ```ts
+   * cli.use((cmd, pluginBuilder) => {
+   *   pluginBuilder.addValueSource({ name: 'file', valueOf: (option) => fromFile[option.name] })
+   *   return cmd
+   * })
+   * ```
+   *
+   * The `plugin` runs at once. This method returns what the plugin returns, so the types include what the plugin added.
    */
-  use<Result extends ICommand>(plugin: (cmd: this, mount: Mount<A, O, Subs, P>) => Result): Result {
-    return plugin(this, (name, object) => {
-      mountPlugin(this, name, object)
-      return this as never
-    })
+  use<Result extends ICommand>(
+    plugin: (cmd: this, pluginBuilder: PluginBuilder<A, O, Subs, P>) => Result
+  ): Result {
+    return plugin(this, this.createPluginBuilder())
+  }
+
+  private createPluginBuilder(): PluginBuilder<A, O, Subs, P> {
+    const pluginBuilder: PluginBuilder<A, O, Subs, P> = {
+      mount: (name, api) => {
+        mountPlugin(this, name, api)
+        return this as never
+      },
+      onSetup: (callback) => {
+        this.#moments.add('onSetup', callback)
+        return pluginBuilder
+      },
+      onCommandsAdded: (callback) => {
+        this.#moments.add('onCommandsAdded', callback)
+        return pluginBuilder
+      },
+      onReady: (callback) => {
+        this.#moments.add('onReady', callback)
+        return pluginBuilder
+      },
+      transformInput: (transform) => {
+        this.#inputTransforms.push(transform)
+        return pluginBuilder
+      },
+      addValueSource: (source) => {
+        this.valueSources.push(source)
+        return pluginBuilder
+      },
+    }
+    return pluginBuilder
   }
 
   /**
@@ -357,59 +395,6 @@ export class Command<
     })
     this.optionOverrides.push({ name, changes: defined as OptionChanges })
     return this
-  }
-
-  /**
-   * ask `source` for the value of each option that is not typed, on this command and on those below it: after those of
-   * the commands above it and those added to it before. The first that answers wins over the default of the option.
-   */
-  addValueSource(source: ValueSource): this {
-    this.valueSources.push(source)
-    return this
-  }
-
-  /**
-   * call `prepare` once, when the commands are complete: before the first word is read or help is rendered by any
-   * command of the tree. Those of the root are called first, then depth first, each command's in the order added, one
-   * added while they run after the others of that command. What it throws is thrown on.
-   */
-  beforeRead(prepare: () => void): this {
-    this.#preparation.addStep(prepare)
-    return this
-  }
-
-  /**
-   * call `complete` once, when all that is added before the first read has been added, also by commands added then: for
-   * what depends on all commands and options together. It may add options, but no command. Those of the root are called first, then
-   * depth first, each command's in the order added, and one added while they run after all of them: so it sees every
-   * option they added, whatever the order the plugins were used in. What it throws is thrown on.
-   */
-  whenComplete(complete: () => void): this {
-    this.#preparation.addLastStep(complete)
-    return this
-  }
-
-  /**
-   * make more of the options given on a command line of this command and of the commands below it, before their values
-   * are made, as by putting what a named preset holds where it is named. Those of the ancestors are called first, the
-   * root's first, then its own, each in the order added and handed what the one before returned, and the command that
-   * takes the command line. An error it throws is an error of the command line.
-   */
-  expand(expand: (given: readonly GivenOption[], taking: ICommand) => GivenOption[]): this {
-    this.#expansions.push(expand)
-    return this
-  }
-
-  // the whole tree from its root down, as the help of a command shows what is
-  // below it
-  private prepareTree(): void {
-    commandsFromRoot<AnyCommand>(this)[0].#preparation.run()
-  }
-
-  private expansionsFor(): ((given: readonly GivenOption[], taking: ICommand) => GivenOption[])[] {
-    return commandsFromRoot<AnyCommand>(this).flatMap((command) => {
-      return command.#expansions
-    })
   }
 
   /**
@@ -451,9 +436,11 @@ export class Command<
   addCommand(spec: string, cbOrMade?: ((cmd: never, parent: this) => AnyCommand) | AnyCommand): unknown {
     const [cb, made] = typeof cbOrMade === 'function' ? [cbOrMade, undefined] : [undefined, cbOrMade]
     const { name, aliases } = readSubcommandSpec(spec)
+    this.#moments.assertCanAdd('command', name)
     assertCanAddSubcommand(this, name)
     if (made) {
       assertCanAdopt(this, name, made)
+      this.#moments.assertCanAdopt(made)
     }
     // before anything is changed: what is refused adds nothing
     assertAliasesAreFree(this, name, aliases)
@@ -529,6 +516,7 @@ export class Command<
   // implementation
   addArgument(usage: ArgumentUsage, options: ArgumentOptions = {}): unknown {
     const argument = createArgument(usage, options)
+    this.#moments.assertCanAdd('argument', usage)
     // A word after the name of the command would be a subcommand or an
     // argument, and nothing tells which
     if (Object.keys(this.commands).length) {
@@ -590,6 +578,7 @@ export class Command<
    */
   addOption<Long extends string>(flags: OptionUsage<Long>, opts: Partial<OptionOptions<P>> = {}): unknown {
     const option = createOption(flags, opts)
+    this.#moments.assertCanAdd('option', flags)
     const optionsAbove = this.parent ? getCommandOptions(this.parent) : []
     const optionsWithin = commandsWithin<ICommand>(this).flatMap((command) => {
       return command.options
@@ -647,7 +636,7 @@ export class Command<
    * the result is executed.
    */
   parseArgv(words: string[] = process.argv.slice(2)): ParseArgvResult<Arguments, Options & O, SubCommands, P> {
-    this.prepareTree()
+    this.#moments.run()
     return this.parseBySubcommand(words) ?? this.parseItself(words)
   }
 
@@ -670,7 +659,7 @@ export class Command<
     // not where they are made: an option may be added to a command above later
     assertOverridesNameOptions(commandsFromRoot<AnyCommand>(this)[0])
     const argv = markEndOfOptions(this, words)
-    const line = readCommandLine(this, argv, this.expansionsFor())
+    const line = readCommandLine(this, argv, this.inputTransformsFor())
     const data = {
       path: namesFromRoot(this).slice(0, -1),
       name: this.name,
@@ -686,6 +675,13 @@ export class Command<
       return this.runParsed({ ...data, logger } as unknown as RunContext<A, O, Subs, P>, optionAction?.action)
     }
     return { ...data, optionAction, execute } as ParseArgvResult<Arguments, Options & O, SubCommands, P>
+  }
+
+  // those of its ancestors, the root's first, then its own
+  private inputTransformsFor(): InputTransform[] {
+    return commandsFromRoot<AnyCommand>(this).flatMap((command) => {
+      return command.#inputTransforms
+    })
   }
 
   // gives what the action returned: undefined when a middleware ends the run

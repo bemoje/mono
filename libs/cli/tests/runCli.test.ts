@@ -1,4 +1,5 @@
 import { Command } from '../src/Command'
+import type { ICommand } from '../src/types/ICommand'
 import { WriteStream } from 'node:tty'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
@@ -11,6 +12,14 @@ import { it } from 'vitest'
 import { runCli } from '../src/runCli'
 import { stripVTControlCharacters } from 'node:util'
 import { vi } from 'vitest'
+
+/** The plugin whose setup throws. */
+function failing<C extends ICommand>(cmd: C, pluginBuilder: { onSetup: (callback: () => void) => unknown }): C {
+  pluginBuilder.onSetup(() => {
+    throw new Error('No config')
+  })
+  return cmd
+}
 
 /** A CLI whose logger keeps what is logged as an error. */
 function create() {
@@ -177,9 +186,7 @@ describe(runCli.name, () => {
 
   it('should log what the parsing throws with the logger of the CLI, and set the exit code to 1', async () => {
     const { cli, errors } = create()
-    cli.beforeRead(() => {
-      throw new Error('No config')
-    })
+    cli.use(failing)
     const stack = vi.fn(() => {
       return false
     })
@@ -196,9 +203,7 @@ describe(runCli.name, () => {
   it('should log nothing and leave the exit code where the shell asks for candidates, whatever fails', async () => {
     const broken = () => {
       const { cli, errors } = create()
-      cli.beforeRead(() => {
-        throw new Error('No config')
-      })
+      cli.use(failing)
       return { cli, errors }
     }
     const atTab = ['completion', 'candidates', '--at-tab', 'bash', '--', '']

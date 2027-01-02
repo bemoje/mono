@@ -8,7 +8,7 @@ The config file of a CLI, as plugins: the config command, defaults of the option
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**config**](./src/config.ts): The plugin of the root of a CLI with a config file: the command that tends to the file, and, when the app takes the defaults of the options from it, the value source that gives them. The file is read before the first word is read, and what loading changes is written when a command runs, never by the help or the version. It is used before a command is added. When the app says so, each command that declares a configurable option takes presets of the config. Each of those without subcommands has `-p, --presets <names...>`, read where they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. It also adds the command of the presets to the root. A mistake in the config stops only the commands that it concerns, and never the help, the version or the config commands, of which `config check` lists every one.
+- [**config**](./src/config.ts): The plugin of the root of a CLI with a config file: the command that tends to the file, and, when the app takes the defaults of the options from it, the value source that gives them. The file is read before the first command line is parsed, and what loading changes is written when a command runs, never by the help or the version. It is used before a command is added. When the app says so, each command that declares a configurable option takes presets of the config. Each of those without subcommands has `-p, --presets <names...>`, read where they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. It also adds the command of the presets to the root. A mistake in the config stops only the commands that it concerns, and never the help, the version or the config commands, of which `config check` lists every one.
 - [**defaultsKeyOf**](./src/defaultsKeyOf.ts): What names a command among the defaults of a config: the names from the root, never an alias, as `'app index'`.
 - [**joinWords**](./src/joinWords.ts): The words as one line, which is cut into the same words again: a word is in quotes where it has to be. Throws for a word that neither quote can hold.
 - [**splitWords**](./src/splitWords.ts): The words of a line, cut at whitespace: of a preset, or of what is typed. A word that starts with a quote runs to the next same quote before whitespace or the end, and has all between them as it is. A quote elsewhere and a backslash are characters as any other. Throws for a word whose quote nothing closes.
@@ -46,7 +46,7 @@ const cli = new Command('app')
 
 `config` is used on the root before a command is added: the compiler says so where not, and where the root has it already. It puts what it gives on the root, as `cmd.plugins.config` of each command, also as `ctx.cmd.plugins`.
 
-The config is read before the first word is read, and what loading changes is written when a command runs: never by the help or the version. Without a file it is an empty one: the file is made when something is saved to it, or by `config edit`. A whole CLI: [config.example.ts](./examples/config.example.ts).
+The config is read before the first command line is parsed, and what loading changes is written when a command runs: never by the help or the version. Without a file it is an empty one: the file is made when something is saved to it, or by `config edit`. A whole CLI: [config.example.ts](./examples/config.example.ts).
 
 The file holds `defaults` and `presets`, nothing else: what a user sets is an option of a command.
 
@@ -124,7 +124,7 @@ The app says what more holds, each time of the presets of one command: `presets:
 - **`assertValues(given, cmd)`:** throws for a value of a preset that the command refuses as it runs: `config check` lists the preset.
 - **`readsEveryPreset(cmd)`:** whether the command reads every preset as it runs, as by `assertValid`: `config check` then says that one that cannot be read stops it.
 
-`ctx.cmd.plugins.config.presetsOf(cmd)` gives the presets of a command to the app, once the commands are complete. Each member reads the file at each call; `ofLines(lines)` gives the same by lines that are handed in, for one reading of them, as a prompt needs.
+`ctx.cmd.plugins.config.presetsOf(cmd)` gives the presets of a command to the app, once the app has all its commands and options. Each member reads the file at each call; `ofLines(lines)` gives the same by lines that are handed in, for one reading of them, as a prompt needs.
 
 - **`lines`:** the line of each preset that the command has, by its name.
 - **`assertValid()`:** checks every preset of the command, for an app that fails at its start.

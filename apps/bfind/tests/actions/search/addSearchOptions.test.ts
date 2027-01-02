@@ -61,12 +61,15 @@ describe(addSearchOptions.name, () => {
   })
 
   it('should fail for a regex of the path of a value source that is none', () => {
-    const command = searchCommand().addValueSource({
-      name: 'config',
-      replacesDefault: true,
-      valueOf: ({ name }) => {
-        return name === 'regex' ? ['a('] : undefined
-      },
+    const command = searchCommand().use((cmd, pluginBuilder) => {
+      pluginBuilder.addValueSource({
+        name: 'config',
+        replacesDefault: true,
+        valueOf: ({ name }) => {
+          return name === 'regex' ? ['a('] : undefined
+        },
+      })
+      return cmd
     })
     expect(command.parseArgv([]).errors).toEqual([expect.stringContaining('Invalid regular expression')])
   })

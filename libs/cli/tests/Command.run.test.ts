@@ -1,4 +1,5 @@
 import { Command } from '../src/Command'
+import { asPlugin } from './helpers/asPlugin'
 import { CommandLineError } from '../src/CommandLineError'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
@@ -122,7 +123,7 @@ describe(`${Command.name} run`, () => {
         .addOption('-w, --watch [mode]', { defaultValue: 'poll', action })
         .addOption('-s, --sourced-watch [mode]', { action })
         .addOption('-c, --color', { defaultValue: true, action })
-        .addValueSource(recordSource('config', { sourcedWatch: 'poll' }))
+        .use(asPlugin(recordSource('config', { sourcedWatch: 'poll' })))
         .setAction(() => {})
       const parsed = cmd.parseArgv([])
       expect(parsed.opts).toEqual({ watch: 'poll', sourcedWatch: 'poll', color: true })

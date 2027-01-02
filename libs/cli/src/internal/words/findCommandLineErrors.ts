@@ -8,16 +8,16 @@ import { choiceProblem } from '../values/choiceProblem'
  * or an option that is missing or not allowed, and a word that the command does not take. Nothing when it is valid.
  */
 export function findCommandLineErrors(cmd: ICommand, line: CommandLine): string[] | undefined {
-  // what an option has cannot be told when it could not be expanded: its
+  // what an option has cannot be told when an input transform failed: its
   // choices and whether it is missing are not checked
-  const isExpanded = line.expansionError === undefined
+  const isTransformed = line.inputTransformError === undefined
   const errors = [
     ...line.valueErrors,
     ...argumentErrors(cmd.arguments, line.args),
     ...givenOptionErrors(line),
-    ...(isExpanded ? missingOptionErrors(line) : []),
+    ...(isTransformed ? missingOptionErrors(line) : []),
     ...unexpectedWordErrors(cmd, line.positionals),
-    ...(isExpanded ? [] : [line.expansionError!]),
+    ...(isTransformed ? [] : [line.inputTransformError!]),
   ]
   return errors.length ? errors : undefined
 }
@@ -33,7 +33,7 @@ function argumentErrors(args: readonly Argument[], values: readonly unknown[]): 
   })
 }
 
-function givenOptionErrors({ values, options, unknownMessages, expansionError }: CommandLine): string[] {
+function givenOptionErrors({ values, options, unknownMessages, inputTransformError }: CommandLine): string[] {
   return Object.entries(values).flatMap(([name, value]) => {
     const option = options.find((o) => {
       return o.name === name
@@ -41,7 +41,7 @@ function givenOptionErrors({ values, options, unknownMessages, expansionError }:
     if (!option) {
       return [unknownMessages[name] ?? `Unknown option --${name}`]
     }
-    const problem = expansionError === undefined ? choiceProblem(value, option.choices) : undefined
+    const problem = inputTransformError === undefined ? choiceProblem(value, option.choices) : undefined
     return problem ? [`Invalid option value ${option.flags}: ${problem}`] : []
   })
 }

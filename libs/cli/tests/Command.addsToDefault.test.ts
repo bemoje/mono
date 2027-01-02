@@ -1,4 +1,5 @@
 import { Command } from '../src/Command'
+import { asPlugin } from './helpers/asPlugin'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
@@ -36,14 +37,14 @@ describe(`${Command.name} a list that adds to its default`, () => {
 
   it('should add what a source answers, also to what is given', () => {
     const sourced = () => {
-      return cli().addValueSource(recordSource('config', { ignore: ['c', 'a'] }))
+      return cli().use(asPlugin(recordSource('config', { ignore: ['c', 'a'] })))
     }
     expect(sourced().parseArgv([]).opts.ignore).toEqual(['a', 'b', 'c'])
     expect(sourced().parseArgv(['--ignore', 'd']).opts.ignore).toEqual(['a', 'b', 'c', 'd'])
   })
 
   it('should add what is given to the answer of a source that replaces the default', () => {
-    const cmd = cli().addValueSource(recordSource('config', { ignore: ['c'] }, { replacesDefault: true }))
+    const cmd = cli().use(asPlugin(recordSource('config', { ignore: ['c'] }, { replacesDefault: true })))
     expect(cmd.parseArgv(['--ignore', 'd']).opts.ignore).toEqual(['c', 'd'])
   })
 

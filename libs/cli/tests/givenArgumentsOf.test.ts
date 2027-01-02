@@ -23,14 +23,17 @@ describe(givenArgumentsOf.name, () => {
     expect(givenArgumentsOf(new Command('x'), ['a'])).toEqual([])
   })
 
-  it('should be read as arguments after those typed, where an expansion brings them', () => {
-    const expanding = new Command('find')
+  it('should be read as arguments after those typed, where an input transform brings them', () => {
+    const transforming = new Command('find')
       .addOption('-n, --num')
       .addArgument('[literal...]')
-      .expand((given, taking) => {
-        return [...given, ...givenArgumentsOf(taking, ['kept'])]
+      .use((own, pluginBuilder) => {
+        pluginBuilder.transformInput((given, taking) => {
+          return [...given, ...givenArgumentsOf(taking, ['kept'])]
+        })
+        return own
       })
-    const result = expanding.parseArgv(['typed', '-n'])
+    const result = transforming.parseArgv(['typed', '-n'])
     expect([result.args, result.opts, result.errors]).toEqual([[['typed', 'kept']], { num: true }, undefined])
   })
 })

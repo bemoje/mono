@@ -19,12 +19,15 @@ describe(thisSearchLine.name, () => {
 
   let configured: Record<string, string | boolean | string[]> = {}
   beforeAll(() => {
-    searchCommand().addValueSource({
-      name: 'config',
-      replacesDefault: true,
-      valueOf: ({ name }) => {
-        return configured[name]
-      },
+    searchCommand().use((cmd, pluginBuilder) => {
+      pluginBuilder.addValueSource({
+        name: 'config',
+        replacesDefault: true,
+        valueOf: ({ name }) => {
+          return configured[name]
+        },
+      })
+      return cmd
     })
   })
 

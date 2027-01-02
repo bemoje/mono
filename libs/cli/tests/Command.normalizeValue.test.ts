@@ -1,4 +1,5 @@
 import { Command } from '../src/Command'
+import { asPlugin } from './helpers/asPlugin'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
@@ -39,7 +40,7 @@ describe(`${Command.name} values that are normalized`, () => {
   })
 
   it('should normalize what a source answers', () => {
-    const sourced = search().addValueSource(recordSource('config', { ext: ['e', 'f'] }))
+    const sourced = search().use(asPlugin(recordSource('config', { ext: ['e', 'f'] })))
     expect(sourced.parseArgv(['--out', 'o']).opts.ext).toEqual(['E', 'F'])
   })
 

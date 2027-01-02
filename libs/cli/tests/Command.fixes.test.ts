@@ -1,4 +1,5 @@
 import { Command } from '../src/Command'
+import { asPlugin } from './helpers/asPlugin'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
@@ -165,7 +166,7 @@ describe(`${Command.name} parsing fixes`, () => {
       ).toBeUndefined()
       const result = new Command('x')
         .addOption('-t, --token <v>')
-        .addValueSource(recordSource('config', { token: 'of-config' }))
+        .use(asPlugin(recordSource('config', { token: 'of-config' })))
         .parseArgv([])
       expect(result.errors).toBeUndefined()
       expect(result.opts).toEqual({ token: 'of-config' })
@@ -174,7 +175,7 @@ describe(`${Command.name} parsing fixes`, () => {
     it('should be an error when no source answers', () => {
       const result = new Command('x')
         .addOption('-t, --token <v>')
-        .addValueSource(recordSource('config', {}))
+        .use(asPlugin(recordSource('config', {})))
         .parseArgv([])
       expect(result.errors).toEqual(['Missing option -t, --token <v>'])
     })
@@ -188,7 +189,7 @@ describe(`${Command.name} parsing fixes`, () => {
       const cmd = new Command('x')
         .addOption('-t, --token <v>')
         .addOption('-o, --out [p]', { defaultValue: 'd' })
-        .addValueSource(recordSource('config', { token: 'of-config' }))
+        .use(asPlugin(recordSource('config', { token: 'of-config' })))
       expect(cmd.parseArgv(['-t', 'given', '-o', 'g']).opts).toEqual({ token: 'given', out: 'g' })
     })
 
@@ -515,7 +516,7 @@ describe(`${Command.name} parsing fixes`, () => {
     })
 
     it('should not read what a source has by inheritance', () => {
-      const cmd = new Command('x').addOption('--tags <v...>').addValueSource(recordSource('config', {}))
+      const cmd = new Command('x').addOption('--tags <v...>').use(asPlugin(recordSource('config', {})))
       expect(cmd.parseArgv(['--tags', 'a']).opts).toEqual({ tags: ['a'] })
       expect(cmd.parseArgv([]).errors).toEqual(['Missing option --tags <v...>'])
     })

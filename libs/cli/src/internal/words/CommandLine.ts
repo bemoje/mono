@@ -18,6 +18,6 @@ export type CommandLine = {
   valueErrors: string[]
   /** the names of the options whose value is wrong */
   invalid: Set<string>
-  /** why the options given could not be expanded */
-  expansionError?: string
+  /** what an input transform threw */
+  inputTransformError?: string
 }

@@ -1,4 +1,5 @@
 import { Command } from '../src/Command'
+import { asPlugin } from './helpers/asPlugin'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
@@ -72,7 +73,7 @@ describe(`${Command.name} number options`, () => {
   it('should not say that a required option is missing when a source answers with no number', () => {
     const cmd = new Command('x')
       .addOption('--port <port>', { type: 'number' })
-      .addValueSource(recordSource('config', { port: 'x' }))
+      .use(asPlugin(recordSource('config', { port: 'x' })))
     expect(cmd.parseArgv([]).errors).toEqual([
       'Invalid option value --port <port> from config: Got `x`. Expected a number.',
     ])

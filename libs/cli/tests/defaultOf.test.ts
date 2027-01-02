@@ -3,6 +3,7 @@ import type { Option } from '../src/types/Option'
 import type { Options } from '../src/types/Options'
 import assert from 'node:assert'
 import { Command } from '../src/Command'
+import { asPlugin } from './helpers/asPlugin'
 import { defaultOf } from '../src/defaultOf'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -23,14 +24,14 @@ describe(defaultOf.name, () => {
 
   it('examples', () => {
     expect(() => {
-      const cmd = cli().addValueSource(recordSource('config', { out: 'lib' }))
+      const cmd = cli().use(asPlugin(recordSource('config', { out: 'lib' })))
       const { value, sources } = defaultOf(optionOf(cmd, 'out'), cmd)
       assert.deepStrictEqual([value, sources[0].name], ['lib', 'config'], 'of a source')
     }).not.toThrow()
   })
 
   it('should be the default of the developer, from no source, when none answers', () => {
-    const cmd = cli().addValueSource(recordSource('config', {}))
+    const cmd = cli().use(asPlugin(recordSource('config', {})))
     expect(defaultOf(optionOf(cmd, 'out'), cmd)).toEqual({ value: 'dist', sources: [], problem: undefined })
   })
 
@@ -41,9 +42,9 @@ describe(defaultOf.name, () => {
 
   it('should ask the sources of the root first, each command its own in the order added, and take one answer', () => {
     const root = new Command('x').addCommand('sub', (sub) => {
-      return sub.addValueSource(recordSource('third', { out: 'c', name: 'c' }))
+      return sub.use(asPlugin(recordSource('third', { out: 'c', name: 'c' })))
     })
-    root.addValueSource(recordSource('first', {})).addValueSource(recordSource('second', { out: 'b' }))
+    root.use(asPlugin(recordSource('first', {}))).use(asPlugin(recordSource('second', { out: 'b' })))
     const sub = root.commands.sub.addOption('--out <dir>').addOption('--name <n>')
     expect(defaultOf(optionOf(sub, 'out'), sub)).toMatchObject({ value: 'b', sources: [{ name: 'second' }] })
     expect(defaultOf(optionOf(sub, 'name'), sub).value).toBe('c')
@@ -52,7 +53,7 @@ describe(defaultOf.name, () => {
   it('should not ask a source of a command beside it or below it', () => {
     const cmd = cli()
       .addCommand('one', (one) => {
-        return one.addValueSource(recordSource('config', { out: 'one' }))
+        return one.use(asPlugin(recordSource('config', { out: 'one' })))
       })
       .addCommand('two')
     expect(defaultOf(optionOf(cmd, 'out'), cmd).value).toBe('dist')
@@ -62,9 +63,9 @@ describe(defaultOf.name, () => {
 
   it('should add to a list that adds: the developer first, then each answer, the last asked first', () => {
     const cmd = cli()
-      .addValueSource(recordSource('environment', { ignore: ['e', 'c'] }))
-      .addValueSource(recordSource('config', { ignore: ['c', 'd'] }))
-      .addValueSource(recordSource('later', { ignore: ['l'] }))
+      .use(asPlugin(recordSource('environment', { ignore: ['e', 'c'] })))
+      .use(asPlugin(recordSource('config', { ignore: ['c', 'd'] })))
+      .use(asPlugin(recordSource('later', { ignore: ['l'] })))
     const { value, sources } = defaultOf(optionOf(cmd, 'ignore'), cmd)
     expect(value).toEqual(['d', 'l', 'c', 'e'])
     expect(
@@ -76,35 +77,35 @@ describe(defaultOf.name, () => {
 
   it('should stop a list that adds at a source that replaces the default, those asked before it still adding', () => {
     const cmd = cli()
-      .addValueSource(recordSource('environment', { ignore: ['e'] }))
-      .addValueSource(recordSource('config', { ignore: ['c', 'c'] }, { replacesDefault: true }))
-      .addValueSource(recordSource('later', { ignore: ['l'] }))
+      .use(asPlugin(recordSource('environment', { ignore: ['e'] })))
+      .use(asPlugin(recordSource('config', { ignore: ['c', 'c'] }, { replacesDefault: true })))
+      .use(asPlugin(recordSource('later', { ignore: ['l'] })))
     const { value, sources } = defaultOf(optionOf(cmd, 'ignore'), cmd)
     expect(value).toEqual(['c', 'e'])
     expect(sources).toMatchObject([{ name: 'config' }, { name: 'environment' }])
   })
 
   it('should give the answer of a source that replaces the default alone, in place of it', () => {
-    const cmd = cli().addValueSource(recordSource('config', { ignore: ['c', 'c'] }, { replacesDefault: true }))
+    const cmd = cli().use(asPlugin(recordSource('config', { ignore: ['c', 'c'] }, { replacesDefault: true })))
     expect(defaultOf(optionOf(cmd, 'ignore'), cmd).value).toEqual(['c', 'c'])
   })
 
   it('should have no value twice where one answer adds to no default', () => {
     const cmd = new Command('x')
       .addOption('--only <globs...>', { addsToDefault: true })
-      .addValueSource(recordSource('environment', { only: ['a', 'a'] }))
+      .use(asPlugin(recordSource('environment', { only: ['a', 'a'] })))
     expect(defaultOf(optionOf(cmd, 'only'), cmd).value).toEqual(['a'])
   })
 
   it('should give the answer for a list that does not add as it is', () => {
     const cmd = new Command('x')
       .addOption('--only [globs...]')
-      .addValueSource(recordSource('config', { only: ['c', 'c'] }))
+      .use(asPlugin(recordSource('config', { only: ['c', 'c'] })))
     expect(defaultOf(cmd.options[1], cmd).value).toEqual(['c', 'c'])
   })
 
   it('should leave the option as it was declared', () => {
-    const cmd = cli().addValueSource(recordSource('config', { out: 'lib', ignore: ['c'] }))
+    const cmd = cli().use(asPlugin(recordSource('config', { out: 'lib', ignore: ['c'] })))
     const before = structuredClone(cmd.options.slice(1))
     defaultOf(optionOf(cmd, 'out'), cmd)
     defaultOf(optionOf(cmd, 'ignore'), cmd)
@@ -113,7 +114,7 @@ describe(defaultOf.name, () => {
 
   describe('an answer', () => {
     const answered = (option: Partial<Option>, answer: Options[string]) => {
-      const cmd = new Command('x').addValueSource(recordSource('config', { out: answer }))
+      const cmd = new Command('x').use(asPlugin(recordSource('config', { out: answer })))
       const out: Option = { type: 'string', flags: '--out <v>', long: 'out', name: 'out', ...option }
       return defaultOf(out, cmd)
     }
@@ -157,13 +158,15 @@ describe(defaultOf.name, () => {
 
     it('should give what a source throws as the problem, and what is below it as the value', () => {
       const cmd = cli()
-        .addValueSource({
-          name: 'file',
-          valueOf: () => {
-            throw new Error('It cannot be read.')
-          },
-        })
-        .addValueSource(recordSource('config', { out: 'lib' }))
+        .use(
+          asPlugin({
+            name: 'file',
+            valueOf: () => {
+              throw new Error('It cannot be read.')
+            },
+          })
+        )
+        .use(asPlugin(recordSource('config', { out: 'lib' })))
       expect(defaultOf(optionOf(cmd, 'out'), cmd)).toMatchObject({
         value: 'lib',
         sources: [{ name: 'config' }],

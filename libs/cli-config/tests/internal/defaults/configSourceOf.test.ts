@@ -22,11 +22,14 @@ function create(defaults: object, earlier: Options = {}) {
   fs.outputJsonSync(filepath, { defaults })
   return new Command('app')
     .addOption('--level <n>', { type: 'number', defaultValue: 1 })
-    .addValueSource({
-      name: 'earlier',
-      valueOf: ({ name }) => {
-        return earlier[name]
-      },
+    .use((cmd, pluginBuilder) => {
+      pluginBuilder.addValueSource({
+        name: 'earlier',
+        valueOf: ({ name }) => {
+          return earlier[name]
+        },
+      })
+      return cmd
     })
     .use(config({ filepath, history: { dirpath: upath.join(dirpath, 'history') }, defaults: true }))
     .addCommand('run', (cmd) => {
