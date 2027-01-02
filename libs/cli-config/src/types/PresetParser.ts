@@ -37,7 +37,7 @@ export type PresetParser = {
    * message of an error starts with `what`, such as `'The preset docs'`.
    *
    * @throws When the line has an unknown option, a value that is not valid, more arguments than the command has, a
-   * quote that is not closed, or the name of a preset that does not exist.
+   * quote that is not closed, a control character, or the name of a preset that does not exist.
    */
   parse: (what: string, line: string) => ParsedInput
   /**

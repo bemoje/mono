@@ -19,9 +19,10 @@ export type PresetsSettings = {
    */
   assertValues?: (input: ParsedInput, cmd: ICommand) => void
   /**
-   * Whether the command checks all its presets each time it runs, and not only the presets that are in use. It tells
-   * `config check` that a preset that cannot be parsed stops every run of the command. The check itself is for the
-   * command to do.
+   * Tells `config check` what a preset that cannot be parsed stops: every run of the command, or only the runs that use
+   * the preset.
+   *
+   * Return true for a command whose action checks all its presets each time it runs. This setting checks nothing itself.
    */
   parsesEveryPreset?: (cmd: ICommand) => boolean
 }

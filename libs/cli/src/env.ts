@@ -11,6 +11,7 @@ import type { SubCommands } from './types/SubCommands'
 import { commandsWithin } from './internal/commands/commandsWithin'
 import { findDeclaringCommand } from './findDeclaringCommand'
 import { getOwnProperty } from '@bemoje/object/getOwnProperty'
+import type { isConfigurable } from './isConfigurable'
 import { isConfigurableOn } from './isConfigurableOn'
 import { namesFromRoot } from './internal/commands/namesFromRoot'
 import { valueOfText } from './internal/values/valueOfText'
@@ -27,8 +28,11 @@ type PluginApisBefore = PluginApis & { env?: never }
  *
  * The name of the variable is the `prefix`, the names of the commands below the root down to the command that declares
  * the option, and the long flag. An option with an action, a built-in option and an option that is hidden from the
- * config have no variable. The help of a command ends with a line that names the variable of one of its options as an
- * example.
+ * config have no variable: {@link isConfigurable} says which options can have one. The help of a command ends with a
+ * line that names the variable of one of its options as an example.
+ *
+ * A variable wins over a config file when `env` is used before the plugin that reads the file, because the value
+ * sources are asked in the order they were added.
  *
  * A flag is on for `'true'`, `'t'`, `'yes'`, `'y'` and `'1'`, in any case, and off for any other text. A list is split
  * at the commas.

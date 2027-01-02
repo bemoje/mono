@@ -375,8 +375,10 @@ export class Command<
    * Treat the first option that this command does not know, and everything after it, as arguments. Otherwise an unknown
    * option is an error.
    *
-   * Use it for a command that hands its arguments to another program. In `app exec node --watch app.js`, the last three
-   * items are then arguments.
+   * Use it for a command that hands its arguments to another program, and whose own options may stand anywhere before
+   * the first unknown one. In `app exec node --quiet --watch app.js`, `--quiet` is an option of the command when it
+   * knows that option, and the other three items are arguments. When the options of the command end at the name of the
+   * program, use `setFirstArgumentEndsOptions`.
    *
    * The argv of the parse result has a `--` before the unknown option. Pass `false` or `undefined` to turn this off.
    */
@@ -390,7 +392,8 @@ export class Command<
    * Treat everything after the first argument as arguments too, also an option that this command knows.
    *
    * Use it for a command that runs another program. In `app exec --quiet npm --quiet`, the first `--quiet` is then an
-   * option of the command, and the second is an argument.
+   * option of the command, and the second is an argument. An unknown option before the first argument is still an
+   * error, which `setUnknownOptionsAsArguments` changes.
    *
    * The argv of the parse result has a `--` before the first argument. Pass `false` or `undefined` to turn this off.
    */

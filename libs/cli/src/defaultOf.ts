@@ -17,7 +17,8 @@ type Answer = { source: ValueSource; value: Options[string] }
  * The sources of the root are asked first, and the first source that has a value wins. A list that adds to its default
  * has the values of the default and of every source, until a source says that its value replaces the rest.
  *
- * A value that cannot be used is no exception: the result says why it cannot.
+ * Nothing is thrown for a value that cannot be used, such as one that is not among the choices. The
+ * {@link OptionDefault} then says why.
  */
 export function defaultOf(asked: Option, cmd: ICommand): OptionDefault {
   const option = applyOverrides(asked, cmd)

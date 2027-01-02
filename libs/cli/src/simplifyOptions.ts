@@ -14,12 +14,16 @@ type Value = ReturnType<typeof optionValuesOf>[string]
  * turned off is left out, unless it would be on when it is not typed. The short flag is used where there is one, and an
  * implicit value is left out.
  *
- * The result has the order of `options`. A typed option that is not among them is left out.
+ * The result has the order of `options`. A typed option that is not among them is left out. An option whose typed value
+ * equals its default stays.
  */
 export function simplifyOptions(
   parsed: readonly ParsedOption[],
   options: readonly Option[],
-  /** The value that each option has when it is not typed, by its name. */
+  /**
+   * The value that each option has when it is not typed, by its name. `optionValuesOf` gives these values when it
+   * gets an empty list, and a command to take the defaults of.
+   */
   otherwise: Options
 ): ParsedOption[] {
   const values = optionValuesOf(parsed)

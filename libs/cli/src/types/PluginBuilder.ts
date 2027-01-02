@@ -54,6 +54,9 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    * An option may be added here too. Another plugin may still add a command after your callback, so go through the
    * commands in `onCommandsAdded`.
    *
+   * A plugin that is a function with type parameters declares the command as `Command<[], O, S, P>`. A command that may
+   * have arguments has no subcommands, so adding one does not compile.
+   *
    * @throws When these callbacks have all run: a callback that is added then would never run.
    */
   onSetup: (callback: () => void) => PluginBuilder<A, O, S, P>

@@ -56,8 +56,8 @@ A user can then write this into the config file:
 
 Types:
 
-- [**CliWithConfig**](./src/types/CliWithConfig.ts): The root command of an app that uses the `config` plugin. The functions of the app that move or check a config get it.
-- [**CommandPresets**](./src/types/CommandPresets.ts): The presets that one command can use: the presets that the config file has for the command, and for the commands above it. The file is read again each time a member is used, except for `ofLines`.
+- [**CliWithConfig**](./src/types/CliWithConfig.ts): The root command of an app that uses the `config` plugin. The functions that an app passes in its {@link ConfigSettings}, to upgrade a config or to check it, get it in their second parameter.
+- [**CommandPresets**](./src/types/CommandPresets.ts): The presets that one command can use: the presets that the config file has for the command, and for the commands above it.
 - [**ConfigApi**](./src/types/ConfigApi.ts): What the `config` plugin offers to other code: its command, the config file, and the presets of each command. Every command of the app has it among its plugins, under the name `'config'`.
 - [**ConfigMistake**](./src/types/ConfigMistake.ts): A mistake in the content of a config, and its place. The command `config check` lists it, and it is in the error of each command that it stops.
 - [**ConfigSettings**](./src/types/ConfigSettings.ts): The settings of the `config` plugin: where the config file is, what the user can set in it, and how the app checks it.
@@ -151,7 +151,7 @@ With `presets`, the user saves options and arguments under a name:
 
 ### Which commands take presets
 
-- A command takes presets when it declares a configurable option itself. An option that another plugin adds in `onSetup` or `onCommandsAdded` counts too. The command `config` and its subcommands do not take presets.
+- A command takes presets when it declares a configurable option itself: presets can then be saved for it. An option that another plugin adds in `onSetup` or `onCommandsAdded` counts too. The command `config` and its subcommands do not take presets.
 - A command can use the presets that are saved for it, and the presets of the commands above it. When two have the same name, the preset nearest to the command is used.
 - Each command that takes presets and has no subcommands gets the options `-p, --presets <names...>` and `-s, --save-preset <name>`. On any other command, these options are unknown. A command with subcommands has presets only for the commands below it.
 

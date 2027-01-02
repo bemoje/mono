@@ -32,8 +32,10 @@ export type ParseArgvResult<
   /** The name of `cmd`. */
   name: string
   /**
-   * What was typed for `cmd`, without the names of the subcommands. It has a `--` where `cmd` ended its options by
-   * itself.
+   * What was typed for `cmd`, without the names of the subcommands.
+   *
+   * It can have a `--` that the user did not type. It is put where the options end, for a command that treats an unknown
+   * option as an argument, or everything after its first argument.
    */
   argv: string[]
   /**

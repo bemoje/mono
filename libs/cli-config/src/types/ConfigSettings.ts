@@ -35,8 +35,8 @@ export type ConfigSettings = {
    */
   store?: (store: ConfigStore<object>) => ConfigStore<object>
   /**
-   * Whether a run only prints help, although its command has an action. Nothing is written to the config file by such a
-   * run.
+   * Whether a run only prints help, although its command has an action, such as a search that prints its help when
+   * nothing was typed. Nothing is written to the config file by such a run.
    *
    * Before the action of any other command but `config check`, the plugin saves what loading changed, such as a config
    * that was upgraded.

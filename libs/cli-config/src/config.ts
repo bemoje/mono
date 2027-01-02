@@ -8,6 +8,7 @@ import type { Options } from '@bemoje/cli/Options'
 import type { PluginBuilder } from '@bemoje/cli/PluginBuilder'
 import type { PluginApis } from '@bemoje/cli/PluginApis'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
+import type { isConfigurable } from '@bemoje/cli/isConfigurable'
 import type { WithOption } from './internal/presets/WithOption'
 import { addPresets } from './internal/presets/addPresets'
 import { readyStateOf } from './internal/file/readyStateOf'
@@ -45,12 +46,15 @@ type WithPresetOptions<O> = WithOption<WithOption<O, 'presets', string[]>, 'save
  * When the app lets the user set defaults, an option that the user does not type gets its value from the file. The
  * plugin adds a value source for this.
  *
- * When the app has presets, the user saves the options of a command line under a name with `-s, --save-preset <name>`,
- * and uses them again with `-p, --presets <names...>`. Every command that declares a configurable option and has no
- * subcommands gets these two options. An option is not configurable when it is built in, has an action, or is hidden
- * from the config. The command `app presets` lists, sets and removes presets.
+ * When the app has presets, the user saves the options and the arguments of a command line under a name with
+ * `-s, --save-preset <name>`, and uses them again with `-p, --presets <names...>`. Every command that declares a
+ * configurable option and has no subcommands gets these two options. The function {@link isConfigurable} says which
+ * options are configurable. The command `app presets` lists, sets and removes presets.
  *
- * The file is read once the app has all its commands and options, before the first command line is parsed. What loading
+ * What the user types wins over a preset, a preset over the config, and the config over the default of the app.
+ * Environment variables win over the config too, when the plugin for them is used before this one.
+ *
+ * The file is read when the app has all its commands and options, before the first command line is parsed. What loading
  * changes, such as a config that is upgraded, is written when a command runs, and never for the help or the version.
  *
  * A mistake in the config stops only the commands that it concerns. The help, the version and the command `config`

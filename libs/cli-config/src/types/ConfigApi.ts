@@ -19,7 +19,7 @@ export type ConfigApi = {
   readonly command: ReturnType<typeof configCommand>
   /**
    * The config file, for an app that reads or changes the config itself. Loading it throws for a config with any
-   * mistake, also one that stops no command.
+   * mistake, also one that stops no command. To know only whether a command can run, use `errorFor`.
    *
    * @throws When it is used before the app has all its commands and options.
    */
@@ -53,8 +53,8 @@ export type ConfigApi = {
    * ```
    *
    * A default that `content` already has wins. A value that is undefined is left out, and so is a value that equals the
-   * default of an option that the command declares. A value that is not valid is moved too, and then listed as a
-   * mistake.
+   * default of an option that the command declares. Without a default, that is `false` for a flag, and an empty list for
+   * a list. A value that is not valid is moved too, and then listed as a mistake.
    *
    * When the defaults in `content` are not an object, nothing is moved.
    */

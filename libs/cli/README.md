@@ -32,15 +32,15 @@ await runCli(cli)
 - [**findCommand**](./src/findCommand.ts): Find a subcommand of a command by its name or by one of its aliases. Commands further down are not searched.
 - [**findDeclaringCommand**](./src/findDeclaringCommand.ts): Find the command that an option of a command was added to: the command itself, or else the nearest command above it that declares an option with that long flag.
 - [**findOption**](./src/findOption.ts): Find an option that a command has, declared or inherited, by its name or one of its flags: `'dryRun'`, `'--dry-run'` or `'-d'`.
-- [**findUnknownOptionIndex**](./src/findUnknownOptionIndex.ts): Find where the first option in `argv` is that a command does not know, or -1 when there is none before `--`.
+- [**findUnknownOptionIndex**](./src/findUnknownOptionIndex.ts): Find the first option in `argv` that a command does not know, and get its index. The index is -1 when there is no such option before `--`.
 - [**getCommandAncestors**](./src/getCommandAncestors.ts): List the commands above a command, its parent first and the root last.
 - [**getCommandAndAncestors**](./src/getCommandAndAncestors.ts): List a command and the commands above it, the command itself first and the root last.
 - [**getCommandAndSiblings**](./src/getCommandAndSiblings.ts): List the subcommands of the parent of a command, which include the command itself. For the root, the list has only the root.
 - [**getCommandOptions**](./src/getCommandOptions.ts): List the options that a command has: those that it declares and those that it inherits, as its command line is parsed with them. The options of the root come first.
 - [**getCommandSiblings**](./src/getCommandSiblings.ts): List the other subcommands of the parent of a command. The list is empty for the root.
 - [**getDeclaredOptions**](./src/getDeclaredOptions.ts): List the options that were added to a command itself, without the options that it inherits. Each has the changes that were made by overrides on the command or on a command above it.
-- [**isConfigurable**](./src/isConfigurable.ts): Whether an option can be set in a config file, by an environment variable or in a preset, and not only be typed. A built-in option, an option with an action and an option that is hidden from the config cannot.
-- [**isConfigurableOn**](./src/isConfigurableOn.ts): Whether an option of a command can have an environment variable. The option has to be configurable both on the command that declares it and on the command itself, with the overrides of each. For an option that the command does not have, the result is false.
+- [**isConfigurable**](./src/isConfigurable.ts): Whether an option can be set in a config file or in a preset, and not only be typed. A built-in option, an option with an action and an option that is hidden from the config cannot.
+- [**isConfigurableOn**](./src/isConfigurableOn.ts): Whether an option can have an environment variable on a command. It has to be configurable on two commands, with the overrides of each: on the command itself, and on the command that declares the option, whose name is in the variable.
 - [**optionValuesOf**](./src/optionValuesOf.ts): Get the value of each parsed option, by the name of the option.
 - [**parseOptionFlags**](./src/parseOptionFlags.ts): Split the declaration of an option, such as `-o, --out-dir <path>`, into its short flag, its long flag, its name in camel case and the name of its value.
 - [**parseOptions**](./src/parseOptions.ts): Parse options and arguments without running a command, such as a command line that is saved or that is still being typed.
@@ -114,7 +114,7 @@ npm install @bemoje/cli
 These words are used for a command line, such as `app build src --out dist --watch`:
 
 - **argv** is the list of items typed after the name of the program: `build`, `src`, `--out`, `dist`, `--watch`.
-- An **option** is typed with a flag, which starts with a dash: `--out dist`. An option without a value, such as `--watch`, is called a flag too.
+- An **option** is typed with a **flag**, which starts with a dash: `--out dist`, or `-o dist` with its short flag. An option that takes no value is typed as a flag alone, so it is called a flag too: `--watch`.
 - An **argument** is a value that is typed without a flag: `src`.
 
 ### Basic Command
@@ -357,7 +357,8 @@ const cli = new Command('app')
 ```
 
 - The name of a variable is the prefix, the names of the commands below the root down to the command that declares the option, and the long flag.
-- An option with an `action`, a built-in option and an option with `hideFromConfig` have no variable.
+- An option with an `action`, a built-in option and an option with `hideFromConfig` have no variable. Neither has an option whose name every JavaScript object has as a property, such as `--to-string`.
+- A variable wins over a config file when `env` is used before the plugin that reads the file.
 - Two options with the same variable are an error, which comes before the first command line is parsed or the first help is rendered.
 - A flag is on for `true`, `t`, `yes`, `y` and `1` in any case, and off for any other text.
 - A list is split at every comma, so a glob such as `{.,}cache` cannot be set by a variable.
@@ -378,7 +379,7 @@ toArgv(input, { longNames: true }) // ['--ext', 'ts', '--line-numbers', '--no-li
 - `parseOptions(argv, options)` gives the typed `options`, the `args` and the `errors`, each in the order they were typed. With `wholeFlags`, for text that is still being typed, an item is an option only when it is a whole flag (`-t`) or a flag with its value (`-t=x`).
 - `optionValuesOf(parsed)` gives the value of each typed option, by name. An option with a value that is turned off is `undefined`, and an option that was not typed is left out. With `{ defaultsOf: { cmd, options } }`, it also has the value that each of those options has on the command when it is not typed.
 - `toArgv({ options, args })` writes both as argv. With `{ longNames: true }`, every option is written with its long flag. The arguments come first, or last after `--` when one starts with a dash.
-- `simplifyOptions(parsed, options, otherwise)` gives the fewest options with the same effect, in the order of `options`. `otherwise` holds the value that each option has when it is not typed: an option that is turned off is left out, unless it would be on without that.
+- `simplifyOptions(parsed, options, otherwise)` gives the fewest options with the same effect, in the order of `options`. `otherwise` holds the value that each option has when it is not typed: an option that is turned off is left out, unless it would be on without that. `optionValuesOf([], { defaultsOf: { cmd, options } })` gives these values.
 
 ### Subcommands
 
@@ -490,6 +491,15 @@ result.cmd // Command - the command that the command line is for
 await result.execute()
 ```
 
+`parseArgv()` goes through these steps in order:
+
+1. The callbacks of the [plugins](#plugins) run, once for the whole app.
+2. The command is found: the subcommand that the command line names, or else the default subcommand, or else the command itself.
+3. What was typed is split into options and arguments, and the values of the options are normalized.
+4. The plugins change the typed options and arguments, such as to expand a preset.
+5. An option that was not typed gets the value of a [value source](#value-sources), or else its default.
+6. The values are checked. Each error of the command line is in `result.errors`, and is not thrown.
+
 `execute()` goes through these steps in order:
 
 1. When an option with an action was typed, such as `--help`, its action runs and the run is over. This happens also when the command line has errors.
@@ -596,6 +606,8 @@ new Command('tool').use(verbose).setAction((opts) => {
   opts.verbose // boolean | undefined
 })
 ```
+
+A plugin that adds a command takes a `Command<[], O, S, P>`, without the type parameter for the arguments: a command with arguments has no subcommands.
 
 **Use the plugin builder** for what only a plugin does. `use` passes it as the second parameter, of the type `PluginBuilder`. Each member but `mount` returns the plugin builder, so the calls chain. When the plugin throws, `use` takes out again what the plugin added with the plugin builder, but not what it added with the methods of the command.
 

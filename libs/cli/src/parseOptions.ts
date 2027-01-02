@@ -19,8 +19,9 @@ type ParseResult = ParsedInput & {
  * const { options, args, errors } = parseOptions(['-v', 'in.txt'], getCommandOptions(cmd))
  * ```
  *
- * The values are normalized, and checked against the choices. An option with an error is left out, and the error is
- * listed. A required option that is missing is no error here.
+ * The result is a {@link ParsedInput} with a list of errors. The values are normalized, and checked against the
+ * choices. An option with an error is left out, and the error is listed. A required option that is missing is no error
+ * here.
  *
  * To parse several command lines as one, parse each on its own and then join the lists.
  */

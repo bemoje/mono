@@ -50,7 +50,8 @@ export interface ICommand {
   /** The arguments that the command declares, in order. */
   arguments: Argument[]
   /**
-   * The options that were added to this command. Use {@link getCommandOptions} to get the options that it inherits too.
+   * The options that were added to this command, as they were declared. Use {@link getCommandOptions} to get the
+   * options that it inherits too, each with the changes of the overrides.
    */
   options: Option[]
   /**

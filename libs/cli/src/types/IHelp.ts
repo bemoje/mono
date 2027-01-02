@@ -55,9 +55,15 @@ export interface IHelp {
    * `'Commands'`.
    */
   commandGroup(sub: ICommand): string
-  /** Get a subcommand, and with `recursive` also the commands below it that are not hidden, depth first. */
+  /**
+   * Get the entries that one subcommand has in the list: the subcommand, and with `recursive` also the commands below
+   * it that are not hidden, depth first.
+   */
   withDescendants(sub: ICommand): ICommand[]
-  /** Get every command that the help lists: the subcommands, and with `recursive` also the commands below them. */
+  /**
+   * Get every entry in the list of subcommands: what `withDescendants` gives for each of the `visibleCommands`. Without
+   * `recursive`, these are the `visibleCommands` themselves.
+   */
   commandTree(): ICommand[]
   /**
    * Get the commands on the way from the command whose help this is down to `sub`. `sub` is last, and the command
@@ -71,7 +77,10 @@ export interface IHelp {
    * alias.
    */
   subcommandAlias(sub: ICommand): string
-  /** Join the names of a command path with spaces, and apply `style` to all of them but the last. */
+  /**
+   * Join the aliases or names on the way to a subcommand into one text, with spaces between them. `style` is applied to
+   * all of them but the last, which is the alias of the subcommand itself.
+   */
   styleAncestorPath(segments: readonly string[], style: (str: string) => string): string
   /** Compare two options for the order that `sortOptions` asks for. */
   compareOptions(a: Option, b: Option): number
@@ -118,7 +127,8 @@ export interface IHelp {
    * Get the examples of `cmd` and of the commands below it that are not hidden, depth first. By default `cmd` is the
    * command whose help this is.
    *
-   * Each command line starts with the names of the commands from the root.
+   * Each command line starts with the names of the commands from the root. The examples of a default subcommand are
+   * also examples of the command that it is the default of.
    */
   commandExamples(cmd?: ICommand): Example[]
   /**
@@ -149,10 +159,10 @@ export interface IHelp {
    */
   formatItemList(heading: string, items: string[]): string[]
   /**
-   * Group items by the heading that `getGroup` gives for each.
+   * Group the options or the subcommands of a list by the heading that `getGroup` gives for each.
    *
-   * The groups are in the order of `unsortedItems`, and the items of a group are in the order of `visibleItems`. A
-   * group of which no item is visible is empty.
+   * Only the `visibleItems` are in the groups, in their order. The order of the `unsortedItems` decides the order of the
+   * headings. They may have hidden items too: a group of which no item is visible is empty.
    */
   groupItems<T extends ICommand | Option>(
     unsortedItems: T[],
@@ -164,8 +174,8 @@ export interface IHelp {
   /** Style a heading, such as `'Usage'` or `'Options'`. */
   styleTitle(str: string): string
   /**
-   * Style the usage line. By default the names, the options, the subcommand and the arguments each have a color of
-   * their own.
+   * Style the usage line. By default the options, the subcommand, the arguments and the name before them each have a
+   * color of their own.
    */
   styleUsage(str: string): string
   /** Style the summary and the description of the command whose help this is. */
@@ -194,20 +204,25 @@ export interface IHelp {
   /** Style what an example says that its command line does. */
   styleExampleDescription(str: string): string
   /**
-   * Style the text of an option in its list. `styleOptionTerm` calls it after it dimmed the value. By default the text
-   * stays as it is.
+   * Style the flags of an option in its list, for a color that leaves the value dimmed. `styleOptionTerm` calls it
+   * after it dimmed the value: replace that method to change the dimming too. By default the text stays as it is.
    */
   styleOptionText(str: string): string
-  /** Style the text of an argument in its list. `styleArgumentTerm` calls it. By default the text stays as it is. */
+  /**
+   * Style an argument in its list. `styleArgumentTerm` does nothing but call it, so it makes no difference which of the
+   * two you replace. By default the text stays as it is.
+   */
   styleArgumentText(str: string): string
   /**
-   * Style each word of the name of a subcommand in its list. `styleSubcommandTerm` calls it. By default the text stays
-   * as it is.
+   * Style the name of a subcommand in its list, and not its alias, options or arguments. `styleSubcommandTerm` calls it
+   * for each word of the name, and then colors the word. By default the text stays as it is.
    */
   styleSubcommandText(str: string): string
   /**
-   * Style the name of a command in the usage line. `styleUsage` calls it for each name but the one right before a `[`,
-   * which has a color of its own. By default the text stays as it is.
+   * Style the name of a command in the usage line. By default the text stays as it is.
+   *
+   * `styleUsage` calls it for each name. The last name is the exception when a `[` comes after it, as it mostly does:
+   * that name has a color of its own.
    */
   styleCommandText(str: string): string
   /**
@@ -225,8 +240,10 @@ export interface IHelp {
    */
   formatItem(term: string, termWidth: number, description: string): string
   /**
-   * Wrap a text at whitespace into lines of at most `width`. Line breaks that are in the text stay. When `width` is
-   * less than `minWidthToWrap`, the text is left as it is.
+   * Wrap a text at whitespace into lines of at most `width`. Line breaks that are in the text stay, and a word that is
+   * longer than `width` stays whole. When `width` is less than `minWidthToWrap`, the text is left as it is.
+   *
+   * The help calls `fitToWidth`, which calls this only when `truncateOrWrap` is `'wrap'`.
    */
   boxWrap(str: string, width: number): string
   /**

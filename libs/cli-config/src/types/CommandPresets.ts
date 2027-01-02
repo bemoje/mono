@@ -2,7 +2,11 @@ import type { PresetParser } from './PresetParser'
 
 /**
  * The presets that one command can use: the presets that the config file has for the command, and for the commands
- * above it. The file is read again each time a member is used, except for `ofLines`.
+ * above it.
+ *
+ * It is a {@link PresetParser} of the lines that are in the file now: the file is read again each time a member is used.
+ * With `ofLines`, it gives a parser of other lines, which reads no file. A function that works with both
+ * takes a {@link PresetParser}.
  */
 export type CommandPresets = PresetParser & {
   /**
