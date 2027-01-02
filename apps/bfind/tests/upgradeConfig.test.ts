@@ -187,7 +187,7 @@ describe(upgradeConfig.name, () => {
     it.each([
       ['-f src index', 'src index'],
       [`--filepath '*.ts' 'src' !test`, 'src !test --glob *.ts'],
-      [`-f 'a|b' '!c/*'`, '--glob *a*|*a*/|*b*|*b*/ !c/*'],
+      [`-f 'a|b' '!c/*'`, '--glob *a*{,/**}|*b*{,/**} !c/*'],
       ['-b test !x -n', '--line-numbers --glob *test* !*x*'],
       [`--basename '*.md' a/b`, '--glob *.md !**'],
       [`-f 'x*/' -e ts`, '--ext .ts --glob !**'],
@@ -208,9 +208,11 @@ describe(upgradeConfig.name, () => {
     it('should move once, and of the presets kept by command only a line with an option that is gone', () => {
       const moved = upgrade({ presets: { a: '-f *.ts', b: '-f src' } }) as { presets: object }
       expect(upgrade(moved)).toEqual(moved)
-      const kept = { presets: { 'bfind search': { a: '*.ts', b: '-f *.ts' }, 'bfind index': { c: '-f' } } }
+      // literals, as of a preset that is saved now
+      const ofNow = { a: '*.ts', c: '+a src', d: '*.ts -- -f' }
+      const kept = { presets: { 'bfind search': { ...ofNow, b: '-f *.ts' }, 'bfind index': { c: '-f' } } }
       expect(upgrade(kept)).toEqual({
-        presets: { 'bfind search': { a: '*.ts', b: '--glob *.ts' }, 'bfind index': { c: '-f' } },
+        presets: { 'bfind search': { ...ofNow, b: '--glob *.ts' }, 'bfind index': { c: '-f' } },
       })
     })
 
@@ -221,7 +223,7 @@ describe(upgradeConfig.name, () => {
     it('should make globs of the defaults of the options that are gone, beside those of now', () => {
       const part = { filepath: ['src'], basename: ['*.ts'], text: ['a'], glob: ['x'] }
       expect(upgrade({ defaults: { 'bfind search': part } })).toEqual({
-        defaults: { 'bfind search': { glob: ['x', '*src*|*src*/', '*.ts'], contentRegex: ['a'] } },
+        defaults: { 'bfind search': { glob: ['x', '*src*{,/**}', '*.ts'], contentRegex: ['a'] } },
       })
     })
   })
@@ -321,27 +323,25 @@ describe(upgradeConfig.name, () => {
     it('should make globs of what was said of the path and of the name, as a default holds no literal', () => {
       const line = `--filepath src '*.ts' '!a|b' -f c/d -b test '*.md' --text x`
       expect(searchDefaultsOf(line)).toEqual({
-        glob: ['*src*|*src*/', '*.ts', '!*a*|*a*/|*b*|*b*/', '*c/d*|*c/d*/', '*test*', '*.md'],
+        glob: ['*src*{,/**}', '*.ts', '!*a*{,/**}|*b*{,/**}', '*c/d*{,/**}', '*test*', '*.md'],
         contentRegex: ['x'],
       })
     })
 
     it('should find a share at the start alone, which no path below a directory has', () => {
       const [glob] = (searchDefaultsOf('-f //server/a') as { glob: string[] }).glob
-      expect(glob).toBe('//server/a*|//server/a*/')
+      expect(glob).toBe('//server/a*{,/**}')
     })
 
     it('should make globs of the literals of a preset that is read in', () => {
-      expect(searchDefaultsOf('-p n -f x', { n: 'mono -n' })).toEqual({ presets: ['n'], glob: ['*x*|*x*/'] })
+      expect(searchDefaultsOf('-p n -f x', { n: 'mono -n' })).toEqual({ presets: ['n'], glob: ['*x*{,/**}'] })
       const readIn = searchDefaultsOf('-p n -f x', { n: 'mono -g y' }) as { glob: string[] }
       expect(readIn).not.toHaveProperty('presets')
-      expect(readIn.glob.toSorted()).toEqual(['*mono*|*mono*/', '*x*|*x*/', 'y'])
+      expect(readIn.glob.toSorted()).toEqual(['*mono*{,/**}', '*x*{,/**}', 'y'])
     })
 
-    it('should fail for a text that no glob is sure to find what it found, naming it', () => {
-      expect(() => {
-        return searchDefaultsOf('-f a]')
-      }).toThrow('`a]` has no wildcard, and no default of --glob is sure to find what it did.')
+    it('should take brackets in a text without wildcards for characters', () => {
+      expect(searchDefaultsOf('-f a] {b}')).toEqual({ glob: ['*a]*{,/**}', '*[{]b[}]*{,/**}'] })
     })
 
     it('should fail for a preset that it names which cannot be read, naming both', () => {

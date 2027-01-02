@@ -48,13 +48,10 @@ describe(readGlob.name, () => {
     expect([readGlob('C:').isOf('C:/'), readGlob('!(a)').isOf('b')]).toEqual([false, true])
   })
 
-  it('should read a ! as taking out, and !( as of the glob itself', () => {
-    expect([readGlob('!a').isNegated, readGlob('!!a').isNegated, readGlob('a').isNegated]).toEqual([
-      true,
-      false,
-      false,
-    ])
-    expect([readGlob('!a').isOf('/a'), readGlob('!(a)').isOf('/b')]).toEqual([true, true])
+  it('should take a ! as a character of it, and !( as all but', () => {
+    expect(['/!a', '/a'].map(readGlob('!a').isOf)).toEqual([true, false])
+    expect(['/!ab', '/ab', '/c'].map(readGlob('!a*').isOf)).toEqual([true, false, false])
+    expect(['/b', '/a'].map(readGlob('!(a)').isOf)).toEqual([true, false])
   })
 
   it('should say whether it is of a whole path', () => {

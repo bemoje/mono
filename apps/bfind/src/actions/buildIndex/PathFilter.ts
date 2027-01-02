@@ -64,10 +64,11 @@ function rulesOf({ ignore, ignoreRegex }: IndexBuild['settings']): Rule[] {
   // as the platform names its files
   const nocase = !!isWindows()
   const ofGlobs = ignore.map((written): Rule => {
-    const glob = readGlob(written, { nocase })
+    const { pattern, isNegated } = splitNegation(written)
+    const glob = readGlob(pattern, { nocase })
     return {
       said: `--ignore ${written}`,
-      isNegated: glob.isNegated,
+      isNegated,
       isOf: ({ fspath, isDirectory }) => {
         return (isDirectory || !glob.isOfDirectory) && glob.isOf(fspath)
       },

@@ -2,15 +2,12 @@ import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
 import { hasWildcard } from './hasWildcard'
 import { isAbsoluteGlob } from './isAbsoluteGlob'
 import picomatch from 'picomatch'
-import { splitNegation } from './splitNegation'
 import upath from 'upath'
 
 const TRAILING_SLASHES = /\/+$/
 
 /** A glob as it is read: its slashes say what it is of. */
 export type ReadGlob = {
-  /** written with `!`: what it is of is taken out again */
-  isNegated: boolean
   /** written with a trailing `/`: of directories only */
   isOfDirectory: boolean
   /** of a whole path, not of a name or of a path below any directory */
@@ -22,10 +19,9 @@ export type ReadGlob = {
 /**
  * Reads a glob by its slashes. Without one, but a trailing one, it is of a name at any depth. With one inside, it is
  * of a path found below any directory, and an absolute one is of the whole path. A backslash is a slash, and one
- * without wildcards is that name or path exactly.
+ * without wildcards is that name or path exactly. A `!` that negates it is no part of it: split it off first.
  */
-export function readGlob(written: string, { nocase = false }: { nocase?: boolean } = {}): ReadGlob {
-  const { pattern, isNegated } = splitNegation(written)
+export function readGlob(pattern: string, { nocase = false }: { nocase?: boolean } = {}): ReadGlob {
   const slashed = upath.toUnix(pattern)
   const trimmed = slashed.replace(TRAILING_SLASHES, '')
   // a drive alone, as `C:/`, is absolute by its slash
@@ -33,7 +29,6 @@ export function readGlob(written: string, { nocase = false }: { nocase?: boolean
   const isName = !isAbsolute && !trimmed.includes('/')
   const expression = expressionOf(trimmed, { isBelowAny: !isName && !isAbsolute, nocase })
   return {
-    isNegated,
     isOfDirectory: trimmed !== slashed,
     isAbsolute,
     isOf: (fspath) => {
@@ -48,7 +43,7 @@ export function readGlob(written: string, { nocase = false }: { nocase?: boolean
 
 function expressionOf(pattern: string, { isBelowAny, nocase }: { isBelowAny: boolean; nocase: boolean }): RegExp {
   if (hasWildcard(pattern)) {
-    return picomatch.makeRe(isBelowAny ? `**/${pattern}` : pattern, { dot: true, nocase })
+    return picomatch.makeRe(isBelowAny ? `**/${pattern}` : pattern, { dot: true, nocase, nonegate: true })
   }
   const start = isBelowAny ? '(?:^|/)' : '^'
   return new RegExp(`${start}${escapeRegExp(pattern)}$`, nocase ? 'i' : '')

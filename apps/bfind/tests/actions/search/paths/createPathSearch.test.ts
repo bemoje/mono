@@ -132,6 +132,8 @@ describe(createPathSearch.name, () => {
     it('should find what every glob is of, each by any of its alternatives, and skip one without any', () => {
       expect(search({ glob: ['guide.md|*.css|', '|'] })).toEqual(['docs/guide.md', 'src/components/button.css'])
       expect(search({ glob: ['app*', '*.test.*'] })).toEqual(['src/App.test.ts'])
+      // only the first ! is of the whole
+      expect(search({ glob: ['guide.md|!index.ts'] })).toEqual(['docs/guide.md'])
     })
 
     it('should leave out what a glob with ! before it is of', () => {

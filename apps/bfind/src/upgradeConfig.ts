@@ -1,7 +1,6 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { IGNORE_LISTS_OF_BEFORE } from './IGNORE_LISTS_OF_BEFORE'
-import { hasRemovedWord } from './actions/search/removedOptions'
 import type { PresetsPlugin } from '@bemoje/cli-config/PresetsPlugin'
 import type { cli as bfind } from './cli'
 import { defaultsKeyOf } from '@bemoje/cli-config/defaultsKeyOf'
@@ -18,8 +17,10 @@ import { omit } from 'es-toolkit/object/omit'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { pick } from 'es-toolkit/object/pick'
 import { pickBy } from 'es-toolkit/object/pickBy'
+import { readOptions } from '@bemoje/cli/readOptions'
 import { toError } from '@bemoje/fn/toError'
 import { union } from 'es-toolkit/array/union'
+import { writtenWordsOf } from '@bemoje/cli-config/writtenWordsOf'
 
 // Settings that there are no longer, with nothing in their place
 const REMOVED_SETTINGS = ['relativeAtGitRoot', 'defaultActions'] as const
@@ -81,7 +82,8 @@ export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
 }
 
 // A preset list of before is one list, of the search alone. Of one that is kept
-// by command, a line that has an option that is gone is of before too
+// by command, a line that gives an option that is gone is of before too, in
+// which `+name` is a text
 function withSearchPresetsMoved(content: Content, search: ICommand): Content {
   const { presets } = content
   if (!isPlainObject(presets)) {
@@ -94,12 +96,19 @@ function withSearchPresetsMoved(content: Content, search: ICommand): Content {
   if (!isPlainObject(ofSearch)) {
     return content
   }
-  const presetNames = Object.keys(ofSearch as Content)
+  const presetNames = isOneList ? Object.keys(ofSearch as Content) : []
   const moved = mapValues(ofSearch as Content, (line) => {
-    const isOfBefore = typeof line === 'string' && (isOneList || hasRemovedWord(line, presetNames))
+    const isOfBefore = typeof line === 'string' && (isOneList || givesOptionOfBefore(line, search))
     return isOfBefore ? movedSearchLine(line, { search, presetNames }) : line
   })
   return { ...content, presets: isOneList ? moved : { ...lines, [key]: moved } }
+}
+
+function givesOptionOfBefore(line: string, search: ICommand): boolean {
+  const names: readonly string[] = OPTIONS_OF_BEFORE
+  return readOptions(writtenWordsOf(line), getCommandOptions(search)).given.some(({ option }) => {
+    return names.includes(option.name)
+  })
 }
 
 // A default of the search holds no literal: each becomes a glob

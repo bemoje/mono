@@ -34,8 +34,8 @@ describe(movedSearchGiven.name, () => {
     // wildcards are a glob, of the name or of a path as before
     [`-f '*.ts' 'src/**' '!a?'`, `--glob *.ts src/** !a?`],
     // an alternative without wildcards was found anywhere
-    [`-f '*.md|read'`, '--glob *.md|*read*|*read*/'],
-    [`-f 'C:/a|x'`, '--glob C:/a*|C:/a*/|*x*|*x*/'],
+    [`-f '*.md|read'`, '--glob *.md|*read*{,/**}'],
+    [`-f 'C:/a|x'`, '--glob C:/a*{,/**}|*x*{,/**}'],
     // a literal finds what a glob of before found nothing by
     [`-f 'a*/'`, '--glob !**'],
     [`-f '!a*/' x`, 'x'],
@@ -43,15 +43,17 @@ describe(movedSearchGiven.name, () => {
     [`-b '**/x.*' 'y/**' 'C:/*'`, '--glob x.* y !**'],
     [`-b '!a/b' c`, '--glob *c*'],
     ['-f "|" -b ""', ''],
+    // what a glob reads, and a `!` within a value, was a text
+    [`-f 'a)|[b'`, '--glob *a[)]*{,/**}|*[[]b*{,/**}'],
+    [`-f '|!a' 'x*|!b?'`, '--glob *!a*{,/**} x*|**/!b?'],
   ])('should move %j', (line, moved) => {
     expect(movedOf(line)).toBe(moved)
   })
 
-  it('should find an absolute text of a default anywhere too, where what is below can have it', () => {
+  it('should find an absolute text anywhere too, where what is below can have it', () => {
     platform.isWindows = false
-    const search = searchCommand()
-    const value = movedSearchLine('-f /a', { search, presetNames: [], isDefault: true })
+    const moved = ['-f /a', '-f //a'].map(movedOf)
     platform.isWindows = true
-    expect(value).toBe('--glob /a*|/a*/|*/a*|*/a*/')
+    expect(moved).toEqual(['--glob /a*{,/**}|*/a*{,/**}', '//a'])
   })
 })

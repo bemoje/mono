@@ -47,5 +47,5 @@ export function readPresetWords(
       fail(`cannot be read: ${problem}`)
     }
   }
-  return [...given, ...givenArgumentsOf(command, args)]
+  return [...givenArgumentsOf(command, args), ...given]
 }

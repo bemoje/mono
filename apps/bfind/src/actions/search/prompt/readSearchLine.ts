@@ -15,10 +15,17 @@ export function readSearchLine(
   line: string,
   { cmd, options }: { cmd: ICommand; options: readonly Option[] }
 ): GivenOption[] {
-  const { given, args, errors } = readOptions(splitWords(line), options, { wholeWords: true })
+  // those that are gone too, or a list would take one for a value
+  const gone = cmd.options.filter(({ long }) => {
+    return hintForRemoved(`--${long}`) !== undefined
+  })
+  const { given, args, errors } = readOptions(splitWords(line), [...options, ...gone], { wholeWords: true })
   const problems = [
     ...errors.map(({ message }) => {
       return message
+    }),
+    ...given.flatMap(({ rawName }) => {
+      return hintForRemoved(rawName) ?? []
     }),
     ...args.flatMap(hintsOfOption),
   ]

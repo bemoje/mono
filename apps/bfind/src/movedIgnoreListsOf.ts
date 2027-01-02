@@ -121,12 +121,13 @@ function movedGlob(
   return 'problem' in moved ? { problem: `${moved.problem} ${HOW_GLOBS_ARE_WRITTEN}` } : moved
 }
 
-// A name has no slash: one with it matched a name only past `**/`
+// A name has no slash: one with it matched a name only past `**/`, which stays
+// before a `!` that would else negate it
 function movedName(pattern: string): Moved {
   if (pattern.endsWith('/')) {
     return { glob: '' }
   }
-  const name = withoutGroups(pattern.replaceAll(/^(\*\*\/)+/g, '').replaceAll(/(\/\*\*)+$/g, ''))
+  const name = withoutGroups(pattern.replaceAll(/^(\*\*\/)+(?!!(?!\())/g, '').replaceAll(/(\/\*\*)+$/g, ''))
   return name.includes('/') ? { problem: 'is of a name, and would be of a path now.' } : { glob: name }
 }
 
@@ -209,10 +210,11 @@ function takenOutProblemsOf(globs: readonly Glob[]): { list: string; problem: st
 // Whether some name may be matched by both: by the last part of each. Two with
 // wildcards are taken to
 function mayMeet(one: string, other: string): boolean {
-  const names = [one, other].map((glob) => {
-    return glob.slice(glob.lastIndexOf('/') + 1)
+  const [ofOne, ofOther] = [one, other].map((glob) => {
+    return bracesExpanded(glob).map((path) => {
+      return path.slice(path.lastIndexOf('/') + 1)
+    })
   })
-  const [ofOne, ofOther] = names.map(bracesExpanded)
   return ofOne.some((a) => {
     return ofOther.some((b) => {
       if (a === '**' || b === '**' || (hasWildcard(a) && hasWildcard(b))) {

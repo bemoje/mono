@@ -29,7 +29,7 @@ describe(readSearchLine.name, () => {
   })
 
   it('should say what to write for an option that is gone', () => {
-    for (const line of ['-f src', 'src --text=a', '-b x']) {
+    for (const line of ['-f src', 'src --text=a', '-b x', '-e ts -f src', '-t a --text=b', '-g a -b']) {
       expect(() => {
         return valuesOf(line)
       }, line).toThrow(/For -f|Write -t or --content-regex|For -b/)

@@ -5,9 +5,9 @@ import type { GivenOption } from '@bemoje/cli/GivenOption'
 const WINDOWS_PATH = /^!*[A-Za-z]:\//
 
 /**
- * Throws for a regex, of the content or of the path, that Git Bash made a Windows path, as it does of a word of the command line:
- * `/usememo/i` becomes `C:/Program Files/Git/usememo/i`, and its backslashes slashes. It leaves `\/usememo/i` as it
- * is.
+ * Throws for a regex, of the content or of the path, that Git Bash made a Windows path, as it does of a word of the
+ * command line: `/usememo/i` becomes `C:/Program Files/Git/usememo/i`, and its backslashes slashes. It leaves
+ * `\/usememo/i` as it is.
  */
 export function assertNoRegexMadePath(given: readonly GivenOption[]): void {
   if (!process.env.MSYSTEM) {

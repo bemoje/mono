@@ -51,6 +51,7 @@ describe(movedIgnoreListsOf.name, () => {
   it.each([
     ['ignoreDirpathsGlob', ['C:\\a'], 'backslash'],
     ['ignoreFilenamesGlob', ['a/b'], 'of a path now'],
+    ['ignoreDirnamesGlob', ['**/!a'], 'of a path now'],
     ['ignoreFilepathsGlob', ['*/tmp'], 'neither absolute nor starts with'],
     ['ignoreFileExtensionsGlob', ['{js,d.ts}'], 'cannot be written'],
     ['ignoreFileExtensionsGlob', ['**'], 'without an extension'],
@@ -100,6 +101,7 @@ describe(movedIgnoreListsOf.name, () => {
     ['anything below a path', { ignoreDirnamesGlob: ['!b'], ignoreDirpathsGlob: ['C:/a/**'] }],
     ['a name that two wildcards may share', { ignoreDirnamesGlob: ['!a*'], ignoreDirpathsGlob: ['C:/b*'] }],
     ['one of braces', { ignoreDirnamesGlob: ['!.cache'], ignoreDirpathsGlob: ['**/{.,}cache'] }],
+    ['one of a path in braces', { ignoreDirnamesGlob: ['!b'], ignoreDirpathsGlob: ['**/{a/b,c}'] }],
   ])('should not move a ! of directories that would take out %s', (_what, lists) => {
     expect(movedIgnoreListsOf(lists).problems).toEqual([
       expect.objectContaining({ problem: expect.stringContaining('would now also take out') }),
