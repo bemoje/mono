@@ -9,7 +9,7 @@ import { toError } from '@bemoje/fn/toError'
 import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 
 // What an action was given to, which is a flag now: a word after it would be
-// read as a bare word
+// read as a glob
 const ACTIONS: ReadonlySet<string> = new Set([
   'copyPaths',
   'copyCommand',
@@ -21,7 +21,7 @@ const ACTIONS: ReadonlySet<string> = new Set([
 /**
  * The line of a preset of a search of before as that of now, which finds the same files. A line that needs no change,
  * and one that cannot be read, is as it is written, for the check of the config to tell of. Of the line of a default,
- * which holds no bare word, each value of `--filepath` is a glob and a word with no option stays one.
+ * which holds options only, each value of `--filepath` is a glob and a word with no option stays one.
  */
 export function movedSearchLine(
   line: string,
@@ -41,11 +41,11 @@ export function movedSearchLine(
   if (errors.length) {
     return rewritten
   }
-  const bareWords = givenArgumentsOf(search, args)
-  const before = [...bareWords, ...given]
+  const argumentGlobs = givenArgumentsOf(search, args)
+  const before = [...argumentGlobs, ...given]
   const moved = isDefault
-    ? [...bareWords, ...movedSearchGiven(given, { search, isKeptBare: false })]
-    : movedSearchGiven(before, { search, isKeptBare: true })
+    ? [...argumentGlobs, ...movedSearchGiven(given, { search, isArgumentAllowed: false })]
+    : movedSearchGiven(before, { search, isArgumentAllowed: true })
   const [was, is] = [before, moved].map((entries) => {
     return joinWords(writeOptionWords(entries, { longNames: true }))
   })

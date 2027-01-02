@@ -73,7 +73,7 @@ describe('bfind without a command', () => {
     expect(started.interactiveSearch).not.toHaveBeenCalled()
   })
 
-  it('should take a first word that names a subcommand for it, and any other for a bare glob', () => {
+  it('should take a first word that names a subcommand for it, and any other for a glob', () => {
     const commandOf = (...words: string[]) => {
       return cli.parseArgv(words).name
     }
@@ -107,7 +107,7 @@ describe('bfind without a command', () => {
     expect(cli.parseArgv(['-s']).errors).toEqual(['Option --save-preset requires a value'])
   })
 
-  it('should save the command line as a preset with long flags, the bare words first', async () => {
+  it('should save the command line as a preset with long flags, the globs without an option first', async () => {
     const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
     started.searchOnce.mockClear()
     await printedBy(['foo', '-p', 'docs', '--no-interactive', '--no-line-numbers', '--save-preset', 'mine'])

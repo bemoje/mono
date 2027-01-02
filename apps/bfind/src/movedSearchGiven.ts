@@ -3,6 +3,7 @@ import type { ICommand } from '@bemoje/cli/ICommand'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { givenArgumentsOf } from '@bemoje/cli/givenArgumentsOf'
 import { hasStarOrQuestionMark } from './util/hasStarOrQuestionMark'
+import { hasWildcard } from './util/hasWildcard'
 import { isAbsoluteGlob } from './util/isAbsoluteGlob'
 import { partition } from 'es-toolkit/array/partition'
 import picomatch from 'picomatch'
@@ -21,17 +22,17 @@ const OF_NOTHING = '!**'
 const NEGATED = /^!(?!\()/
 
 // What a glob reads as other than itself
-const SYNTAX = /[[(){}|"*?]/g
+const SYNTAX = /[[(){}|"*?+,]/g
 
 /**
- * The bare words and options of a search of before as those of now, which find the same files. A word with no option
- * and a value of `--filepath` stays bare where a bare word finds the same, and is a glob of `--glob` where not, one of
- * `--basename` is one of the name, and `--text` is `--content-regex`. Without bare words kept, as in a default of an
- * option, each is a glob of `--glob`.
+ * The globs and options of a search of before as those of now, which find the same files. A word with no option and a
+ * value of `--filepath` is a glob without an option where that finds the same, and one of `--glob` where not, one of
+ * `--basename` is one of the name, and `--text` is `--content-regex`. Where no glob may be without an option, as in a
+ * default, each is one of `--glob`.
  */
 export function movedSearchGiven(
   given: readonly GivenOption[],
-  { search, isKeptBare }: { search: ICommand; isKeptBare: boolean }
+  { search, isArgumentAllowed }: { search: ICommand; isArgumentAllowed: boolean }
 ): GivenOption[] {
   const optionOf = (name: string) => {
     return getCommandOptions(search).find((option) => {
@@ -43,8 +44,8 @@ export function movedSearchGiven(
       return names.includes(nameOf(entry)) ? entry.values : []
     })
   }
-  const [keptBare, ofPath] = partition(valuesOf('globs', 'filepath'), (value) => {
-    return isKeptBare && isFoundBare(value)
+  const [asArguments, ofPath] = partition(valuesOf('globs', 'filepath'), (value) => {
+    return isArgumentAllowed && isFoundAsArgument(value)
   })
   const globs = [
     ...ofPath.flatMap((value) => {
@@ -64,18 +65,18 @@ export function movedSearchGiven(
   const ofGlobs = globs.length
     ? [{ option: optionOf('glob'), rawName: '--glob', isNegated: false, values: globs }]
     : []
-  return [...givenArgumentsOf(search, keptBare.map(bareWordOf)), ...others, ...ofGlobs]
+  return [...givenArgumentsOf(search, asArguments.map(argumentGlobOf)), ...others, ...ofGlobs]
 }
 
 function nameOf({ option }: GivenOption): string {
   return option.name
 }
 
-// A plain text alone, but for one that a bare word finds less by or would negate
-function isFoundBare(written: string): boolean {
+// A plain text alone, but for one that finds less without an option, or negates
+function isFoundAsArgument(written: string): boolean {
   const [alternative, ...others] = alternativesOf(splitNegation(written).pattern)
   const isPlainAlone = alternative !== undefined && !others.length && !picomatch.scan(alternative).isGlob
-  // also one that a glob reads as plain, as `{*`: bare, it would now be a glob
+  // also one that a glob reads as plain, as `{*`: its wildcard would now count
   return (
     isPlainAlone &&
     !hasStarOrQuestionMark(alternative) &&
@@ -84,7 +85,7 @@ function isFoundBare(written: string): boolean {
   )
 }
 
-function bareWordOf(written: string): string {
+function argumentGlobOf(written: string): string {
   const { pattern, isNegated } = splitNegation(written)
   return `${isNegated ? '!' : ''}${alternativesOf(pattern)[0]}`
 }
@@ -93,12 +94,19 @@ function bareWordOf(written: string): string {
 function globsOf(written: string, movedAlternative: (alternative: string) => string[]): string[] {
   const { pattern, isNegated } = splitNegation(written)
   const alternatives = alternativesOf(pattern)
-  const moved = alternatives.flatMap(movedAlternative).map(safeFromNegation)
+  const moved = alternatives.flatMap(movedAlternative).map(safeFromExactReading).map(safeFromNegation)
   if (moved.length) {
     return [`${isNegated ? '!' : ''}${moved.join('|')}`]
   }
   // one that found nothing leaves nothing out, and else finds nothing
   return alternatives.length && !isNegated ? [OF_NOTHING] : []
+}
+
+// One that is a glob to the library alone, as with an unmatched `(`, would now
+// be read as exactly that name
+function safeFromExactReading(glob: string): string {
+  const isReadExactly = !hasWildcard(glob) && picomatch.scan(glob).isGlob
+  return isReadExactly && !isAbsoluteGlob(glob) ? `**/${glob}` : glob
 }
 
 // A `!` at the start of an alternative was a character of it

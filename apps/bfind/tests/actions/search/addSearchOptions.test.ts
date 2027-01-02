@@ -56,7 +56,7 @@ describe(addSearchOptions.name, () => {
     expect(searchCommand().parseArgv(['--case-insensitive']).opts).toMatchObject({ caseInsensitive: true })
   })
 
-  it('should read a word without an option before it as a bare glob', () => {
+  it('should read a word without an option before it as a glob of the argument', () => {
     expect(searchCommand().parseArgv(['foo', '-n', 'bar']).args).toEqual([['foo', 'bar']])
   })
 

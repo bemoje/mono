@@ -23,7 +23,7 @@ export function thisSearchLine(
     cmd,
     presets: { expand },
   } = settings
-  // the bare words too, which are no option of the prompt, also those of a preset
+  // the globs without an option too, which are no option of the prompt, also those of a preset
   const argument = expand(given).find(({ option }) => {
     return option.isArgument
   })?.option

@@ -111,7 +111,7 @@ function givesOptionOfBefore(line: string, search: ICommand): boolean {
   })
 }
 
-// A default of the search holds no bare word: each becomes a glob of --glob
+// A default of the search holds options only: each becomes a glob of --glob
 function withSearchDefaultsMoved(content: Content, search: ICommand): Content {
   const key = defaultsKeyOf(search)
   const defaults = isPlainObject(content.defaults) ? (content.defaults as Content) : {}
@@ -129,7 +129,7 @@ function withSearchDefaultsMoved(content: Content, search: ICommand): Content {
     })!
     return { option, rawName: `--${name}`, isNegated: false, values: part[name] as string[] }
   })
-  const moved = optionValuesOf(movedSearchGiven(given, { search, isKeptBare: false }))
+  const moved = optionValuesOf(movedSearchGiven(given, { search, isArgumentAllowed: false }))
   const added = mapValues(moved as Content, (values, name) => {
     return addedTo(part[name], values as string[])
   })
@@ -225,8 +225,8 @@ function valuesIn(content: Content, names: readonly string[]): Content {
   )
 }
 
-// What the default preset said of the search: of its bare words and those of the
-// presets read in, globs of --glob, as a default holds no bare word
+// What the default preset said of the search: of its globs without an option and
+// those of the presets read in, globs of --glob, as a default holds options only
 function defaultPresetValuesIn(
   content: Content,
   { search, ofLines }: { search: ICommand; ofLines: PresetsPlugin['ofLines'] }
@@ -240,7 +240,7 @@ function defaultPresetValuesIn(
     const line =
       typeof written === 'string' ? movedSearchLine(written, { search, presetNames, isDefault: true }) : written
     const given = readDefaultPreset(line, content, ofLines)
-    return optionValuesOf(movedSearchGiven(given, { search, isKeptBare: false }))
+    return optionValuesOf(movedSearchGiven(given, { search, isArgumentAllowed: false }))
   } catch (error) {
     throw asErrorOfConfig(toError(error))
   }

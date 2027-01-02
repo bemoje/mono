@@ -25,7 +25,7 @@ describe(searchOptionsOf.name, () => {
     return readSearchLine(line, { cmd, options: promptOptionsOf(cmd) })
   }
   const expected = {
-    bareGlobs: ['foo', 'docs'],
+    anywhereGlobs: ['foo', 'docs'],
     presets: ['docs'],
     ext: ['.ts', '.tsx'],
     lineNumbers: false,
@@ -42,22 +42,22 @@ describe(searchOptionsOf.name, () => {
     expect(searchOptionsOf(given, from)).toEqual(expected)
   })
 
-  it('should read a bare word with * or ? as --glob does, typed or of a preset', () => {
+  it('should read a glob without an option that has * or ? as --glob does, typed or of a preset', () => {
     const presets = fromLines({ wild: 'a?p !*.md' })
     expect(searchOptionsOf(typedLine('*.ts src -p wild -g x'), presets)).toMatchObject({
       glob: ['x', '*.ts', 'a?p', '!*.md'],
-      bareGlobs: ['src'],
+      anywhereGlobs: ['src'],
     })
     expect(searchOptionsOf(givenOptions('*.ts'), from)).toEqual(searchOptionsOf(givenOptions('-g', '*.ts'), from))
   })
 
-  it('should read no other character of a bare word as one of a glob', () => {
+  it('should read no other character of a glob without an option as a wildcard', () => {
     const words = ['[id]', '{a,b}', 'Files (x86)', '!(a)', 'a|b']
     const options = searchOptionsOf(givenOptions(...words), from)
-    expect(options).toMatchObject({ bareGlobs: words, glob: [] })
+    expect(options).toMatchObject({ anywhereGlobs: words, glob: [] })
   })
 
-  it('should keep a default of --glob beside a bare word with a wildcard', () => {
+  it('should keep a default of --glob beside a glob without an option that has a wildcard', () => {
     const configured = commandWithSearchOptions().addValueSource({
       name: 'config',
       replacesDefault: true,

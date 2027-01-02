@@ -63,7 +63,7 @@ describe(contentTermsOf.name, () => {
   })
 
   it('should give no terms without options of the content', () => {
-    expect(contentTermsOf({ bareGlobs: ['a'] })).toEqual([])
+    expect(contentTermsOf({ anywhereGlobs: ['a'] })).toEqual([])
   })
 
   it('should throw for a regex that is none, and for flags that are none', () => {
@@ -192,6 +192,6 @@ describe(regexProblem.name, () => {
 
   it('should say nothing when every regex is one, or there is none', () => {
     expect(regexProblem({ contentRegex: ['a(b)', '^x$', '|', '/a/i'] })).toBeUndefined()
-    expect(regexProblem({ bareGlobs: ['a('] })).toBeUndefined()
+    expect(regexProblem({ anywhereGlobs: ['a('] })).toBeUndefined()
   })
 })

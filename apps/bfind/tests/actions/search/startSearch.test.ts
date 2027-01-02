@@ -108,7 +108,7 @@ describe(startSearch.name, () => {
       expect(started.interactiveSearch).not.toHaveBeenCalled()
       expect(started.searchOnce.mock.calls[0][2]).toMatchObject({ reindexAfterMinutes: 10 })
       expect(searched()).toEqual({
-        options: { bareGlobs: ['src', 'index'], contentRegex: ['a', 'b'] },
+        options: { anywhereGlobs: ['src', 'index'], contentRegex: ['a', 'b'] },
         commandLine: ['src', 'index', '--content-regex', 'a', 'b'],
       })
     })
@@ -119,7 +119,7 @@ describe(startSearch.name, () => {
       expect(searched()).toEqual({
         options: {
           interactive: false,
-          bareGlobs: ['foo', 'docs'],
+          anywhereGlobs: ['foo', 'docs'],
           presets: ['docs'],
           ext: ['.ts', '.tsx'],
           lineNumbers: false,
@@ -153,7 +153,7 @@ describe(startSearch.name, () => {
       expect(settings()).toMatchObject({ reindexAfterMinutes: 10, presets: { lines: {} } })
     })
 
-    it('should type the bare words first, and what a preset holds as its name', async () => {
+    it('should type the globs without an option first, and what a preset holds as its name', async () => {
       withConfig(DATA)
       await search('foo', '-p', 'docs', '--no-line-numbers', '-i')
       expect(typed()).toBe('foo -p docs --no-line-numbers -i ')
@@ -167,7 +167,7 @@ describe(startSearch.name, () => {
       const from = { cmd: settings().cmd, presets: settings().presets }
       expect(said(searchOptionsOf(given, from))).toEqual({
         interactive: true,
-        bareGlobs: ['foo', 'docs'],
+        anywhereGlobs: ['foo', 'docs'],
         presets: ['docs'],
         ext: ['.ts', '.tsx'],
         lineNumbers: false,
@@ -268,7 +268,7 @@ describe(startSearch.name, () => {
       const search = await withDefaults({ ext: ['md'], lineNumbers: true })
       await search('src')
       expect(searched()).toEqual({
-        options: { bareGlobs: ['src'], ext: ['.md'], lineNumbers: true },
+        options: { anywhereGlobs: ['src'], ext: ['.md'], lineNumbers: true },
         commandLine: ['src'],
       })
     })
@@ -276,7 +276,7 @@ describe(startSearch.name, () => {
     it('should lose to what is given, and --no- turns off what one turns on', async () => {
       const search = await withDefaults({ open: 'code', clip: 'command', ext: ['md'] })
       await search('src', '--no-open', '--no-clip', '--ext', 'ts')
-      expect(searched().options).toEqual({ bareGlobs: ['src'], ext: ['.ts'] })
+      expect(searched().options).toEqual({ anywhereGlobs: ['src'], ext: ['.ts'] })
     })
 
     it('should start the prompt, with nothing on the command line too, when --interactive is one', async () => {
@@ -290,8 +290,8 @@ describe(startSearch.name, () => {
       await search('a')
       await search('a', '-p', 'ts')
       expect([searched(0).options, searched(1).options]).toEqual([
-        { bareGlobs: ['docs', 'a'], ext: ['.ts', '.tsx'], lineNumbers: true, presets: ['docs'] },
-        { bareGlobs: ['a'], ext: ['.ts', '.tsx'], lineNumbers: true, presets: ['ts'] },
+        { anywhereGlobs: ['docs', 'a'], ext: ['.ts', '.tsx'], lineNumbers: true, presets: ['docs'] },
+        { anywhereGlobs: ['a'], ext: ['.ts', '.tsx'], lineNumbers: true, presets: ['ts'] },
       ])
       expect(searched(0).commandLine).toEqual(['a'])
     })
@@ -397,7 +397,7 @@ describe(startSearch.name, () => {
       searchedBefore('first', 'src index -n')
       await search('-l', '-t', 'useMemo', '--no-line-numbers')
       expect(searched()).toEqual({
-        options: { bareGlobs: ['src', 'index'], lineNumbers: false, contentRegex: ['useMemo'] },
+        options: { anywhereGlobs: ['src', 'index'], lineNumbers: false, contentRegex: ['useMemo'] },
         commandLine: ['src', 'index', '--line-numbers', '--content-regex', 'useMemo', '--no-line-numbers'],
       })
     })
@@ -412,7 +412,12 @@ describe(startSearch.name, () => {
       withConfig({ presets: { full: '-a -e ts' } })
       searchedBefore('docs -p full')
       await search('-l', '--no-absolute')
-      expect(searched().options).toEqual({ presets: ['full'], absolute: false, ext: ['.ts'], bareGlobs: ['docs'] })
+      expect(searched().options).toEqual({
+        presets: ['full'],
+        absolute: false,
+        ext: ['.ts'],
+        anywhereGlobs: ['docs'],
+      })
     })
 
     it('should search in the prompt when what was searched last says so', async () => {

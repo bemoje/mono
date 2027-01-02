@@ -10,9 +10,9 @@ import { partition } from 'es-toolkit/array/partition'
 import { promptOptionsOf } from './promptOptionsOf'
 
 /**
- * What the options and the bare words given say, with each preset of the config read where it is named, and the default
- * of each option that is not given. Throws for a preset that is none or cannot be read, and for a number that its
- * option does not take.
+ * What the globs and options given say, with each preset of the config read where it is named, and the default of each
+ * option that is not given. Throws for a preset that is none or cannot be read, and for a number that its option does
+ * not take.
  */
 export function searchOptionsOf(
   given: readonly GivenOption[],
@@ -22,18 +22,18 @@ export function searchOptionsOf(
   const expanded = presets.expand(given)
   const values = optionValuesOf(expanded, { defaultsOf: { cmd, options: promptOptionsOf(cmd) } })
   // The cast holds: the options are those the type is made of
-  const options = withBareGlobsRead(values) as SearchOptions
+  const options = withArgumentGlobsSplit(values) as SearchOptions
   assertSearchNumbers(options)
   return options
 }
 
-// Those with a wildcard join the globs of `--glob`, also a default of it. The
-// others are found anywhere in the path
-function withBareGlobsRead({ globs = [], ...options }: Options): Options {
-  const [withWildcard, bareGlobs] = partition(globs as string[], hasStarOrQuestionMark)
+// Of the globs given without an option, those with a wildcard join the globs of
+// `--glob`, also a default of it. The others are found anywhere in the path
+function withArgumentGlobsSplit({ globs: argumentGlobs = [], ...options }: Options): Options {
+  const [withWildcard, anywhereGlobs] = partition(argumentGlobs as string[], hasStarOrQuestionMark)
   return {
     ...options,
     ...(withWildcard.length > 0 && { glob: [...((options.glob ?? []) as string[]), ...withWildcard] }),
-    ...(bareGlobs.length > 0 && { bareGlobs }),
+    ...(anywhereGlobs.length > 0 && { anywhereGlobs }),
   }
 }

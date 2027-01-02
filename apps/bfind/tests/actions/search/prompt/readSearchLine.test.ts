@@ -12,7 +12,7 @@ describe(readSearchLine.name, () => {
     return optionValuesOf(readSearchLine(line, { cmd, options: promptOptionsOf(cmd) }))
   }
 
-  it('should read the words without an option as bare globs', () => {
+  it('should read the words without an option as globs of the argument', () => {
     expect(valuesOf(`src -t 'a b' -n index`)).toEqual({
       globs: ['src', 'index'],
       contentRegex: ['a b'],

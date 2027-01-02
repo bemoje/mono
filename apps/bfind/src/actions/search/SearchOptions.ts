@@ -1,18 +1,18 @@
 /** What a search asks for, as its command line and its prompt give it. */
 export type SearchOptions = {
   /**
-   * bare words without `*` or `?`: texts that the path of a file below the directory searched each must have, an
-   * absolute one its start, and none with `!` before it may
+   * the globs given without an option that have no `*` or `?`: texts that the path of a file below the directory
+   * searched each must have, an absolute one its start, and none with `!` before it may
    */
-  bareGlobs?: string[]
+  anywhereGlobs?: string[]
   /**
-   * those of `--glob`, and the bare words with `*` or `?`: each must be of the path below the directory searched, by
-   * either part of `a|b`, none with `!`
+   * those of `--glob`, and those given without an option that have `*` or `?`: each must be of the path below the
+   * directory searched, by either part of `a|b`, none with `!`
    */
   glob?: string[]
   /** regexes that each must match the path below the directory searched, none with `!` before it */
   regex?: string[]
-  /** ignore the case in the bare globs, the globs and the regexes of the path */
+  /** ignore the case in the globs and the regexes of the path */
   caseInsensitive?: boolean
   /** regexes that each must match the content of a file, plain or `/regex/flags` */
   contentRegex?: string[]

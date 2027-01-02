@@ -21,7 +21,7 @@ const patternsOf = (glob: string[]) => {
 describe(pathGlobsOf.name, () => {
   it('should give no globs without any', () => {
     expect(pathGlobsOf({})).toEqual({ wanted: [], ignored: [] })
-    expect(pathGlobsOf({ glob: [], bareGlobs: ['a'] })).toEqual({ wanted: [], ignored: [] })
+    expect(pathGlobsOf({ glob: [], anywhereGlobs: ['a'] })).toEqual({ wanted: [], ignored: [] })
   })
 
   it('should split a glob in its alternatives, but not within parentheses, and leave out one without any', () => {
@@ -32,6 +32,14 @@ describe(pathGlobsOf.name, () => {
       ],
       ignored: ['x', 'y'],
     })
+  })
+
+  it('should split beside a set of `|` or of a parenthesis, and not within it', () => {
+    expect(patternsOf(['x|*a[)]*', '[(]|y[)]', 'a[|]b[)]']).wanted).toEqual([
+      ['x', '*a[)]*'],
+      ['[(]', 'y[)]'],
+      ['a[|]b[)]'],
+    ])
   })
 
   it('should ignore a glob that starts with an odd number of !, and want one with an even number', () => {
@@ -63,14 +71,17 @@ describe(wantedLiteralsOf.name, () => {
     expect(literalsOf('src/**/*.test.{ts,tsx}')).toEqual(['src', '.test.', 'ts', 'tsx'])
     expect(literalsOf('**/x', 'a/**')).toEqual(['x', 'a'])
     expect(literalsOf('app/[[]id]/page?', '@(a|b).md', 'x[0-9]y')).toEqual([
-      'app/',
-      'id]/page',
+      'app/[id]/page',
       'a',
       'b',
       '.md',
       'x',
       'y',
     ])
+  })
+
+  it('should take a set of one character for that character, and no negated one', () => {
+    expect(literalsOf('*[{][*]*', 'a[!]b', 'c[^]d')).toEqual(['{*', 'a', 'b', 'c', 'd'])
   })
 
   it('should give nothing of wildcards alone, of what is ignored, and without globs', () => {

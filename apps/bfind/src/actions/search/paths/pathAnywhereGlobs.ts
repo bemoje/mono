@@ -2,12 +2,12 @@ import type { SearchOptions } from '../SearchOptions'
 import { splitNegation } from '../../../util/splitNegation'
 import upath from 'upath'
 
-/** The bare globs without a wildcard of a search: a path found has every one wanted, and none ignored. */
-export type PathBareGlobs = { wanted: string[]; ignored: string[] }
+/** The globs of a search that are found anywhere in a path: a path found has every one wanted, and none ignored. */
+export type PathAnywhereGlobs = { wanted: string[]; ignored: string[] }
 
-/** The bare globs that a search finds anywhere: one that starts with `!` is ignored. A backslash is a slash. */
-export function pathBareGlobsOf({ bareGlobs = [] }: SearchOptions): PathBareGlobs {
-  const sided = bareGlobs
+/** The globs that a search finds anywhere: one that starts with `!` is ignored. A backslash is a slash. */
+export function pathAnywhereGlobsOf({ anywhereGlobs = [] }: SearchOptions): PathAnywhereGlobs {
+  const sided = anywhereGlobs
     .map(splitNegation)
     .map(({ pattern, isNegated }) => {
       return { text: upath.toUnix(pattern), isNegated }

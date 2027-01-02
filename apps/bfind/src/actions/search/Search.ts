@@ -5,18 +5,18 @@ import { ThreadedContentSearch } from './content/ThreadedContentSearch'
 import { contentTermsOf } from './content/contentTerms'
 import { extensionsOf } from './paths/extensionsOf'
 import { pathGlobsOf } from './paths/pathGlobs'
-import { pathBareGlobsOf } from './paths/pathBareGlobs'
+import { pathAnywhereGlobsOf } from './paths/pathAnywhereGlobs'
 import { pathRegexProblem } from './paths/pathRegexes'
 import { placedTermOf } from './content/contentTerms'
 import { regexProblem } from './content/contentTerms'
 import { wantedLiteralsOf } from './paths/pathGlobs'
 
-// Of the bare globs and of the text of the globs: fewer would find most paths
+// Of the globs found anywhere and of the text of the others: fewer would find most paths
 const MIN_PATH_CHARS = 2
 
 /** What a search found. */
 export type Found = {
-  /** the bare globs wanted, and the texts that the globs wanted are written with */
+  /** the globs wanted that are found anywhere, and the texts that the others are written with */
   pathLiterals: string[]
   /** the files whose path matches. Nothing when it was not searched: too little is typed, or there is no index yet */
   paths?: string[]
@@ -33,7 +33,7 @@ export type Found = {
  * wanted, regexes or kinds of files search every path. What is ignored does not count.
  */
 export function searchesTooMuch(options: SearchOptions): boolean {
-  if (pathBareGlobsOf(options).wanted.length || pathGlobsOf(options).wanted.length) {
+  if (pathAnywhereGlobsOf(options).wanted.length || pathGlobsOf(options).wanted.length) {
     return wantedTextsOf(options).join('').length < MIN_PATH_CHARS
   }
   const hasRegex = options.contentRegex?.length || options.regex?.length
@@ -43,7 +43,7 @@ export function searchesTooMuch(options: SearchOptions): boolean {
 /**
  * A search of files, in its two steps:
  *
- * 1. The paths. The index finds the files whose path has the bare globs, globs and regexes, of the kinds and in the
+ * 1. The paths. The index finds the files whose path has the globs and regexes, of the kinds and in the
  *    directory asked for. It is in memory, so they are there at once.
  * 2. The contents, when there are regexes of the content (`-t`). The files of step 1 are read and searched in a
  *    thread of its own, and those that the regexes match are the matches.
@@ -90,5 +90,5 @@ export class Search {
 }
 
 function wantedTextsOf(options: SearchOptions): string[] {
-  return [...pathBareGlobsOf(options).wanted, ...wantedLiteralsOf(pathGlobsOf(options))]
+  return [...pathAnywhereGlobsOf(options).wanted, ...wantedLiteralsOf(pathGlobsOf(options))]
 }

@@ -46,7 +46,7 @@ describe(thisSearchLine.name, () => {
     expect(lineOf('a --no-open', { open: 'code' })).toBe('a --no-open')
   })
 
-  it('should keep a bare word with a wildcard as it is given', () => {
+  it('should keep a glob without an option that has a wildcard as it is given', () => {
     expect(lineOf('*.ts a?p')).toBe('*.ts a?p')
   })
 
