@@ -1,13 +1,13 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
-import { Type } from '@sinclair/typebox'
 import { afterAll } from 'vitest'
+import { config } from '../src/config'
 import { afterEach } from 'vitest'
 import { createApp } from './helpers/createApp'
+import { ofSearch } from './helpers/createApp'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
-import { presets } from '../src/presets'
 import { testDir } from './helpers/createApp'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -16,8 +16,11 @@ import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 const NAMED = 'only a command line that names it'
 const BY_DEFAULT = 'app search when no preset is named, and a command line that names it'
 const UNKNOWN = 'cannot be read: Unknown option --nonsense'
+const everyRun = () => {
+  return true
+}
 
-describe(`${presets.name}() in config check`, () => {
+describe(`${config.name}() presets in config check`, () => {
   afterAll(() => {
     return removeWhenFree(testDir)
   })
@@ -30,8 +33,10 @@ describe(`${presets.name}() in config check`, () => {
   }
 
   it('should list a preset that cannot be read, which stops only what names it', async () => {
-    const app = createApp({ presets: { old: '--nonsense', ok: '--ext md' } })
-    expect(await app.run('config', 'check')).toBe(`presets/old: The preset old ${UNKNOWN} (stops ${NAMED})`)
+    const app = createApp({ presets: ofSearch({ old: '--nonsense', ok: '--ext md' }) })
+    expect(await app.run('config', 'check')).toBe(
+      `presets/app search/old: The preset old ${UNKNOWN} (stops ${NAMED})`
+    )
     expect(process.exitCode).toBe(1)
     await expect(app.run('search', '-f', 'a')).resolves.toBe('')
     await expect(app.run('search', '-p', 'ok')).resolves.toBe('')
@@ -42,34 +47,34 @@ describe(`${presets.name}() in config check`, () => {
     const hintFor = (word: string) => {
       return `Write -e for ${word}.`
     }
-    expect(await linesOf({ presets: { old: '--nonsense' } }, { hintFor })).toEqual([
-      `presets/old: The preset old ${UNKNOWN} (stops ${NAMED})`,
+    expect(await linesOf({ presets: ofSearch({ old: '--nonsense' }) }, { hintFor })).toEqual([
+      `presets/app search/old: The preset old ${UNKNOWN} (stops ${NAMED})`,
       'Write -e for --nonsense.',
     ])
   })
 
   it('should say that every run is stopped, of a command that reads every preset', async () => {
-    const content = { presets: { old: '--nonsense' }, defaults: { 'app search': { presets: ['gone'] } } }
-    expect(await linesOf(content, { readsEveryPreset: true })).toEqual([
-      `presets/old: The preset old ${UNKNOWN} (stops app search)`,
+    const content = { presets: ofSearch({ old: '--nonsense' }), defaults: { 'app search': { presets: ['gone'] } } }
+    expect(await linesOf(content, { readsEveryPreset: everyRun })).toEqual([
+      `presets/app search/old: The preset old ${UNKNOWN} (stops app search)`,
       expect.stringMatching(/^defaults\/app search\/presets: The default of --presets .+ \(stops app search\)$/),
     ])
   })
 
   it('should say that the default of --presets names it, also through another', async () => {
     const app = createApp({
-      presets: { docs: '--presets old', old: '--nonsense', apart: '-x' },
+      presets: ofSearch({ docs: '--presets old', old: '--nonsense', apart: '-x' }),
       defaults: { 'app search': { presets: ['docs'] } },
     })
     expect((await app.run('config', 'check')).split('\n')).toEqual([
-      `presets/old: The preset old ${UNKNOWN} (stops ${BY_DEFAULT})`,
-      `presets/apart: The preset apart cannot be read: Unknown option -x (stops ${NAMED})`,
+      `presets/app search/old: The preset old ${UNKNOWN} (stops ${BY_DEFAULT})`,
+      `presets/app search/apart: The preset apart cannot be read: Unknown option -x (stops ${NAMED})`,
     ])
     await expect(app.run('search', '-f', 'a')).rejects.toThrow(`The preset old ${UNKNOWN}`)
   })
 
   it('should list a default of --presets that names none, and stop what it says', async () => {
-    const app = createApp({ presets: { a: '' }, defaults: { 'app search': { presets: ['gone', 'a'] } } })
+    const app = createApp({ presets: ofSearch({ a: '' }), defaults: { 'app search': { presets: ['gone', 'a'] } } })
     const printed = await app.run('config', 'check')
     expect(printed).toMatch(/^defaults\/app search\/presets: The default of --presets cannot be read: /)
     expect(printed).toContain('(stops app search when no preset is named)')
@@ -79,29 +84,33 @@ describe(`${presets.name}() in config check`, () => {
 
   it('should list each preset of a circle, once, and not one that only names one of them', async () => {
     const lines = await linesOf({
-      presets: { c: '--presets a', a: '--presets b', b: '--presets a', self: '--presets self' },
+      presets: ofSearch({ c: '--presets a', a: '--presets b', b: '--presets a', self: '--presets self' }),
     })
     expect(lines).toEqual([
-      expect.stringMatching(/^presets\/a: The preset a names itself: a > b > a\. /),
-      expect.stringMatching(/^presets\/b: The preset b names itself: b > a > b\. /),
-      expect.stringMatching(/^presets\/self: The preset self names itself: self > self\. /),
+      expect.stringMatching(/^presets\/app search\/a: The preset a names itself: a > b > a\. /),
+      expect.stringMatching(/^presets\/app search\/b: The preset b names itself: b > a > b\. /),
+      expect.stringMatching(/^presets\/app search\/self: The preset self names itself: self > self\. /),
     ])
   })
 
   it('should say once what a circle through a preset that cannot be read meets first', async () => {
-    const lines = await linesOf({ presets: { a: '--presets old a', old: '--nonsense' } })
-    expect(lines).toEqual([expect.stringMatching(/^presets\/old: /)])
+    const lines = await linesOf({ presets: ofSearch({ a: '--presets old a', old: '--nonsense' }) })
+    expect(lines).toEqual([expect.stringMatching(/^presets\/app search\/old: /)])
   })
 
   it('should list them among the mistakes of the file, in its order', async () => {
     const app = createApp({
-      presets: { first: '--nonsense', second: 2, third: '--presets second' },
+      presets: ofSearch({ first: '--nonsense', second: 2, third: '--presets second' }),
       defaults: { 'app search': { presets: 'x' } },
     })
     const places = (await app.run('config', 'check')).split('\n').map((line) => {
       return line.split(':')[0]
     })
-    expect(places).toEqual(['presets/first', 'presets/second', 'defaults/app search/presets'])
+    expect(places).toEqual([
+      'presets/app search/first',
+      'presets/app search/second',
+      'defaults/app search/presets',
+    ])
   })
 
   it('should list a preset with a value that the app refuses, which stops only what names it', async () => {
@@ -115,30 +124,46 @@ describe(`${presets.name}() in config check`, () => {
       }
     })
     const content = {
-      presets: {
+      presets: ofSearch({
         bad: '-e no',
         docs: '--presets bad',
         apart: '-e no',
         gone: '--nonsense',
         self: '--presets self -e no',
-      },
+      }),
       defaults: { 'app search': { presets: ['docs'] } },
     }
-    const lines = await linesOf(content, { assertValues, readsEveryPreset: true })
+    const lines = await linesOf(content, { assertValues, readsEveryPreset: everyRun })
     expect(lines).toEqual([
-      'presets/bad: Not that. (stops app search when no preset is named, and a command line that names it)',
-      'presets/apart: Not that. (stops only a command line that names it)',
-      `presets/gone: The preset gone ${UNKNOWN} (stops app search)`,
-      expect.stringMatching(/^presets\/self: The preset self names itself: .+ \(stops app search\)$/),
-      'presets/self: Not that. (stops only a command line that names it)',
+      'presets/app search/bad: Not that. (stops app search when no preset is named, and a command line that names it)',
+      'presets/app search/apart: Not that. (stops only a command line that names it)',
+      `presets/app search/gone: The preset gone ${UNKNOWN} (stops app search)`,
+      expect.stringMatching(/^presets\/app search\/self: The preset self names itself: .+ \(stops app search\)$/),
+      'presets/app search/self: Not that. (stops only a command line that names it)',
     ])
     // not for a line that cannot be read
     expect(assertValues).toHaveBeenCalledTimes(4)
   })
 
-  it('should find no preset where there is none to read, beside a setting that has no check of its own', async () => {
+  it('should say what stops of a preset that one command reads every run of and another by its default', async () => {
+    const app = createApp(
+      {
+        presets: { app: { old: '--nonsense', docs: '-p old' } },
+        defaults: { app: { presets: ['gone', 'docs'] } },
+      },
+      {
+        readsEveryPreset: ({ name }) => {
+          return name === 'search'
+        },
+      }
+    )
+    const printed = await app.run('config', 'check')
+    expect(printed).toContain(`(stops app search, app when no preset is named)`)
+    expect(printed).toMatch(/defaults\/app\/presets: .+ \(stops app search, app when no preset is named\)/)
+  })
+
+  it('should find no preset where there is none to read', async () => {
     const app = createApp('1')
-    app.cli.plugins.config.addSetting('counter', Type.Object({}, { default: {} }), app.cli)
     expect(await app.run('config', 'check')).toMatch(/^the value: Expected object, got 1 \(stops app, [^\n]+\)$/)
   })
 

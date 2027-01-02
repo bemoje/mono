@@ -4,6 +4,7 @@ import { configurableCommandsOf } from '../defaults/configurableCommandsOf'
 import { loadAsFarAsValid } from './loadAsFarAsValid'
 import { makeConfigFile } from './makeConfigFile'
 import { makeConfigReader } from './makeConfigReader'
+import { presetTakersOf } from '../presets/presetTakersOf'
 import { soundPartOf } from '../mistakes/soundPartOf'
 
 /**
@@ -15,6 +16,7 @@ export function loadKeptConfig(cli: CliWithConfig, state: ConfigState): void {
   const commands = state.settings.defaults ? configurableCommandsOf(cli) : undefined
   // none while the file is read, as for an upgrade that asks for one
   state.defaults = undefined
+  state.presetTakers = state.settings.presets ? presetTakersOf(cli, state) : undefined
   const file = makeConfigFile(cli, state, commands)
   const reader = makeConfigReader(cli, state, commands)
   state.completed = { file, reader, commands }

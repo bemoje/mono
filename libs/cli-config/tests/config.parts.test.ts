@@ -8,7 +8,6 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
-import { presets } from '../src/presets'
 import { randomUUID } from 'node:crypto'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { stripVTControlCharacters } from 'node:util'
@@ -18,7 +17,7 @@ import { vi } from 'vitest'
 const testDir = getTempDataPath(`cli-config-parts-${randomUUID()}`)
 let n = 0
 
-/** app > search (declares, and takes the presets) > middle > leaf, and beside middle: other */
+/** app > search (declares) > middle > leaf, and beside middle: other, which declares too. With presets. */
 function create(content: object = {}) {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')
@@ -31,12 +30,11 @@ function create(content: object = {}) {
     .setLogger({ log, info: log, warn: log, error: log, debug: log })
     .addOption('--level <level>', { defaultValue: 'info' })
     .use(env({ prefix: 'ZZ_CLI_CONFIG_PARTS' }))
-    .use(config({ filepath, history: { dirpath: upath.join(dirpath, 'history') }, defaults: true }))
+    .use(config({ filepath, history: { dirpath: upath.join(dirpath, 'history') }, defaults: true, presets: true }))
     .addCommand('search', (cmd) => {
       return cmd
         .addOption('--depth <n>', { type: 'number', defaultValue: 1 })
         .addOption('--ext [exts...]', { addsToDefault: true, defaultValue: ['md'] })
-        .use(presets())
         .addCommand('middle', (middle) => {
           return middle.addCommand('leaf', (leaf) => {
             return leaf.setAction((opts) => {
@@ -129,11 +127,11 @@ describe(`${config.name}() with an inherited option in the part of a command`, (
     const app = create(NESTED)
     const { logged } = await app.run('config', 'defaults')
     const printed = JSON.parse(logged)
-    expect(printed['app search middle leaf']).toEqual({ level: 'info', depth: 3, ext: ['md'], presets: [] })
+    expect(printed['app search middle leaf']).toEqual({ level: 'info', depth: 3, ext: ['md'] })
     expect(printed['app search other']).toMatchObject({ depth: 2, flat: false })
     await app.run('config', 'path')
     const leaf = app.schemaParts()['app search middle leaf'].properties
-    expect(Object.keys(leaf)).toEqual(['level', 'depth', 'ext', 'presets'])
+    expect(Object.keys(leaf)).toEqual(['level', 'depth', 'ext'])
     expect(leaf.depth).toMatchObject({ default: 1 })
   })
 
@@ -231,31 +229,37 @@ describe(`${config.name}() with an inherited option in the part of a command`, (
   })
 
   describe('and presets', () => {
-    const lines = { two: '--depth 2' }
+    const presets = { 'app search': { two: '--depth 2' } }
 
-    it('should start a command from those that its part names, and keep what a preset may hold', async () => {
-      const app = create({ presets: lines, defaults: { 'app search middle': { presets: ['two'] } } })
-      expect((await app.run('search', 'middle', 'leaf')).result).toMatchObject({ depth: 2, presets: ['two'] })
-      expect(app.optsOf('search')).toMatchObject({ depth: 1 })
-      await app.run('search', 'middle', 'leaf', '--level', 'x', '--depth', '3', '-s', 'mine')
-      expect(app.saved().presets).toMatchObject({ mine: '--depth 3' })
+    it('should give none to a command that declares no option, whatever a part above names', async () => {
+      const app = create({ presets, defaults: { 'app search': { presets: ['two'] } } })
+      expect((await app.run('search', 'middle', 'leaf')).result).toMatchObject({ depth: 1 })
+      expect(app.cli.parseArgv(['search', 'middle', 'leaf', '-p', 'two']).errors).toEqual([
+        '"app search middle leaf" takes no presets.',
+      ])
+      expect(app.leaf.renderHelp({ noColor: true })).not.toContain('--presets')
+      await expect(app.run('search', 'middle', '--depth', '3', '-s', 'mine')).rejects.toThrow(
+        '"app search middle" takes no presets.'
+      )
     })
 
-    it('should start it from them also while the part of the command of the presets has a mistake', async () => {
-      const app = create({
-        presets: lines,
-        defaults: { 'app search': { depth: 'x' }, 'app search middle': { presets: ['two'] } },
-      })
-      expect((await app.run('search', 'middle', 'leaf')).result).toMatchObject({ depth: 2 })
+    it('should start a command from those that its part names, and keep what a preset may hold', async () => {
+      const app = create({ presets, defaults: { 'app search other': { presets: ['two'] } } })
+      expect((await app.run('search', 'other')).result).toMatchObject({ depth: 2, presets: ['two'] })
+      expect(app.optsOf('search')).toMatchObject({ depth: 1 })
+      await app.run('search', 'other', '--level', 'x', '--depth', '3', '-s', 'mine')
+      expect(app.saved().presets['app search other']).toEqual({ mine: '--depth 3' })
     })
 
     it('should check the default that a part below names, and not let a preset of it be removed', async () => {
-      const app = create({ presets: lines, defaults: { 'app search middle': { presets: ['two', 'gone'] } } })
+      const app = create({ presets, defaults: { 'app search other': { presets: ['two', 'gone'] } } })
       const { logged } = await app.run('config', 'check')
       expect(logged).toMatch(
-        /^defaults\/app search middle\/presets: .+ \(stops app search middle when no preset is named\)$/
+        /^defaults\/app search other\/presets: .+ \(stops app search other when no preset is named\)$/
       )
-      await expect(app.run('presets', 'remove', 'two')).rejects.toThrow('named by the default of --presets')
+      await expect(app.run('presets', 'remove', '-c', 'search', 'two')).rejects.toThrow(
+        'named by the default of --presets'
+      )
     })
   })
 })

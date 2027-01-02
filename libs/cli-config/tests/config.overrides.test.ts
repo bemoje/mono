@@ -7,7 +7,6 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
-import { presets } from '../src/presets'
 import { randomUUID } from 'node:crypto'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
@@ -21,7 +20,7 @@ type Hidden = {
   onSearch?: boolean
 }
 
-// app > search (declares, and takes the presets) > inner
+// app > search (declares) > inner, which declares too. With presets.
 function createApp(content: object, { onSearch }: Hidden = {}) {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')
@@ -33,18 +32,18 @@ function createApp(content: object, { onSearch }: Hidden = {}) {
   const cli = new Command('app')
     .setLogger({ log, info: log, warn: log, error: log, debug: log })
     .use(env({ prefix: 'ZZ_CLI_CONFIG_OVERRIDES' }))
-    .use(config({ filepath, history: { dirpath: upath.join(dirpath, 'history') }, defaults: true }))
+    .use(config({ filepath, history: { dirpath: upath.join(dirpath, 'history') }, defaults: true, presets: true }))
     .addCommand('search', (cmd) => {
       const search = cmd
         .addOption('--ext [exts...]', { addsToDefault: true, defaultValue: ['md'] })
         .addOption('--cwd [dir]', { defaultValue: 'here' })
         .addOption('--depth [n]')
-        .use(presets())
       if (onSearch) {
         search.overrideOption('ext', { hideFromConfig: true }).overrideOption('cwd', { hideFromConfig: true })
       }
       return search.addCommand('inner', (inner) => {
         return inner
+          .addOption('--flat')
           .overrideOption('cwd', { hideFromConfig: true })
           .overrideOption('depth', { defaultValue: '9' })
           .setAction((opts) => {
@@ -160,7 +159,8 @@ describe(`${config.name} with an option overridden`, () => {
   })
 
   describe('and presets', () => {
-    const withPresets = { presets: { p: '--cwd there --depth 2', named: '--depth 4', outer: '--presets p' } }
+    const ofSearch = { p: '--cwd there --depth 2', named: '--depth 4', outer: '--presets p' }
+    const withPresets = { presets: { 'app search': ofSearch } }
 
     it('should refuse a preset that is given and holds an option that the command hides', () => {
       const { cli } = createApp(withPresets)
@@ -184,7 +184,7 @@ describe(`${config.name} with an option overridden`, () => {
         'A preset cannot hold --cwd'
       )
       await app.run('search', 'inner', '--depth', '1', '-s', 'mine')
-      expect(app.saved().presets).toEqual({ mine: '--depth 1' })
+      expect(app.saved().presets['app search inner']).toEqual({ mine: '--depth 1' })
     })
 
     it('should take the default of --presets as it holds on the command', async () => {

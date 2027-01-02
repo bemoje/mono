@@ -23,6 +23,7 @@ type OptionOptionsBase<P extends Plugins> = Omit<
   | 'defaultValue'
   | 'choices'
   | 'addsToDefault'
+  | 'listEndsBefore'
   | 'action'
 > & {
   /** as that of an option, typed with the plugins of the command it is added to */

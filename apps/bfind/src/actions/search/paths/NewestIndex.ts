@@ -1,7 +1,6 @@
 import { INDEX_LOG_FILEPATH } from '../../../constants'
 import type { LiveIndex } from './LiveIndex'
 import type { ICommand } from '@bemoje/cli/ICommand'
-import { indexOptionsOf } from '../../../indexStore/indexOptionsOf'
 import type { SearchOptions } from '../SearchOptions'
 import { createPathSearch } from './createPathSearch'
 import { findIndexes } from '../../../indexStore/findIndexes'
@@ -112,7 +111,7 @@ export class NewestIndex implements LiveIndex {
       this.hasFailed = code !== 0
     }
     this.isBuildingHere = true
-    startBackgroundIndex(this.open ? wordsToBuildAnew(this.open.dirpath, indexOptionsOf(this.indexCommand)) : [])
+    startBackgroundIndex(this.open ? wordsToBuildAnew(this.open.dirpath, this.indexCommand.options) : [])
       .on('exit', ended)
       .on('error', () => {
         return ended(null)

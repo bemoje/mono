@@ -1,10 +1,11 @@
 import { afterAll } from 'vitest'
+import { config } from '../src/config'
 import { createApp } from './helpers/createApp'
+import { ofSearch } from './helpers/createApp'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
-import { presets } from '../src/presets'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { testDir } from './helpers/createApp'
 import { vi } from 'vitest'
@@ -12,7 +13,7 @@ import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 
 type App = ReturnType<typeof createApp>
 
-const CONFIG = { presets: { ts: '-e ts tsx -n', docs: '-p ts -e md -f docs' } } as const
+const CONFIG = { presets: ofSearch({ ts: '-e ts tsx -n', docs: '-p ts -e md -f docs' }) } as const
 
 function givenOf(app: App, ...words: string[]) {
   return readOptions(words, app.options).given
@@ -20,14 +21,14 @@ function givenOf(app: App, ...words: string[]) {
 
 function valuesOf(app: App, ...words: string[]) {
   const given = givenOf(app, ...words)
-  return optionValuesOf(app.cmd.plugins.presets.expand(given))
+  return optionValuesOf(app.presets.expand(given))
 }
 
 function byDefault(names: string[], presets: Record<string, string>) {
-  return createApp({ presets, defaults: { 'app search': { presets: names } } })
+  return createApp({ presets: ofSearch(presets), defaults: { 'app search': { presets: names } } })
 }
 
-describe(`${presets.name}() expand`, () => {
+describe(`${config.name}() presets expand`, () => {
   afterAll(() => {
     return removeWhenFree(testDir)
   })
@@ -45,17 +46,17 @@ describe(`${presets.name}() expand`, () => {
   it('should give what is given when there is no preset', () => {
     const app = createApp()
     const given = givenOf(app, '-n')
-    expect(app.cmd.plugins.presets.expand(given)).toEqual(given)
+    expect(app.presets.expand(given)).toEqual(given)
   })
 
   it('should let what is typed after a preset win over it, and what is typed before lose', () => {
-    const app = createApp({ presets: { here: '-c here' } })
+    const app = createApp({ presets: ofSearch({ here: '-c here' }) })
     expect(valuesOf(app, '-p', 'here', '-c', 'x').cwd).toBe('x')
     expect(valuesOf(app, '-c', 'x', '-p', 'here').cwd).toBe('here')
   })
 
   it('should keep the names typed, and not those of a preset', () => {
-    const app = createApp({ presets: { a: '-n', b: '-p a' } })
+    const app = createApp({ presets: ofSearch({ a: '-n', b: '-p a' }) })
     expect(valuesOf(app, '-p', 'b')).toEqual({ presets: ['b'], lineNumbers: true })
   })
 
@@ -82,16 +83,16 @@ describe(`${presets.name}() expand`, () => {
   it('should read by the lines that it is handed, and not load the config', () => {
     const app = createApp()
     const given = givenOf(app, '-p', 'a')
-    expect(optionValuesOf(app.cmd.plugins.presets.ofLines({ a: '-n' }).expand(given)).lineNumbers).toBe(true)
+    expect(optionValuesOf(app.presets.ofLines({ a: '-n' }).expand(given)).lineNumbers).toBe(true)
   })
 
   it('should take one preset reached by two ways, which is no cycle', () => {
-    const app = createApp({ presets: { a: '-e x', b: '-p a', c: '-p a b' } })
+    const app = createApp({ presets: ofSearch({ a: '-e x', b: '-p a', c: '-p a b' }) })
     expect(valuesOf(app, '-p', 'c').ext).toEqual(['x', 'x'])
   })
 
   it('should throw for a preset that names itself, saying the chain', () => {
-    const app = createApp({ presets: { a: '-p b', b: '-p a', self: '-p self', in: '-p a' } })
+    const app = createApp({ presets: ofSearch({ a: '-p b', b: '-p a', self: '-p self', in: '-p a' }) })
     expect(() => {
       return valuesOf(app, '-p', 'a')
     }).toThrow('The preset a names itself: a > b > a.')
@@ -105,7 +106,7 @@ describe(`${presets.name}() expand`, () => {
 
   it('should throw for a name that is no preset, and say that the config has none', () => {
     expect(() => {
-      return valuesOf(createApp({ presets: { a: '-n' } }), '-p', 'nope')
+      return valuesOf(createApp({ presets: ofSearch({ a: '-n' }) }), '-p', 'nope')
     }).toThrow('Got `nope`. Accepted values: [`a`]')
     expect(() => {
       return valuesOf(createApp(), '-p', 'nope')
@@ -122,10 +123,9 @@ describe(`${presets.name}() expand`, () => {
       ['src', 'The preset bad has src, which is no option nor the value of one.'],
       ['-p nope', 'The preset bad cannot be read: Invalid option value -p, --presets <names...>: Got `nope`.'],
       ['--last', 'The preset bad cannot be read: Unknown option --last'],
-      ['-D', 'The preset bad cannot be read: Unknown option -D'],
     ]
     for (const [line, message] of cases) {
-      const app = createApp({ presets: { bad: line } })
+      const app = createApp({ presets: ofSearch({ bad: line }) })
       expect(() => {
         return valuesOf(app, '-p', 'bad')
       }, line).toThrow(message)
@@ -133,17 +133,22 @@ describe(`${presets.name}() expand`, () => {
   })
 
   it('should say how to save a line anew with the name of the root', () => {
-    const app = createApp({ presets: { bad: '-e \b' } })
+    const app = createApp({ presets: ofSearch({ bad: '-e \b' }) })
     expect(() => {
       return valuesOf(app, '-p', 'bad')
     }).toThrow('Or save it with: app presets')
+  })
+
+  it('should read an option of a command above, which the command takes as typed', () => {
+    const app = createApp({ presets: ofSearch({ loud: '-D -n' }) })
+    expect(valuesOf(app, '-p', 'loud')).toMatchObject({ debug: true, lineNumbers: true })
   })
 
   it('should end the message with what the app hints of the word', () => {
     const hintFor = vi.fn((word: string) => {
       return word === 'none' ? undefined : `Write ${word} anew.`
     })
-    const app = createApp({ presets: { a: '-A', b: 'src', c: 'none' } }, { hintFor })
+    const app = createApp({ presets: ofSearch({ a: '-A', b: 'src', c: 'none' }) }, { hintFor })
     expect(() => {
       return valuesOf(app, '-p', 'a')
     }).toThrow(/Unknown option -A\nWrite -A anew\.$/)

@@ -25,6 +25,16 @@ export type Option = {
   /** the option has no property in the config of the app and no environment variable */
   hideFromConfig?: boolean
   /**
+   * of an option that commands inherit: each has an environment variable of its own for it, named by that command, and
+   * reads no other
+   */
+  variablePerCommand?: boolean
+  /**
+   * of a list: whether the word after those that it has is not one more of them, and is read as an argument. The first
+   * value is always of the list.
+   */
+  listEndsBefore?: (word: string, values: readonly string[]) => boolean
+  /**
    * of an option whose values are text: makes a value as it is written into the one that is kept. It is applied to every
    * value given in words and to those of a value source, not to a default or an implicit value. What is allowed is
    * checked against what it makes. What is written again is read again, so it leaves what it has made as it is. What it
@@ -43,6 +53,11 @@ export type Option = {
    * is invalid, as `--help` does. A default or a value of a source does not run it.
    */
   action?: OptionActionHandler
+  /**
+   * of an option with an action: where the command line names no subcommand, it runs for the default one, which
+   * inherits it, as an option of that command does. Else it stays with the command that has the default, as `--help`.
+   */
+  runsOnDefaultCommand?: boolean
   /** set on --help and --version as the command adds them: such an option gives way to one of the user's */
   builtin?: boolean
 }
