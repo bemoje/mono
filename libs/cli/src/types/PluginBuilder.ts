@@ -21,8 +21,10 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    * ```
    *
    * Other code then finds the object under `name` among the plugins of the command, as above, and of every command below
-   * it. This function returns the command, typed with the object: return that from the plugin. Mount before you add
-   * anything else: a name that the command, or a command above or below it, already has is an error.
+   * it. `mount` returns the command, typed with the object: return that from the plugin. Call `mount` before you add
+   * anything else, so that a taken name adds nothing.
+   *
+   * @throws When the command, or a command above or below it, already has the name.
    */
   mount: <Name extends string, Api extends object>(
     name: Name,
@@ -45,12 +47,14 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    * help. The callbacks of the root run first, then the callbacks of the commands below it, depth first. The callbacks
    * of one command run in the order they were added.
    *
-   * A callback that is added while these callbacks run still runs, after the others. A callback that is added later
-   * would never run, so adding it is an error. An error that a callback throws reaches the code that parses the command
-   * line or renders the help. Nothing waits for an async callback, so one is an error.
+   * A callback that is added while these callbacks run still runs, after the others. An error that a callback throws
+   * reaches the code that parses the command line or renders the help. Nothing waits for an async callback, so one is an
+   * error.
    *
-   * An option may be added here too. Another plugin may still add a command after your callback, so a callback that goes
-   * through the commands belongs to the next moment.
+   * An option may be added here too. Another plugin may still add a command after your callback, so go through the
+   * commands in `onCommandsAdded`.
+   *
+   * @throws When these callbacks have all run: a callback that is added then would never run.
    */
   onSetup: (callback: () => void) => PluginBuilder<A, O, S, P>
 
@@ -65,11 +69,13 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    * })
    * ```
    *
-   * The `callback` runs once for the whole app, after every setup callback, so every command is there. Adding a command
-   * here is an error, because another callback may have gone through the commands already. An option that another plugin
-   * adds may still be missing: read the options when the app is ready.
+   * The `callback` runs once for the whole app, after every callback of `onSetup`, so every command is there. Adding a
+   * command here is an error, because another callback may have gone through the commands already. An option that another
+   * plugin adds may still be missing: read the options in `onReady`.
    *
-   * These callbacks run in the same order as the setup callbacks, and adding one too late is an error in the same way.
+   * The callbacks run in the same order as those of `onSetup`.
+   *
+   * @throws When these callbacks have all run: a callback that is added then would never run.
    */
   onCommandsAdded: (callback: () => void) => PluginBuilder<A, O, S, P>
 
@@ -84,15 +90,17 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    * })
    * ```
    *
-   * The `callback` runs once for the whole app, after every callback that adds options and before the first command line
-   * is parsed or the first help is rendered. It sees what every plugin added, whatever the order the plugins are used
-   * in.
+   * The `callback` runs once for the whole app, after every callback of `onCommandsAdded` and before the first command
+   * line is parsed or the first help is rendered. It sees what every plugin added, whatever the order the plugins are
+   * used in.
    *
    * Nothing is added here: a command, an argument, an option, a version or an override of an option is an error, because
    * another callback may have read the app already. Only the methods of a command check this, so do not write to its
    * lists of options or commands yourself.
    *
-   * These callbacks run in the same order as the setup callbacks, and adding one too late is an error in the same way.
+   * The callbacks run in the same order as those of `onSetup`.
+   *
+   * @throws When these callbacks have all run: a callback that is added then would never run.
    */
   onReady: (callback: () => void) => PluginBuilder<A, O, S, P>
 

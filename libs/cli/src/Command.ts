@@ -327,7 +327,7 @@ export class Command<
    * ```
    *
    * A plugin is a function. It gets this command, adds options, commands or middleware to it as an app does, and returns
-   * it. Its second parameter is the plugin builder, for what only a plugin does: offer an object to other code, wait
+   * it. Its second parameter is a {@link PluginBuilder}, for what only a plugin does: offer an object to other code, wait
    * until the app has declared its commands, change the options that the user typed, or look up those that the user did
    * not type.
    *
