@@ -16,7 +16,7 @@ import readline from 'node:readline'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
 import { vi } from 'vitest'
 
-/** No process in a test: what PowerShell says its profile is. */
+/** What PowerShell says that the path of its profile is. No test starts a process. */
 const runProgram = vi.hoisted(() => {
   return vi.fn()
 })
@@ -46,7 +46,7 @@ const root = makeTempDir()
 const profile = path.join(root, 'profile')
 const log = vi.fn()
 
-/** What the app logs for a command line, whose profile is that of the test unless the words name one. */
+/** Runs a command line on the profile of the test, and gives what the app logs. */
 async function run(command: string, ...words: string[]): Promise<string> {
   log.mockClear()
   const cli = new Command('app')
@@ -58,7 +58,7 @@ async function run(command: string, ...words: string[]): Promise<string> {
   return log.mock.calls.flat().join('\n')
 }
 
-/** What the file holds after a command, which had it before as given. */
+/** Gives what the profile holds after a command, when `before` is what it held before. */
 async function after(command: string, before: string | Buffer | undefined): Promise<Buffer | undefined> {
   fs.rmSync(profile, { force: true })
   if (before !== undefined) {
@@ -96,7 +96,7 @@ describe('completion install', () => {
     ['no file', undefined, BLOCK],
     ['an empty file', '', BLOCK],
     ['other lines', 'a\nb\n', `a\nb\n${BLOCK}`],
-    // the space says that the line end before the block was added with it
+    // the space says that the install also added the line end before the block
     ['no last line end', 'a\nb', `a\nb\n${BLOCK.replace(/\n$/, ' \n')}`],
     ['CRLF', 'a\r\nb\r\n', `a\r\nb\r\n${BLOCK.replaceAll('\n', '\r\n')}`],
     ['a byte order mark of UTF-8', '\uFEFF# æ\n', `\uFEFF# æ\n${BLOCK}`],
@@ -290,7 +290,7 @@ describe('the write', () => {
     expect(fs.readFileSync(copy, 'utf8')).toBe('whole\n')
   })
 
-  // the writes: the copy, the profile, and the profile as it was
+  // the app writes the copy, then the profile, and then the old profile again
   it.each([
     ['the copy', 1],
     ['the profile', 2],
@@ -299,7 +299,7 @@ describe('the write', () => {
     let writes = 0
     vi.spyOn(fs, 'writeSync').mockImplementation(((...args: Parameters<typeof writeSync>) => {
       if (++writes === failing) {
-        // part of it is written
+        // a part of the content is written before the disk is full
         writeSync(args[0], Buffer.from('#'), 0, 1, 0)
         throw fullDisk()
       }
@@ -337,7 +337,7 @@ describe('completion uninstall', () => {
     'should leave %j as it was before the install',
     async (before) => {
       await textAfter('completion install powershell', before)
-      // also where it was installed twice
+      // it is installed twice, and taken out once
       await run('completion install powershell')
       await run('completion uninstall powershell')
       expect(fs.readFileSync(profile, 'utf8')).toBe(before)
@@ -389,7 +389,7 @@ describe('completion uninstall', () => {
 })
 
 describe('the asking', () => {
-  /** A terminal in which the user answers so: closed without an answer for none. */
+  /** Sets a terminal in which the user gives this answer. Without an answer, the user closes the prompt. */
   const answering = (answer: string | undefined) => {
     setTerminal({ stdin: true, stdout: true })
     const close = vi.fn<() => void>()
@@ -489,7 +489,7 @@ describe('the default profile', () => {
   it('should be that of the user for bash where HOME is not set', async () => {
     vi.stubEnv('HOME', '')
     vi.spyOn(os, 'homedir').mockReturnValue(path.join(root, 'user'))
-    // else the next line would change a real profile
+    // if this fails, the next line would change the real profile of the user
     expect(os.homedir()).toBe(path.join(root, 'user'))
     await run('completion install bash', '-y')
     expect(fs.existsSync(path.join(root, 'user', '.bashrc'))).toBe(true)

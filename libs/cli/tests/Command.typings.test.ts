@@ -8,13 +8,13 @@ import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 
-// Helper to extract the A (Arguments) generic from a Command
+// Gets the types of the arguments of a command
 type CmdArgs<C> = C extends Command<infer A, Options> ? A : never
-// Helper to extract the O (Options) generic from a Command (inferring it against `Command<Arguments, infer O>` gave
-// never, against which every assertion below passed whatever the options were)
+// Gets the types of the options of a command. Inferred from a command of any
+// arguments it would be never, and every assertion below would pass
 type CmdOpts<C> = C extends Command<any, infer O, any> ? O : never
 
-// Compile-time assertion helper
+// fails to compile when the type does not extend the expected one
 type AssertExtends<T extends Expected, Expected> = T
 
 describe(`${Command.name} type inference`, () => {

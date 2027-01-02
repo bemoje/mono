@@ -45,7 +45,7 @@ describe(listTextsOf.name, () => {
     expect(lineOf(80)).toBe(`a  ${'x'.repeat(65)} ...`)
     expect(lineOf(0)).toBe(lineOf(80))
     expect(lineOf(120)).toHaveLength(112)
-    // some of a description is left also in a terminal that has no room for it
+    // a description keeps some text in a terminal that has no room for it
     expect(lineOf(10)).toBe(`a  ${'x'.repeat(16)} ...`)
   })
 

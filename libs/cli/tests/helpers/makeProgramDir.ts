@@ -5,8 +5,8 @@ import { pathToFileURL } from 'node:url'
 import upath from 'upath'
 
 /**
- * Makes a temp directory with a program of the name that runs the TypeScript file, for bash and PowerShell, and
- * returns the directory: `bin` in it is for the PATH.
+ * Makes a temp directory with a program that runs a TypeScript file in bash and in PowerShell, and returns the path of
+ * the directory. Put `bin` of it on the PATH.
  */
 export function makeProgramDir(name: string, entryFilepath: string): string {
   const dirpath = makeTempDir()

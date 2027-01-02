@@ -2,6 +2,13 @@
 '@bemoje/cli': major
 ---
 
-The `env` of an option is gone, and the core reads no environment. What an option that is not typed has is now a list that plugins add to, with `addValueSource` of the plugin builder that `use` hands them, and `defaultOf(option, cmd)` says what that gives. A list that adds to its default also takes that of each source when it is typed; a source with `replacesDefault` takes the place of the default in place of adding to it.
+`@bemoje/cli` reads no environment variables by itself any more, and the setting `env` of an option is gone. An option that is not typed gets its value from value sources, which plugins add with `addValueSource` of the plugin builder that `use` passes to them.
 
-New: the plugin `env({ prefix })` of `@bemoje/cli/env` gives each option an environment variable, as `APP_SERVE_PORT`. The help names no variable, but ends with one line that says the rule, and shows `(default: from environment)` without the value. An option refuses a value of a source with `assertSourceValue`, and the error names the source. Also new: `isConfigurable` and `findDeclaringCommand`.
+- `defaultOf(option, cmd)` gives the value that an option has when it is not typed.
+- A list that adds to its default also gets the values of each source, also when it is typed. When a source has `replacesDefault`, its value replaces the default.
+
+New:
+
+- The plugin `env({ prefix })` of `@bemoje/cli/env` gives each option an environment variable, such as `APP_SERVE_PORT`. The help no longer shows a variable for each option: it ends with one line that gives an example, and shows `(default: from environment)` without the value.
+- `assertSourceValue` of an option refuses a value of a source. The error names the source.
+- `isConfigurable` and `findDeclaringCommand`.

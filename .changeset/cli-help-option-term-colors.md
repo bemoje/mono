@@ -3,4 +3,4 @@
 '@bemoje/bfind': patch
 ---
 
-Help: what an option takes (`<name>`, `[regexes...]`) is dim, as the arguments of a subcommand are.
+In the help, the value that an option takes (`<name>`, `[regexes...]`) is dimmed, as the arguments of a subcommand are.

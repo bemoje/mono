@@ -2,7 +2,7 @@
 '@bemoje/cli': major
 ---
 
-`Command` has no protected members any more: a subclass can use only what is public. 22 types that only typed the parameters of `addOption`, `addArgument` and `addCommand`, or what these return, are no longer exported:
+`Command` has no protected members any more: a subclass can use only what is public. 22 types are no longer exported. They were only the types of the parameters of `addOption`, `addArgument` and `addCommand`, or of what these return:
 
 - `OptionOptions`, `BooleanOptionOptions`, `OptionalOptionOptions`, `OptionalVariadicOptionOptions`, `RequiredOptionOptions`, `RequiredVariadicOptionOptions`
 - `ArgumentOptions`, `OptionalArgumentOptions`, `OptionalArgumentOptionsWithDefaultValue`, `OptionalVariadicArgumentOptions`, `RequiredArgumentOptions`, `RequiredVariadicArgumentOptions`

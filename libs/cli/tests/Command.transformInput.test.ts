@@ -9,7 +9,7 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 import { parseOptions } from '../src/parseOptions'
 
-/** The plugin that adds the transforms, in their order. */
+/** Creates a plugin that adds the transforms, in this order. */
 function transforming(...transforms: InputTransform[]) {
   return <C extends ICommand>(
     cmd: C,
@@ -22,7 +22,7 @@ function transforming(...transforms: InputTransform[]) {
   }
 }
 
-// `--name <x>` stands for the words that `x` has here
+// `--name <x>` stands for the options that `x` has here
 const PRESETS: Readonly<Record<string, string>> = { ts: '-e ts --color', big: '--size 9', plain: '--no-color' }
 
 describe('transformInput', () => {
@@ -45,7 +45,7 @@ describe('transformInput', () => {
           if (line === undefined) {
             throw new Error(`No preset: ${entry.values[0]}`)
           }
-          // without the choices, which the command checks of what is returned
+          // without the choices, as the command checks them after the transform
           const declared = cmd.options.map((option) => {
             return { ...option, choices: undefined }
           })

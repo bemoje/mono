@@ -23,7 +23,7 @@ function verbose<A extends Arguments, O extends Options, S extends SubCommands, 
 
 type Greeter = { greet: () => string }
 
-// an object of its own at every use. The name has to be free
+// it creates a new object at every use, and the name has to be free
 function greeter<
   A extends Arguments,
   O extends Options,
@@ -37,7 +37,7 @@ function greeter<
   })
 }
 
-// needs the greeter
+// it needs the plugin greeter
 function shouter<A extends Arguments, O extends Options, S extends SubCommands, P extends { greeter: Greeter }>(
   cmd: Command<A, O, S, P>,
   pluginBuilder: PluginBuilder<A, O, S, P>

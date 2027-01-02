@@ -3,7 +3,7 @@ import { completion } from '../../src/completion'
 import { fileURLToPath } from 'node:url'
 import { runCli } from '../../src/runCli'
 
-/** Choices that a shell would read as code, or as more than one word, where they are not quoted. */
+/** Choices that a shell would run as code, or cut into words, when they are not quoted. */
 export const AWKWARD_CHOICES = [
   'two words',
   "it's",
@@ -34,7 +34,7 @@ export const AWKWARD_CHOICES = [
   '\u001B[31mred',
 ] as const
 
-/** A command line with completion and something of each kind to complete. */
+/** Creates an app with the plugin `completion` and something of each kind that Tab can complete. */
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- the type of a command line is what it builds
 export function completionApp() {
   return new Command('app')
@@ -52,7 +52,7 @@ export function completionApp() {
     .addCommand('destroy')
 }
 
-// run as a program, as a shell runs the app
+// a shell runs this file as the program of the app
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   void runCli(completionApp())
 }

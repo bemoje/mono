@@ -45,7 +45,7 @@ function mockCmd(overrides: Partial<ICommand> = {}): ICommand {
   return cmd
 }
 
-// the help of the command from its options on
+// gives the lines of the help after the heading of the options
 function optionLinesOf(cmd: ICommand, helpWidth = 80): string[] {
   const help = new Help(cmd).setSettings({ helpWidth })
   const lines = stripVTControlCharacters(help.render()).split('\n')
@@ -875,7 +875,7 @@ describe(Help.name, () => {
 
     it('should go on at the indent of a line that is wrapped', () => {
       const help = new Help(mockCmd())
-      // 7 words of 5 fit in 40 after the indent
+      // after the indent, a width of 40 has room for 7 words of 5 characters
       expect(help.boxWrap(`  ${'word '.repeat(8)}last`, 40)).toBe(`  ${'word '.repeat(6)}word\n  word last`)
       const styled = `\u001B[90m  ${'word '.repeat(8)}last\u001B[39m`
       expect(help.boxWrap(styled, 40)).toBe(`\u001B[90m  ${'word '.repeat(6)}word\n  word last\u001B[39m`)
@@ -935,7 +935,6 @@ describe(Help.name, () => {
       const help = new Help(cmd)
       const usage = help.commandUsage()
       const styled = help.styleUsage(usage)
-      // Should not throw and should return a string
       expect(typeof styled).toBe('string')
       expect(styled.length).toBeGreaterThan(0)
     })
@@ -1167,7 +1166,10 @@ describe(Help.name, () => {
   })
 
   describe('the examples', () => {
-    /** app, with a subcommand serve that has one below it, watch, and a hidden one, debug: each with an example */
+    /**
+     * Creates an app with a subcommand serve, which has a subcommand watch, and with a hidden subcommand debug. Each
+     * has an example.
+     */
     const tree = () => {
       return new Command('app')
         .addOption('-v, --verbose', { description: 'Verbose' })

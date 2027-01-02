@@ -25,7 +25,7 @@ const read = (line: string, wholeFlags = false) => {
   return { options: told(result.options), errors: result.errors, args: result.args }
 }
 
-// what is given, as short as it can be told: the name as written, then the values
+// gives the flag and the values of each option, in one list for each option
 function told(given: readonly ParsedOption[]): string[][] {
   return given.map(({ rawName, values }) => {
     return [rawName, ...values]

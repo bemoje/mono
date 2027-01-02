@@ -24,7 +24,8 @@ const OPTIONS: readonly Option[] = [
   createOption('--size [n]', { type: 'number', defaultValue: 1, implicitValue: 2 }),
 ]
 
-// what the options have when nothing is given, as a source turns debug on
+// what the options have when they are not typed, where a value source turns
+// debug on
 const OTHERWISE = { color: true, debug: true, size: 1 } as const
 
 const given = (words: readonly string[]) => {
@@ -41,8 +42,8 @@ const resolved = (words: readonly string[], settings: { longNames?: boolean } = 
 
 const NAMINGS = [{ longNames: false }, { longNames: true }] as const
 
-// What the words say: what ends off is not given, unless it can be on without
-// being given, and a value that is twice in a list is there once
+// Gives the values that argv asks for. An option that is turned off is left
+// out, unless it is on when it is not typed, and a list has no value twice
 const saidBy = (words: readonly string[]) => {
   const values = optionValuesOf(given(words))
   return Object.fromEntries(
@@ -63,7 +64,7 @@ const WORDS = [
   ...['--no-cwd', '--no-open', '--size', '--size=3.50', '--no-size', '2'],
 ] as const
 
-/** Lines of words, the same each run: by a generator that starts from the seed. */
+/** Generates command lines, which are the same for the same `seed`. */
 function generatedLines(count: number, seed = 1): string[][] {
   const next = (below: number) => {
     seed = (seed * 48271) % 2147483647

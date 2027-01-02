@@ -10,7 +10,7 @@ type Moment = 'onSetup' | 'onCommandsAdded' | 'onReady'
 
 const MOMENTS: readonly Moment[] = ['onSetup', 'onCommandsAdded', 'onReady']
 
-/** The plugin that adds the callbacks to the moment, in their order. */
+/** Creates a plugin that adds the callbacks to one moment, in this order. */
 function on(moment: Moment, ...callbacks: (() => void)[]) {
   return <C extends ICommand>(cmd: C, pluginBuilder: { [M in Moment]: (callback: () => void) => unknown }): C => {
     for (const callback of callbacks) {

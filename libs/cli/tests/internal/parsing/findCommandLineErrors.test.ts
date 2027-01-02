@@ -5,7 +5,7 @@ import { expect } from 'vitest'
 import { findCommandLineErrors } from '../../../src/internal/parsing/findCommandLineErrors'
 import { it } from 'vitest'
 
-/** A command line with these values of options, and nothing else. */
+/** Creates a parsed command line that has only these values of options. */
 function lineWith(
   values: Record<string, unknown>,
   unknownMessages: Record<string, string> = {}

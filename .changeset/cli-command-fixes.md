@@ -4,9 +4,9 @@
 
 Fixed:
 
-- A replaced `compareOptions` of the help is called as a method of it.
-- An alias that a sibling has changes nothing: `addCommand` adds no subcommand, `addAliases` none of its aliases, and `setAliases` keeps those there are.
+- A method `compareOptions` that replaces the one of the help is called as a method of the help, so `this` works in it.
+- An alias that another subcommand has is an error that changes nothing: `addCommand` adds no subcommand, `addAliases` adds no alias, and `setAliases` leaves the aliases as they are.
 - `addCommand` adds no subcommand when its callback throws.
-- `setHideFromHelp`, `setUnknownOptionsAsArguments` and `setFirstArgumentEndsOptions` are off when passed `undefined`. With nothing passed they are on.
-- The error for a required argument after one with a default value says that the one before is required.
-- A help that truncates cuts no character in half, as an emoji.
+- `setHideFromHelp`, `setUnknownOptionsAsArguments` and `setFirstArgumentEndsOptions` turn their setting off when they are passed `undefined`. Without a parameter they turn it on.
+- The error for a required argument after an argument with a default says that the argument before it is required.
+- Help that truncates its lines does not cut a character in half, such as an emoji.

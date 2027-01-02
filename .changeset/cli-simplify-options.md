@@ -2,4 +2,4 @@
 '@bemoje/cli': minor
 ---
 
-`simplifyOptions(parsed, options, otherwise)`: the options given as they end up, which `toArgv` writes as the shortest command line that says the same. `otherwise` is what each option has when nothing is given, by name: what turns one off is said only where that is on.
+New: `simplifyOptions(parsed, options, otherwise)` gives the fewest options that have the same effect as the typed ones. `toArgv` then writes the shortest command line that does the same. `otherwise` holds the value that each option has when it is not typed, by name: an option that is turned off is left out, unless it would be on without that.

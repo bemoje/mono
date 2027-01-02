@@ -9,7 +9,7 @@ import { it } from 'vitest'
 import { recordSource } from './helpers/recordSource'
 import { vi } from 'vitest'
 
-// The command of the trial that found the first of these bugs
+// the command that showed the first of these bugs
 function wowCool() {
   return new Command('wowCool')
     .addArgument('<arg1>')
@@ -428,7 +428,8 @@ describe(`${Command.name} parsing fixes`, () => {
     it('should find a subcommand given after a value written right after a short flag of the parent', () => {
       const root = new Command('x').addOption('-v, --verbose').addOption('-n, --name <n>', { defaultValue: 'a' })
       const build = root.addCommand('build').commands.build.addArgument('[target]')
-      // n takes a value and is not the last letter of the cluster: the rest of it is its value, not the next word
+      // `-n` takes a value, and here it is not the last flag of the item: its
+      // value is the rest of the item, and not the next item
       const result = root.parseArgv(['-nv', 'build', 't'])
       expect(result.cmd).toBe(build)
       expect(result.errors).toBeUndefined()

@@ -30,8 +30,8 @@ const LINES = [
 
 type Match = { text: string; list: string; tooltip: string; type: string }
 
-// Completes each line, and reads each value back as PowerShell does on enter:
-// here, and only here, is a candidate run as code
+// This completes each line, and gets each value as PowerShell does when enter
+// is pressed. Nowhere else is a candidate run as code
 function testScript(root: string): string {
   return `$env:PATH = '${root}/bin' + [IO.Path]::PathSeparator + $env:PATH
 Set-Location '${root}'
@@ -61,7 +61,6 @@ function isInstalled(shell: string): boolean {
   }
 }
 
-// PowerShell 7 and Windows PowerShell 5.1
 for (const shell of ['pwsh', 'powershell']) {
   describe.skipIf(!isInstalled(shell))(
     `completion in ${shell} (skipped where it is not installed)`,
@@ -74,7 +73,8 @@ for (const shell of ['pwsh', 'powershell']) {
         fs.writeFileSync(`${root}/lines.json`, JSON.stringify(LINES))
         fs.writeFileSync(`${root}/test.ps1`, testScript(root))
         const args = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', `${root}/test.ps1`]
-        // without a directory for it, PowerShell writes its cache where it runs
+        // without these directories, PowerShell writes its cache to the working
+        // directory
         const env = { HOME: root, USERPROFILE: root, APPDATA: root, LOCALAPPDATA: root }
         await runProgram(shell, args, { cwd: root, env })
         result = JSON.parse(fs.readFileSync(`${root}/result.json`, 'utf8'))
@@ -107,7 +107,7 @@ for (const shell of ['pwsh', 'powershell']) {
         expect(textsOf('app deploy -m f')).toEqual(['fast'])
       })
 
-      // Windows PowerShell asks no completer for -- alone
+      // Windows PowerShell does not ask for candidates after -- alone
       it.runIf(shell === 'pwsh')('should list the flags for --', () => {
         expect(textsOf('app deploy --')).toEqual(['--color', '--help', '--mode', '--value'])
       })
