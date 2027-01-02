@@ -36,5 +36,5 @@ export async function uninstallBlock(request: ProfileRequest): Promise<void> {
     return
   }
   writeProfile(filepath, current, text)
-  logger.log('Taken out. A terminal that is open keeps it until it is closed.')
+  logger.log(`Taken out of ${filepath}. A terminal that is open keeps it until it is closed.`)
 }

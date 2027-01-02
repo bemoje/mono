@@ -171,8 +171,8 @@ describe(`${config.name} with presets`, () => {
     it('should leave what is given of a command that takes presets when the config cannot be read', async () => {
       const app = createApp('{')
       expect(app.parse('-f', 'a').errors).toBeUndefined()
-      await expect(app.run('-f', 'a')).rejects.toThrow('is no JSON')
-      await expect(app.run('-p', 'a')).rejects.toThrow('is no JSON')
+      await expect(app.run('-f', 'a')).rejects.toThrow('is not JSON')
+      await expect(app.run('-p', 'a')).rejects.toThrow('is not JSON')
     })
   })
 

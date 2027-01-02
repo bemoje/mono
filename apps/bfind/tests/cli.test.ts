@@ -290,7 +290,7 @@ describe('bfind search', () => {
   })
 
   it.each([
-    ['is no JSON', '{', 'is no JSON'],
+    ['is no JSON', '{', 'is not JSON'],
     ['is not as its schema says', '{ "presets": 1 }', 'Invalid config.'],
   ])('should show its help and take the config commands for a config that %s', async (_what, text, message) => {
     fs.outputFileSync(CONFIG_FILEPATH, text)
@@ -384,9 +384,9 @@ describe('bfind with a config', () => {
   })
 
   it.each([
-    [['--rootdirs', 'x'], 'Write --include for --rootdirs.'],
-    [['--rootdirs-include-path'], 'Write --include-PATH for --rootdirs-include-path.'],
-    [['--no-rootdirs-include-path'], 'Write --no-include-PATH for --no-rootdirs-include-path.'],
+    [['--rootdirs', 'x'], '--rootdirs is gone: write --include.'],
+    [['--rootdirs-include-path'], '--rootdirs-include-path is gone: write --include-PATH.'],
+    [['--no-rootdirs-include-path'], '--no-rootdirs-include-path is gone: write --no-include-PATH.'],
     [['--include-path'], 'Write --include-PATH for --include-path.'],
     [['--no-include-path'], 'Write --no-include-PATH for --no-include-path.'],
   ])('should answer %j with what to write, and build nothing', async (words, answer) => {
@@ -407,7 +407,7 @@ describe('bfind with a config', () => {
   })
 
   it('should refuse an include with !, on the command line, in the config and in a preset', async () => {
-    const message = 'An include has no !: write x in --ignore.'
+    const message = 'An include cannot start with !. To leave x out, write it in --ignore.'
     await expect(builtBy(await withConfig({}), '--include', '/a|!x')).rejects.toThrow(message)
     for (const config of [
       { defaults: { 'bfind index': { include: ['!x'] } } },
@@ -475,7 +475,7 @@ describe('bfind with a config', () => {
     const presets = { 'bfind index': { mine: '--include src' } }
     const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['mine'] } } })
 
-    await expect(builtBy(from)).rejects.toThrow('--include: Got `src`. Write it absolute')
+    await expect(builtBy(from)).rejects.toThrow('--include: Got `src`. Write an absolute path')
     const [recipe] = await builtBy(from, '-p', 'mine')
     expect(recipe.settings.include).toEqual([getHomeDirectory(), upath.resolve('src')])
   })
@@ -583,7 +583,7 @@ describe('bfind with a config', () => {
     for (const config of [{ defaults: { 'bfind index': { rootdirs: ['src/*'] } } }, { rootdirs: ['src/*'] }]) {
       const from = await withConfig(config)
       await expect(from.parseArgv(['index']).execute()).rejects.toThrow(
-        'defaults/bfind index/include: Got `src/*`. Write it absolute'
+        'defaults/bfind index/include: Got `src/*`. Write an absolute path'
       )
       expect(fs.readJsonSync(CONFIG_FILEPATH)).toEqual(config)
       started.searchOnce.mockClear()

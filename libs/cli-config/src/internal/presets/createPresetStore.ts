@@ -2,6 +2,7 @@ import type { CliWithConfig } from '../../types/CliWithConfig'
 import type { ConfigState } from '../file/ConfigState'
 import type { PresetStore } from './PresetStore'
 import type { PresetSections } from './PresetSections'
+import { InvalidConfigError } from '../mistakes/InvalidConfigError'
 import { commandKeyOf } from '../mistakes/commandKeyOf'
 import { readyStateOf } from '../file/readyStateOf'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
@@ -9,6 +10,7 @@ import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
 import { loadWithMistakes } from '../file/loadWithMistakes'
 import { makeConfigFileForUpdate } from '../file/makeConfigFileForUpdate'
 import { stoppedErrorOf } from '../mistakes/stoppedErrorOf'
+import { toError } from '@bemoje/fn/toError'
 import { acceptsPresets } from './acceptsPresets'
 import { writtenDefaultOf } from '../defaults/writtenDefaultOf'
 import type { config } from '../../config'
@@ -54,9 +56,16 @@ export function createPresetStore(cli: CliWithConfig, state: ConfigState): Prese
     },
     update: (change) => {
       const { commands } = readyStateOf(cli, state)
-      makeConfigFileForUpdate(cli, state, commands).update((config) => {
-        return { ...config, presets: change((config as Content).presets) }
-      })
+      try {
+        makeConfigFileForUpdate(cli, state, commands).update((config) => {
+          return { ...config, presets: change((config as Content).presets) }
+        })
+      } catch (error) {
+        if (error instanceof InvalidConfigError) {
+          throw stoppedErrorOf(error.mistakes, state)
+        }
+        throw toError(error)
+      }
     },
     // an app without defaults in its config may still find some in the file,
     // and ignores them

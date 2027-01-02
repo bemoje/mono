@@ -23,7 +23,7 @@ export function defaultsSchemaOf(
   })
   return Type.Object(Object.fromEntries(properties), {
     description:
-      'Defaults of the options, by command: each in place of that of the app. "config defaults" prints those that hold.',
+      'The defaults of the options, by command. Each replaces the default of the app. "config defaults" prints the default that each option has now.',
     default: {},
     additionalProperties: false,
   })

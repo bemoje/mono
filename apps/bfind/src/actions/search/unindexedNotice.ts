@@ -14,6 +14,6 @@ export function unindexedNotice(index: LiveIndex, { cwd }: SearchOptions): strin
   const searched = upath.resolve(cwd ?? '.')
   const includes = index.includes()
   // an index of an earlier shape does not say them
-  const where = includes.length ? `, in the includes of the index: ${includes.join(', ')}` : '.'
-  return `Nothing is indexed in ${searched}. Search another directory with -c <dir>${where}`
+  const where = includes.length ? ` The index includes: ${includes.join(', ')}` : ''
+  return `Nothing is indexed in ${searched}. Search another directory with -c <dir>.${where}`
 }

@@ -33,7 +33,7 @@ describe(readSearchLine.name, () => {
     for (const line of ['-f src', 'src --text=a', '-b x', '-e ts -f src', '-t a --text=b', '-g a -b']) {
       expect(() => {
         return valuesOf(line)
-      }, line).toThrow(/For -f|Write -t or --content-regex|For -b/)
+      }, line).toThrow(/For -f|write -t or --content-regex|For -b/)
     }
   })
 

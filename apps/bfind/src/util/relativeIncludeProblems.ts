@@ -16,6 +16,6 @@ export function relativeIncludeProblems(includes: readonly string[]): string[] {
       return !include.startsWith('!') && !isAbsoluteGlob(include)
     })
     .map((include) => {
-      return `Got \`${include}\`. Write it absolute, as ${ABSOLUTE_EXAMPLE}.`
+      return `Got \`${include}\`. Write an absolute path, such as ${ABSOLUTE_EXAMPLE}.`
     })
 }

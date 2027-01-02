@@ -258,7 +258,7 @@ describe(`${config.name}() with presets by command`, () => {
         })
         expect(() => {
           return cli.parseArgv([])
-        }).toThrow(`The variable ${PREFIX}_FIND_PRESETS is of two options`)
+        }).toThrow(`Two options read the variable ${PREFIX}_FIND_PRESETS`)
       }
     })
 

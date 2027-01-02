@@ -137,7 +137,7 @@ describe(searchOnce.name, () => {
     await search({ anywhereGlobs: ['guide'], cwd: `${root}/nowhere` })
     expect(printed.out).toEqual([])
     expect(printed.err).toEqual([
-      `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in the includes of the index: ${root}/docs`,
+      `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>. The index includes: ${root}/docs`,
     ])
     expect(process.exitCode).toBe(1)
   })
@@ -245,7 +245,7 @@ describe(searchOnce.name, () => {
   it('should not search for what would find too much', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await expect(search({ anywhereGlobs: ['a'] })).rejects.toThrow(
-      'Give two characters or more of the path, or another option to search by.'
+      'Type two characters or more of the path, or another option to search by.'
     )
     expect(printed.out).toEqual([])
   })

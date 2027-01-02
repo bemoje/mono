@@ -8,7 +8,7 @@ export async function confirmOrYes(message: string, { yes }: { yes: boolean | un
     return true
   }
   if (!process.stdin.isTTY) {
-    throw new Error('There is no terminal to ask in: give -y to go on without asking.')
+    throw new Error('There is no terminal to ask in: type -y to go on without asking.')
   }
   // imported here because each start of an app loads this file, and only this
   // line needs the prompts

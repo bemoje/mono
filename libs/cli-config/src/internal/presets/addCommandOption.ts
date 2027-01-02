@@ -19,7 +19,7 @@ export function addCommandOption<
 >(cmd: Command<A, O, S, P>, cli: ICommand): Command<A, WithOption<O, 'command', string>, S, P> {
   const settings = {
     description:
-      'The command, by its names below the root, or the root by its own. Left out: the default command, else the root.',
+      'The command that has the preset, such as "db migrate", or the name of the app. Without it: the default command, or else the app.',
     required: false,
     // only the user can say which command is meant, so neither the config nor a
     // preset sets this option

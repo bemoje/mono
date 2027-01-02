@@ -308,7 +308,7 @@ describe(configCommand.name, () => {
 
     it.each([
       ['{"name":1}', 'Invalid config'],
-      ['{', 'is no JSON at line 1, column 2'],
+      ['{', 'is not JSON at line 1, column 2'],
     ])('should say which file cannot be restored, and change nothing, for %j', async (text, problem) => {
       const { run, configFile, filepath } = create()
       configFile.load()
@@ -341,7 +341,7 @@ describe(configCommand.name, () => {
       const { run, filepath } = create()
       fs.outputJsonSync(filepath, { name: 'y' })
       process.stdin.isTTY = false
-      await expect(run('restore', filepath)).rejects.toThrow('give -y')
+      await expect(run('restore', filepath)).rejects.toThrow('type -y')
       expect(confirm).not.toHaveBeenCalled()
     })
   })

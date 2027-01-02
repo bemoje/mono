@@ -15,8 +15,8 @@ export function withoutBlock(text: string, block: ProfileBlock, filepath: string
   const { at, own, left } = findOwnLines(lines, block, filepath)
   if (at !== undefined && isPartOfLineBefore(lines, at, block.syntax.unfinished)) {
     throw new Error(
-      `${filepath} has '${block.start}' on line ${at + 1} as part of what is before it, which is not whole ` +
-        'without it. Nothing is changed: take it out by hand.'
+      `${filepath} has '${block.start}' on line ${at + 1} inside a command that begins earlier and ` +
+        'would break without it. Nothing is changed: remove it by hand.'
     )
   }
   const taken = lines.filter((_, index) => {

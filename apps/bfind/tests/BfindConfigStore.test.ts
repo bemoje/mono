@@ -55,7 +55,7 @@ describe(BfindConfigStore.name, () => {
         return store.parse(text)
       }).toThrow(
         expect.objectContaining({
-          message: `${filepath} is no JSON at line 2, column 14: Bad escaped character\n${HINT}`,
+          message: `${filepath} is not JSON at line 2, column 14: Bad escaped character\n${HINT}`,
           cause: expect.any(SyntaxError),
         })
       )

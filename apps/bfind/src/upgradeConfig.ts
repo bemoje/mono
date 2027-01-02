@@ -350,7 +350,7 @@ function readDefaultPreset(
   ofLines: CommandPresets['ofLines']
 ): ParsedInput {
   if (typeof line !== 'string') {
-    throw new TypeError('The defaultPreset is no text.')
+    throw new TypeError('The defaultPreset is not a text.')
   }
   const presetLines = isPlainObject(lines)
     ? (pickBy(lines as Content, (preset) => {

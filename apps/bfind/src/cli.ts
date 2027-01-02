@@ -191,7 +191,7 @@ export const cli = new Command('bfind')
       formerName: 'shell',
       summary: 'Have Tab complete bfind, and keep a search of the prompt in the history of your shell.',
       description: [
-        'Tab completes the commands, the flags and their values, as the names of presets.',
+        'Tab completes the commands, the flags and their values, such as the names of presets.',
         '',
         'A search typed in the prompt is a command of the history of your shell: up-arrow',
         'gives bfind --interactive --ext .txt, not bfind -i.',
@@ -211,7 +211,7 @@ export const cli = new Command('bfind')
         'below it. In a glob, a|b is either. Nothing is ignored until you say so.',
         '',
         'The index keeps the options given: a search that builds it anew uses them.',
-        'Without them, the defaults again.',
+        'Without them, the index is built with the defaults again.',
         '',
         'Defaults: bfind config edit, as "defaults": { "bfind index": ... }. A list',
         'there replaces that of bfind.'

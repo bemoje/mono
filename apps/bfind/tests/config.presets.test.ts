@@ -67,13 +67,13 @@ describe('the presets of bfind', () => {
   })
 
   it.each([
-    ['-A', 'Write -a for -A.'],
-    ['-I', 'Write --no-interactive for -I.'],
-    ['-N', 'Write --no-line-numbers for -N.'],
-    ['--action print', 'Write --open, --pipe or --clip [paths|command] for --action.'],
+    ['-A', '-A is gone: write -a.'],
+    ['-I', '-I is gone: write --no-interactive.'],
+    ['-N', '-N is gone: write --no-line-numbers.'],
+    ['--action print', '--action is gone: write --open, --pipe or --clip [paths|command].'],
     ['-a=copyPaths', '-a is --absolute now: --open, --pipe and --clip [paths|command] are the actions.'],
-    ['-a openInEditor', 'Write --open, --pipe or --clip [paths|command] for --action.'],
-    ['-t x -a copyPaths', 'Write --open, --pipe or --clip [paths|command] for --action.'],
+    ['-a openInEditor', '--action is gone: write --open, --pipe or --clip [paths|command].'],
+    ['-t x -a copyPaths', '--action is gone: write --open, --pipe or --clip [paths|command].'],
     ['-R', 'Remove -R: paths are relative to the current working directory'],
   ])('should say, for a preset with %s, what to write in its place', (line, hint) => {
     withConfig({ presets: { old: line } })

@@ -29,7 +29,7 @@ describe(unindexedNotice.name, () => {
 
   it('should name what the index includes', () => {
     expect(unindexedNotice(indexOf([], ['/a', '/b']), { cwd: 'docs' })).toBe(
-      `${start}, in the includes of the index: /a, /b`
+      `${start}. The index includes: /a, /b`
     )
   })
 

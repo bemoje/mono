@@ -28,9 +28,9 @@ export function presetsCommand(cli: ICommand, presetStore: PresetStore): Command
     .addCommand('s | set', (sub) => {
       return (
         addCommandOption(sub, cli)
-          .setSummary('Save options as a preset, in place of one of that name.')
-          .addArgument('<name>', { description: 'What it is named by, after -p.' })
-          .addArgument('<words...>', { description: 'Options and their values, as they are typed.' })
+          .setSummary('Save a preset, or replace the one with that name.')
+          .addArgument('<name>', { description: 'The name to use after -p.' })
+          .addArgument('<words...>', { description: 'The options and arguments of the preset, as you type them.' })
           // the items after the name are options of another command
           .setFirstArgumentEndsOptions()
           .setAction((name, argv, opts, ctx) => {

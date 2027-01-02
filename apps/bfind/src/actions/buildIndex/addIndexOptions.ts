@@ -38,7 +38,7 @@ export function addIndexOptions<T extends Command<any, any, any, any>>(cmd: T): 
 
     .addOption('--print-scan-errors', {
       group: 'Scan',
-      description: 'Tell of files and directories that cannot be read, as by lack of rights.',
+      description: 'Tell of files and directories that cannot be read, such as for lack of rights.',
     })
     .addOption('--print-scan-ignored', {
       group: 'Scan',

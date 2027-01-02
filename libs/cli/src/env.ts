@@ -90,7 +90,7 @@ function assertOneOptionEach(cli: ICommand, variableOf: EnvApi['variableOf']): v
       const optionPath = `${namesFromRoot(cmd).join(' ')} --${option.long}`
       const other = taken.get(variable)
       if (other) {
-        throw new Error(`The variable ${variable} is of two options: ${other} and ${optionPath}.`)
+        throw new Error(`Two options read the variable ${variable}: ${other} and ${optionPath}.`)
       }
       taken.set(variable, optionPath)
     }
@@ -107,7 +107,7 @@ function endWithTheRule(help: Help, variableOf: EnvApi['variableOf']): void {
       return render()
     }
     const variable = variableOf(example, help.effectiveCommand())
-    const line = `An option has an environment variable too: --${example.long} is ${variable}.`
+    const line = `Each option can also be set by an environment variable: --${example.long} by ${variable}.`
     return `${render()}\n${help.fitToWidth(line, help.helpWidth)}\n`
   }
 }

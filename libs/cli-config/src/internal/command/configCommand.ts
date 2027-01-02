@@ -95,7 +95,7 @@ export function configCommand({
   if (defaults) {
     command.addCommand('d | defaults', (sub) => {
       return sub
-        .setSummary('Print the defaults of the options that hold now, as the config writes them.')
+        .setSummary('Print the default that each option has now, in the form of the config.')
         .setAction((_opts, ctx) => {
           return ctx.logger.log(JSON.stringify(defaults(), null, 2))
         })

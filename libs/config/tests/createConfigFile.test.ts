@@ -147,7 +147,7 @@ describe(createConfigFile.name, () => {
   })
 
   it.each([
-    ['is no JSON', '{', 'is no JSON at line 1, column 2'],
+    ['is no JSON', '{', 'is not JSON at line 1, column 2'],
     ['is not as the schema says', '{"port":0}', 'Invalid config.'],
   ])('should leave a file that %s as it is, until it is reset', (_what, text, message) => {
     fs.writeFileSync(filepath, text)
@@ -170,7 +170,7 @@ describe(createConfigFile.name, () => {
     }).toThrow('Invalid config.')
     expect(() => {
       return configFile.restore('{')
-    }).toThrow('The text is no JSON')
+    }).toThrow('The text is not JSON')
     expect(textOnDisk()).toBe(DEFAULTS_TEXT)
     expect(configFile.restore('{"$schema":"./elsewhere.json","name":"y","port":2}')).toEqual({
       name: 'y',

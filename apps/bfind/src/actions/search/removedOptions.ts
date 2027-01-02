@@ -8,7 +8,7 @@ const GLOB_FOR_FILEPATH = 'write the word alone, or -g for one with | [ ] or { }
 
 const GLOB_FOR_BASENAME = "write -g, where a glob with no / is of the name: '*word*' is a name with the word."
 
-const FOR_TEXT = 'Write -t or --content-regex for --text.'
+const FOR_TEXT = '--text is gone: write -t or --content-regex.'
 
 // The options that are gone and were of the search itself, which has each still
 // to answer it with
@@ -24,15 +24,15 @@ const REMOVED_OPTIONS: ReadonlyMap<string, string> = new Map([
   ['-R', `Remove -R: ${RELATIVE_IS_DEFAULT}`],
   ['--relative', `Remove --relative: ${RELATIVE_IS_DEFAULT}`],
   ['--no-relative', 'Remove --no-relative: -a shows full paths, and -c searches another directory.'],
-  ['-A', 'Write -a for -A.'],
-  ['-I', 'Write --no-interactive for -I.'],
-  ['-N', 'Write --no-line-numbers for -N.'],
+  ['-A', '-A is gone: write -a.'],
+  ['-I', '-I is gone: write --no-interactive.'],
+  ['-N', '-N is gone: write --no-line-numbers.'],
   // A flag with a value after = is read as flags given together
   [
     '-=',
     'A flag takes no value. -a is --absolute now: --open, --pipe and --clip [paths|command] are the actions.',
   ],
-  ['--action', 'Write --open, --pipe or --clip [paths|command] for --action.'],
+  ['--action', '--action is gone: write --open, --pipe or --clip [paths|command].'],
 ])
 
 // What was given to -a, which is --absolute now, with what does it now
@@ -64,7 +64,7 @@ export function addRemovedOptions<T extends Command<any, any, any, any>>(cmd: T)
 /** What to write in place of a word that is gone, of a preset or typed. Nothing for any other word. */
 export function hintForRemoved(word: string): string | undefined {
   if (word.startsWith(PRESET_MARK) && word.length > 1) {
-    return `Write -p ${word.slice(1)} for ${word}.`
+    return `${word} is gone: write -p ${word.slice(1)}.`
   }
   const action = REMOVED_ACTIONS.get(word)
   return action ? `-a is --absolute now: write ${action} for -a ${word}.` : REMOVED_OPTIONS.get(word)

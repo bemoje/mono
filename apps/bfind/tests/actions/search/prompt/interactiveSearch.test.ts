@@ -301,7 +301,7 @@ describe(interactiveSearch.name, () => {
       const { prompt, options } = open('docs -c nowhere')
       expect(options()).toEqual([])
       expect(prompt.opts.noMatches()).toBe(
-        `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in the includes of the index: ${root}/docs`
+        `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>. The index includes: ${root}/docs`
       )
     })
 

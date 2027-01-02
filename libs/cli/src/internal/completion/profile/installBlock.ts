@@ -28,7 +28,7 @@ export async function installBlock(request: ProfileRequest): Promise<void> {
   const { text, taken, left } = withBlock(current.text, block, filepath)
   sayWhatIsLeft(logger, left)
   if (text === current.text) {
-    logger.log(`${filepath} has it already. Nothing is changed.`)
+    logger.log(`${filepath} already has this completion. Nothing is changed.`)
     return
   }
   logger.log(`This is written to ${filepath}:\n\n${shown}\n`)
@@ -41,5 +41,5 @@ export async function installBlock(request: ProfileRequest): Promise<void> {
   }
   writeProfile(filepath, current, text)
   const load = COMPLETION_SETUPS[shell].loadCommand(profile === undefined ? undefined : filepath)
-  logger.log(`Written. A new terminal has it. One that is open loads it with: ${load}`)
+  logger.log(`Written to ${filepath}. It works in a new terminal. In an open one, run: ${load}`)
 }

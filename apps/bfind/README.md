@@ -103,7 +103,7 @@ The later option wins, also over a preset, but the lists (`-g`, `-r`, `-e`, `-t`
 
 ## Defaults
 
-The default of any option of any command is set in the config file (`bfind config edit`), by the command as it is typed, then the option by its name in camelCase. `bfind config defaults` prints those that hold now.
+The default of any option of any command is set in the config file (`bfind config edit`), by the command as it is typed, then the option by its name in camelCase. `bfind config defaults` prints the default that each option has now.
 
 A command takes the options it inherits too, as `debug` of `bfind`: `"bfind index": { "debug": true }` holds for `bfind index` alone. The nearest command wins, and what it sets holds on the commands below it until one of them sets it again.
 
@@ -238,7 +238,7 @@ command -v bfind >/dev/null && eval "$(bfind completion print bash)"
 
 ### Completion
 
-Tab completes the commands, the long flags and the values that have choices, as the names of the presets after `-p`. In PowerShell its menu also shows the short flag and the description of each. It writes no file and reads no index. Where there is nothing of bfind to offer, it completes the files. In Windows PowerShell 5.1, type at least one letter of a flag: it asks nothing for `-` or `--` alone.
+Tab completes the commands, the long flags and the values that have choices, such as the names of the presets after `-p`. In PowerShell its menu also shows the short flag and the description of each. It writes no file and reads no index. Where there is nothing of bfind to offer, it completes the files. In Windows PowerShell 5.1, type at least one letter of a flag: it asks nothing for `-` or `--` alone.
 
 ### History
 
@@ -302,11 +302,11 @@ Options
   -D, --debug                            Show the stack trace of an error. (negate: --no-debug)
   -h, --help                             Display help information
   -l, --last                             Start with the last search. (negate: --no-last)
-  -p, --presets <names...>               Presets of the config: their options are read where they are named.
+  -p, --presets <names...>               Use presets: their options count as if they were typed here.
       --reindex-after-minutes <n>        Build an index older than this anew, in the background. Zero: at every search.
                                          (default: 10)
   -s, --save-preset <name>               Save the command line as a preset, and run nothing.
-  -v, --version                          Display semver version
+  -v, --version                          Print the version.
 
 Filepath Options
   -c, --cwd [dir]                        Search from a different root directory. (negate: --no-cwd)
@@ -342,11 +342,11 @@ Commands
   c r  |   restore [opts] <file>         Replace the config with a file, such as a copy in the history. The current one
                                          is kept as a copy.
   c R  |   reset [opts]                  Reset the config to the defaults. The current one is kept as a copy.
-  c d  |   defaults [opts]               Print the defaults of the options that hold now, as the config writes them.
+  c d  |   defaults [opts]               Print the default that each option has now, in the form of the config.
   c ps |   paths [opts]                  Print what is in the directory of the config file: what each is, its size and
                                          when it changed.
   p    | presets [opts]                  The presets: list, set or remove them.
-  p s  |   set [opts] <name> <words...>  Save options as a preset, in place of one of that name.
+  p s  |   set [opts] <name> <words...>  Save a preset, or replace the one with that name.
   p r  |   remove [opts] <name>          Remove a preset.
        | completion [opts]               Have Tab complete bfind, and keep a search of the prompt in the history of your
                                          shell.
@@ -364,7 +364,7 @@ Examples
   bfind -t foo -p docs                      With the options of preset docs.
   bfind -g '*.test.ts' --save-preset tests  Save it as preset tests.
 
-An option has an environment variable too: --absolute is BFIND_SEARCH_ABSOLUTE.
+Each option can also be set by an environment variable: --absolute by BFIND_SEARCH_ABSOLUTE.
 ```
 
 ### `bfind index`
@@ -382,7 +382,7 @@ puts back. A directory that is ignored is not walked, but for an include
 below it. In a glob, a|b is either. Nothing is ignored until you say so.
 
 The index keeps the options given: a search that builds it anew uses them.
-Without them, the defaults again.
+Without them, the index is built with the defaults again.
 
 Defaults: bfind config edit, as "defaults": { "bfind index": ... }. A list
 there replaces that of bfind.
@@ -394,17 +394,17 @@ Options
   -h, --help                       Display help information
   -J, --json                       Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.
                                    (negate: --no-json)
-  -p, --presets <names...>         Presets of the config: their options are read where they are named.
+  -p, --presets <names...>         Use presets: their options count as if they were typed here.
   -s, --save-preset <name>         Save the command line as a preset, and run nothing.
-  -v, --version                    Display semver version
+  -v, --version                    Print the version.
 
 Scan Options
       --include [globs...]         Globs of the directories to index. --ignore leaves one out, also your home directory.
                                    (default: your home directory, adds to the default)
       --include-PATH               Also the files directly in the directories of the PATH environment variable.
                                    (default: true, negate: --no-include-PATH)
-      --print-scan-errors          Tell of files and directories that cannot be read, as by lack of rights. (negate:
-                                   --no-print-scan-errors)
+      --print-scan-errors          Tell of files and directories that cannot be read, such as for lack of rights.
+                                   (negate: --no-print-scan-errors)
       --print-scan-ignored         Tell of the files and directories that are ignored. (negate: --no-print-scan-ignored)
 
 Ignore Options
@@ -413,7 +413,7 @@ Ignore Options
       --ignore-regex [regexes...]  Regexes of whole paths, with forward slashes: that of a directory ends in /. (adds to
                                    the default)
 
-An option has an environment variable too: --counts is BFIND_INDEX_COUNTS.
+Each option can also be set by an environment variable: --counts by BFIND_INDEX_COUNTS.
 ```
 
 ### `bfind config`
@@ -428,7 +428,7 @@ The config file: edit it, see where it is, go back to an earlier one.
 Options
   -D, --debug                 Show the stack trace of an error. (negate: --no-debug)
   -h, --help                  Display help information
-  -v, --version               Display semver version
+  -v, --version               Print the version.
 
 Commands
   e  | edit [opts]            Edit the config file in a text editor.
@@ -438,11 +438,11 @@ Commands
   r  | restore [opts] <file>  Replace the config with a file, such as a copy in the history. The current one is kept as
                               a copy.
   R  | reset [opts]           Reset the config to the defaults. The current one is kept as a copy.
-  d  | defaults [opts]        Print the defaults of the options that hold now, as the config writes them.
+  d  | defaults [opts]        Print the default that each option has now, in the form of the config.
   ps | paths [opts]           Print what is in the directory of the config file: what each is, its size and when it
                               changed.
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 ### `bfind config edit`
@@ -457,9 +457,9 @@ Edit the config file in a text editor.
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 ### `bfind config path`
@@ -474,9 +474,9 @@ Print the path of the config file.
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 ### `bfind config check`
@@ -491,9 +491,9 @@ List every mistake of the config file, and the commands that each stops.
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 ### `bfind config history`
@@ -508,9 +508,9 @@ Print where the copies of earlier configs are, and the newest of them.
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 ### `bfind config restore`
@@ -528,10 +528,10 @@ Arguments
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
   -y, --yes      Do not ask before replacing the config. (negate: --no-yes)
 
-An option has an environment variable too: --yes is BFIND_CONFIG_RESTORE_YES.
+Each option can also be set by an environment variable: --yes by BFIND_CONFIG_RESTORE_YES.
 ```
 
 ### `bfind config reset`
@@ -546,10 +546,10 @@ Reset the config to the defaults. The current one is kept as a copy.
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
   -y, --yes      Do not ask before resetting the config. (negate: --no-yes)
 
-An option has an environment variable too: --yes is BFIND_CONFIG_RESET_YES.
+Each option can also be set by an environment variable: --yes by BFIND_CONFIG_RESET_YES.
 ```
 
 ### `bfind config defaults`
@@ -559,14 +559,14 @@ Usage bfind config defaults [opts]
 
 Aliases: d
 
-Print the defaults of the options that hold now, as the config writes them.
+Print the default that each option has now, in the form of the config.
 
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 ### `bfind config paths`
@@ -581,9 +581,9 @@ Print what is in the directory of the config file: what each is, its size and wh
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 ### `bfind presets`
@@ -598,13 +598,13 @@ The presets: list, set or remove them.
 Options
   -D, --debug                       Show the stack trace of an error. (negate: --no-debug)
   -h, --help                        Display help information
-  -v, --version                     Display semver version
+  -v, --version                     Print the version.
 
 Commands
-  s | set [opts] <name> <words...>  Save options as a preset, in place of one of that name.
+  s | set [opts] <name> <words...>  Save a preset, or replace the one with that name.
   r | remove [opts] <name>          Remove a preset.
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 ### `bfind presets set`
@@ -614,20 +614,20 @@ Usage bfind presets set [opts] <name> <words...>
 
 Aliases: s
 
-Save options as a preset, in place of one of that name.
+Save a preset, or replace the one with that name.
 
 Arguments
-  <name>                What it is named by, after -p.
-  <words...>            Options and their values, as they are typed.
+  <name>                The name to use after -p.
+  <words...>            The options and arguments of the preset, as you type them.
 
 Options
-  -c, --command <name>  The command, by its names below the root, or the root by its own. Left out: the default command,
-                        else the root.
+  -c, --command <name>  The command that has the preset, such as "db migrate", or the name of the app. Without it: the
+                        default command, or else the app.
   -D, --debug           Show the stack trace of an error. (negate: --no-debug)
   -h, --help            Display help information
-  -v, --version         Display semver version
+  -v, --version         Print the version.
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 ### `bfind presets remove`
@@ -643,13 +643,13 @@ Arguments
   <name>                The name of the preset.
 
 Options
-  -c, --command <name>  The command, by its names below the root, or the root by its own. Left out: the default command,
-                        else the root.
+  -c, --command <name>  The command that has the preset, such as "db migrate", or the name of the app. Without it: the
+                        default command, or else the app.
   -D, --debug           Show the stack trace of an error. (negate: --no-debug)
   -h, --help            Display help information
-  -v, --version         Display semver version
+  -v, --version         Print the version.
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 ### `bfind completion`
@@ -659,7 +659,7 @@ Usage bfind completion [cmd] [opts]
 
 Have Tab complete bfind, and keep a search of the prompt in the history of your shell.
 
-Tab completes the commands, the flags and their values, as the names of presets.
+Tab completes the commands, the flags and their values, such as the names of presets.
 
 A search typed in the prompt is a command of the history of your shell: up-arrow
 gives bfind --interactive --ext .txt, not bfind -i.
@@ -669,14 +669,14 @@ bfind completion install <shell> adds the line for both to the profile.
 Options
   -D, --debug               Show the stack trace of an error. (negate: --no-debug)
   -h, --help                Display help information
-  -v, --version             Display semver version
+  -v, --version             Print the version.
 
 Commands
   print [opts] <shell>      Print what the line in the profile loads.
   install [opts] <shell>    Add the line to the profile, after asking.
   uninstall [opts] <shell>  Take the line out of the profile, after asking.
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 ### `bfind completion print`
@@ -700,9 +700,9 @@ Arguments
 Options
   -D, --debug    Show the stack trace of an error. (negate: --no-debug)
   -h, --help     Display help information
-  -v, --version  Display semver version
+  -v, --version  Print the version.
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 ### `bfind completion install`
@@ -719,10 +719,10 @@ Options
   -D, --debug           Show the stack trace of an error. (negate: --no-debug)
   -h, --help            Display help information
       --profile <file>  The profile, when it is not the default one.
-  -v, --version         Display semver version
+  -v, --version         Print the version.
   -y, --yes             Add it without asking. (negate: --no-yes)
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 ### `bfind completion uninstall`
@@ -739,10 +739,10 @@ Options
   -D, --debug           Show the stack trace of an error. (negate: --no-debug)
   -h, --help            Display help information
       --profile <file>  The profile, when it is not the default one.
-  -v, --version         Display semver version
+  -v, --version         Print the version.
   -y, --yes             Take it out without asking. (negate: --no-yes)
 
-An option has an environment variable too: --debug is BFIND_DEBUG.
+Each option can also be set by an environment variable: --debug by BFIND_DEBUG.
 ```
 
 <!-- COMMANDS_END -->

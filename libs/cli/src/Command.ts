@@ -300,7 +300,7 @@ export class Command<
       return !(option.builtin && option.name === 'version')
     })
     if (!findOption(this, 'version')) {
-      this.addBuiltinOption(`-${short}, --version`, 'Display semver version', printVersion)
+      this.addBuiltinOption(`-${short}, --version`, 'Print the version.', printVersion)
     }
     return this as never
   }
@@ -359,7 +359,7 @@ export class Command<
    */
   setDefaultCommand(name: keyof Subs & string): this {
     if (!Object.hasOwn(this.commands, name)) {
-      throw new Error(`Cannot make "${name}" the default of "${this.name}" because it is no subcommand of it.`)
+      throw new Error(`Cannot make "${name}" the default command of "${this.name}": it has no such subcommand.`)
     }
     this.defaultCommand = name
     return this

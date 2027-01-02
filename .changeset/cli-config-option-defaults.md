@@ -18,3 +18,5 @@ New:
 A mistake in the config stops only the commands that it concerns, with an error that names it and ends with the command that lists every mistake. A mistake in the section of a command stops that command, and the commands below it that declare a configurable option. Any other mistake stops every command that declares a configurable option. The help, the version and the command `config` always run.
 
 What loading changes, such as a config that is upgraded, is written when a command runs, and never for the help or the version. `isHelpOnly` says which other runs only print help.
+
+The errors, the help and the schema of the config are worded anew, and saving a preset that a mistake in the presets of another command stops ends with `Every mistake: <app> config check`.

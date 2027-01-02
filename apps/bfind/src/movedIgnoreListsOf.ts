@@ -94,7 +94,7 @@ function movedGlobListsOf(lists: Readonly<Record<string, unknown>>, namesAtTop: 
   for (const list of Object.keys(GLOB_LISTS) as ListName[]) {
     const { [list]: written = [] } = lists
     if (!isStringArray(written)) {
-      problems.push({ list, problem: `It is no list of globs. ${HOW_GLOBS_ARE_WRITTEN}` })
+      problems.push({ list, problem: `It is not a list of globs. ${HOW_GLOBS_ARE_WRITTEN}` })
       continue
     }
     const isAtTop = namesAtTop.includes(list)
@@ -284,6 +284,6 @@ function regexProblemsOf(lists: Readonly<Record<string, unknown>>): { list: stri
     }),
     ...(isStringArray(ignoreFilepathsRegex)
       ? []
-      : [{ list: 'ignoreFilepathsRegex', problem: `It is no list of regexes. ${HOW_REGEXES_ARE_WRITTEN}` }]),
+      : [{ list: 'ignoreFilepathsRegex', problem: `It is not a list of regexes. ${HOW_REGEXES_ARE_WRITTEN}` }]),
   ]
 }

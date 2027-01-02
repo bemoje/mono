@@ -15,7 +15,7 @@ export function presetsSchemaOf(commands: ReadonlyMap<string, unknown>): TObject
   })
   return Type.Object(Object.fromEntries(sections), {
     description:
-      'Presets, by command and name: options and their values in one line ("--ext md"), read where -p <name> is typed, as if they were typed there.',
+      'Presets, by command and name. Each is one line of options and arguments ("--ext md"), which count as if they were typed where -p <name> is.',
     default: {},
     additionalProperties: false,
   })

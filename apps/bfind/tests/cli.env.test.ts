@@ -116,7 +116,7 @@ describe('the environment of bfind', () => {
     const absolute = upath.resolve('/repos')
     vi.stubEnv('BFIND_INDEX_INCLUDE', `${absolute},rel`)
     await expect(cli.parseArgv(['index']).execute()).rejects.toThrow(
-      'Invalid option value --include [globs...] from environment: Got `rel`. Write it absolute'
+      'Invalid option value --include [globs...] from environment: Got `rel`. Write an absolute path'
     )
     expect(buildIndex).not.toHaveBeenCalled()
 
@@ -143,7 +143,7 @@ describe('the environment of bfind', () => {
     async (name, now) => {
       const cli = await bfindWith()
       vi.stubEnv(name, 'x')
-      await expect(cli.parseArgv(['index']).execute()).rejects.toThrow(`set ${now} in its place`)
+      await expect(cli.parseArgv(['index']).execute()).rejects.toThrow(`is no longer used: set ${now}.`)
       expect(buildIndex).not.toHaveBeenCalled()
     }
   )

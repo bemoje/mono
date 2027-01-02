@@ -67,8 +67,8 @@ describe(movedIgnoreListsOf.name, () => {
     ['ignoreFileExtensionsGlob', ['{js,d.ts}'], 'cannot be written'],
     ['ignoreFileExtensionsGlob', ['**'], 'without an extension'],
     ['ignoreFilepathsGlob', ['**.js'], 'neither absolute nor starts with'],
-    ['ignoreDirnamesGlob', 'tmp', 'no list of globs'],
-    ['ignoreFilepathsRegex', 'x', 'no list of regexes'],
+    ['ignoreDirnamesGlob', 'tmp', 'not a list of globs'],
+    ['ignoreFilepathsRegex', 'x', 'not a list of regexes'],
     ['ignoreDirpathsRegex', ['x'], 'a directory named x is /x/$'],
     ['ignoreFileExtensionsRegex', 'x', 'ignoreRegex'],
   ])('should tell why %s %j cannot be moved', (list, written, why) => {
