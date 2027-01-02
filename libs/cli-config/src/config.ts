@@ -24,7 +24,8 @@ import type * as example from '../examples/config.example'
 // of a command that takes the config: the name is free
 type PluginsBefore = Plugins & { config?: never }
 
-// with the options of the presets, which every command inherits
+// typed on the root, so that the opts of every command have them: only one that
+// takes presets is given any
 type WithPresetOptions<O> = WithOption<WithOption<O, 'presets', string[]>, 'savePreset', string>
 
 /**
@@ -33,9 +34,9 @@ type WithPresetOptions<O> = WithOption<WithOption<O, 'presets', string[]>, 'save
  * and what loading changes is written when a command runs, never by the help or the version. It is used before a
  * command is added.
  *
- * When the app says so, each command that declares a configurable option takes presets of the config: `-p, --presets
- * <names...>`, read where they are named, and `-s, --save-preset <name>`, which saves the options of the command line
- * and runs nothing. It also adds the command of the presets to the root.
+ * When the app says so, each command that declares a configurable option takes presets of the config. Each of those
+ * without subcommands has `-p, --presets <names...>`, read where they are named, and `-s, --save-preset <name>`, which
+ * saves the options of the command line and runs nothing. It also adds the command of the presets to the root.
  *
  * A mistake in the config stops only the commands that it concerns, and never the help, the version or the config
  * commands, of which `config check` lists every one.
@@ -74,9 +75,12 @@ export function config(settings: ConfigSettings): <O extends Options, P extends 
     }
     return (
       withConfig
-        // after every command is there, also those that a plugin adds
+        // after every command is there, and every option, which other plugins may
+        // still add now
         .whenComplete(() => {
-          loadKeptConfig(withConfig, state)
+          cli.whenComplete(() => {
+            loadKeptConfig(withConfig, state)
+          })
         })
         .addMiddleware((ctx, next) => {
           writeLoadedChanges(cli, ctx, state)

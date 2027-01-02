@@ -8,15 +8,14 @@ import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { givenArgumentsOf } from '@bemoje/cli/givenArgumentsOf'
 import { isConfigurable } from '@bemoje/cli/isConfigurable'
-import { isNamingPresets } from './isNamingPresets'
 import { presetsPluginOf } from './presetsPluginOf'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { roomForArguments } from './roomForArguments'
 
 /**
  * The options of a command line that a preset of the command is saved with: without the option that saves it and those
- * of the root, which are of every command, but for `--presets`, and with the arguments. Throws for a command line that
- * cannot be read, and for a word or an option that a preset cannot hold.
+ * of the root, which are of every command, and with the arguments. Throws for a command line that cannot be read, and
+ * for a word or an option that a preset cannot hold.
  */
 export function typedOptionsOf(kept: KeptPresets, cmd: ICommand, argv: readonly string[]): GivenOption[] {
   const names = Object.keys(presetsPluginOf(kept, cmd).lines)
@@ -54,7 +53,7 @@ function isLeftOut(entry: GivenOption, cmd: ICommand): boolean {
     return true
   }
   const root = getCommandAndAncestors(cmd).at(-1)
-  return !isNamingPresets(entry) && cmd !== root && findDeclaringCommand(entry.option, cmd) === root
+  return cmd !== root && findDeclaringCommand(entry.option, cmd) === root
 }
 
 // so that a name that is no preset is refused with the other problems

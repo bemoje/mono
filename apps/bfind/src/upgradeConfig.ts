@@ -5,6 +5,7 @@ import { hasRemovedWord } from './actions/search/removedOptions'
 import type { PresetsPlugin } from '@bemoje/cli-config/PresetsPlugin'
 import type { cli as bfind } from './cli'
 import { defaultsKeyOf } from '@bemoje/cli-config/defaultsKeyOf'
+import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import { isStringArray } from '@bemoje/is/isStringArray'
 import { isWindows } from '@bemoje/os/isWindows'
@@ -65,16 +66,17 @@ type Content = Record<string, unknown>
 /**
  * Makes a config of the shape before into that of now: each setting of the index becomes a default of `bfind index`,
  * each of the search and the words of the default preset those of `bfind search`. What is the default of bfind already
- * is not kept, and a default that the config has wins. The ignore lists become one of globs and one of regexes: where
- * one cannot, they are kept aside, for the check of the config to refuse it. Throws for a default preset that cannot
- * be read.
+ * is not kept, and a default that the config has wins. An empty default of `--presets` of bfind itself, which has no
+ * such option, is taken out. The ignore lists become one of globs and one of regexes: where one cannot, they are kept
+ * aside, for the check of the config to refuse it. Throws for a default preset that cannot be read.
  */
 export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   if (!isPlainObject(content)) {
     return content
   }
   const { search } = cli.commands
-  const kept = withSearchPresetsMoved(omit(content as Content, REMOVED_SETTINGS), search)
+  const present = withoutEmptyPresets(omit(content as Content, REMOVED_SETTINGS), defaultsKeyOf(cli))
+  const kept = withSearchPresetsMoved(present, search)
   return withIgnoreListsMoved(withSearchDefaultsMoved(withSettingsMoved(kept, cli), search), cli)
 }
 
@@ -190,6 +192,15 @@ function addedTo(own: unknown, moved: string[]): unknown {
     return moved
   }
   return isStringArray(own) ? union(own, moved) : own
+}
+
+// one with names is told of where the config is checked
+function withoutEmptyPresets(content: Content, key: string): Content {
+  const { defaults } = content
+  const part = isPlainObject(defaults) ? (defaults as Content)[key] : undefined
+  return isPlainObject(part) && isEqual((part as Content).presets, [])
+    ? { ...content, defaults: { ...(defaults as Content), [key]: omit(part as Content, ['presets']) } }
+    : content
 }
 
 function settingOf(name: string): string {

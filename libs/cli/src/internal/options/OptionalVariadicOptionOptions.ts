@@ -9,7 +9,7 @@ export type OptionalVariadicOptionOptions<
   T extends OptionValueType = 'string',
   P extends Plugins = {},
 > = ExtendAddOptionOptionsBase<
-  Pick<Option, 'normalizeValue' | 'addsToDefault' | 'listEndsBefore'> & {
+  Pick<Option, 'normalizeValue' | 'addsToDefault'> & {
     /** `'number'`: the values are numbers */
     type?: T
     defaultValue?: OptionValueOf<T>[]

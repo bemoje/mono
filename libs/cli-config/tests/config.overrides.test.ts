@@ -173,7 +173,7 @@ describe(`${config.name} with an option overridden`, () => {
     })
 
     it('should leave out what one of the default holds of an option that the command hides', async () => {
-      const app = createApp({ ...withPresets, defaults: { 'app search': { presets: ['p'] } } })
+      const app = createApp({ ...withPresets, defaults: { 'app search inner': { presets: ['p'] } } })
       const { result } = await app.run('search', 'inner')
       expect(result).toMatchObject({ cwd: 'here', depth: '2' })
     })
@@ -188,7 +188,7 @@ describe(`${config.name} with an option overridden`, () => {
     })
 
     it('should take the default of --presets as it holds on the command', async () => {
-      const content = { ...withPresets, defaults: { 'app search': { presets: ['p'] } } }
+      const content = { ...withPresets, defaults: { 'app search inner': { presets: ['p'] } } }
       const app = createApp(content)
       const { inner } = app.cli.commands.search.commands
       expect((await app.run('search', 'inner')).result).toMatchObject({ depth: '2', presets: ['p'] })

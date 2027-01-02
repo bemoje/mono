@@ -7,11 +7,8 @@ import type { Option } from './types/Option'
 import type { Options } from './types/Options'
 import type { Plugins } from './types/Plugins'
 import type { SubCommands } from './types/SubCommands'
-import { applyOverrides } from './internal/options/applyOverrides'
 import { commandsWithin } from './internal/commands/commandsWithin'
 import { findDeclaringCommand } from './findDeclaringCommand'
-import { getCommandOptions } from './getCommandOptions'
-import { isConfigurable } from './isConfigurable'
 import { getOwnProperty } from '@bemoje/object/getOwnProperty'
 import { isConfigurableOn } from './isConfigurableOn'
 import { namesFromRoot } from './internal/commands/namesFromRoot'
@@ -24,11 +21,10 @@ type PluginsBefore = Plugins & { env?: never }
  * The plugin of the root of a CLI whose options each have an environment variable, which is their value when they are
  * not typed. It is named by the prefix, the names of the commands to the one that declared the option, and the long
  * name of the option. An option that has an action or is hidden from the config, there or on the command, has none.
- * An option may have one of each command that has it in place of that, named by that command.
  *
  * Two options with one variable are an error, thrown when the commands are first read or help is first rendered. It is
  * looked for when every command has added what it adds by then, whatever the order they and the plugins were declared
- * in: also an option that a subcommand adds only then counts.
+ * in: also an option that a subcommand or a plugin adds only then counts.
  */
 export function env({
   prefix,
@@ -38,8 +34,8 @@ export function env({
   cli: Command<A, O, S, P>
 ) => Command<A, O, S, P & { env: EnvPlugin }> {
   const variableOf: EnvPlugin['variableOf'] = (option, cmd) => {
-    const naming = namingCommandOf(option, cmd)
-    const words = naming && [prefix, ...namesFromRoot(naming).slice(1), option.long]
+    const declaring = isConfigurableOn(option, cmd) ? findDeclaringCommand(option, cmd) : undefined
+    const words = declaring && [prefix, ...namesFromRoot(declaring).slice(1), option.long]
     return words?.join('_').replaceAll('-', '_').toUpperCase()
   }
   return <A extends Arguments, O extends Options, S extends SubCommands, P extends PluginsBefore>(
@@ -56,9 +52,8 @@ export function env({
           return text === undefined ? undefined : valueOfText(option, text)
         },
       })
-      .beforeRead(() => {
-        // only now: after the plugins that hide an option as the commands are
-        // complete, also one that is used later
+      .whenComplete(() => {
+        // after the others, which may still add an option or hide one
         cli.whenComplete(() => {
           assertOneOptionEach(cli, variableOf)
         })
@@ -70,19 +65,10 @@ export function env({
   }
 }
 
-// the command whose names the variable of the option on the command is made of
-function namingCommandOf(option: Option, cmd: ICommand): ICommand | undefined {
-  const declaring = findDeclaringCommand(option, cmd)
-  if (!declaring || !option.variablePerCommand) {
-    return isConfigurableOn(option, cmd) ? declaring : undefined
-  }
-  return isConfigurable(applyOverrides(option, cmd)) ? cmd : undefined
-}
-
 function assertOneOptionEach(cli: ICommand, variableOf: EnvPlugin['variableOf']): void {
   const taken = new Map<string, string>()
   for (const cmd of commandsWithin(cli)) {
-    for (const option of optionsNamedBy(cmd)) {
+    for (const option of cmd.options) {
       const variable = variableOf(option, cmd)
       if (variable === undefined) {
         continue
@@ -95,13 +81,6 @@ function assertOneOptionEach(cli: ICommand, variableOf: EnvPlugin['variableOf'])
       taken.set(variable, named)
     }
   }
-}
-
-// its own, and those it inherits that have a variable of each command
-function optionsNamedBy(cmd: ICommand): Option[] {
-  return getCommandOptions(cmd).filter((option) => {
-    return option.variablePerCommand || findDeclaringCommand(option, cmd) === cmd
-  })
 }
 
 // one line for all, as each option with its variable would make the help long

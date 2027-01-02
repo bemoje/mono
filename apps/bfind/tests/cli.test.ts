@@ -238,7 +238,7 @@ describe('bfind completion', () => {
       ]) {
         await expect(async () => {
           await cli.parseArgv([...words, 'bash', ...given]).execute()
-        }, words.join(' ')).rejects.toThrow('takes no presets')
+        }, words.join(' ')).rejects.toThrow(`Unknown option ${given[0]}`)
       }
     }
   })

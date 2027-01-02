@@ -275,25 +275,4 @@ describe(readOptions.name, () => {
       ])
     })
   })
-
-  describe('a list that ends before a word', () => {
-    const list = createOption('-n, --names <names...>', {
-      listEndsBefore: (word: string, names: readonly string[]) => {
-        return !(names.at(-1) === 'shell' && word === 'install')
-      },
-    })
-    const valuesOf = (words: string) => {
-      const { given, args } = readOptions(words.split(' '), [list])
-      const values = given.flatMap((entry) => {
-        return entry.values
-      })
-      return [values, args]
-    }
-
-    it('should read that word and those after it as arguments, and take the first value whatever it is', () => {
-      expect(valuesOf('-n other shell install x y')).toEqual([['other'], ['shell', 'install', 'x', 'y']])
-      expect(valuesOf('--names=shell install x')).toEqual([['shell', 'install'], ['x']])
-      expect(valuesOf('-n shell install x -n y')).toEqual([['shell', 'install', 'y'], ['x']])
-    })
-  })
 })

@@ -2,29 +2,25 @@ import type { Command } from '@bemoje/cli/Command'
 import type { ConfigState } from '../file/ConfigState'
 import type { CliWithConfig } from '../../types/CliWithConfig'
 import type { KeptPresets } from './KeptPresets'
-import { CommandLineError } from '@bemoje/cli/CommandLineError'
+import { commandsOfTree } from '../defaults/commandsOfTree'
 import { errorFor } from '../mistakes/errorFor'
 import { expandOnCommand } from './expandOnCommand'
-import { hideWherePresetsAreNotTaken } from './hideWherePresetsAreNotTaken'
 import { keptPresetsOf } from './keptPresetsOf'
-import { noPresetsProblem } from './noPresetsProblem'
 import { presetMistakesOf } from './presetMistakesOf'
 import { presetsCommand } from './presetsCommand'
 import { saveCommandLine } from './saveCommandLine'
 import { showPresetNames } from './showPresetNames'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyCommand = Command<any, any, any, any>
+
 /**
- * Adds the presets to the root of a CLI with a config: `-p, --presets <names...>` and `-s, --save-preset <name>`,
- * which every command that takes presets has, and the command of the presets.
+ * Adds the presets to a CLI with a config: the command of the presets to the root, and `-p, --presets <names...>` and
+ * `-s, --save-preset <name>` to each command that has them.
  */
-export function addPresets(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  cli: Command<any, any, any, any>,
-  state: ConfigState
-): void {
+export function addPresets(cli: AnyCommand, state: ConfigState): void {
   // it has the plugin of the config
   const kept = keptPresetsOf(cli as CliWithConfig, state)
-  addOptions(cli, state, kept)
   cli
     .expand((given, taking) => {
       return expandOnCommand(kept, given, taking, (cmd) => {
@@ -43,33 +39,24 @@ export function addPresets(
     })
     // after every command is there, and before the config is made of them
     .whenComplete(() => {
-      hideWherePresetsAreNotTaken(cli, kept.takes)
+      for (const cmd of commandsOfTree(cli).filter(kept.hasOptions)) {
+        // only a command is in the tree
+        addOptions(cmd as AnyCommand, state, kept)
+      }
     })
   showPresetNames(cli, kept)
 }
 
-function addOptions(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  cli: Command<any, any, any, any>,
-  state: ConfigState,
-  kept: KeptPresets
-): void {
-  cli
+function addOptions(cmd: AnyCommand, state: ConfigState, kept: KeptPresets): void {
+  cmd
     .addOption('-p, --presets <names...>', {
       description: 'Presets of the config: their options are read where they are named.',
       required: false,
-      // each command has a default of its own, as in the config
-      variablePerCommand: true,
     })
     .addOption('-s, --save-preset <name>', {
       required: false,
       description: 'Save the command line as a preset, and run nothing.',
-      // the preset is of the command that the command line runs
-      runsOnDefaultCommand: true,
       action: (ctx) => {
-        if (!kept.takes(ctx.cmd)) {
-          throw new CommandLineError([noPresetsProblem(ctx.cmd)])
-        }
         // no middleware runs for it
         const error = errorFor(ctx.cmd, state)
         if (error) {

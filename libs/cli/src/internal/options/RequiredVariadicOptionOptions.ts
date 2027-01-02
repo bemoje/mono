@@ -9,7 +9,7 @@ export type RequiredVariadicOptionOptions<
   T extends OptionValueType = 'string',
   P extends Plugins = {},
 > = ExtendAddOptionOptionsBase<
-  Pick<Option, 'normalizeValue' | 'addsToDefault' | 'listEndsBefore'> & {
+  Pick<Option, 'normalizeValue' | 'addsToDefault'> & {
     /** `'number'`: the values are numbers */
     type?: T
     /** `false`: the option may be left out, and still needs a value when it is given */

@@ -97,7 +97,7 @@ A mistake in the config stops only what it concerns, with an error that names th
 
 ## Environment variables
 
-Every option that the config can set has a variable too: `BFIND_`, the command that declares the option, and its long name, in upper case with `_`: `BFIND_DEBUG`, `BFIND_SEARCH_LINE_NUMBERS`, `BFIND_INDEX_IGNORE_REGEX`. `--presets` has one of each command that takes presets: `BFIND_SEARCH_PRESETS`, `BFIND_INDEX_PRESETS`.
+Every option that the config can set has a variable too: `BFIND_`, the command that declares the option, and its long name, in upper case with `_`: `BFIND_DEBUG`, `BFIND_SEARCH_LINE_NUMBERS`, `BFIND_INDEX_IGNORE_REGEX`. So `--presets` has one of each command that has it: `BFIND_SEARCH_PRESETS`, `BFIND_INDEX_PRESETS`.
 
 - A flag is on for `true`, `t`, `yes`, `y` and `1`, in any case, and off for anything else.
 - A comma always parts a list, so a glob with one, as `{.,}cache`, is for the config or the command line.
@@ -152,7 +152,7 @@ A preset is options with their values, saved by name in the config file, and nam
 
 `presets` of `bfind search` in `defaults` names those that a search starts from when none is named.
 
-Presets are kept by command: every command that has options of its own takes them, as `bfind index -p nightly`, but not `bfind config`. A command has its own and those of `bfind`, of one name its own. A config with one list of presets, as before, is moved when a command runs: they are those of `bfind search`.
+Presets are kept by command: every command that has options of its own and no subcommands takes them, as `bfind index -p nightly`, but not `bfind config`. A command has its own and those of each command above it, as of `bfind`, of one name the nearest. A config with one list of presets, as before, is moved when a command runs: they are those of `bfind search`.
 
 - `-p` takes every word up to the next option, so write it last: `bfind foo -p docs`, not `bfind -p docs foo`.
 - A preset may name others with `-p`, but not itself, also through them. It holds what is typed on its command line: options with their values, and literals.
@@ -576,15 +576,15 @@ Aliases: s
 Save options as a preset, in place of one of that name.
 
 Arguments
-  <name>                    What it is named by, after -p.
-  <words...>                Options and their values, as they are typed.
+  <name>                What it is named by, after -p.
+  <words...>            Options and their values, as they are typed.
 
 Options
-  -c, --command <names...>  The command, by its names below the root, or the root by its own. Left out: the default
-                            command, else the root.
-  -D, --debug               Show the stack trace of an error. (negate: --no-debug)
-  -h, --help                Display help information
-  -v, --version             Display semver version
+  -c, --command <name>  The command, by its names below the root, or the root by its own. Left out: the default command,
+                        else the root.
+  -D, --debug           Show the stack trace of an error. (negate: --no-debug)
+  -h, --help            Display help information
+  -v, --version         Display semver version
 
 An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
@@ -599,14 +599,14 @@ Aliases: r
 Remove a preset.
 
 Arguments
-  <name>                    The name of the preset.
+  <name>                The name of the preset.
 
 Options
-  -c, --command <names...>  The command, by its names below the root, or the root by its own. Left out: the default
-                            command, else the root.
-  -D, --debug               Show the stack trace of an error. (negate: --no-debug)
-  -h, --help                Display help information
-  -v, --version             Display semver version
+  -c, --command <name>  The command, by its names below the root, or the root by its own. Left out: the default command,
+                        else the root.
+  -D, --debug           Show the stack trace of an error. (negate: --no-debug)
+  -h, --help            Display help information
+  -v, --version         Display semver version
 
 An option has an environment variable too: --debug is BFIND_DEBUG.
 ```

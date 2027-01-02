@@ -2,6 +2,7 @@ import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
 import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
+import { presetsOptionOf } from './presetsOptionOf'
 import { isConfigurable } from '@bemoje/cli/isConfigurable'
 
 /**
@@ -18,7 +19,8 @@ export function presetOptionsOf(cmd: ICommand): Option[] {
         })
     })
   )
-  return getCommandOptions(cmd).filter(({ long }) => {
-    return long === 'presets' || configurable.has(long)
+  const others = getCommandOptions(cmd).filter(({ long }) => {
+    return long !== 'presets' && configurable.has(long)
   })
+  return [...others, presetsOptionOf(cmd)]
 }

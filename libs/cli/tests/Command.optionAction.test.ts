@@ -75,29 +75,4 @@ describe(Command.name, () => {
       expect(process.exitCode).toBeUndefined()
     })
   })
-
-  describe('of an option that a default command inherits', () => {
-    const app = (runsOnDefaultCommand?: boolean) => {
-      return new Command('app')
-        .addOption('--list', { action: () => {}, runsOnDefaultCommand })
-        .addCommand('search', (cmd) => {
-          return cmd.addOption('-n, --line-numbers')
-        })
-        .setDefaultCommand('search')
-    }
-
-    it('should stay with the command that has the default', () => {
-      expect(app().parseArgv(['--list']).name).toBe('app')
-    })
-
-    it('should go to the default command when it says so, with the options of that', () => {
-      const parsed = app(true).parseArgv(['--list', '-n'])
-      expect(parsed).toMatchObject({ name: 'search', opts: { list: true, lineNumbers: true } })
-      expect(parsed.errors).toBeUndefined()
-    })
-
-    it('should leave --help with the command that has the default, whatever the other says', () => {
-      expect(app(true).parseArgv(['--list', '--help']).name).toBe('app')
-    })
-  })
 })
