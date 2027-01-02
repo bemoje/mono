@@ -4,6 +4,7 @@ import type { ConfigSettings } from './types/ConfigSettings'
 import type { ConfigState } from './internal/file/ConfigState'
 import { DirectoryHistory } from '@bemoje/config/DirectoryHistory'
 import type { ICommand } from '@bemoje/cli/ICommand'
+import type { Mount } from '@bemoje/cli/Mount'
 import type { Options } from '@bemoje/cli/Options'
 import type { Plugins } from '@bemoje/cli/Plugins'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
@@ -46,24 +47,27 @@ type WithPresetOptions<O> = WithOption<WithOption<O, 'presets', string[]>, 'save
 export function config(
   settings: ConfigSettings & { presets: NonNullable<ConfigSettings['presets']> }
 ): <O extends Options, P extends PluginsBefore>(
-  cli: Command<[], O, SubCommands, P>
+  cli: Command<[], O, SubCommands, P>,
+  mount: Mount<[], O, SubCommands, P>
 ) => Command<[], WithPresetOptions<O>, SubCommands, P & { config: ConfigPlugin }>
 export function config(
   settings: ConfigSettings
 ): <O extends Options, P extends PluginsBefore>(
-  cli: Command<[], O, SubCommands, P>
+  cli: Command<[], O, SubCommands, P>,
+  mount: Mount<[], O, SubCommands, P>
 ) => Command<[], O, SubCommands, P & { config: ConfigPlugin }>
 export function config(settings: ConfigSettings): <O extends Options, P extends PluginsBefore>(
-  cli: Command<[], O, SubCommands, P>
+  cli: Command<[], O, SubCommands, P>,
+  mount: Mount<[], O, SubCommands, P>
   // the options are those of the overload that the settings are of
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ) => Command<[], any, SubCommands, P & { config: ConfigPlugin }> {
-  return <O extends Options, P extends PluginsBefore>(cli: Command<[], O, SubCommands, P>) => {
+  return <O extends Options, P extends PluginsBefore>(
+    cli: Command<[], O, SubCommands, P>,
+    mount: Mount<[], O, SubCommands, P>
+  ) => {
     const state = stateOf(settings, cli)
-    const withConfig: Command<[], O, SubCommands, P & { config: ConfigPlugin }> = cli.addPlugin(
-      'config',
-      configPluginOf(cli, state)
-    )
+    const withConfig = mount('config', configPluginOf(cli, state))
     if (settings.defaults) {
       withConfig.addValueSource(configSourceOf(state))
     }

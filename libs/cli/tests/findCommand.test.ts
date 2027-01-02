@@ -46,7 +46,9 @@ describe(findCommand.name, () => {
 
   it('should give it as the type that is asked for, also one with plugins', () => {
     const cli = new Command('x').addCommand('a', (a) => {
-      return a.addPlugin('greeting', { text: 'hi' })
+      return a.use((_, mount) => {
+        return mount('greeting', { text: 'hi' })
+      })
     })
     const found = findCommand<typeof cli.commands.a>(cli, 'a')
     expectTypeOf(found).toEqualTypeOf<typeof cli.commands.a | undefined>()
