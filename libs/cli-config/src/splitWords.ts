@@ -3,9 +3,17 @@ import { WORD } from './internal/presets/WORD'
 const STARTS_WITH_QUOTE = /^["']/
 
 /**
- * The words of a line, cut at whitespace: of a preset, or of what is typed. A word that starts with a quote runs to the
- * next same quote before whitespace or the end, and has all between them as it is. A quote elsewhere and a backslash
- * are characters as any other. Throws for a word whose quote nothing closes.
+ * Cut a line into words at whitespace, such as the line of a preset or a command line that is typed in a prompt.
+ *
+ * ```ts
+ * splitWords(`--text 'two words' --ext md`) // ['--text', 'two words', '--ext', 'md']
+ * ```
+ *
+ * A word that starts with a quote ends at the next quote of that kind with whitespace or the end of the line after it,
+ * and the two quotes are left out. Everywhere else a quote is a character like any other. So is a backslash, which
+ * makes Windows paths safe to write.
+ *
+ * @throws When a word starts with a quote that is not closed.
  */
 export function splitWords(line: string): string[] {
   return Array.from(line.matchAll(WORD), ([word, quote, quoted]) => {

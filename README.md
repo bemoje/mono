@@ -384,7 +384,7 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 <!-- EXPORTED_MODULES_START generated, overwritten -->
 
 - [**libs/cli**](/libs/cli/README.md): Build command-line apps with subcommands, typed arguments and options, and generated help. Parsing a command line runs nothing: you decide when the command runs.
-- [**libs/cli-config**](/libs/cli-config/README.md): The config file of a CLI, as plugins: the config command, defaults of the options of its commands, and presets.
+- [**libs/cli-config**](/libs/cli-config/README.md): A config file for command-line apps built with @bemoje/cli: defaults for the options of each command, presets, and commands that open, check and restore the file.
 - [**libs/config**](/libs/config/README.md): Configuration file management with JSON persistence and TypeBox schema validation.
 - [**libs/crypto**](/libs/crypto/README.md): Encryption, decryption, and string hashing utilities built on the Web Crypto API, for node and the browser.
 - [**libs/date**](/libs/date/README.md): Lightweight date and time utilities for formatting, time-unit conversion, and duration measurement.

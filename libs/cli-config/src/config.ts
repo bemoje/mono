@@ -22,25 +22,39 @@ import { mistakeLinesOf } from './internal/mistakes/mistakeLinesOf'
 import upath from 'upath'
 import type * as example from '../examples/config.example'
 
-// of a command that takes the config: the name is free
+// the root has no plugin of this name yet
 type PluginApisBefore = PluginApis & { config?: never }
 
-// typed on the root, so that the opts of every command have them: only one that
-// takes presets is given any
+// this types the two options on the root, so that the actions of every command
+// have them in their options. Only a command that takes presets gets a value
+// for them
 type WithPresetOptions<O> = WithOption<WithOption<O, 'presets', string[]>, 'savePreset', string>
 
 /**
- * The plugin of the root of a CLI with a config file: the command that tends to the file, and, when the app takes the
- * defaults of the options from it, the value source that gives them. The file is read before the first command line is
- * parsed, and what loading changes is written when a command runs, never by the help or the version. It is used before
- * a command is added.
+ * The plugin that gives an app a config file, in which the user sets the defaults of options and saves presets. Use it
+ * on the root, before you add a command.
  *
- * When the app says so, each command that declares a configurable option takes presets of the config. Each of those
- * without subcommands has `-p, --presets <names...>`, read where they are named, and `-s, --save-preset <name>`, which
- * saves the options of the command line and runs nothing. It also adds the command of the presets to the root.
+ * ```ts
+ * const cli = new Command('app')
+ *   .use(config({ filepath, history: { dirpath }, defaults: true, presets: true }))
+ *   .addCommand('search', (cmd) => cmd.addOption('-e, --ext [exts...]').setAction((opts) => search(opts)))
+ * ```
  *
- * A mistake in the config stops only the commands that it concerns, and never the help, the version or the config
- * commands, of which `config check` lists every one.
+ * The plugin adds the command `config`, which opens, checks, restores and resets the file.
+ *
+ * When the app lets the user set defaults, an option that the user does not type gets its value from the file. The
+ * plugin adds a value source for this.
+ *
+ * When the app has presets, the user saves the options of a command line under a name with `-s, --save-preset <name>`,
+ * and uses them again with `-p, --presets <names...>`. Every command that declares a configurable option and has no
+ * subcommands gets these two options. An option is not configurable when it is built in, has an action, or is hidden
+ * from the config. The command `app presets` lists, sets and removes presets.
+ *
+ * The file is read once the app has all its commands and options, before the first command line is parsed. What loading
+ * changes, such as a config that is upgraded, is written when a command runs, and never for the help or the version.
+ *
+ * A mistake in the config stops only the commands that it concerns. The help, the version and the command `config`
+ * always run, and `config check` lists every mistake.
  *
  * @see {@link example}
  */
@@ -59,7 +73,8 @@ export function config(
 export function config(settings: ConfigSettings): <O extends Options, P extends PluginApisBefore>(
   cli: Command<[], O, SubCommands, P>,
   pluginBuilder: PluginBuilder<[], O, SubCommands, P>
-  // the options are those of the overload that the settings are of
+  // the overloads above say which options the result has. The type of this
+  // signature cannot
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ) => Command<[], any, SubCommands, P & { config: ConfigApi }> {
   return <O extends Options, P extends PluginApisBefore>(
@@ -92,8 +107,9 @@ export function config(settings: ConfigSettings): <O extends Options, P extends 
   }
 }
 
-// what loading changes is written once a command runs: not by config check, nor
-// for help, as a command without an action prints
+// this saves what loading changed, once a command runs. `config check` saves
+// nothing, and neither does a command that only prints help, such as one
+// without an action
 function writeLoadedChanges(
   cli: ICommand,
   run: { cmd: ICommand & { action?: unknown }; argv: readonly string[]; opts: Readonly<Record<string, unknown>> },
@@ -105,7 +121,7 @@ function writeLoadedChanges(
   }
 }
 
-// of the command that takes the plugin, made anew each time
+// each app that uses the plugin has a state of its own
 function stateOf(settings: ConfigSettings, cli: ICommand): ConfigState {
   const { dirpath, max } = settings.history
   const history = new DirectoryHistory(dirpath, { max, extension: upath.extname(settings.filepath) })

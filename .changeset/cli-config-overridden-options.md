@@ -2,4 +2,8 @@
 '@bemoje/cli-config': minor
 ---
 
-The config and the presets follow an option that a command overrides (`overrideOption` of `@bemoje/cli`): where it is hidden from the config the part of the command may not hold it and it has no value of the config, a preset that is named and holds it is an error, and no preset is saved with it. An overridden default is the app's default there, and a list that adds to its default is also written there, or where it is next shown to the config, with that default, unless a part above sets it. `hideFromConfig: false` lets the parts from there down hold an option that the declaring command hides.
+The config and the presets follow an option that a command overrides with `overrideOption` of `@bemoje/cli`:
+
+- With `hideFromConfig: true`, the section of the command cannot set the option, and the command gets no value for it from the config. A preset that is typed and holds the option is an error, and no preset is saved with it.
+- With `hideFromConfig: false`, the sections from that command down can set an option that the declaring command hides.
+- A `defaultValue` is the default of the app on that command. A list that adds to its default is written with that default under the command, or under the first command below it that can set it, unless a section above sets the list.

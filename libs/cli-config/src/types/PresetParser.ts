@@ -1,23 +1,51 @@
 import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 
 /**
- * The presets of a command, by their lines. A preset is read where it is named, as if its words were typed on the
- * command, and may name others.
+ * Turns the presets of one command into the options and arguments that they stand for. A preset is a line of options
+ * and arguments under a name, such as `--ext ts tsx` under the name `'ts'`. A line may name other presets with
+ * `--presets`.
  */
 export type PresetParser = {
-  /** the line of each preset, by its name */
+  /** The line of each preset, by the name of the preset. */
   readonly lines: Readonly<Record<string, string>>
   /**
-   * The options of the `input`, each that names presets followed by the options those hold, and its arguments, followed
-   * by those that the presets hold. When no option names a preset, those that the default of `--presets` names are read,
-   * and their options come first. The names that are given stay; those in a preset are replaced by what they name.
-   * Throws for a name that is no preset, for a preset that cannot be read and for one that names itself. Of an option
-   * that is hidden from the config on the command, what that default brings is left out, and a preset that is given and
-   * holds it throws.
+   * Adds what the presets hold to the options and arguments that the user typed.
+   *
+   * ```ts
+   * // with the preset docs, whose line is '--ext md'
+   * const input = presets.expand(parseOptions(['--presets', 'docs', '--flat'], options))
+   * toArgv(input) // ['--presets', 'docs', '--ext', 'md', '--flat']
+   * ```
+   *
+   * The options of a preset come right after the option that names it. An option that is typed after that wins, and the
+   * values of a list are put together. The arguments of a preset come after the typed arguments.
+   *
+   * When the `input` names no preset, the default of `--presets` is used as if it were typed first.
+   *
+   * The `--presets` that the user typed stays in the result. A `--presets` inside a preset does not: the options of the
+   * presets that it names take its place.
+   *
+   * An option may be hidden from the config on this command. A preset that is typed and holds such an option is an
+   * error. In a preset that comes from the default, the option is left out.
+   *
+   * @throws When a name is no preset, when a preset cannot be parsed or names itself, and when a typed preset holds an
+   * option that is hidden from the config.
    */
   expand: (input: ParsedInput) => ParsedInput
-  /** the options and arguments of a line as it is written, names of presets kept. Errors begin with `what` */
+  /**
+   * Parses the `line` of a preset into options and arguments. The presets that the line names are not expanded. The
+   * message of an error starts with `what`, such as `'The preset docs'`.
+   *
+   * @throws When the line has an unknown option, a value that is not valid, more arguments than the command has, a
+   * quote that is not closed, or the name of a preset that does not exist.
+   */
   parse: (what: string, line: string) => ParsedInput
-  /** throws for the first preset that cannot be read with what it names, those of the default first */
+  /**
+   * Checks every preset of the command, also a preset that is not in use. Call it in a command that should not run at
+   * all while one of its presets cannot be parsed.
+   *
+   * @throws For the first preset that cannot be parsed or that names itself. The default of `--presets` is checked
+   * first.
+   */
   assertValid: () => void
 }

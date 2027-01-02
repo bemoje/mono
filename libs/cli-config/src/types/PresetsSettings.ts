@@ -1,14 +1,27 @@
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 
-/** What an app says of its presets, each time of those of one command. */
+/**
+ * What an app adds to the presets in its config: a hint for an error, and checks of its own. Each function gets the
+ * command that the preset is used on.
+ */
 export type PresetsSettings = {
-  /** what to write in place of a word of a preset that cannot be read, as one that is no option any more */
+  /**
+   * Gives a hint for a preset that cannot be parsed, such as the new name of an option that was renamed. The hint is
+   * the last line of the error. The `item` is the flag or the argument that the error is about.
+   */
   hintFor?: (item: string, cmd: ICommand) => string | undefined
-  /** throws for options and arguments that the app will not save */
+  /** Checks the options and arguments of a preset before it is saved. Throw an error to stop that. */
   assertSavable?: (input: ParsedInput, cmd: ICommand) => void
-  /** throws for a value that the command refuses as it runs: `config check` lists the preset that holds one */
+  /**
+   * Checks the values of a saved preset for `config check`, which lists the message of an error that this throws.
+   * Nothing else calls it, so check the values in the action of the command too.
+   */
   assertValues?: (input: ParsedInput, cmd: ICommand) => void
-  /** whether the command reads every preset as it runs, so one that cannot be read stops it: `config check` says it */
+  /**
+   * Whether the command checks all its presets each time it runs, and not only the presets that are in use. It tells
+   * `config check` that a preset that cannot be parsed stops every run of the command. The check itself is for the
+   * command to do.
+   */
   parsesEveryPreset?: (cmd: ICommand) => boolean
 }

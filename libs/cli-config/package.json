@@ -1,7 +1,7 @@
 {
   "name": "@bemoje/cli-config",
   "version": "0.0.6",
-  "description": "The config file of a CLI, as plugins: the config command, defaults of the options of its commands, and presets.",
+  "description": "A config file for command-line apps built with @bemoje/cli: defaults for the options of each command, presets, and commands that open, check and restore the file.",
   "keywords": [
     "cli",
     "config",

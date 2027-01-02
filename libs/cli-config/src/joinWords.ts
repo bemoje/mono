@@ -1,9 +1,19 @@
-// With whitespace, empty, or starting as a word in quotes does
+import type { splitWords } from './splitWords'
+
+// a word with whitespace, an empty word, and a word that starts with a quote
 const NEEDS_QUOTES = /\s|^$|^["']/
 
 /**
- * The words as one line, which is cut into the same words again: a word is in quotes where it has to be. Throws for a
- * word that neither quote can hold.
+ * Join words into one line that `splitWords` cuts into the same words again. Use it to save a command line as text.
+ *
+ * ```ts
+ * joinWords(['--text', 'two words']) // --text 'two words'
+ * ```
+ *
+ * Only a word that needs quotes gets them: one with whitespace, an empty one, or one that starts with a quote.
+ *
+ * @throws When a word needs quotes but has both kinds of quote before whitespace, because each would end the word
+ * there.
  */
 export function joinWords(words: readonly string[]): string {
   return words.map(writtenWord).join(' ')
@@ -13,7 +23,7 @@ function writtenWord(word: string): string {
   if (!NEEDS_QUOTES.test(word)) {
     return word
   }
-  // A quote before whitespace would close the word there
+  // a quote before whitespace would end the word there
   const quote = [`'`, `"`].find((candidate) => {
     return !new RegExp(`${candidate}\\s`).test(word)
   })
