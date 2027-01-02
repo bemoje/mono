@@ -2,6 +2,8 @@ import type { GivenOption } from '@bemoje/cli/GivenOption'
 import { INDEXED_OPTION_NAMES } from './indexStore/INDEXED_OPTION_NAMES'
 import type { PresetsPlugin } from '@bemoje/cli-config/PresetsPlugin'
 import type { cli as bfind } from './cli'
+import { defaultsKeyOf } from '@bemoje/cli-config/defaultsKeyOf'
+import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import { omit } from 'es-toolkit/object/omit'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
@@ -34,13 +36,14 @@ type Content = Record<string, unknown>
 /**
  * Makes a config of the shape before into that of now: each setting of the index becomes a default of `bfind index`,
  * each of the search and the words of the default preset those of `bfind search`. What is the default of bfind already
- * is not kept, and a default that the config has wins. Throws for a default preset that cannot be read.
+ * is not kept, and a default that the config has wins. An empty default of `--presets` of bfind itself, which has no
+ * such option, is taken out. Throws for a default preset that cannot be read.
  */
 export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   if (!isPlainObject(content)) {
     return content
   }
-  const kept: Content = omit(content as Content, REMOVED_SETTINGS)
+  const kept = withoutEmptyPresets(omit(content as Content, REMOVED_SETTINGS), defaultsKeyOf(cli))
   const oldSettings = [...[...INDEX_SETTINGS, ...SEARCH_SETTINGS].map(settingOf), 'defaultPreset'].filter(
     (setting) => {
       return Object.hasOwn(kept, setting)
@@ -57,6 +60,15 @@ export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
     ...defaultPresetValuesIn(kept, cli.plugins.config.presetsOf(search).ofLines),
   }
   return withDefaultsOf(ofIndex, search, ofSearch)
+}
+
+// one with names is told of where the config is checked
+function withoutEmptyPresets(content: Content, key: string): Content {
+  const { defaults } = content
+  const part = isPlainObject(defaults) ? (defaults as Content)[key] : undefined
+  return isPlainObject(part) && isEqual((part as Content).presets, [])
+    ? { ...content, defaults: { ...(defaults as Content), [key]: omit(part as Content, ['presets']) } }
+    : content
 }
 
 function settingOf(name: string): string {

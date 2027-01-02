@@ -24,8 +24,8 @@ import type * as example from '../examples/config.example'
 // of a command that takes the config: the name is free
 type PluginsBefore = Plugins & { config?: never }
 
-// typed on the root, so that the opts of every command have them: only a command
-// that takes presets is given any
+// typed on the root, so that the opts of every command have them: only one that
+// takes presets is given any
 type WithPresetOptions<O> = WithOption<WithOption<O, 'presets', string[]>, 'savePreset', string>
 
 /**
@@ -75,9 +75,12 @@ export function config(settings: ConfigSettings): <O extends Options, P extends 
     }
     return (
       withConfig
-        // after every command is there, also those that a plugin adds
+        // after every command is there, and every option, which other plugins may
+        // still add now
         .whenComplete(() => {
-          loadKeptConfig(withConfig, state)
+          cli.whenComplete(() => {
+            loadKeptConfig(withConfig, state)
+          })
         })
         .addMiddleware((ctx, next) => {
           writeLoadedChanges(cli, ctx, state)

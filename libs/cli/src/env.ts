@@ -24,7 +24,7 @@ type PluginsBefore = Plugins & { env?: never }
  *
  * Two options with one variable are an error, thrown when the commands are first read or help is first rendered. It is
  * looked for when every command has added what it adds by then, whatever the order they and the plugins were declared
- * in: also an option that a subcommand adds only then counts.
+ * in: also an option that a subcommand or a plugin adds only then counts.
  */
 export function env({
   prefix,
@@ -53,7 +53,10 @@ export function env({
         },
       })
       .whenComplete(() => {
-        assertOneOptionEach(cli, variableOf)
+        // after the others, which may still add an option or hide one
+        cli.whenComplete(() => {
+          assertOneOptionEach(cli, variableOf)
+        })
       })
       .extendHelp((help) => {
         endWithTheRule(help, variableOf)

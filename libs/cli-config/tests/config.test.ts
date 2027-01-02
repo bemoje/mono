@@ -385,6 +385,20 @@ describe(config.name, () => {
   })
 
   describe('the defaults', () => {
+    it('should be taken by an option that is added once the commands are complete', () => {
+      const filepath = upath.join(testDir, 'late', 'config.json')
+      fs.outputJsonSync(filepath, { defaults: { 'app run': { late: true } } })
+      const cli = new Command('app')
+        .use(config({ filepath, history: { dirpath: upath.join(testDir, 'late', 'history') }, defaults: true }))
+        .addCommand('run', (cmd) => {
+          return cmd.whenComplete(() => {
+            cmd.addOption('--late')
+          })
+        })
+      expect(cli.parseArgv(['run']).opts).toMatchObject({ late: true })
+      expect(cli.plugins.config.errorFor(cli.commands.run)).toBeUndefined()
+    })
+
     const KEPT = {
       'app': { debug: true },
       'app search': {

@@ -5,14 +5,14 @@ import { findNamedCommand } from './findNamedCommand'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 
 /**
- * The command whose presets are asked for: that of the names, and without any the one that runs what names none. Throws
- * when there is none, and for one that takes no presets.
+ * The command whose presets are asked for: the one named, by its names below the root, and without a name the one that
+ * runs what names none. Throws when there is none, and for one that takes no presets.
  */
 export function commandOfPresets(cli: ICommand, { takes }: KeptPresets, name: string | undefined): ICommand {
   const byDefault = cli.defaultCommand ? findCommand(cli, cli.defaultCommand) : cli
   const cmd = name === undefined ? byDefault : findNamedCommand(cli, name.split(/\s+/))
   if (!cmd) {
-    // names were given: without any the command is there
+    // a name was given: without one the command is there
     throw new Error(`There is no command "${name}".`)
   }
   if (!takes(cmd)) {

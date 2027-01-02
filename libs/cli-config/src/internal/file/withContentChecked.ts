@@ -9,6 +9,8 @@ import { toError } from '@bemoje/fn/toError'
 type Filled<T> = { config: T; mistakes: ConfigMistake[] }
 
 type Checks<T> = {
+  /** says more of a mistake of the schema */
+  explained?: (mistake: ConfigMistake) => ConfigMistake
   furtherMistakesOf: (config: T, mistakes: readonly ConfigMistake[]) => ConfigMistake[]
   isRefused: (mistake: ConfigMistake) => boolean
   /** fills in what the defaults of a schema cannot say */
@@ -21,11 +23,12 @@ type Checks<T> = {
  */
 export function withContentChecked<T>(
   validator: ConfigValidator<T>,
-  { furtherMistakesOf, isRefused, withMore = identity }: Checks<T>
+  { explained = identity, furtherMistakesOf, isRefused, withMore = identity }: Checks<T>
 ): ConfigValidator<T> {
   return {
     applyDefaults(content) {
-      const { config: filled, mistakes } = filledIn(validator, content)
+      const { config: filled, mistakes: ofSchema } = filledIn(validator, content)
+      const mistakes = ofSchema.map(explained)
       const config = withMore(filled)
       const refused = [...mistakes, ...furtherMistakesOf(config, mistakes)].filter(isRefused)
       if (refused.length) {

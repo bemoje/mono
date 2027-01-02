@@ -504,6 +504,28 @@ describe(Command.prototype.whenComplete.name, () => {
     expect(calls).toEqual(['deep', 'root', 'root complete', 'a complete'])
   })
 
+  it('should call one added while they run once, after all of them, and let it see what they added', () => {
+    const seen: string[][] = []
+    const cli = new Command('x')
+      .whenComplete(() => {
+        cli.whenComplete(() => {
+          seen.push(
+            cli.commands.a.options.map(({ long }) => {
+              return long
+            })
+          )
+        })
+      })
+      .addCommand('a', (a) => {
+        return a.whenComplete(() => {
+          a.addOption('-q, --quiet')
+        })
+      })
+    expect(cli.parseArgv(['a', '-q']).opts).toMatchObject({ quiet: true })
+    cli.parseArgv([])
+    expect(seen).toEqual([['quiet']])
+  })
+
   it('should wait for a command that is added where the beforeRead of the tree has passed', () => {
     const cli = new Command('x').addCommand('a').addCommand('b')
     cli.commands.b.beforeRead(() => {

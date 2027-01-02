@@ -390,13 +390,13 @@ export class Command<
   }
 
   /**
-   * call `check` once, when all that is added before the first read has been added, also by subcommands and by
-   * commands added then: for what holds of all commands and options together, whatever the order they and the plugins
-   * were declared in. It adds nothing to the tree. Those of the root are called first, then depth first, each command's
-   * in the order added. What it throws is thrown on.
+   * call `complete` once, when all that is added before the first read has been added, also by commands added then: for
+   * what depends on all commands and options together. It may add options, but no command. Those of the root are called first, then
+   * depth first, each command's in the order added, and one added while they run after all of them: so it sees every
+   * option they added, whatever the order the plugins were used in. What it throws is thrown on.
    */
-  whenComplete(check: () => void): this {
-    this.#preparation.addCheck(check)
+  whenComplete(complete: () => void): this {
+    this.#preparation.addLastStep(complete)
     return this
   }
 

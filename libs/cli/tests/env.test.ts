@@ -188,6 +188,29 @@ describe(env.name, () => {
         return cli.renderHelp()
       }).toThrow(message)
     })
+
+    it('should be one also when the option is added once the commands are complete', () => {
+      const cli = new Command('app')
+        .use(env({ prefix: PREFIX }))
+        .addOption('--search-ext <e>')
+        .addCommand('search', (search) => {
+          return search.whenComplete(() => {
+            search.addOption('--ext <e>')
+          })
+        })
+      expect(() => {
+        return cli.parseArgv([])
+      }).toThrow(message)
+    })
+
+    it('should be none when one of them is hidden once the commands are complete', () => {
+      const cli = app().addOption('--search-ext <e>', { required: false })
+      const { search } = cli.commands
+      search.whenComplete(() => {
+        search.overrideOption('ext', { hideFromConfig: true })
+      })
+      expect(cli.parseArgv([]).errors).toBeUndefined()
+    })
   })
 
   describe('the help', () => {

@@ -186,11 +186,18 @@ describe(`${config.name}() with presets by command`, () => {
       expect(own.optsOf('find', 'files')).toMatchObject({ depth: 4, presets: ['b'] })
     })
 
-    it('should list the default in the part of a group as one of no option, and of no preset', async () => {
+    it('should list the default in the part of a group as one of no option, and say where it may be', async () => {
       const app = create({ presets: nested.presets, defaults: { 'app find': { presets: ['gone'] } } })
       const printed = await app.run('config', 'check')
-      expect(printed).toMatch(/^defaults\/app find\/presets: [^\n]+$/)
-      expect(printed).not.toContain('The default of --presets')
+      expect(printed).toBe(
+        'defaults/app find/presets: Unexpected property, got ["gone"]. Set it in the part of: app find files ' +
+          '(stops app find, app find files)'
+      )
+    })
+
+    it('should name no part for a default of a command that has none below it', async () => {
+      const app = create({ defaults: { 'app find count': { presets: ['a'] }, 'app other': { presets: 5 } } })
+      expect(await app.run('config', 'check')).not.toContain('Set it in the part of')
     })
 
     it('should start a command from those of its own variable, not of that of a group', () => {
@@ -235,6 +242,23 @@ describe(`${config.name}() with presets by command`, () => {
         .use(config({ filepath: upath.join(testDir, 'variable.json'), history, presets: true }))
       vi.stubEnv(`${PREFIX}_CONFIG_PRESETS`, 'a')
       expect(cli.parseArgv([]).opts).toMatchObject({ configPresets: ['a'] })
+    })
+
+    it('should refuse an option with the variable of a --presets, whichever plugin is used first', () => {
+      const files = { filepath: upath.join(testDir, 'shared.json'), history: { dirpath: testDir } }
+      const withConfig = config({ ...files, defaults: true, presets: true })
+      const withEnv = env({ prefix: PREFIX })
+      const root = () => {
+        return new Command('app').addOption('--find-presets <x>', { required: false })
+      }
+      for (const cli of [root().use(withEnv).use(withConfig), root().use(withConfig).use(withEnv)]) {
+        cli.addCommand('find', (cmd) => {
+          return cmd.addOption('--flat')
+        })
+        expect(() => {
+          return cli.parseArgv([])
+        }).toThrow(`The variable ${PREFIX}_FIND_PRESETS is of two options`)
+      }
     })
 
     it('should save nothing with -s, and read no preset of a default above it', async () => {
