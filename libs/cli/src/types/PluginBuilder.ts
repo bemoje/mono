@@ -7,9 +7,9 @@ import type { SubCommands } from './SubCommands'
 import type { ValueSource } from './ValueSource'
 
 /**
- * What a plugin can do beyond what an app does: offer an object to other code, add to the app or check it once it is
- * declared, and change or complete what the user typed. A plugin gets it as its second parameter, beside the command
- * that uses the plugin.
+ * What only a plugin can do: offer an object to other code, wait until the app has declared its commands and options,
+ * change the options that the user typed, and look up those that the user did not type. A plugin gets it as its second
+ * parameter, beside the command that uses the plugin.
  */
 export type PluginBuilder<A extends Arguments, O extends Options, S extends SubCommands, P extends Plugins> = {
   /**
@@ -20,9 +20,9 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    * withClock.plugins.clock.now()
    * ```
    *
-   * The object is then among the plugins of the command, under `name`, and among those of every command below it. This
-   * function returns the command, typed with the object: return that from the plugin. Mount before you add anything
-   * else: a name that the command, or a command above or below it, already has is an error, and then nothing is added.
+   * Other code then finds the object under `name` among the plugins of the command, as above, and of every command below
+   * it. This function returns the command, typed with the object: return that from the plugin. Mount before you add
+   * anything else: a name that the command, or a command above or below it, already has is an error.
    */
   mount: <Name extends string, Api extends object>(
     name: Name,
@@ -32,11 +32,12 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
   /**
    * Add commands late, once the app has declared its own.
    *
-   * Use it in a plugin that brings a command, and that has to know the rest of the app to make it:
+   * Use it in a plugin that brings a command, and makes it from what the app says after it uses the plugin, such as its
+   * version:
    *
    * ```ts
    * pluginBuilder.onSetup(() => {
-   *   cmd.addCommand('about', (about) => about.setSummary(`What ${cmd.name} is.`))
+   *   cmd.addCommand('about', (about) => about.setSummary(`What ${cmd.name} ${cmd.version} is.`))
    * })
    * ```
    *
@@ -46,16 +47,21 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    *
    * A callback that is added while these callbacks run still runs, after the others. A callback that is added later
    * would never run, so adding it is an error. An error that a callback throws reaches the code that parses the command
-   * line or renders the help.
+   * line or renders the help. Nothing waits for an async callback, so one is an error.
+   *
+   * An option may be added here too. Another plugin may still add a command after your callback, so a callback that goes
+   * through the commands belongs to the next moment.
    */
   onSetup: (callback: () => void) => PluginBuilder<A, O, S, P>
 
   /**
    * Add options to commands, also to the commands that the app or another plugin added.
    *
+   * Use it to give an option to every command directly below this one:
+   *
    * ```ts
    * pluginBuilder.onCommandsAdded(() => {
-   *   for (const sub of Object.values(cmd.commands)) (sub as Command).addOption('--dry-run')
+   *   for (const sub of Object.values(cmd.commands)) if (sub instanceof Command) sub.addOption('--dry-run')
    * })
    * ```
    *
@@ -80,7 +86,11 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    *
    * The `callback` runs once for the whole app, after every callback that adds options and before the first command line
    * is parsed or the first help is rendered. It sees what every plugin added, whatever the order the plugins are used
-   * in. Adding a command, an argument or an option here is an error.
+   * in.
+   *
+   * Nothing is added here: a command, an argument, an option, a version or an override of an option is an error, because
+   * another callback may have read the app already. Only the methods of a command check this, so do not write to its
+   * lists of options or commands yourself.
    *
    * These callbacks run in the same order as the setup callbacks, and adding one too late is an error in the same way.
    */
@@ -92,11 +102,13 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    * Use it to let one option stand for others. A preset works this way: the options that the preset holds are put after
    * the option that names it.
    *
-   * The `transform` gets the options in the order they were typed, and the command that the command line is for. It
-   * returns the options to use in their place, and leaves the list it got as it is. It runs for every command line of
-   * the command that uses the plugin, and of the commands below it. The transforms of the root run first, and each
-   * transform gets what the one before it returned. An error that a transform throws is reported as an error of the
-   * command line.
+   * The `transform` gets the options in the order they were typed, and the command that the command line is for. The
+   * arguments that the user typed are not in the list, nor is the value of an option that the user did not type. The
+   * transform returns the options to use in their place, and leaves the list it got as it is.
+   *
+   * The transform runs for every command line of the command that uses the plugin, and of the commands below it. The
+   * transforms of the root run first, and each transform gets what the one before it returned. An error that a transform
+   * throws is reported as an error of the command line.
    */
   transformInput: (transform: InputTransform) => PluginBuilder<A, O, S, P>
 

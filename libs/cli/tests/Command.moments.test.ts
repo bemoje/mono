@@ -1,5 +1,6 @@
 import { Command } from '../src/Command'
 import type { ICommand } from '../src/types/ICommand'
+import type { Options } from '../src/types/Options'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
@@ -159,6 +160,18 @@ describe('the moments of an app', () => {
     }).toThrow('Cannot add a callback of onCommandsAdded to "x"')
   })
 
+  it.each(MOMENTS)('should refuse an async callback of %s, whose additions would come too late', (moment) => {
+    const cli = new Command('x')
+    cli.use(
+      on(moment, async () => {
+        await Promise.resolve()
+      })
+    )
+    expect(() => {
+      return cli.parseArgv([])
+    }).toThrow(`A callback of ${moment} returned a promise`)
+  })
+
   it('should throw on what a callback throws, and run the others, but not that one, at the next command line', () => {
     const { calls, note } = recorder()
     const failing = vi.fn(() => {
@@ -301,7 +314,7 @@ describe('onCommandsAdded', () => {
       return cli.parseArgv([])
     }).toThrow(
       'Cannot add the command "late" to "x" in a callback of onCommandsAdded: ' +
-        'add a command in onSetup, and an option in onSetup or onCommandsAdded.'
+        'add a command in onSetup, and anything else in onSetup or onCommandsAdded.'
     )
     expect(cli.parseArgv(['a', '-q']).opts).toMatchObject({ quiet: true })
   })
@@ -333,6 +346,12 @@ describe('onReady', () => {
         cmd.setVersion('1.0.0')
       },
     ],
+    [
+      'option override "help"',
+      (cmd: Command<[], Options>) => {
+        cmd.overrideOption('help', {})
+      },
+    ],
   ])('should refuse the %s, and add nothing', (what, add) => {
     const cmd = new Command('x')
     cmd.use(
@@ -343,11 +362,8 @@ describe('onReady', () => {
     expect(() => {
       return cmd.parseArgv([])
     }).toThrow(`Cannot add the ${what} to "x" in a callback of onReady`)
-    expect({ options: longNamesOf(cmd), args: cmd.arguments, version: cmd.version }).toEqual({
-      options: ['help'],
-      args: [],
-      version: undefined,
-    })
+    expect(cmd).toMatchObject({ arguments: [], optionOverrides: [], version: undefined })
+    expect(longNamesOf(cmd)).toEqual(['help'])
     expect(Object.keys(cmd.commands)).toEqual([])
   })
 

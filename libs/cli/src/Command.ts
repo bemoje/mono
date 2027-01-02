@@ -117,7 +117,9 @@ export class Command<
   arguments: Argument[]
   options: Option[]
   optionOverrides: OptionOverride[]
-  valueSources: ValueSource[]
+  // only a plugin adds to it
+  readonly #valueSources: ValueSource[] = []
+  readonly valueSources: readonly ValueSource[] = this.#valueSources
   commands: Subs
   /** main action handler executed when command is invoked */
   action?: ActionHandler<A, O, Subs, P>
@@ -145,7 +147,6 @@ export class Command<
     this.arguments = []
     this.options = []
     this.optionOverrides = []
-    this.valueSources = []
     this.commands = {} as Subs
     this.middleware = []
     this.helpExtensions = []
@@ -318,7 +319,7 @@ export class Command<
   }
 
   /**
-   * Add a feature that is made as a plugin, such as environment variables, a config file or Tab completion.
+   * Add a feature that comes as a plugin, such as environment variables, a config file or Tab completion.
    *
    * ```ts
    * new Command('app').use(env({ prefix: 'APP' })).use(completion())
@@ -326,11 +327,12 @@ export class Command<
    *
    * A plugin is a function. It gets this command, adds options, commands or middleware to it as an app does, and returns
    * it. Its second parameter is the plugin builder, for what only a plugin does: offer an object to other code, wait
-   * until the app has declared its commands, change what the user typed, or look up what the user did not type.
+   * until the app has declared its commands, change the options that the user typed, or look up those that the user did
+   * not type.
    *
    * ```ts
    * cli.use((cmd, pluginBuilder) => {
-   *   pluginBuilder.addValueSource({ name: 'file', valueOf: (option) => fromFile[option.name] })
+   *   pluginBuilder.addValueSource({ name: 'file', valueOf: (option) => valuesInFile[option.name] })
    *   return cmd
    * })
    * ```
@@ -366,7 +368,7 @@ export class Command<
         return pluginBuilder
       },
       addValueSource: (source) => {
-        this.valueSources.push(source)
+        this.#valueSources.push(source)
         return pluginBuilder
       },
     }
@@ -390,6 +392,7 @@ export class Command<
         `Cannot override "${refused}" of the option "${name}" of "${path}": only ${[...CHANGEABLE].join(', ')} may change.`
       )
     }
+    this.#moments.assertCanAdd('option override', name)
     const defined = pickBy(changes, (value) => {
       return value !== undefined
     })

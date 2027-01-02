@@ -6,16 +6,16 @@ const MOMENTS = ['onSetup', 'onCommandsAdded', 'onReady'] as const
 
 type Moment = (typeof MOMENTS)[number]
 
-type Addition = 'command' | 'argument' | 'option'
+type Addition = 'command' | 'argument' | 'option' | 'option override'
 
 // what an earlier callback of the moment may have relied on not being added
 const REFUSED_IN: Readonly<Record<Moment, readonly Addition[]>> = {
   onSetup: [],
   onCommandsAdded: ['command'],
-  onReady: ['command', 'argument', 'option'],
+  onReady: ['command', 'argument', 'option', 'option override'],
 }
 
-type MomentCallback = { moment: Moment; callback: () => void; isCalled?: boolean }
+type MomentCallback = { moment: Moment; callback: () => unknown; isCalled?: boolean }
 
 /**
  * The callbacks of a command for the moments that an app goes through once, before it parses its first command line or
@@ -39,7 +39,7 @@ export class CommandMoments {
   }
 
   /** Adds a callback, and throws for a moment that has ended. */
-  add(moment: Moment, callback: () => void): void {
+  add(moment: Moment, callback: () => unknown): void {
     if (this.#ofRoot().#hasEnded(moment)) {
       throw new Error(
         `Cannot add a callback of ${moment} to "${this.#cmd.name}": that moment has ended, so it would never run.`
@@ -59,7 +59,7 @@ export class CommandMoments {
     if (running && REFUSED_IN[running].includes(addition)) {
       throw new Error(
         `Cannot add the ${addition} "${name}" to "${this.#cmd.name}" in a callback of ${running}: ` +
-          'add a command in onSetup, and an option in onSetup or onCommandsAdded.'
+          'add a command in onSetup, and anything else in onSetup or onCommandsAdded.'
       )
     }
   }
@@ -112,7 +112,11 @@ export class CommandMoments {
       for (const waiting of round) {
         // first: one that throws is not called again
         waiting.isCalled = true
-        waiting.callback()
+        if (waiting.callback() instanceof Promise) {
+          throw new TypeError(
+            `A callback of ${moment} returned a promise: nothing waits for it, so what it adds may come too late.`
+          )
+        }
       }
       round = this.#waitingFor(moment)
     }

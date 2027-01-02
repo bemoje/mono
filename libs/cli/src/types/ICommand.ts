@@ -41,7 +41,7 @@ export interface ICommand {
   /** what it changes of options it has, for itself and for those below it, in the order made */
   optionOverrides?: OptionOverride[]
   /** where the values of its options, and of those below it, come from when they are not typed, in their order */
-  valueSources: ValueSource[]
+  readonly valueSources: readonly ValueSource[]
   /** its subcommands, by name */
   commands: { [name: string]: ICommand }
 }

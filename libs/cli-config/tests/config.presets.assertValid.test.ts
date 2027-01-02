@@ -1,12 +1,15 @@
+import { Command } from '@bemoje/cli/Command'
 import { afterAll } from 'vitest'
 import { config } from '../src/config'
 import { createApp } from './helpers/createApp'
 import { ofSearch } from './helpers/createApp'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import fs from 'fs-extra'
 import { it } from 'vitest'
 import { testDir } from './helpers/createApp'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
+import upath from 'upath'
 
 // its commands complete
 function appOf(content: object) {
@@ -39,16 +42,32 @@ describe(`${config.name}() presets assertValid`, () => {
   })
 
   it('should name the source of a default that is not of the config', () => {
-    const app = createApp({ defaults: { 'app search': { presets: ['gone'] } } })
-    app.cli.valueSources.unshift({
-      name: 'environment',
-      valueOf: ({ long }) => {
-        return long === 'presets' ? ['other'] : undefined
-      },
-    })
-    app.parse()
+    const filepath = upath.join(testDir, 'source', 'config.json')
+    fs.outputJsonSync(filepath, { defaults: { 'app search': { presets: ['gone'] } } })
+    const cli = new Command('app')
+      .use((cmd, pluginBuilder) => {
+        pluginBuilder.addValueSource({
+          name: 'environment',
+          valueOf: ({ long }) => {
+            return long === 'presets' ? ['other'] : undefined
+          },
+        })
+        return cmd
+      })
+      .use(
+        config({
+          filepath,
+          history: { dirpath: upath.join(testDir, 'source', 'history') },
+          defaults: true,
+          presets: true,
+        })
+      )
+      .addCommand('search', (cmd) => {
+        return cmd.addOption('-e, --ext [exts...]')
+      })
+    cli.parseArgv([])
     expect(() => {
-      return app.presets.assertValid()
+      return cli.plugins.config.presetsOf(cli.commands.search).assertValid()
     }).toThrow('The default of --presets from environment cannot be read: There is no preset other')
   })
 
