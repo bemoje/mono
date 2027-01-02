@@ -18,30 +18,33 @@ import { sectionLinesOf } from './internal/help/sectionLinesOf'
 import { setPropertyAttributes } from '@bemoje/object/setPropertyAttributes'
 import { truncateLine } from './internal/help/truncateLine'
 import { wrapLine } from './internal/help/wrapLine'
+import type { Command } from './Command'
 
-// the width of the help when the output is no terminal, which has its own
+// a terminal has a width of its own, and a pipe or a file has none
 const DEFAULT_HELP_WIDTH = 80
 
 const ITEM_INDENT = 2
 
-// the order of the lists is not that of the machine
+// the lists have the same order in every language that the machine is set to
 const SORT_LOCALE = 'en'
 
-// between a term and its description
+// this much space stands between a term and its description
 const SPACER_WIDTH = 2
 
 const ALIAS_SEPARATOR = ' | '
 
-// what an option takes, after its long flag: `<name>`, `[regexes...]`
+// what an option takes stands after its long flag: `<name>`, `[regexes...]`
 const OPTION_ARGUMENT = /(?<= )[<[].*$/
 
 /**
- * This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the
- * expected interface of the Command instance to parse, are both similar, but different and not compatible without
- * custom adaptations.
+ * Renders the help text of a command. To change how the help looks, change its settings or replace its methods in the
+ * callback that extends the help of a `Command`.
+ *
+ * It began as the Help class of the npm package commander. The two share many names, but one cannot be used for
+ * the other.
  */
 export class Help implements IHelp {
-  /** the command whose help this renders */
+  /** The command whose help is rendered. */
   protected readonly cmd: ICommand
   helpWidth: number = process.stdout.isTTY ? process.stdout.columns : DEFAULT_HELP_WIDTH
   minWidthToWrap: number = 40
@@ -57,13 +60,12 @@ export class Help implements IHelp {
     setPropertyAttributes(this, ['cmd'], { enumerable: false })
   }
 
-  /** sets the settings given and leaves the others as they are */
+  /** Change the settings that are in `settings`, and leave the others as they are. */
   setSettings(settings: HelpSettings): this {
     Object.assign(this, settings)
     return this
   }
 
-  /** the command whose arguments and options the command takes: its default subcommand, else itself */
   effectiveCommand(): ICommand {
     return findDefaultCommand(this.cmd) ?? this.cmd
   }
@@ -118,14 +120,14 @@ export class Help implements IHelp {
   }
 
   styleAncestorPath(segments: readonly string[], style: (str: string) => string): string {
-    // there is one: a path has the command itself
+    // a path is never empty, as the command itself is in it
     const last = segments.at(-1)!
     return segments.length > 1 ? `${style(segments.slice(0, -1).join(' '))} ${last}` : last
   }
 
   compareOptions(a: Option, b: Option): number {
-    // in the order of what the help shows first of each: its short flag, or its
-    // long one when it has none
+    // the help shows the short flag of an option first, or the long one where
+    // there is no short one
     const sortKey = (option: Option): string => {
       return option.short || option.long
     }
@@ -150,9 +152,9 @@ export class Help implements IHelp {
   }
 
   subcommandTerm(sub: ICommand): string {
-    // The aliases are a column of their own, also for a subcommand without one,
-    // so that the names line up. When no subcommand has an alias there is no
-    // column.
+    // The aliases have a column of their own, and a subcommand without an alias
+    // leaves it empty, so that the names line up. When no subcommand has an
+    // alias, there is no column
     const aliasWidth = this.longestSubcommandAliasLength()
     const subAlias = this.subcommandAlias(sub)
     const alias = aliasWidth
@@ -168,7 +170,6 @@ export class Help implements IHelp {
     return `${alias}${name}${options}${args ? ` ${args}` : ''}`
   }
 
-  /** the flags of the option, its long flag in the column of the long flags of `listed` */
   optionTerm(option: Option, listed: readonly Option[] = this.visibleOptions()): string {
     const shortWidths = listed.map((other) => {
       return splitFlags(other).shorts.length
@@ -256,10 +257,6 @@ export class Help implements IHelp {
     return sub.summary || sub.description.trim().split('\n')[0].split('. ')[0]
   }
 
-  /**
-   * the option as the help says it, also what is known only as the help is made, as the choices that are names of a
-   * file: an extension replaces this to add that
-   */
   optionAsShown(option: Option): Option {
     return option
   }
@@ -267,7 +264,8 @@ export class Help implements IHelp {
   optionDescription(option: Option): string {
     const cmd = this.effectiveCommand()
     const { value, sources } = defaultOf(option, cmd)
-    // the description of a default is that of the developer's alone
+    // a value from a source is not what the description of the default
+    // describes
     const ofSources = sources.length ? { defaultValue: value, defaultValueDescription: undefined, sources } : {}
     const negation = negationOf(option, getCommandOptions(cmd))
     return describeItem({ ...this.optionAsShown(option), ...ofSources, negation })
@@ -287,8 +285,8 @@ export class Help implements IHelp {
     visibleItems: readonly T[],
     getGroup: (item: T) => string
   ): Map<string, T[]> {
-    // The groups come in the order of the unsorted items, and the items of each
-    // in the order of the visible ones.
+    // the groups are in the order of the unsorted items, and the items of a
+    // group in the order of the visible ones
     const groups = new Map<string, T[]>(
       unsortedItems.map((item) => {
         return [getGroup(item), []]
@@ -312,9 +310,8 @@ export class Help implements IHelp {
   }
 
   styleUsage(str: string): string {
-    // Usage has lots of parts the user might like to color separately! Assume
-    // default usage string which is formed like:
-    //    command subcommand [opts] [cmd] <foo> [bar]
+    // Each part of the usage line has a color of its own. By default the line
+    // is formed like `app build [opts] [cmd] <foo> [bar]`
     return str
       .split(' ')
       .map((word: string, index, arr) => {
@@ -363,7 +360,7 @@ export class Help implements IHelp {
   }
 
   styleOptionTerm(str: string): string {
-    // Formed like `-i, --interactive` or `-t, --text [regexes...]`
+    // the term is formed like `-i, --interactive` or `-t, --text [regexes...]`
     const styled = str.replace(OPTION_ARGUMENT, (argument) => {
       return colors.dim(argument)
     })
@@ -371,8 +368,8 @@ export class Help implements IHelp {
   }
 
   styleSubcommandTerm(str: string): string {
-    // Formed like `s | subcommand [opts] <foo> [bar]`: the column of the
-    // aliases is there only when there is one
+    // The term is formed like `s | subcommand [opts] <foo> [bar]`. The column
+    // of the aliases is there only when a subcommand has one
     const separatorAt = str.indexOf(ALIAS_SEPARATOR)
     const aliases = separatorAt === -1 ? '' : str.slice(0, separatorAt)
     const term = separatorAt === -1 ? str : str.slice(separatorAt + ALIAS_SEPARATOR.length)
@@ -427,11 +424,12 @@ export class Help implements IHelp {
     if (!description) {
       return indent + term
     }
-    // Pad the term out to a consistent width, so descriptions are aligned.
+    // the term is padded to the same width for each item, so the descriptions
+    // line up
     const paddedTerm = term.padEnd(termWidth + term.length - this.displayWidth(term))
     const descriptionWidth = this.helpWidth - termWidth - SPACER_WIDTH - ITEM_INDENT
-    // wrapping would break the lines that the description is laid out in;
-    // cutting them keeps them
+    // wrapping would move the line breaks of a description that is laid out by
+    // hand, and cutting its lines does not
     const isLaidOutByHand = this.truncateOrWrap === 'wrap' && this.preformatted(description)
     const isFitted = descriptionWidth >= this.minWidthToWrap && !isLaidOutByHand
     const lines = isFitted
@@ -486,7 +484,7 @@ export class Help implements IHelp {
   }
 }
 
-// split where the long flag starts
+// the long flag starts at the first `--`
 function splitFlags({ flags }: Option): { shorts: string; long: string } {
   const longStart = flags.indexOf('--')
   return { shorts: flags.slice(0, longStart), long: flags.slice(longStart) }

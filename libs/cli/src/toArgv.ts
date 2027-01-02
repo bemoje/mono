@@ -1,17 +1,28 @@
 import type { ParsedInput } from './types/ParsedInput'
 import type { ParsedOption } from './types/ParsedOption'
 import { isOptionLike } from './internal/parsing/isOptionLike'
+import type { parseOptions } from './parseOptions'
 
 /**
- * Writes options and arguments as the words that give them, the inverse of reading them: the order and the names are
- * kept, also of what is turned off. A value that starts with a dash is written in one word with its long name, and an
- * implicit value is not written. Arguments come before the options, which would else take them for values, or after
- * them and `--` when one starts with a dash.
+ * Write options and arguments as argv, which is the opposite of `parseOptions`. Use it to save a command line, or to
+ * hand it to another program.
+ *
+ * ```ts
+ * const input = parseOptions(['--ext', 'ts', 'md', '--', 'src'], declared)
+ * toArgv(input) // ['src', '--ext', 'ts', 'md']
+ * ```
+ *
+ * The options keep their order and their flags. The arguments come first, because an option that takes a list would
+ * take them for its values. When an argument starts with a dash, they come last, after `--`. A value that starts with a
+ * dash is written in one item with its long flag: `--text=-x`.
  */
 export function toArgv(
   { options, args }: ParsedInput,
   settings: {
-    /** each option is named by its long flag, however it was named: for words that are read later */
+    /**
+     * Whether each option is written with its long flag, also when its short flag was typed. Use it for argv that is
+     * saved, and parsed at a later time.
+     */
     longNames?: boolean
   } = {}
 ): string[] {
@@ -29,7 +40,8 @@ function itemsOf(
   { longNames }: { longNames?: boolean }
 ): string[] {
   const long = `--${isNegated ? 'no-' : ''}${option.long}`
-  // a digit as a short flag would be read as the value of the option before it
+  // a digit as a short flag would be parsed as the value of the option before
+  // it
   const name = !longNames && isOptionLike(rawName) ? rawName : long
   if (!values.length) {
     return [name]

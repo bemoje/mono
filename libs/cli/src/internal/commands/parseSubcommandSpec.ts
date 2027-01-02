@@ -1,12 +1,14 @@
 /**
- * The name and the aliases of a subcommand as it is added: by its name alone, or after its aliases, each before a `|`.
- * `'s | search'` is `'search'` with the alias `'s'`.
+ * Gets the name and the aliases out of what a subcommand is added by: `'s | search'` gives the name `'search'` and the
+ * alias `'s'`. Each alias stands before the name, followed by a `|`.
+ *
+ * @throws When the name or an alias is empty.
  */
 export function parseSubcommandSpec(spec: string): { name: string; aliases: string[] } {
   const names = spec.split('|').map((part) => {
     return part.trim()
   })
-  // there is one: a split string has a part
+  // a text that is split has at least one part
   const name = names.pop()!
   if (!name || names.includes('')) {
     throw new Error(

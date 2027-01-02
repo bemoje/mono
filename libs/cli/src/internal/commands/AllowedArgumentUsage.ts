@@ -4,8 +4,8 @@ import type { HasSubcommands } from './HasSubcommands'
 import type { OptionalArgumentUsage } from './OptionalArgumentUsage'
 import type { OptionalVariadicArgumentUsage } from './OptionalVariadicArgumentUsage'
 
-// the usages an argument may have after those the command has: only an
-// optional one after an optional one
+// after an optional argument only an optional one can come, and after a list
+// none
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type InferArgumentUsage<T extends Command<any, any, any, any>> =
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -18,8 +18,10 @@ type InferArgumentUsage<T extends Command<any, any, any, any>> =
     : never
 
 /**
- * Helper type to infer allowed argument usage patterns based on the command's existing argument types. None on a
- * command with subcommands: a word after its name could then be either.
+ * Allows the `Usage` of a new argument only where the argument can come after the arguments that the command has.
+ *
+ * No argument can be added to a command with subcommands: nothing would tell whether an item of argv is the name of a
+ * subcommand or an argument.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AllowedArgumentUsage<T extends Command<any, any, any, any>, Usage extends ArgumentUsage> =

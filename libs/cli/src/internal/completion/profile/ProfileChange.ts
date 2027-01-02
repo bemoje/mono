@@ -1,8 +1,11 @@
-/** What an install or an uninstall makes of the text of a profile. */
+/** What an install or an uninstall changes in the text of a profile. */
 export type ProfileChange = {
   text: string
-  /** what is in it no more, or only in the new block */
+  /** The lines that are taken out, or that stand only in the new block now. */
   taken: string
-  /** the numbers of the lines that hold one of the app, but are more, or part of more: they stay */
+  /**
+   * The numbers of the lines that have a line of the app in them and stay, because they hold more, or are part of
+   * something longer.
+   */
   left: readonly number[]
 }

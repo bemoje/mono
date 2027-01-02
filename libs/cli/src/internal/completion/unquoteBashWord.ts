@@ -1,4 +1,6 @@
-/** The word as bash reads it: without its quotes and backslashes, also one whose quote is not closed yet */
+/**
+ * Removes the quotes and the backslashes from a word, as bash does when it reads one. The last quote may be open still.
+ */
 export function unquoteBashWord(word: string): string {
   return word.replaceAll(
     /'([^']*)'?|"((?:\\[\s\S]|[^"\\])*)"?|\\([\s\S])?/g,

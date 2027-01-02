@@ -1,7 +1,8 @@
 /**
- * Run `work` inside the middleware given, the first outermost, and give what `work` returned: undefined when a
- * middleware did not call the next it was given, which ends the run there. A second such call by one middleware
- * throws.
+ * Runs `work` inside the `middleware`, of which the first is outermost, and resolves to what `work` returned. When a
+ * middleware does not call its second parameter, the run ends there, and the result is undefined.
+ *
+ * @throws When a middleware calls its second parameter twice.
  */
 export async function runMiddleware<Context>(
   middleware: readonly ((ctx: Context, next: () => Promise<unknown>) => unknown)[],

@@ -1,10 +1,10 @@
 import type { CompletionSetup } from './CompletionSetup'
 import { findPowerShellProfile } from './findPowerShellProfile'
 
-// Each word is handed over in hex: PowerShell drops an empty word, changes a
-// quote on the way to a program, and a script or a batch file in front of the
-// program reads words again. A candidate comes back percent-encoded, in ASCII,
-// which any code page reads
+// Each item of argv is handed over in hex. PowerShell drops an empty item and
+// changes a quote on the way to a program, and a script or a batch file in
+// front of the program parses the items again. A candidate comes back
+// percent-encoded, in ASCII, which any code page reads
 const SCRIPT = String.raw`Register-ArgumentCompleter -Native -CommandName __NAMES__ -ScriptBlock {
   param($wordToComplete, $commandAst, $cursorPosition)
   # The program, also where a function of that name stands in front of it
@@ -47,10 +47,10 @@ const SCRIPT = String.raw`Register-ArgumentCompleter -Native -CommandName __NAME
   }
 }`
 
-// what is read as one plain word also where it is not quoted
+// PowerShell reads such a name as one plain word, also without quotes
 const PLAIN_NAME = /^\w[\w.-]*$/
 
-// it takes a curly quote for a straight one
+// PowerShell takes a curly quote for a straight one
 const SPANS = new RegExp(
   [
     '`[^]',
@@ -64,7 +64,7 @@ const SPANS = new RegExp(
   'g'
 )
 
-/** Completion in PowerShell 7 and Windows PowerShell 5.1. */
+/** What Tab completion does in PowerShell 7 and in Windows PowerShell 5.1. */
 export const POWERSHELL_COMPLETION: Readonly<CompletionSetup> = {
   title: 'PowerShell',
   profile: '$PROFILE',
@@ -76,7 +76,7 @@ export const POWERSHELL_COMPLETION: Readonly<CompletionSetup> = {
     return [`if (Get-Command ${program} -ErrorAction SilentlyContinue) { ${bare} }`, bare]
   },
   spans: SPANS,
-  // not at a {, as an empty block is no error
+  // a line that ends in { is whole, as an empty block is no error
   unfinished: /(?:`|(?:[|,(=+]|&&)[ \t]*)$/,
   loadCommand: (filepath) => {
     return `. ${filepath === undefined ? '$PROFILE' : quote(filepath)}`
@@ -86,7 +86,8 @@ export const POWERSHELL_COMPLETION: Readonly<CompletionSetup> = {
       __NAMES__: names.map(asExpression).join(', '),
       __PROGRAM__: asExpression(names[0]),
     }
-    // in one go: a name may be that of a part
+    // all marks are replaced at once, as a name of the app may look like one of
+    // them
     return SCRIPT.replaceAll(/__[A-Z]+__/g, (part) => {
       return parts[part]
     })
@@ -103,8 +104,8 @@ function quote(text: string): string {
   return `'${text.replaceAll(/['\u2018-\u201B]/g, '$&$&')}'`
 }
 
-// in ASCII: a letter that a code page garbles, that of a terminal or of Windows
-// PowerShell as it reads a profile, may come out as a quote
+// The name is written in ASCII. A code page of a terminal, or of Windows
+// PowerShell as it reads a profile, can turn another letter into a quote
 function asExpression(name: string): string {
   return /^[ -~]*$/.test(name)
     ? quote(name)

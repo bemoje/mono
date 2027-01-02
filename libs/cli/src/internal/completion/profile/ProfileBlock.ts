@@ -1,17 +1,20 @@
 import type { CompletionSetup } from '../CompletionSetup'
 
-/** What the profile of a shell holds of an app. */
+/** The lines that complete an app in the profile of a shell: one line that loads the script, between two comments. */
 export type ProfileBlock = {
-  /** the comment before the line */
+  /** The comment before the line. */
   start: string
-  /** what loads the script */
+  /** The line that loads the script. */
   line: string
-  /** the comment after the line */
+  /** The comment after the line. */
   end: string
-  /** that comment where a line end was added before the block, which goes with it again */
+  /**
+   * The comment after the line, where the install first had to add a line end to the last line of the profile. The
+   * uninstall then takes that line end out too.
+   */
   endAfterAdded: string
-  /** the lines that load the script where they stand without the comments, also those of before */
+  /** The lines that load the script without the comments around them, also the lines of earlier versions. */
   looseLines: readonly string[]
-  /** how the language of the profile spans lines */
+  /** What can go on over several lines in the language of the profile. */
   syntax: Pick<CompletionSetup, 'spans' | 'unfinished'>
 }

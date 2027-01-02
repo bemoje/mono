@@ -7,7 +7,7 @@ import type { PluginApis } from '../../types/PluginApis'
 import type { RequiredOptionOptions } from './RequiredOptionOptions'
 import type { RequiredVariadicOptionOptions } from './RequiredVariadicOptionOptions'
 
-/** The options of an option of any kind: the fields of all kinds in one */
+/** What can be set for an option of any kind: the fields of all kinds in one type. */
 export type OptionOptions<P extends PluginApis = {}> = AllUnionFields<
   | BooleanOptionOptions<P>
   | RequiredOptionOptions<OptionValueType, P>

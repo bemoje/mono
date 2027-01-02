@@ -11,9 +11,13 @@ import { collectFromRoot } from './internal/commands/collectFromRoot'
 type Answer = { source: ValueSource; value: Options[string] }
 
 /**
- * What an option of a command has when it is not typed: the answer of the first source that gives one, else the
- * default of the developer, as it holds on the command. A list that adds to its default has that and every answer, the
- * developer's first, down to a source that replaces the default.
+ * Get the value that an option has on a command when the user does not type it: the value of a value source, or else
+ * the default of the option. The result also says which sources the value is from.
+ *
+ * The sources of the root are asked first, and the first source that has a value wins. A list that adds to its default
+ * has the values of the default and of every source, until a source says that its value replaces the rest.
+ *
+ * A value that cannot be used is no exception: the result says why it cannot.
  */
 export function defaultOf(asked: Option, cmd: ICommand): OptionDefault {
   const option = applyOverrides(asked, cmd)
@@ -28,7 +32,7 @@ export function defaultOf(asked: Option, cmd: ICommand): OptionDefault {
     return !replacesRest(source, option)
   })
   return {
-    // what nothing is added to is as it is
+    // a list that nothing is added to stays as it is, also with a value twice
     value: isAdded ? applied.reduce<Options[string]>(addedTo, []) : applied[0],
     sources: answers.map(({ source }) => {
       return source
@@ -37,8 +41,8 @@ export function defaultOf(asked: Option, cmd: ICommand): OptionDefault {
   }
 }
 
-// those of the root first, until one takes the place of all that is below it.
-// The answers are the last asked first
+// This asks the sources of the root first, and stops at a value that replaces
+// the rest. The source that was asked last comes first in the answers
 function askSources(option: Option, cmd: ICommand): { answers: Answer[]; error?: string } {
   const answers: Answer[] = []
   let error: string | undefined

@@ -15,17 +15,20 @@ import { resolveArguments } from './resolveArguments'
 import { sort } from '@bemoje/iter/sort'
 import { toError } from '@bemoje/fn/toError'
 
-// an unknown option has no name among those of the command
+// the error of an unknown option has no `optionName`
 type LineError = { message: string; optionName?: string }
 
 /**
- * Reads the words for a command: the options it takes, the value of each, also where it is not given, and the value of
- * each argument.
+ * Parses argv for a command: the value of each option, also of the options that were not typed, and the value of each
+ * argument. The errors are in the result.
  */
 export function parseCommandLine(
   cmd: ICommand,
   argv: readonly string[],
-  /** change the options and arguments typed before the values are made, each what the one before returned */
+  /**
+   * Change the typed options and arguments before the other values are looked up. Each gets what the one before it
+   * returned.
+   */
   inputTransforms: readonly InputTransform[] = []
 ): ParsedCommandLine {
   const options = getCommandOptions(cmd)
@@ -55,7 +58,8 @@ export function parseCommandLine(
   }
 }
 
-// where one throws, what was typed is kept, for the action of an option
+// when a transform throws, the input is used as it was typed, so that the
+// action of an option such as `--help` can still run
 function transformInput(
   typed: ParsedInput,
   inputTransforms: readonly InputTransform[],
@@ -71,8 +75,8 @@ function transformInput(
   }
 }
 
-// of each option that is not given, and of each list that adds to what is. One
-// with a problem has no value
+// This gives the values of the options that were not typed, and of the lists
+// that add to their default. An option with an error gets no value
 function valuesNotTyped(
   cmd: ICommand,
   options: readonly Option[],
@@ -100,8 +104,8 @@ function valuesNotTyped(
   return { values: Object.fromEntries(values), errors }
 }
 
-// whether an unknown option can be a value by its name: a property named
-// __proto__ cannot be set, and that of an option is its value
+// An unknown option gets a value under a name that no option of the command
+// has. A property named `'__proto__'` cannot be set
 function freeNamesOf(options: readonly Option[]): (name: string) => boolean {
   const optionNames = new Set([
     '__proto__',
@@ -114,7 +118,7 @@ function freeNamesOf(options: readonly Option[]): (name: string) => boolean {
   }
 }
 
-// of each unknown option that is a value by its name
+// this gives the unknown options that get a value
 function unknownOf(
   tokens: readonly Token[],
   isFreeName: (name: string) => boolean
@@ -131,7 +135,8 @@ function unknownOf(
   return { values: Object.fromEntries(values), messages: Object.fromEntries(messages) }
 }
 
-// also an unknown option that is no value, which has no other place to be said
+// an unknown option that gets no value is an error here, as nothing else says
+// it
 function errorsOf(tokens: readonly Token[], isFreeName: (name: string) => boolean): LineError[] {
   return tokens.flatMap((token) => {
     if ('unknown' in token) {
@@ -141,8 +146,9 @@ function errorsOf(tokens: readonly Token[], isFreeName: (name: string) => boolea
   })
 }
 
-// without this, an option named as a property of every object would have that
-// property read as its value
+// an option can be named as a property of every object, such as
+// `'constructor'`, and that property would then look like the value of the
+// option
 function noValueOfInheritedNames(options: readonly Option[]): Record<string, undefined> {
   const inherited = options.filter((option) => {
     return option.name in Object.prototype

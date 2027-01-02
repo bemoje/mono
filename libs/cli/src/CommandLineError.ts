@@ -1,10 +1,14 @@
+import type { ParseArgvResult } from './types/ParseArgvResult'
+
 /**
- * What running a parsed command line rejects with when it is not valid: an option that is not known, an argument that
- * is missing, a value that is not allowed. The message of the error has a line for each problem.
+ * The error of a command line that is not valid, such as one with an unknown option or without a required argument.
+ * Executing the `ParseArgvResult` of such a command line rejects with it.
+ *
+ * The message of the error has one line for each error of the command line.
  */
 export class CommandLineError extends Error {
   constructor(
-    /** a message for each problem */
+    /** One message for each error of the command line. */
     readonly errors: readonly string[]
   ) {
     super(errors.join('\n'))

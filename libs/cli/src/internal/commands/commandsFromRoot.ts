@@ -1,8 +1,8 @@
 import type { ICommand } from '../../types/ICommand'
 import { getCommandAndAncestors } from '../../getCommandAndAncestors'
 
-/** The commands from the root down to the command, itself the last. */
+/** Lists the commands from the root down to a command, which is the last. */
 export function commandsFromRoot<C extends ICommand>(cmd: C): C[] {
-  // typed as the command is: its ancestors are of the same class
+  // the commands above are of the same class, so they have the type of `cmd`
   return getCommandAndAncestors(cmd).reverse() as C[]
 }

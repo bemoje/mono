@@ -3,9 +3,10 @@ import { haveOneShortFlag } from './haveOneShortFlag'
 import { withoutShort } from './withoutShort'
 
 /**
- * The options and a built-in one, which gives way to those that are there: it is left out where one of the user has its
- * long name, and keeps only its long name where one has its short flag. It comes in place of a built-in one with its
- * long name.
+ * Adds a built-in option to a list, where it gives way to the options that are there. It is not added when an option of
+ * the user has its long flag, and it loses its short flag when another option has that.
+ *
+ * It replaces a built-in option with the same long flag.
  */
 export function withBuiltinOption(options: readonly Option[], builtin: Option): Option[] {
   const isReplaced = options.some((option) => {

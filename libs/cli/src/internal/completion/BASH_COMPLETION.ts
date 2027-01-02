@@ -3,9 +3,9 @@ import os from 'node:os'
 import path from 'node:path'
 import { unquoteBashWord } from './unquoteBashWord'
 
-// The words go to the program as its arguments, and a candidate comes back
-// percent-encoded, to be quoted as the word at the cursor is: neither is ever
-// read as code. A \${ of bash is written with a backslash: the template would
+// Argv goes to the program as its arguments, and a candidate comes back
+// percent-encoded, to be quoted as the word at the cursor is. Neither is ever
+// run as code. A \${ of bash is written with a backslash, as the template would
 // take it for its own
 const SCRIPT = String.raw`function __FUNCTION__ {
   # bash hands over what a candidate replaces: the word up to the cursor, from after its last = or : or an open quote
@@ -62,13 +62,13 @@ const SCRIPT = String.raw`function __FUNCTION__ {
 }
 complete -o default -F __FUNCTION__ -- __NAMES__`.replaceAll(String.raw`\${`, '${')
 
-// what is read as one plain word also where it is not quoted
+// bash reads such a name as one plain word, also without quotes
 const PLAIN_NAME = /^\w[\w.-]*$/
 
 const SPANS = new RegExp(
   [
     String.raw`\\[^]`,
-    // a here-document, to the line that ends it
+    // a here-document goes on to the line that ends it
     String.raw`(?<!<)<<-?[ \t]*(['"]?)\\?([\w.-]+)\1(?![\w.-])[^]*?[\r\n]\t*\2(?![^\r\n])`,
     String.raw`(?<![^\s;|&()])#.*`,
     String.raw`\$'(?:\\[^]|[^\\'])*'`,
@@ -78,12 +78,12 @@ const SPANS = new RegExp(
   'g'
 )
 
-/** Completion in bash. */
+/** What Tab completion does in bash. */
 export const BASH_COMPLETION: Readonly<CompletionSetup> = {
   title: 'bash',
   profile: '~/.bashrc',
   findProfile: async () => {
-    // HOME first, as bash does, also Git's on Windows
+    // HOME comes first, as in bash itself and in the bash of Git on Windows
     return path.join(process.env.HOME || os.homedir(), '.bashrc')
   },
   profileLines: (name, command) => {
@@ -102,13 +102,14 @@ export const BASH_COMPLETION: Readonly<CompletionSetup> = {
       __PROGRAM__: quote(names[0]),
       __NAMES__: names.map(quote).join(' '),
     }
-    // in one go: a name may be that of a part
+    // all marks are replaced at once, as a name of the app may look like one of
+    // them
     return SCRIPT.replaceAll(/__[A-Z]+__/g, (part) => {
       return parts[part]
     })
   },
   argvOf: (handed) => {
-    // after the --
+    // the first item is the `--` before argv
     return handed.slice(1).map(unquoteBashWord)
   },
 }

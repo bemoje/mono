@@ -3,10 +3,10 @@ import { findCommand } from '../../findCommand'
 import { findFirstArgumentIndex } from './findFirstArgumentIndex'
 
 /**
- * Index in argv of the subcommand named by the first word that is neither an option nor an option's value, so that
- * options of the parent (which the subcommand inherits) may come before the subcommand's name. -1 when that word names
- * no subcommand, or when there is no such word before `--`. Which words are options and their values is read by the
- * options of `parsedAs`.
+ * Finds where the name of a subcommand is in `argv`, or -1 when the first argument names no subcommand.
+ *
+ * Options may come before the name, because the subcommand inherits them. The options of `parsedAs` tell which items
+ * are options and which are their values.
  */
 export function findSubcommandIndex(cmd: ICommand, argv: readonly string[], parsedAs: ICommand = cmd): number {
   const index = findFirstArgumentIndex(parsedAs, argv)

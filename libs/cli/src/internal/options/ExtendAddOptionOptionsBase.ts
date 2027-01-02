@@ -24,9 +24,12 @@ type OptionOptionsBase<P extends PluginApis> = Omit<
   | 'addsToDefault'
   | 'action'
 > & {
-  /** as that of an option, typed with the plugins of the command it is added to */
+  /**
+   * Runs in place of the action of the command when the option is typed, as `--help` does. Its context has the plugins
+   * of the command that the option is added to.
+   */
   action?: OptionActionHandler<Arguments, Options, SubCommands, P>
 }
 
-/** The options of an option, with the fields that only some kinds of option take */
+/** What can be set for every kind of option, together with the fields `T` that only some kinds have. */
 export type ExtendAddOptionOptionsBase<T extends object, P extends PluginApis> = Simplify<OptionOptionsBase<P> & T>

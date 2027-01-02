@@ -4,12 +4,14 @@ import type { ICommand } from '../../types/ICommand'
 import { choiceError } from '../values/choiceError'
 
 /**
- * What is wrong with a command line that was read for a command, a message each: the value of an option, an argument
- * or an option that is missing or not allowed, and a word that the command does not take. Nothing when it is valid.
+ * Checks a command line that was parsed for a command. It gives one message for each error, or undefined when the
+ * command line is valid.
+ *
+ * An error is a value that is not valid, an unknown option, a missing option or argument, or an argument too many.
  */
 export function findCommandLineErrors(cmd: ICommand, line: ParsedCommandLine): string[] | undefined {
-  // what an option has cannot be told when an input transform failed: its
-  // choices and whether it is missing are not checked
+  // when an input transform failed, the value that an option would have is not
+  // known, so its choices and a missing option are not checked
   const isTransformed = line.inputTransformError === undefined
   const errors = [
     ...line.valueErrors,
@@ -51,7 +53,7 @@ function optionValueErrors({
   })
 }
 
-// not for one whose value already has an error
+// an option whose value has an error is not missing
 function missingOptionErrors({ values, options, invalid }: ParsedCommandLine): string[] {
   return options
     .filter((option) => {
@@ -62,7 +64,7 @@ function missingOptionErrors({ values, options, invalid }: ParsedCommandLine): s
     })
 }
 
-// a variadic argument takes any number of words
+// a variadic argument takes every argument that is left
 function unexpectedArgumentErrors(cmd: ICommand, args: readonly string[]): string[] {
   if (
     cmd.arguments.some((argument) => {
@@ -72,8 +74,8 @@ function unexpectedArgumentErrors(cmd: ICommand, args: readonly string[]): strin
     return []
   }
   const unexpected = args.slice(cmd.arguments.length)
-  // a command with subcommands has no arguments of its own: the words after an
-  // unknown name were meant for it
+  // a command with subcommands has no arguments of its own, so the first one
+  // was meant as a subcommand, and the rest was meant for that
   const hasSubcommands = Object.keys(cmd.commands).length > 0
   return hasSubcommands
     ? unexpected.slice(0, 1).map((argument) => {
@@ -84,7 +86,7 @@ function unexpectedArgumentErrors(cmd: ICommand, args: readonly string[]): strin
       })
 }
 
-// an empty list is a variadic argument or option without values
+// a variadic argument or option without values is an empty list
 function isEmpty(value: unknown): boolean {
   return value === undefined || (Array.isArray(value) && value.length === 0)
 }

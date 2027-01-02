@@ -1,26 +1,28 @@
 import type { ParsedOption } from '../../types/ParsedOption'
 
 /**
- * What one word of a command line says, at its place in the words. A word that is the value of an option says nothing
- * of its own: it is among the values of that option.
+ * What an item of argv means, with its place in argv as the `index`. Short flags that are typed together are one token
+ * each.
+ *
+ * The value of an option is no token of its own: it is among the values of the option.
  */
 export type Token = { index: number } & (
   | { parsed: ParsedOption }
-  /** an option that is wrongly given */
+  /** An option of the command that was typed with an error, such as without the value that it needs. */
   | {
       error: {
         rawName: string
         message: string
-        /** the name of the option at fault */
+        /** The name of the option in camel case. */
         optionName: string
-        /** what was written is no option of the command, as the negation of one that takes a value */
+        /** Whether the command has no such flag, as `--no-output` for an option that cannot be turned off. */
         isNoOption?: boolean
       }
     }
-  /** an option that the command does not have, and what is said of it */
+  /** An option that the command does not have, with the error message. */
   | { unknown: { rawName: string; name: string; value: string | boolean; message: string } }
-  /** a word that is no option, nor the value of one */
+  /** An argument: a value that was typed without a flag. */
   | { argument: string }
-  /** the `--` that ends the options */
+  /** The `--` that ends the options. */
   | { isEndOfOptions: true }
 )

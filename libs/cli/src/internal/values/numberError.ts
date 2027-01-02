@@ -1,9 +1,10 @@
-// no exponent, other base, plus sign, bare point or whitespace
+// an exponent, another base, a plus sign, a bare point and a space are not
+// allowed
 const PLAIN_DECIMAL = /^-?\d+(\.\d+)?$/
 
-/** What is wrong with a word of a number option: nothing when it is a plain decimal, as `-3` and `0.5` are */
+/** Says why a text is no number, or gives undefined when it is a plain decimal number, such as `-3` or `0.5`. */
 export function numberError(text: string): string | undefined {
-  // enough digits are no finite number
+  // a number with very many digits would become infinite
   const isNumber = PLAIN_DECIMAL.test(text) && Number.isFinite(Number(text))
   return isNumber ? undefined : `Got \`${text}\`. Expected a number.`
 }

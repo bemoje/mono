@@ -4,8 +4,10 @@ import type { OptionOverride } from '../../types/OptionOverride'
 import { collectFromRoot } from '../commands/collectFromRoot'
 
 /**
- * The option as it holds on the command: as the overrides of the commands above it and then its own leave it, so the
- * nearest wins. The option itself when there are none, as for a built-in one.
+ * Gives an option as it is on a command, with the changes that are made by overrides on the commands above it and on
+ * the command itself. The change that is nearest to the command wins.
+ *
+ * An option without overrides is given back as it is, and so is a built-in option, which has none.
  */
 export function applyOverrides(option: Option, cmd: ICommand): Option {
   if (option.builtin) {
@@ -20,7 +22,7 @@ export function applyOverrides(option: Option, cmd: ICommand): Option {
     .reduce(withChanges, option)
 }
 
-// what was said of the default before says nothing of the new one
+// the description of the old default does not describe the new one
 function withChanges(option: Option, { changes }: OptionOverride): Option {
   const ofDefaultBefore = changes.defaultValue === undefined ? {} : { defaultValueDescription: undefined }
   return { ...option, ...ofDefaultBefore, ...changes }

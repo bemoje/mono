@@ -1,8 +1,11 @@
-/** Adds the entry to the end of the list, and gives what takes it out again, to be called once at most. */
+/**
+ * Adds an entry to the end of a list, and returns the function that takes it out again. Call that function only once.
+ */
 export function addRemovable<T>(list: T[], entry: T): () => void {
   list.push(entry)
   return () => {
-    // the last: another plugin may have added the same one before
+    // this takes out the last one, as another plugin may have added the same
+    // entry before
     list.splice(list.lastIndexOf(entry), 1)
   }
 }

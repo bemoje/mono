@@ -7,7 +7,12 @@ import { getCommandOptions } from '../../getCommandOptions'
 import { haveOneShortFlag } from '../options/haveOneShortFlag'
 import { apiNamesWithin } from './apiNamesWithin'
 
-/** Throws where a command that was made elsewhere cannot be a subcommand of the parent, under the name given. */
+/**
+ * Checks that a command that was created on its own can become a subcommand of the `parent`, under this `name`.
+ *
+ * @throws When the command is a subcommand already, when the `parent` is below it, or when the name of one of its
+ * options, plugins or aliases is taken.
+ */
 export function assertCanAdopt(parent: AnyCommand, name: string, made: AnyCommand): void {
   const error =
     placeError(parent, made) ?? optionError(parent, made) ?? pluginError(parent, made) ?? aliasError(parent, made)

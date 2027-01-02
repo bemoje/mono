@@ -1,15 +1,18 @@
 import { STYLE_CODE } from './STYLE_CODE'
 
-// the whitespace a line starts with, which style codes may come before
+// style codes may come before the space that a line starts with
 const INDENT = new RegExp(`^(?:${STYLE_CODE.source})*(\\s*)`)
 
-/** The line broken at whitespace into lines of at most `width`: one that goes on starts at the indent of the line. */
+/**
+ * Breaks a line at whitespace into lines of at most `width`. Each new line starts with the indent of the original line.
+ * A word that is longer than `width` stays whole.
+ */
 export function wrapLine(line: string, width: number, displayWidth: (text: string) => number): string[] {
   const chunks = line.match(/\s*\S+/g)
   if (!chunks) {
     return ['']
   }
-  // it matches any line: the indent may be empty
+  // the pattern matches every line, as the indent may be empty
   const indent = INDENT.exec(line)![1]
   const lines: string[] = []
   let current = chunks[0]

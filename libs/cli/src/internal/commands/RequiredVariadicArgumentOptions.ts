@@ -1,4 +1,4 @@
 import type { ExtendArgumentOptionsBase } from './ExtendArgumentOptionsBase'
 
-/** Required variadic argument accepting variadic values. Usage: `<name...>` */
+/** What can be set for an argument that takes one value or more, which is declared as `<name...>`. */
 export type RequiredVariadicArgumentOptions = ExtendArgumentOptionsBase

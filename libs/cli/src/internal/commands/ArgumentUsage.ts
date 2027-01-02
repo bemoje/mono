@@ -3,6 +3,6 @@ import type { OptionalVariadicArgumentUsage } from './OptionalVariadicArgumentUs
 import type { RequiredArgumentUsage } from './RequiredArgumentUsage'
 import type { RequiredVariadicArgumentUsage } from './RequiredVariadicArgumentUsage'
 
-/** Union of all argument usage pattern types */
+/** How an argument is declared: `<file>`, `[file]`, `<files...>` or `[files...]`. */
 export type ArgumentUsage =
   RequiredVariadicArgumentUsage | OptionalVariadicArgumentUsage | RequiredArgumentUsage | OptionalArgumentUsage

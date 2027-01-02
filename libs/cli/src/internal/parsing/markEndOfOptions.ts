@@ -3,8 +3,8 @@ import { findFirstArgumentIndex } from './findFirstArgumentIndex'
 import { findUnknownOptionIndex } from '../../findUnknownOptionIndex'
 
 /**
- * The words with `--` where the options end without one, when the command is set to end them there: at the first
- * option it does not know, or at its first argument
+ * Puts a `--` into `argv` where the command is set to end its options: before the first option that it does not know,
+ * or before its first argument. Otherwise it gives a copy of `argv`.
  */
 export function markEndOfOptions(cmd: ICommand, argv: readonly string[]): string[] {
   const ends = [

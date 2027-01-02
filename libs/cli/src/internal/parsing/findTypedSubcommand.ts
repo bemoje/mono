@@ -4,8 +4,10 @@ import { findCommand } from '../../findCommand'
 import { findSubcommandIndex } from './findSubcommandIndex'
 
 /**
- * The subcommand that the words name, and the words without its name, which are for it. Undefined when they name none.
- * Which words are options and their values is read by the options of `parsedAs`.
+ * Finds the subcommand that `argv` names, and gives it together with the rest of `argv`, which is for the subcommand.
+ * It is undefined when `argv` names none.
+ *
+ * The options of `parsedAs` tell which items are options and which are their values.
  */
 export function findTypedSubcommand(
   cmd: ICommand,

@@ -7,23 +7,32 @@ import { inputOf } from './internal/parsing/inputOf'
 import { parseTokens } from './internal/parsing/parseTokens'
 
 type ParseResult = ParsedInput & {
-  /** what is wrong, in the order of the words, each with the option at fault as it was named */
+  /** What is wrong, in the order of argv: the flag that has the error, and a message. */
   errors: { rawName: string; message: string }[]
 }
 
 /**
- * Reads words as the command line reads them: the options given, in their order and without those that are wrong, the
- * arguments, and what is wrong. A required option that is not given is no error. To read several lines in a row, read
- * each on its own and join the lists.
+ * Parse options and arguments without running a command, such as a command line that is saved or that is still being
+ * typed.
+ *
+ * ```ts
+ * const { options, args, errors } = parseOptions(['-v', 'in.txt'], getCommandOptions(cmd))
+ * ```
+ *
+ * The values are normalized, and checked against the choices. An option with an error is left out, and the error is
+ * listed. A required option that is missing is no error here.
+ *
+ * To parse several command lines as one, parse each on its own and then join the lists.
  */
 export function parseOptions(
   argv: readonly string[],
   options: readonly Option[],
   settings: {
     /**
-     * for text that is still being typed: an option is only a word of its own (`-t`, `--no-color`) or one with its
-     * value (`--text=x`), and every other word (`-tname`, `--nosuch`, `--`) is a value or an argument, but for a long
-     * name typed in another case (`--lineNumbers`), which is an unknown option
+     * For text that is still being typed. An item is an option only when it is a whole flag (`-t`, `--no-color`) or a
+     * flag with its value (`--text=x`). Every other item (`-tname`, `--nosuch`, `--`) is a value or an argument.
+     *
+     * A long flag that is typed in another case (`--lineNumbers`) is still an unknown option.
      */
     wholeFlags?: boolean
   } = {}
@@ -32,7 +41,7 @@ export function parseOptions(
   return { ...inputOf(tokens), errors: tokens.flatMap(errorsOf) }
 }
 
-// an option is wrongly given too when its choices do not allow a value of it
+// a value that is not among the choices makes an error of the option
 function withCheckedChoices(token: Token): Token {
   if (!('parsed' in token)) {
     return token

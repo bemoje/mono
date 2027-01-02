@@ -5,7 +5,7 @@ import type { OptionalVariadicArgumentOptions } from './OptionalVariadicArgument
 import type { RequiredArgumentOptions } from './RequiredArgumentOptions'
 import type { RequiredVariadicArgumentOptions } from './RequiredVariadicArgumentOptions'
 
-/** The options of an argument of any kind: the fields of all kinds in one */
+/** What can be set for an argument of any kind: the fields of all kinds in one type. */
 export type ArgumentOptions = AllUnionFields<
   | RequiredArgumentOptions
   | OptionalArgumentOptions

@@ -7,18 +7,21 @@ import { toError } from '@bemoje/fn/toError'
 
 type OptionToken = Extract<Token, { parsed: ParsedOption }>
 
-/** Reads the words as the options of a command. Each value is the one that the option keeps. */
+/**
+ * Turns argv into tokens by the options of a command, and normalizes the values of the options. A value that is not
+ * valid makes the token an error.
+ */
 export function parseTokens(
   argv: readonly string[],
   options: readonly Option[],
   settings?: { wholeFlags?: boolean }
 ): Token[] {
-  // last, when each list has all its words
+  // normalizing comes last, when each list has all its values
   return tokenize(argv, options, settings).map(withNormalizedValues)
 }
 
-// an option is wrongly given when a value of it is no number where it has to
-// be, or cannot be normalized
+// a value is an error when it should be a number and is not, or when it cannot
+// be normalized
 function withNormalizedValues(token: Token): Token {
   if (!('parsed' in token)) {
     return token
@@ -26,7 +29,7 @@ function withNormalizedValues(token: Token): Token {
   return token.parsed.option.type === 'number' ? checkedAsNumbers(token) : normalized(token)
 }
 
-// the words are kept as they are written
+// the values stay text, as they were typed
 function checkedAsNumbers(token: OptionToken): Token {
   const { option, values } = token.parsed
   const [message] = values.flatMap((value) => {

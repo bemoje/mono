@@ -5,8 +5,8 @@ import { lineEndOf } from './lineEndOf'
 import { linesOf } from './linesOf'
 
 /**
- * The text of a profile with the block in the place of what it has of the app, or else after its last line. Every other
- * line stays as it is, with its line end.
+ * Puts the block of an app into the text of a profile, in place of the lines of the app, or else after the last line.
+ * Every other line stays as it is, with its line end.
  */
 export function withBlock(text: string, block: ProfileBlock, filepath: string): ProfileChange {
   const lines = linesOf(text)
@@ -14,15 +14,16 @@ export function withBlock(text: string, block: ProfileBlock, filepath: string): 
   const taken = lines.filter((_, index) => {
     return own.has(index)
   })
-  // that of the line before: a file may have more than one kind
+  // this is the last line end in the text, as a file may have more than one
+  // kind
   const lastLineEnd = text.match(/\r\n|\r|\n/g)?.at(-1) ?? '\n'
   const lineEnd = (at !== undefined && lineEndOf(lines[at])) || lastLineEnd
   const added = at !== undefined || !text || lineEndOf(text) ? '' : lineEnd
   const wasAdded = taken.some((line) => {
     return line === `${block.endAfterAdded}${lineEndOf(line)}`
   })
-  // also after the end: what is appended to the file later would else be part
-  // of that comment
+  // The comment at the end gets a line end too. Otherwise a text that is
+  // appended to the file later would be part of it
   const written = [block.start, block.line, added || wasAdded ? block.endAfterAdded : block.end]
     .map((line) => {
       return `${line}${lineEnd}`

@@ -15,14 +15,15 @@ import { markEndOfOptions } from '../parsing/markEndOfOptions'
 import { negationOf } from '../options/negationOf'
 import { tokenize } from '../parsing/tokenize'
 
-// a word that no command line holds: which option takes it tells whose value
-// the next word would be
+// no command line holds this item, so the option that it is a value of is the
+// one whose value comes next
 const NEXT_ITEM = '\0'
 
 /**
- * What may be typed at the cursor of a command line of the command: the subcommands, the long flags or the choices of an
- * option or an argument, of the command that the words before reach. The last word is the one at the cursor, `''` where
- * none is typed yet, and each candidate starts with it.
+ * Finds what can be typed at the cursor: the subcommands, long flags and choices of the command that `argv` leads to.
+ *
+ * The last item of `argv` is the one at the cursor, which is `''` when nothing of it is typed yet. Every candidate
+ * starts with it.
  */
 export function findCompletionCandidates(root: AnyCommand, argv: readonly string[]): CompletionCandidate[] {
   const current = argv.at(-1) ?? ''
@@ -32,19 +33,20 @@ export function findCompletionCandidates(root: AnyCommand, argv: readonly string
   })
 }
 
-// the command that gets the words, its help, and the words it reads
+// the command that the command line is for, its help, and the argv that is for
+// it
 type Reached = { cmd: AnyCommand; help: Help; argv: readonly string[] }
 
 function reachCommand(cmd: AnyCommand, argv: readonly string[]): Reached {
-  // first: it completes the commands too. What does only that is private to a
-  // command, and would have to be published to be called here
+  // This comes first, as it also runs the callbacks that plugins add commands
+  // in. A method for that alone would have to be public to be called here
   const help = cmd.createHelp()
   const byDefault = findDefaultCommand(cmd)
   const typed = findTypedSubcommand(cmd, argv, byDefault)
   if (typed) {
     return reachCommand(typed.sub, typed.argv)
   }
-  // a word that names no subcommand is for the default one
+  // an argument that names no subcommand is for the default one
   return byDefault && findFirstArgumentIndex(byDefault, argv) !== -1
     ? reachCommand(byDefault, argv)
     : { cmd, help, argv }
@@ -53,7 +55,7 @@ function reachCommand(cmd: AnyCommand, argv: readonly string[]): Reached {
 function candidatesAt(reached: Reached, current: string): CompletionCandidate[] {
   const { cmd, help, argv } = reached
   const effective = help.effectiveCommand()
-  // what follows -- is an argument
+  // everything after `--` is an argument
   const marked = markEndOfOptions(effective, argv)
   if (marked.includes('--')) {
     return argumentCandidates(effective, marked)
@@ -69,7 +71,7 @@ function candidatesAt(reached: Reached, current: string): CompletionCandidate[] 
       : flagCandidates(help, options, current)
   }
   if (optionOfNextValue) {
-    // one that starts with a dash would not be read as the value
+    // a choice that looks like an option would not be parsed as the value
     return valueCandidates(help, optionOfNextValue).filter(({ text }) => {
       return isOptionValue(text)
     })
@@ -80,7 +82,7 @@ function candidatesAt(reached: Reached, current: string): CompletionCandidate[] 
   return [...subcommandCandidates(reached), ...choices]
 }
 
-// the option that a next word would be a value of
+// this finds the option that the next item would be a value of
 function findOptionOfNextValue(options: readonly Option[], argv: readonly string[]): Option | undefined {
   for (const token of tokenize([...argv, NEXT_ITEM], options)) {
     if ('parsed' in token && token.parsed.values.at(-1) === NEXT_ITEM) {
@@ -90,7 +92,7 @@ function findOptionOfNextValue(options: readonly Option[], argv: readonly string
   return undefined
 }
 
-// the option is the last word and has no value yet, which it needs
+// this tells whether the option was typed last, and still needs its value
 function isValueDue(optionOfNextValue: Option, options: readonly Option[], argv: readonly string[]): boolean {
   const last = tokenize(argv, options).at(-1)
   return !!last && 'error' in last && last.error.optionName === optionOfNextValue.name
@@ -107,7 +109,7 @@ function valuesAfterEquals(help: Help, current: string): CompletionCandidate[] {
   })
 }
 
-// those of the choices that the help shows
+// the choices are the ones that the help shows
 function valueCandidates(help: Help, option: Option): CompletionCandidate[] {
   const choices = option.hideFromHelp ? [] : help.optionAsShown(option).choices
   return choiceCandidates(choices, option.description)
@@ -124,8 +126,9 @@ function flagCandidates(help: Help, options: readonly Option[], current: string)
   })
 }
 
-// only those whose name would be read as one here, and that take the options
-// before it, as one of the default command may not be
+// A subcommand counts only when its name would be found here, and when it has
+// the options before it, as an option of the default subcommand may be unknown
+// to it
 function subcommandCandidates({ cmd, help, argv }: Reached): CompletionCandidate[] {
   const effective = help.effectiveCommand()
   return help
@@ -139,7 +142,7 @@ function subcommandCandidates({ cmd, help, argv }: Reached): CompletionCandidate
     })
 }
 
-// the choices of the argument that the next word would be
+// these are the choices of the argument that comes next
 function argumentCandidates(effective: ICommand, argv: readonly string[]): CompletionCandidate[] {
   const before = tokenize(argv, getCommandOptions(effective)).filter((token) => {
     return 'argument' in token
@@ -149,7 +152,7 @@ function argumentCandidates(effective: ICommand, argv: readonly string[]): Compl
   return choiceCandidates(argument?.choices, argument?.description)
 }
 
-// one of each choice of an option or argument, described as it is
+// each choice has the description of its option or argument
 function choiceCandidates(choices: readonly unknown[] = [], description: string = ''): CompletionCandidate[] {
   return choices.map((choice) => {
     return { text: String(choice), description }

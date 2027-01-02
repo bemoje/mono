@@ -2,15 +2,16 @@ import type { ParsedCommandLine } from './ParsedCommandLine'
 import type { OptionActionHandler } from '../../types/OptionActionHandler'
 
 /**
- * The option with an action that is given, if any, as `--help`: its action runs in place of that of the command. An
- * option is given when it is named in the words and not negated: a default or the value of a value source does not
- * count.
+ * Finds the typed option with an action, such as `--help`, whose action runs in place of the action of the command.
+ *
+ * An option that is turned off does not count, nor does a default or a value of a value source. When several were
+ * typed, the first in the options of the command counts.
  */
 export function findOptionAction(
   line: ParsedCommandLine
 ): { name: string; action: OptionActionHandler } | undefined {
   for (const { name, action } of line.options) {
-    // off: false for a flag, undefined for an option with a value
+    // a flag that is off is false, and an option with a value is then undefined
     const value = line.values[name]
     const isTyped = line.parsedNames.has(name) && value !== false && value !== undefined
     if (action && isTyped) {

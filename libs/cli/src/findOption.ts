@@ -3,8 +3,8 @@ import type { Option } from './types/Option'
 import { getCommandOptions } from './getCommandOptions'
 
 /**
- * Finds option by name, short name or long name, among the options that apply to the command: its own and those it
- * inherits
+ * Find an option that a command has, declared or inherited, by its name or one of its flags: `'dryRun'`, `'--dry-run'`
+ * or `'-d'`.
  */
 export function findOption<C extends ICommand>(cmd: C, nameOrShortOrLong: string): Option | undefined {
   const options = getCommandOptions(cmd)

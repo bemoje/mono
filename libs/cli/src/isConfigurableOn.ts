@@ -5,8 +5,11 @@ import { findDeclaringCommand } from './findDeclaringCommand'
 import { isConfigurable } from './isConfigurable'
 
 /**
- * Whether an option of the command may be set for good, as it holds on the command that declared it and on this one.
- * Not one that the command does not have.
+ * Whether an option of a command can have an environment variable. The option has to be configurable both on the
+ * command that declares it and on the command itself, with the overrides of each. For an option that the command does
+ * not have, the result is false.
+ *
+ * {@link isConfigurable} says which options are configurable.
  */
 export function isConfigurableOn(option: Pick<Option, 'long' | 'builtin'>, cmd: ICommand): boolean {
   const declaring = findDeclaringCommand(option, cmd)

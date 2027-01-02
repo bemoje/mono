@@ -5,7 +5,7 @@ import type { PluginApis } from '../../types/PluginApis'
 import type { Simplify } from 'type-fest'
 import type { SubCommands } from '../../types/SubCommands'
 
-/** Helper type to infer the resulting Command type after adding an option with specific options */
+/** The type of a command after `NewOptions` are added to its options. */
 export type InferAddOptionResult<
   A extends Arguments,
   O extends Options,

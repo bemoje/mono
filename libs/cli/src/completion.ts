@@ -14,16 +14,24 @@ import { listTextsOf } from './internal/completion/listTextsOf'
 import type { ProfileRequest } from './internal/completion/profile/ProfileRequest'
 import { uninstallBlock } from './internal/completion/profile/uninstallBlock'
 
-// the name that the plugin takes is free
+// the app has no plugin of this name yet
 type PluginApisBefore = PluginApis & { completion?: never }
 
 const SHELLS = ['bash', 'powershell'] as const satisfies readonly CompletionShell[]
 
 /**
- * The plugin of the root of a CLI whose commands, flags and choices Tab completes in PowerShell and bash, from the
- * commands as they are at that moment. It adds the command completion, which prints the script of a shell, and puts
- * the line that loads it into the profile of the shell and takes it out again. The script completes the app by its
- * name and its aliases.
+ * The plugin that completes commands, options and choices when the user presses Tab in PowerShell or bash. Use it on
+ * the root of the app.
+ *
+ * ```ts
+ * cli.use(completion())
+ * ```
+ *
+ * It adds the command `completion`. The user runs `app completion install bash` once, which adds a line to the profile
+ * of the shell, and `app completion uninstall bash` takes it out again. The line loads a script, which completes the
+ * app by its name and by its aliases.
+ *
+ * At each Tab the script asks the app itself for the candidates, so they always fit the version that is installed.
  */
 export function completion(
   settings: CompletionSettings = {}
@@ -65,7 +73,7 @@ function addCompletionCommands(cli: AnyCommand, api: CompletionApi, settings: Co
     return cmd
   })
   if (formerName !== undefined) {
-    // a line of a profile runs it at every start of a shell
+    // a profile may still have a line that runs this name when a shell starts
     cli.addCommand(formerName, (cmd) => {
       cmd.setHideFromHelp().setSummary('The name that completion had before.')
       addShellCommands(cmd, api)
@@ -85,7 +93,7 @@ function addPrintCommand(cmd: AnyCommand, name: string, api: CompletionApi): voi
       sub
         .setSummary('Print what the line in the profile loads.')
         .setDescription(`${name} completion install <shell> puts this line into the profile:`, ...profiles)
-        // a line that is wrapped cannot be copied
+        // a wrapped line cannot be copied
         .setHelpSettings({ minWidthToWrap: Number.POSITIVE_INFINITY })
         .addArgument('<shell>', { description: 'The shell.', choices: [...SHELLS] })
         .setAction((shell, _opts, ctx) => {
@@ -95,7 +103,8 @@ function addPrintCommand(cmd: AnyCommand, name: string, api: CompletionApi): voi
   })
 }
 
-// print by the words of before
+// An earlier version printed the script with `completion <shell>`, and a
+// profile may still run that
 function addShellCommands(cmd: AnyCommand, api: CompletionApi): void {
   for (const shell of SHELLS) {
     cmd.addCommand(shell, (sub) => {
@@ -141,8 +150,8 @@ function addProfileCommand(
       sub
         .setSummary(command.summary)
         .addArgument('<shell>', { description: 'The shell.', choices: [...SHELLS] })
-        // both only as typed: a config or the environment would say for good
-        // which file is written, and that it is done without asking
+        // a config file or a variable must not choose the file, nor answer the
+        // question for good
         .addOption('--profile <file>', {
           description: 'The profile, when it is not the default one.',
           required: false,
@@ -162,15 +171,16 @@ function addProfileCommand(
   })
 }
 
-// what the scripts call. It does its work as the action of an option, which no
-// middleware runs around and which also runs for a command line that is wrong
+// The scripts call this command. Its work is the action of an option, because
+// no middleware runs around that, and it also runs when the command line has
+// errors
 function addCandidatesCommand(cmd: AnyCommand, api: CompletionApi): void {
   cmd.addCommand('candidates', (sub) => {
     return (
       sub
         .setHideFromHelp()
-        // a script that takes a third field gives it: one of before reads
-        // `$text, $tooltip`, and the last of those would take that field too
+        // a script passes this option when it knows the third field; an older
+        // one would take that field for a part of the second
         .addOption('--menu-width <columns>', {
           required: false,
           type: 'number',
@@ -182,7 +192,8 @@ function addCandidatesCommand(cmd: AnyCommand, api: CompletionApi): void {
           hideFromHelp: true,
           action: (ctx) => {
             const menuWidth = ctx.opts.menuWidth as number | undefined
-            // the words follow the shell, and the width where one is given
+            // what was typed comes after the shell, and after the width if
+            // there is one
             const handed = ctx.argv.slice(menuWidth === undefined ? 2 : 4)
             printCandidates(api, ctx.argv[1] as CompletionShell, handed, menuWidth)
           },
@@ -191,8 +202,9 @@ function addCandidatesCommand(cmd: AnyCommand, api: CompletionApi): void {
   })
 }
 
-// one a line, its fields percent-encoded, a tab between: the text, the
-// description, and what a menu shows where its width is given
+// Each candidate is a line of percent-encoded fields with a tab between them:
+// the text, the description and, when the width of the menu is given, what the
+// menu shows
 function printCandidates(
   api: CompletionApi,
   shell: CompletionShell,
@@ -207,9 +219,9 @@ function printCandidates(
       const fields = [text, oneLine, ...listTexts.slice(index, index + 1)]
       return `${fields.map(encodeURIComponent).join('\t')}\n`
     })
-    // not by the logger, which may add to it
+    // the logger may add something, which the script would take for a candidate
     process.stdout.write(lines.join(''))
   } catch {
-    // whatever fails, Tab writes nothing and completes the files
+    // Tab shows no error: without candidates, the shell completes file names
   }
 }

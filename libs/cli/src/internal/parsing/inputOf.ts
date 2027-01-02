@@ -1,7 +1,7 @@
 import type { ParsedInput } from '../../types/ParsedInput'
 import type { Token } from './Token'
 
-/** Gives the options and the arguments of a command line whose words were read. What is wrong in it is in neither. */
+/** Collects the options and the arguments out of tokens. An unknown option and an option with an error are left out. */
 export function inputOf(tokens: readonly Token[]): ParsedInput {
   return {
     options: tokens.flatMap((token) => {

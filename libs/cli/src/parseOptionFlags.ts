@@ -2,8 +2,12 @@ import type { CamelCase } from 'type-fest'
 import type { OptionUsage } from './types/OptionUsage'
 
 /**
- * Parses option flags string into its components. The long name is words of letters, digits and underscores, a letter
- * first, with one dash between two words.
+ * Split the declaration of an option, such as `-o, --out-dir <path>`, into its short flag, its long flag, its name in
+ * camel case and the name of its value.
+ *
+ * The long flag starts with a letter. It has letters, digits and underscores, and single dashes between its words.
+ *
+ * @throws When `flags` does not have this form, or when the short flag is longer than one character.
  */
 export function parseOptionFlags<Long extends string>(
   flags: OptionUsage<Long>

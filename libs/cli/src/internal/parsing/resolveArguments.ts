@@ -1,6 +1,6 @@
 import type { Argument } from '../../types/Argument'
 
-/** The value of each argument, by its place: what is given for it, else its default, else undefined */
+/** Gives the value of each declared argument, in order: what was typed, or else its default, or else undefined. */
 export function resolveArguments(args: readonly string[], declared: readonly Argument[]): unknown[] {
   return declared.map((arg, index) => {
     if (arg.variadic) {

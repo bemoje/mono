@@ -5,7 +5,10 @@ import type { ValueSource } from '../../types/ValueSource'
 import { choiceError } from './choiceError'
 import { toError } from '@bemoje/fn/toError'
 
-/** What a source answers for an option of a command, taken and checked as a typed value is. */
+/**
+ * Asks a value source for the value of an option on a command, and then normalizes and checks the value as a typed one.
+ * What the source throws is given back as an error.
+ */
 export function answerOf(
   source: ValueSource,
   option: Option,
@@ -26,7 +29,7 @@ export function answerOf(
   }
 }
 
-// what the option says of it, asked of a value that is of its kind
+// a value has the right type before the option gets to check it
 function assertionError({ assertSourceValue }: Option, value: NonNullable<Options[string]>): string | undefined {
   try {
     assertSourceValue?.(value)
@@ -50,7 +53,7 @@ function normalized({ normalizeValue }: Option, value: Options[string]): Options
       throw new Error(`Got \`${one}\`. ${toError(error).message}`, { cause: error })
     }
   }
-  // each value keeps its type, or has the wrong one before and after
+  // a value of another type stays one, so it is still found after this
   return (Array.isArray(value) ? value.map(normalizedOne) : normalizedOne(value)) as Options[string]
 }
 

@@ -5,7 +5,13 @@ import type { PluginApis } from '../../types/PluginApis'
 import { filter } from '@bemoje/iter/filter'
 import { parseOptionFlags } from '../../parseOptionFlags'
 
-/** Create an option descriptor from its flags (`[-s, ]--long [<value>|[value]|<value...>|[value...]]`) and options */
+/**
+ * Creates an option from its `flags` (`[-s, ]--long [<value>|[value]|<value...>|[value...]]`) and the other settings in
+ * `opts`.
+ *
+ * @throws When the `flags` do not have this form, or when an option for numbers has a function that normalizes its
+ * values.
+ */
 export function createOption<Long extends string, P extends PluginApis>(
   flags: OptionUsage<Long>,
   opts: Partial<OptionOptions<P>> = {}

@@ -1,6 +1,6 @@
 /**
- * What is wrong with a value that has to be among choices, each value of a list on its own. Nothing when allowed. With
- * numbers as choices, a value is compared as a number.
+ * Says why a value is not among the `choices`, or gives undefined when it is. Every value of a list has to be among
+ * them. When the choices are numbers, the value is compared as a number.
  */
 export function choiceError(
   value: unknown,

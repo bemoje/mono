@@ -7,28 +7,33 @@ import { optionValuesOf } from './optionValuesOf'
 type Value = ReturnType<typeof optionValuesOf>[string]
 
 /**
- * The options given as they end up, as few entries as say it: a later value has replaced an earlier one, a list has no
- * value twice, and what ends off is gone. An option is named by its short flag where it has one, and its
- * implicit value is left out. The entries are in the order of `options`, and an option that is not among those is left
- * out. What turns an option off is said only where it would else be on.
+ * Get the fewest options that have the same effect as the ones that were typed, such as to show a command line again or
+ * to save it.
+ *
+ * An option that was typed twice is there once, with the value that wins. A list has no value twice. An option that is
+ * turned off is left out, unless it would be on when it is not typed. The short flag is used where there is one, and an
+ * implicit value is left out.
+ *
+ * The result has the order of `options`. A typed option that is not among them is left out.
  */
 export function simplifyOptions(
   parsed: readonly ParsedOption[],
   options: readonly Option[],
-  /** what each option has when nothing is given, by its name */
+  /** The value that each option has when it is not typed, by its name. */
   otherwise: Options
 ): ParsedOption[] {
   const values = optionValuesOf(parsed)
   return options.flatMap((option) => {
-    // own only: the values have the properties of every object too. Not given
-    // says nothing, and off is in the values
+    // Only an own property counts, as an option can be named as a property of
+    // every object. An option that is not typed is left out, and one that is
+    // turned off has a value here
     return Object.hasOwn(values, option.name)
       ? entriesOf(option, values[option.name], getOwnProperty(otherwise, option.name))
       : []
   })
 }
 
-// off: false for a flag, undefined for an option with a value
+// a flag that is off is false, and an option with a value is then undefined
 function entriesOf(option: Option, value: Value, otherwise: Value): ParsedOption[] {
   if (isOff(value)) {
     return isOff(otherwise) ? [] : [{ option, rawName: `--no-${option.long}`, isNegated: true, values: [] }]
@@ -41,7 +46,7 @@ function isOff(value: Value): value is undefined | false {
   return value === undefined || value === false
 }
 
-// none for a flag, nor where the option alone says the value
+// it is empty for a flag, and when the flag alone already gives the value
 function valuesToSay({ implicitValue }: Option, value: Exclude<Value, false | undefined>): string[] {
   if (Array.isArray(value)) {
     return [...new Set<string | number>(value)].map(textOf)
@@ -49,8 +54,8 @@ function valuesToSay({ implicitValue }: Option, value: Exclude<Value, false | un
   return value === true || value === implicitValue ? [] : [textOf(value)]
 }
 
-// the very large and the very small are written with an exponent by String,
-// which is no word of a number
+// `String` writes a very large or a very small number with an exponent, which
+// is not parsed as a number
 function textOf(value: string | number | true): string {
   const [digits, exponent] = String(value).split('e')
   if (typeof value !== 'number' || exponent === undefined) {
@@ -60,6 +65,6 @@ function textOf(value: string | number | true): string {
   const [whole, fraction = ''] = digits.replace('-', '').split('.')
   const all = whole + fraction
   const point = whole.length + Number(exponent)
-  // an exponent is past all the digits, on one side or the other
+  // the exponent moves the point past all the digits, to one side or the other
   return point > 0 ? sign + all.padEnd(point, '0') : `${sign}0.${'0'.repeat(-point)}${all}`
 }

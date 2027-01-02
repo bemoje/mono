@@ -6,10 +6,10 @@ import { isOptionLike } from './isOptionLike'
 import { isOptionValue } from './isOptionValue'
 import { kebabCase } from 'es-toolkit/string/kebabCase'
 
-// what an option word says, and whether it took the next word for its value
+// the tokens of one option, and whether the next item of argv is its value
 type OptionTokens = { tokens: Token[]; usesNextItem?: boolean }
 
-// the word being read: its place, the word after it, and what may be a value
+// the item that is turned into tokens now, and what it needs to know
 type Place = {
   index: number
   next: string | undefined
@@ -18,8 +18,10 @@ type Place = {
 }
 
 /**
- * Reads the words of a command line by the options of a command. With `wholeFlags`, for text that is still being
- * typed, an option is only a word of its own or one with its value, and every other word is a value or no option.
+ * Splits argv into options with their values, arguments and errors, by the options of a command.
+ *
+ * With `wholeFlags`, for text that is still being typed, an item is an option only when it is a whole flag, alone or
+ * with its value. Every other item is a value or an argument.
  */
 export function tokenize(
   argv: readonly string[],
@@ -35,7 +37,7 @@ export function tokenize(
       }
     : isOptionValue
   const tokens: Token[] = []
-  // the last option that takes a list, while words can add to it
+  // the last option that takes a list, as long as values can be added to it
   let list: ParsedOption | undefined
 
   for (let index = 0; index < argv.length; index++) {
@@ -43,7 +45,7 @@ export function tokenize(
     if (item === '--' && !wholeFlags) {
       return [...tokens, { index, isEndOfOptions: true }, ...argumentTokensAfter(argv, index)]
     }
-    // a list of numbers takes a negative one, unless its digit is a flag
+    // a list of numbers takes a negative number too, unless its digit is a flag
     const isNegativeOfList = list?.option.type === 'number' && !isOptionLike(item) && !findShort(options, item[1])
     if (!isOption(item) || isNegativeOfList) {
       if (list) {
@@ -70,7 +72,7 @@ function argumentTokensAfter(argv: readonly string[], end: number): Token[] {
   })
 }
 
-// a word that is wrong leaves the list that is open as it is
+// after an error, values can still be added to the list
 function listAfter(token: Token, list: ParsedOption | undefined): ParsedOption | undefined {
   if ('error' in token) {
     return list
@@ -86,8 +88,8 @@ function isWholeFlag(item: string, options: readonly Option[]): boolean {
       return value === undefined || option.type !== 'boolean'
     }
     const negated = findNegated(options, written)
-    // what cannot be negated, and a name typed in another case, are meant as an
-    // option and are to be told so
+    // turning off what cannot be turned off, and a name typed in another case,
+    // are meant as an option, so the user gets an error for them
     return negated ? !canBeTurnedOff(negated) || value === undefined : flagMeantBy(written, options) !== undefined
   }
   const option = findShort(options, item[1])
@@ -95,7 +97,7 @@ function isWholeFlag(item: string, options: readonly Option[]): boolean {
   return item.startsWith('-') && !!option && (isAlone || (item[2] === '=' && option.type !== 'boolean'))
 }
 
-// `--name` or `--name=value`: the name is at least one letter, which may be =
+// `--name` or `--name=value`: the name is at least one character, also a `=`
 function splitLong(item: string): { written: string; value?: string } {
   const equalsAt = item.indexOf('=', 3)
   return equalsAt === -1
@@ -113,7 +115,7 @@ function findNegated(options: readonly Option[], written: string): Option | unde
   return written.startsWith('no-') ? findLong(options, written.slice(3)) : undefined
 }
 
-// a long name of one letter is read after one dash too
+// a long flag of one letter can be typed with one dash too
 function findShort(options: readonly Option[], letter: string): Option | undefined {
   const byShort = options.find((option) => {
     return option.short === letter
@@ -136,7 +138,7 @@ function tokenizeLong(item: string, place: Place): OptionTokens {
     : { tokens: [{ index: place.index, unknown: unknownLong(written, value, place.options) }] }
 }
 
-// `--no-name` without a value reads as a flag that is turned off
+// `--no-name` without a value is taken for a flag that is turned off
 function unknownLong(written: string, value: string | undefined, options: readonly Option[]) {
   const isNegation = written.startsWith('no-') && value === undefined
   const rawName = `--${written}`
@@ -153,7 +155,7 @@ function unknownMessage(rawName: string, meant?: string): string {
   return meant ? `${message}. Did you mean ${meant}?` : message
 }
 
-// the long flag of the option that is typed in another case, as in camel case
+// this gives the flag that was typed in another case, such as in camel case
 function flagMeantBy(written: string, options: readonly Option[]): string | undefined {
   const typed = kebabCase(written)
   const findByKebab = (kebab: string) => {
@@ -169,8 +171,8 @@ function flagMeantBy(written: string, options: readonly Option[]): string | unde
   return negated && canBeTurnedOff(negated) ? `--no-${negated.long}` : undefined
 }
 
-// flags given together: the first that takes a value takes the rest of the
-// word, or else the next word
+// Short flags can be typed together. The first that needs a value gets the rest
+// of the item, or else the next item
 function tokenizeShorts(item: string, place: Place): OptionTokens {
   const tokens: Token[] = []
   for (let at = 1; at < item.length; at++) {
@@ -216,7 +218,7 @@ function tokenizeValueOption(
   return { tokens: [optionToken(option, rawName, [], place)] }
 }
 
-// `--no-name`: turns off a flag, or an option that takes an implicit value
+// `--no-name` turns off a flag, or an option with an implicit value
 function tokenizeNegation(option: Option, value: string | undefined, place: Place): OptionTokens {
   const rawName = `--no-${option.long}`
   if (!canBeTurnedOff(option)) {
@@ -228,7 +230,8 @@ function tokenizeNegation(option: Option, value: string | undefined, place: Plac
     : unexpectedValueTokens(option, rawName, value, place)
 }
 
-// by the flags: a <values...> option that may be left out still needs a value
+// the flags tell: an option declared with `<values...>` needs a value when it
+// is typed, also when it may be left out
 function needsValue(option: Option): boolean {
   const isOptionalVariadic = option.variadic && option.flags.endsWith(']')
   return !isOptionalVariadic && option.implicitValue === undefined

@@ -8,7 +8,12 @@ import { sayWhatIsLeft } from './sayWhatIsLeft'
 import { withBlock } from './withBlock'
 import { writeProfile } from './writeProfile'
 
-/** Puts the block of the app into the profile, after showing it and asking. Nothing else in the file changes. */
+/**
+ * Adds the lines that complete an app to a profile, after showing them and asking the user. Nothing else in the file
+ * changes.
+ *
+ * @throws When the profile is neither UTF-8 nor UTF-16 LE.
+ */
 export async function installBlock(request: ProfileRequest): Promise<void> {
   const { app, shell, profile, logger } = request
   const block = profileBlockOf(app, shell)

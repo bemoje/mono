@@ -4,17 +4,20 @@ import { findCommand } from '../../findCommand'
 import { namesFromRoot } from './namesFromRoot'
 import { valuesOf } from '@bemoje/iter/valuesOf'
 
-/** Throws where the command cannot have a subcommand of the name. */
+/**
+ * Checks that a command can have a subcommand of this name.
+ *
+ * @throws When the `parent` has arguments or an action, or a subcommand with the `name` as its name or alias.
+ */
 export function assertCanAddSubcommand(parent: AnyCommand, name: string): void {
-  // A word after the name of the command would be a subcommand or an argument,
-  // and nothing tells which
+  // an item after the name of the command could then be a subcommand or an
+  // argument, and nothing tells which
   if (parent.arguments.length) {
     throw new Error(
       `Cannot add subcommand "${name}" to "${parent.name}" because it already has arguments defined.`
     )
   }
-  // A word after the name of the command would run its action or name a
-  // subcommand, and it could not do both
+  // a command either runs an action or groups subcommands
   if (parent.action) {
     throw new Error(`Cannot add subcommand "${name}" to "${parent.name}" because it has an action.`)
   }

@@ -1,23 +1,32 @@
 import type { Option } from '../../types/Option'
 
-/** The words of a command line as they were read for a command, before they are checked against what it takes. */
+/** A command line that was parsed for a command, and is not yet checked for what is missing or too much. */
 export type ParsedCommandLine = {
-  /** the options the command takes: its own and those it inherits */
+  /** The options that the command has, declared and inherited. */
   options: Option[]
-  /** the value of every option: that given, else that of its value sources, else its default, else undefined */
+  /**
+   * The value of every option, by name: typed, or else from a value source, or else the default. An unknown option is
+   * in it too, when no option of the command has its name.
+   */
   values: Record<string, unknown>
-  /** the words that are no option, nor the value of one */
+  /** The arguments that were typed, also more than the command declares. */
   args: readonly string[]
-  /** the value of each argument of the command, by its place */
+  /** The value of each argument that the command declares, in order. */
   argumentValues: unknown[]
-  /** the names of the options that are given, flags that are turned off too */
+  /**
+   * The names of the options that were typed, or that an input transform added. An option that is turned off counts
+   * too.
+   */
   parsedNames: Set<string>
-  /** what is said of each option that the command does not know and that is among the values, by its name */
+  /** The error message for each unknown option in `values`, by its name. */
   unknownMessages: Record<string, string>
-  /** what is wrong with the words: the value of an option, and an unknown option that is not among the values */
+  /**
+   * The errors that were found while parsing: each option with a value that is not valid, and each unknown option that
+   * is not in `values`.
+   */
   valueErrors: string[]
-  /** the names of the options whose value is wrong */
+  /** The names of the options whose value has an error. */
   invalid: Set<string>
-  /** what an input transform threw */
+  /** The message of the error that an input transform threw. */
   inputTransformError?: string
 }

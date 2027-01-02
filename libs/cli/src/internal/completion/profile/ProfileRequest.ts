@@ -2,13 +2,13 @@ import type { CompletionApp } from './CompletionApp'
 import type { CompletionShell } from '../../../types/CompletionShell'
 import type { ConsoleLike } from '../../../types/ConsoleLike'
 
-/** What an install or an uninstall is asked to do. */
+/** What the user asks an install or an uninstall to do. */
 export type ProfileRequest = {
   app: CompletionApp
   shell: CompletionShell
-  /** the profile, when it is not the default one of the shell */
+  /** The path of the profile. When it is left out, the default profile of the shell is changed. */
   profile?: string
-  /** do it without asking */
+  /** Whether to change the profile without asking. */
   yes?: boolean
   logger: ConsoleLike
 }
