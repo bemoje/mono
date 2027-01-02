@@ -208,7 +208,7 @@ describe(upgradeConfig.name, () => {
     it('should move once, and of the presets kept by command only a line with an option that is gone', () => {
       const moved = upgrade({ presets: { a: '-f *.ts', b: '-f src' } }) as { presets: object }
       expect(upgrade(moved)).toEqual(moved)
-      // literals, as of a preset that is saved now
+      // bare words, as of a preset that is saved now
       const ofNow = { a: '*.ts', c: '+a src', d: '*.ts -- -f' }
       const kept = { presets: { 'bfind search': { ...ofNow, b: '-f *.ts' }, 'bfind index': { c: '-f' } } }
       expect(upgrade(kept)).toEqual({
@@ -320,7 +320,7 @@ describe(upgradeConfig.name, () => {
       }).toThrow(message)
     })
 
-    it('should make globs of what was said of the path and of the name, as a default holds no literal', () => {
+    it('should make globs of what was said of the path and of the name, as a default holds no bare word', () => {
       const line = `--filepath src '*.ts' '!a|b' -f c/d -b test '*.md' --text x`
       expect(searchDefaultsOf(line)).toEqual({
         glob: ['*src*{,/**}', '*.ts', '!*a*{,/**}|*b*{,/**}', '*c/d*{,/**}', '*test*', '*.md'],
@@ -333,7 +333,7 @@ describe(upgradeConfig.name, () => {
       expect(glob).toBe('//server/a*{,/**}')
     })
 
-    it('should make globs of the literals of a preset that is read in', () => {
+    it('should make globs of the bare words of a preset that is read in', () => {
       expect(searchDefaultsOf('-p n -f x', { n: 'mono -n' })).toEqual({ presets: ['n'], glob: ['*x*{,/**}'] })
       const readIn = searchDefaultsOf('-p n -f x', { n: 'mono -g y' }) as { glob: string[] }
       expect(readIn).not.toHaveProperty('presets')

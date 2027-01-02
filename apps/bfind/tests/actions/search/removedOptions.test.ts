@@ -8,8 +8,8 @@ import { it } from 'vitest'
 
 describe(hintForRemoved.name, () => {
   it.each([
-    ['-f', 'For -f, write the word alone, or -g for one with wildcards.'],
-    ['--filepath', 'For --filepath, write the word alone, or -g for one with wildcards.'],
+    ['-f', 'For -f, write the word alone, or -g for one with | [ ] or { }.'],
+    ['--filepath', 'For --filepath, write the word alone, or -g for one with | [ ] or { }.'],
     ['-b', "For -b, write -g, where a glob with no / is of the name: '*word*' is a name with the word."],
     [
       '--basename',

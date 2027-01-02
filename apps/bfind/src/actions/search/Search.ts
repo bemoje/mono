@@ -5,18 +5,18 @@ import { ThreadedContentSearch } from './content/ThreadedContentSearch'
 import { contentTermsOf } from './content/contentTerms'
 import { extensionsOf } from './paths/extensionsOf'
 import { pathGlobsOf } from './paths/pathGlobs'
-import { pathLiteralsOf } from './paths/pathLiterals'
+import { pathBareGlobsOf } from './paths/pathBareGlobs'
 import { pathRegexProblem } from './paths/pathRegexes'
 import { placedTermOf } from './content/contentTerms'
 import { regexProblem } from './content/contentTerms'
 import { wantedLiteralsOf } from './paths/pathGlobs'
 
-// Of the literals and of the text of the globs: fewer would find most paths
+// Of the bare globs and of the text of the globs: fewer would find most paths
 const MIN_PATH_CHARS = 2
 
 /** What a search found. */
 export type Found = {
-  /** the literals wanted, and the texts that the globs wanted are written with */
+  /** the bare globs wanted, and the texts that the globs wanted are written with */
   pathLiterals: string[]
   /** the files whose path matches. Nothing when it was not searched: too little is typed, or there is no index yet */
   paths?: string[]
@@ -29,12 +29,12 @@ export type Found = {
 }
 
 /**
- * Whether the options would find too much to search: one character of the path, or nothing typed. Without literals or
- * globs wanted, regexes or kinds of files search every path. What is ignored does not count.
+ * Whether the options would find too much to search: one character of the path, or nothing typed. Without globs
+ * wanted, regexes or kinds of files search every path. What is ignored does not count.
  */
 export function searchesTooMuch(options: SearchOptions): boolean {
-  if (pathLiteralsOf(options).wanted.length || pathGlobsOf(options).wanted.length) {
-    return literalsOf(options).join('').length < MIN_PATH_CHARS
+  if (pathBareGlobsOf(options).wanted.length || pathGlobsOf(options).wanted.length) {
+    return wantedTextsOf(options).join('').length < MIN_PATH_CHARS
   }
   const hasRegex = options.contentRegex?.length || options.regex?.length
   return !hasRegex && !extensionsOf(options).wanted.length
@@ -43,7 +43,7 @@ export function searchesTooMuch(options: SearchOptions): boolean {
 /**
  * A search of files, in its two steps:
  *
- * 1. The paths. The index finds the files whose path has the literals, globs and regexes, of the kinds and in the
+ * 1. The paths. The index finds the files whose path has the bare globs, globs and regexes, of the kinds and in the
  *    directory asked for. It is in memory, so they are there at once.
  * 2. The contents, when there are regexes of the content (`-t`). The files of step 1 are read and searched in a
  *    thread of its own, and those that the regexes match are the matches.
@@ -66,7 +66,7 @@ export class Search {
   /** What the options find, as far as it is known at once: the contents are searched after it returns. */
   find(options: SearchOptions): Found {
     this.contentSearch.stop()
-    const pathLiterals = literalsOf(options)
+    const pathLiterals = wantedTextsOf(options)
     const problem = pathRegexProblem(options) ?? regexProblem(options)
     if (problem) {
       return { pathLiterals, problem }
@@ -89,6 +89,6 @@ export class Search {
   }
 }
 
-function literalsOf(options: SearchOptions): string[] {
-  return [...pathLiteralsOf(options).wanted, ...wantedLiteralsOf(pathGlobsOf(options))]
+function wantedTextsOf(options: SearchOptions): string[] {
+  return [...pathBareGlobsOf(options).wanted, ...wantedLiteralsOf(pathGlobsOf(options))]
 }

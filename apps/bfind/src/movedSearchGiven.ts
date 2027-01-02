@@ -2,6 +2,7 @@ import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { givenArgumentsOf } from '@bemoje/cli/givenArgumentsOf'
+import { hasStarOrQuestionMark } from './util/hasStarOrQuestionMark'
 import { isAbsoluteGlob } from './util/isAbsoluteGlob'
 import { partition } from 'es-toolkit/array/partition'
 import picomatch from 'picomatch'
@@ -20,17 +21,17 @@ const OF_NOTHING = '!**'
 const NEGATED = /^!(?!\()/
 
 // What a glob reads as other than itself
-const SYNTAX = /[[(){}|"]/g
+const SYNTAX = /[[(){}|"*?]/g
 
 /**
- * The literals and options of a search of before as those of now, which find the same files. A word with no option and
- * a value of `--filepath` stays a literal where a literal finds the same, and is a glob where not, one of `--basename`
- * is a glob of the name, and `--text` is `--content-regex`. Without literals kept, as in a default of an option, each
- * is a glob.
+ * The bare words and options of a search of before as those of now, which find the same files. A word with no option
+ * and a value of `--filepath` stays bare where a bare word finds the same, and is a glob of `--glob` where not, one of
+ * `--basename` is one of the name, and `--text` is `--content-regex`. Without bare words kept, as in a default of an
+ * option, each is a glob of `--glob`.
  */
 export function movedSearchGiven(
   given: readonly GivenOption[],
-  { search, isKeptAsLiteral }: { search: ICommand; isKeptAsLiteral: boolean }
+  { search, isKeptBare }: { search: ICommand; isKeptBare: boolean }
 ): GivenOption[] {
   const optionOf = (name: string) => {
     return getCommandOptions(search).find((option) => {
@@ -42,8 +43,8 @@ export function movedSearchGiven(
       return names.includes(nameOf(entry)) ? entry.values : []
     })
   }
-  const [literals, ofPath] = partition(valuesOf('literal', 'filepath'), (value) => {
-    return isKeptAsLiteral && isFoundByLiteral(value)
+  const [keptBare, ofPath] = partition(valuesOf('globs', 'filepath'), (value) => {
+    return isKeptBare && isFoundBare(value)
   })
   const globs = [
     ...ofPath.flatMap((value) => {
@@ -55,7 +56,7 @@ export function movedSearchGiven(
   ]
   const others = given
     .filter((entry) => {
-      return !['literal', 'filepath', 'basename'].includes(nameOf(entry))
+      return !['globs', 'filepath', 'basename'].includes(nameOf(entry))
     })
     .map((entry) => {
       return nameOf(entry) === 'text' ? { ...entry, option: optionOf('contentRegex') } : entry
@@ -63,21 +64,27 @@ export function movedSearchGiven(
   const ofGlobs = globs.length
     ? [{ option: optionOf('glob'), rawName: '--glob', isNegated: false, values: globs }]
     : []
-  return [...givenArgumentsOf(search, literals.map(literalOf)), ...others, ...ofGlobs]
+  return [...givenArgumentsOf(search, keptBare.map(bareWordOf)), ...others, ...ofGlobs]
 }
 
 function nameOf({ option }: GivenOption): string {
   return option.name
 }
 
-// A plain text alone, but for one that a literal finds less by or would negate
-function isFoundByLiteral(written: string): boolean {
+// A plain text alone, but for one that a bare word finds less by or would negate
+function isFoundBare(written: string): boolean {
   const [alternative, ...others] = alternativesOf(splitNegation(written).pattern)
   const isPlainAlone = alternative !== undefined && !others.length && !picomatch.scan(alternative).isGlob
-  return isPlainAlone && !isAbsoluteAndBelow(alternative) && !NEGATED.test(alternative)
+  // also one that a glob reads as plain, as `{*`: bare, it would now be a glob
+  return (
+    isPlainAlone &&
+    !hasStarOrQuestionMark(alternative) &&
+    !isAbsoluteAndBelow(alternative) &&
+    !NEGATED.test(alternative)
+  )
 }
 
-function literalOf(written: string): string {
+function bareWordOf(written: string): string {
   const { pattern, isNegated } = splitNegation(written)
   return `${isNegated ? '!' : ''}${alternativesOf(pattern)[0]}`
 }

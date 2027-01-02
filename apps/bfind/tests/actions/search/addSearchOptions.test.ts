@@ -43,7 +43,7 @@ describe(addSearchOptions.name, () => {
         })
       ),
     ]).toEqual(['Filepath', 'Content', 'Output'])
-    expect(command.arguments).toMatchObject([{ usage: '[literal...]', variadic: true }])
+    expect(command.arguments).toMatchObject([{ usage: '[globs...]', variadic: true }])
   })
 
   it('should ignore the case on Windows alone, limit nothing in the prompt, and search files up to 1 MB', () => {
@@ -56,7 +56,7 @@ describe(addSearchOptions.name, () => {
     expect(searchCommand().parseArgv(['--case-insensitive']).opts).toMatchObject({ caseInsensitive: true })
   })
 
-  it('should read a word without an option before it as a literal', () => {
+  it('should read a word without an option before it as a bare glob', () => {
     expect(searchCommand().parseArgv(['foo', '-n', 'bar']).args).toEqual([['foo', 'bar']])
   })
 

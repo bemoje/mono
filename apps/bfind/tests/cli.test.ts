@@ -73,7 +73,7 @@ describe('bfind without a command', () => {
     expect(started.interactiveSearch).not.toHaveBeenCalled()
   })
 
-  it('should take a first word that names a subcommand for it, and any other for a literal', () => {
+  it('should take a first word that names a subcommand for it, and any other for a bare glob', () => {
     const commandOf = (...words: string[]) => {
       return cli.parseArgv(words).name
     }
@@ -107,7 +107,7 @@ describe('bfind without a command', () => {
     expect(cli.parseArgv(['-s']).errors).toEqual(['Option --save-preset requires a value'])
   })
 
-  it('should save the command line as a preset with long flags, the literals first', async () => {
+  it('should save the command line as a preset with long flags, the bare words first', async () => {
     const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
     started.searchOnce.mockClear()
     await printedBy(['foo', '-p', 'docs', '--no-interactive', '--no-line-numbers', '--save-preset', 'mine'])
@@ -121,7 +121,7 @@ describe('bfind without a command', () => {
 
   it('should list the options of the search and the subcommands in its help, and not search', () => {
     const help = cli.renderHelp({ noColor: true })
-    expect(help).toContain('Usage bfind [cmd] [opts] [literal...]\n')
+    expect(help).toContain('Usage bfind [cmd] [opts] [globs...]\n')
     expect(help).toContain('-g, --glob [globs...]')
     expect(help).not.toContain('--filepath')
     expect(help).toContain('-a, --absolute')
@@ -163,10 +163,10 @@ describe('bfind presets', () => {
     fs.writeFileSync(CONFIG_FILEPATH, before)
   })
 
-  it('should save a word without an option as a literal, and no option that is gone', async () => {
+  it('should save a word without an option as it is given, and no option that is gone', async () => {
     const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
-    await printedBy(['presets', 'set', 'x', 'foo', '-n'])
-    expect(fs.readJsonSync(CONFIG_FILEPATH).presets['bfind search'].x).toBe('foo --line-numbers')
+    await printedBy(['presets', 'set', 'x', 'foo', '*.ts', '-n'])
+    expect(fs.readJsonSync(CONFIG_FILEPATH).presets['bfind search'].x).toBe('foo *.ts --line-numbers')
     fs.writeFileSync(CONFIG_FILEPATH, before)
     await expect(cli.parseArgv(['presets', 'set', 'x', '-f', 'foo']).execute()).rejects.toThrow('For -f, write')
   })

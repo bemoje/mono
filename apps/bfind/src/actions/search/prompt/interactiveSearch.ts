@@ -237,7 +237,7 @@ function placesShown(
 }
 
 // What is selected stays at the top, in green. The other matches follow, with
-// the literals and the text of the globs in red
+// the bare globs and the text of the globs in red
 function pathOptions(
   found: FoundFor,
   selectedValues: readonly string[],

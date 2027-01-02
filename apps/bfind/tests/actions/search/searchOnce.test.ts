@@ -104,7 +104,7 @@ describe(searchOnce.name, () => {
 
   it('should print the paths found, a line each, and leave the exit code', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await search({ literal: ['docs'] })
+    await search({ bareGlobs: ['docs'] })
     expect(printed.out).toEqual(['docs/guide.md', 'docs/README.md'])
     expect(printed.err).toEqual([])
     expect(process.exitCode).toBe(exitCodeBefore)
@@ -113,13 +113,13 @@ describe(searchOnce.name, () => {
 
   it('should print only the files whose content the regexes match, once all are searched', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await search({ literal: ['docs'], contentRegex: ['^a\\s', 'things$'] })
+    await search({ bareGlobs: ['docs'], contentRegex: ['^a\\s', 'things$'] })
     expect(printed.out).toEqual(['docs/guide.md'])
   })
 
   it('should print each path with the place of its match after it, with line numbers', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await search({ literal: ['docs'], contentRegex: ['things|nothing'], lineNumbers: true })
+    await search({ bareGlobs: ['docs'], contentRegex: ['things|nothing'], lineNumbers: true })
     expect([...printed.out].sort()).toEqual(['docs/README.md:1:1', 'docs/guide.md:1:12'])
   })
 
@@ -127,14 +127,14 @@ describe(searchOnce.name, () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
     process.chdir(`${root}/docs`)
     await search({ cwd: root, contentRegex: ['guide'], lineNumbers: true })
-    await search({ literal: ['guide'], contentRegex: ['guide'], absolute: true })
+    await search({ bareGlobs: ['guide'], contentRegex: ['guide'], absolute: true })
     expect(printed.out).toEqual(['guide.md:1:3', `${root}/docs/guide.md`])
   })
 
   it('should tell on stderr that nothing is indexed in the current working directory, and name -c', async () => {
     await saveIndex(testRecipe({ rootdirs: [`${root}/docs`] }), Date.now(), [`${root}/docs/guide.md`])
     process.chdir(cwdBefore)
-    await search({ literal: ['guide'], cwd: `${root}/nowhere` })
+    await search({ bareGlobs: ['guide'], cwd: `${root}/nowhere` })
     expect(printed.out).toEqual([])
     expect(printed.err).toEqual([
       `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in the rootdirs of the index: ${root}/docs`,
@@ -144,35 +144,35 @@ describe(searchOnce.name, () => {
 
   it('should print the paths alone with line numbers but no regex of the content', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await search({ literal: ['docs'], lineNumbers: true })
+    await search({ bareGlobs: ['docs'], lineNumbers: true })
     expect(printed.out).toEqual(['docs/guide.md', 'docs/README.md'])
   })
 
   it('should match the case of the content, unless a regex says otherwise', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await search({ literal: ['docs'], contentRegex: ['GUIDE|nothing'] })
+    await search({ bareGlobs: ['docs'], contentRegex: ['GUIDE|nothing'] })
     expect(printed.out).toEqual(['docs/README.md'])
     printed.out = []
-    await search({ literal: ['docs'], contentRegex: ['/GUIDE/i'] })
+    await search({ bareGlobs: ['docs'], contentRegex: ['/GUIDE/i'] })
     expect(printed.out).toEqual(['docs/guide.md'])
   })
 
   it('should not print the files that an option ignores', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await search({ ext: ['.md', 'ts', '!ts'], literal: ['!readme'] })
+    await search({ ext: ['.md', 'ts', '!ts'], bareGlobs: ['!readme'] })
     expect(printed.out).toEqual(['docs/guide.md'])
   })
 
   it('should tell on stderr of the files that a regex took too long in, and print the others', async () => {
     await saveIndex(testRecipe(), Date.now(), [...FSPATHS, `${root}/docs/slow.txt`])
-    await search({ literal: ['docs'], contentRegex: ['(a+)+$|^nothing'] })
+    await search({ bareGlobs: ['docs'], contentRegex: ['(a+)+$|^nothing'] })
     expect(printed.out).toEqual(['docs/README.md'])
     expect(printed.err).toEqual(['1 file skipped: a regex took too long in it'])
   })
 
   it('should fail for a regex that is none', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await expect(search({ literal: ['docs'], contentRegex: ['a('] })).rejects.toThrow(
+    await expect(search({ bareGlobs: ['docs'], contentRegex: ['a('] })).rejects.toThrow(
       'SyntaxError: Invalid regular expression: /a(/m: Unterminated group'
     )
     expect(printed.out).toEqual([])
@@ -180,7 +180,7 @@ describe(searchOnce.name, () => {
 
   it('should do what the options say with all the files found, and print nothing to stdout', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await search({ literal: ['docs'], open: 'code', clip: 'paths' })
+    await search({ bareGlobs: ['docs'], open: 'code', clip: 'paths' })
     expect(done.withCommand).toHaveBeenCalledExactlyOnceWith(
       ['code'],
       ['docs/guide.md', 'docs/README.md'],
@@ -193,21 +193,21 @@ describe(searchOnce.name, () => {
 
   it('should print the paths too with --pipe, and copy the command of the search', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await search({ literal: ['guide'], pipe: true, clip: 'command' })
+    await search({ bareGlobs: ['guide'], pipe: true, clip: 'command' })
     expect(printed.out).toEqual(['docs/guide.md'])
     expect(done.copy).toHaveBeenCalledExactlyOnceWith('bfind docs')
   })
 
   it('should print the paths with --no-pipe and nothing else to do', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await search({ literal: ['guide'], pipe: false })
+    await search({ bareGlobs: ['guide'], pipe: false })
     expect(printed.out).toEqual(['docs/guide.md'])
   })
 
   it('should open with the app of the OS, and at the places of the matches with line numbers', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await search({ literal: ['docs'], contentRegex: ['guide'], lineNumbers: true, open: '' })
-    await search({ literal: ['docs'], contentRegex: ['guide'], lineNumbers: true, open: 'code' })
+    await search({ bareGlobs: ['docs'], contentRegex: ['guide'], lineNumbers: true, open: '' })
+    await search({ bareGlobs: ['docs'], contentRegex: ['guide'], lineNumbers: true, open: 'code' })
     expect(done.withApp).toHaveBeenCalledExactlyOnceWith(['docs/guide.md'])
     expect(done.withCommand).toHaveBeenCalledExactlyOnceWith(
       ['code'],
@@ -228,7 +228,7 @@ describe(searchOnce.name, () => {
 
   it('should do nothing with no files found, and set the exit code to 1', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await search({ literal: ['zzz'], open: '', clip: 'command' })
+    await search({ bareGlobs: ['zzz'], open: '', clip: 'command' })
     expect(done.withApp).not.toHaveBeenCalled()
     expect(done.copy).not.toHaveBeenCalled()
     expect(process.exitCode).toBe(1)
@@ -236,7 +236,7 @@ describe(searchOnce.name, () => {
 
   it('should print nothing and set the exit code to 1 when nothing is found', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await search({ literal: ['zzz'] })
+    await search({ bareGlobs: ['zzz'] })
     expect(printed.out).toEqual([])
     expect(printed.err).toEqual([])
     expect(process.exitCode).toBe(1)
@@ -244,7 +244,7 @@ describe(searchOnce.name, () => {
 
   it('should not search for what would find too much', async () => {
     await saveIndex(testRecipe(), Date.now(), FSPATHS)
-    await expect(search({ literal: ['a'] })).rejects.toThrow(
+    await expect(search({ bareGlobs: ['a'] })).rejects.toThrow(
       'Give two characters or more of the path, or another option to search by.'
     )
     expect(printed.out).toEqual([])
@@ -252,7 +252,7 @@ describe(searchOnce.name, () => {
 
   it('should wait for the index to be built when there is none, and say so on stderr', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    const searching = search({ literal: ['docs'] })
+    const searching = search({ bareGlobs: ['docs'] })
     expect(printed.err).toEqual(['Building the index: the search starts when it is done...'])
     expect(printed.out).toEqual([])
 
@@ -265,7 +265,7 @@ describe(searchOnce.name, () => {
 
   it('should fail when there is no index and it cannot be built', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    const searching = search({ literal: ['docs'] })
+    const searching = search({ bareGlobs: ['docs'] })
     builds.started[0].emit('exit', 1)
     vi.advanceTimersByTime(500)
     await expect(searching).rejects.toThrow('The index could not be built: see ')

@@ -21,7 +21,7 @@ const patternsOf = (glob: string[]) => {
 describe(pathGlobsOf.name, () => {
   it('should give no globs without any', () => {
     expect(pathGlobsOf({})).toEqual({ wanted: [], ignored: [] })
-    expect(pathGlobsOf({ glob: [], literal: ['a'] })).toEqual({ wanted: [], ignored: [] })
+    expect(pathGlobsOf({ glob: [], bareGlobs: ['a'] })).toEqual({ wanted: [], ignored: [] })
   })
 
   it('should split a glob in its alternatives, but not within parentheses, and leave out one without any', () => {

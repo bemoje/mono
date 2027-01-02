@@ -15,18 +15,18 @@ describe(writeSearchWords.name, () => {
     return writeSearchWords(givenOptions(...words), searchCommand())
   }
 
-  it('should write the literals first, and each option by its long flag', () => {
+  it('should write the bare words first, and each option by its long flag', () => {
     expect(wordsOf('-n', 'src', '-e', 'ts', '--', 'a b')).toEqual(['src', 'a b', '--line-numbers', '--ext', '.ts'])
   })
 
   it.each(['index', 'i', 'config', 'presets', 'search', 'files'])(
-    'should name the search before a first literal that names a command, as %s',
+    'should name the search before a first bare word that names a command, as %s',
     (name) => {
       expect(wordsOf('-a', '--', name)).toEqual(['search', name, '--absolute'])
     }
   )
 
-  it('should leave such a literal where it is not the first', () => {
+  it('should leave such a bare word where it is not the first', () => {
     expect(wordsOf('src', 'index')).toEqual(['src', 'index'])
     expect(wordsOf()).toEqual([])
   })

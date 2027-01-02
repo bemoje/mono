@@ -12,9 +12,9 @@ describe(readSearchLine.name, () => {
     return optionValuesOf(readSearchLine(line, { cmd, options: promptOptionsOf(cmd) }))
   }
 
-  it('should read the words without an option as literals', () => {
+  it('should read the words without an option as bare globs', () => {
     expect(valuesOf(`src -t 'a b' -n index`)).toEqual({
-      literal: ['src', 'index'],
+      globs: ['src', 'index'],
       contentRegex: ['a b'],
       lineNumbers: true,
     })
@@ -23,7 +23,7 @@ describe(readSearchLine.name, () => {
 
   it('should take an option only as a word of its own or with its value', () => {
     expect(valuesOf('-tname --nosuch -- --content-regex=-x')).toEqual({
-      literal: ['-tname', '--nosuch', '--'],
+      globs: ['-tname', '--nosuch', '--'],
       contentRegex: ['-x'],
     })
   })

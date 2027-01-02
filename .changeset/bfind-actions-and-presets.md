@@ -4,8 +4,8 @@
 
 A search prints the paths it finds: the prompt starts only with `-i, --interactive`, and `bfind` alone prints the help. To always have the prompt, set `"defaults": { "bfind search": { "interactive": true } }` by `bfind config edit`.
 
-- A word without an option before it is a literal, a text that the path has: `bfind foo bar`. Nothing in it is a wildcard: a glob is written after `-g`.
-- `-f, --filepath` is `-g, --glob`, read as in a `.gitignore` below the directory searched: a name (`*.test.ts`), with a `/` a path (`src/**`), with a trailing `/` a directory (`docs/`). One without wildcards is that name or path exactly. `-b, --basename` is gone: a glob with no `/` says the name. `-r, --regex` is new: regexes of the path below the directory searched. `-t, --text` is `-t, --content-regex`. `--case-insensitive` holds for the literals, the globs and the regexes of the path. Typed, each option that is gone says what to write.
+- A word without an option before it is a glob: `bfind foo '*.ts'`. With `*` or `?` it is read as `-g` reads it, and without it is found anywhere in the path.
+- `-f, --filepath` is `-g, --glob`, read as in a `.gitignore` below the directory searched: a name (`*.test.ts`), with a `/` a path (`src/**`), with a trailing `/` a directory (`docs/`). One without wildcards is that name or path exactly. `-b, --basename` is gone: a glob with no `/` says the name. `-r, --regex` is new: regexes of the path below the directory searched. `-t, --text` is `-t, --content-regex`. `--case-insensitive` holds for the words without an option, the globs and the regexes of the path. Typed, each option that is gone says what to write.
 - A preset of the search and the `defaultPreset` of before are moved to find what they found.
 - `--open [launch]`, `--pipe` and `--clip [paths|command]` say what is done with the files, with and without the prompt. They replace `-a, --action` and `defaultActions` of the config: a default of `--clip` of `command` has a search copy its command.
 - `-a` is `--absolute` now, and `-A` is gone.

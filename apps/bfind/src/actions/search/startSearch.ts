@@ -63,8 +63,8 @@ export async function startSearch(
   presets.assertValid()
   const options = promptOptionsOf(ctx.cmd)
   const read = readOptions(ctx.argv, getCommandOptions(ctx.cmd))
-  const literals = givenArgumentsOf(ctx.cmd, read.args)
-  const given = [...literals, ...read.given]
+  const bareWords = givenArgumentsOf(ctx.cmd, read.args)
+  const given = [...bareWords, ...read.given]
   // by name: an option as a command has it may be a copy
   const typed = given.filter(({ option }) => {
     return (
@@ -124,19 +124,19 @@ function searchAfterLast(
   }
 }
 
-// The literals given, what was searched last as it was typed, then the options
+// The bare words given, what was searched last as it was typed, then the options
 // given. A space after it: the next word is typed at once
 function promptTextOf(lastLine: string, typed: readonly GivenOption[]): string {
-  // the literals first and as they are: a list would take one after it, also
-  // one of the last line, and the prompt reads `--` as a literal
-  const literals = typed.flatMap(({ option, values }) => {
+  // the bare words first and as they are: a list would take one after it, also
+  // one of the last line, and the prompt reads `--` as one of them
+  const bareWords = typed.flatMap(({ option, values }) => {
     return option.isArgument ? values : []
   })
   const ofOptions = typed.filter(({ option }) => {
     return !option.isArgument
   })
   const words = writeOptionWords(withImplicitValue(ofOptions))
-  const text = [joinWords(literals), lastLine, joinWords(words)].filter(Boolean).join(' ')
+  const text = [joinWords(bareWords), lastLine, joinWords(words)].filter(Boolean).join(' ')
   return text ? `${text} ` : ''
 }
 

@@ -28,7 +28,7 @@ describe(movedSearchGiven.name, () => {
   }
 
   it.each([
-    // a text without wildcards stays a literal, and a `!` stays with it
+    // a text without wildcards stays bare, and a `!` stays with it
     ['-f src !test', 'src !test'],
     [`-f 'x|' !!y`, 'x y'],
     // wildcards are a glob, of the name or of a path as before
@@ -36,7 +36,7 @@ describe(movedSearchGiven.name, () => {
     // an alternative without wildcards was found anywhere
     [`-f '*.md|read'`, '--glob *.md|*read*{,/**}'],
     [`-f 'C:/a|x'`, '--glob C:/a*{,/**}|*x*{,/**}'],
-    // a literal finds what a glob of before found nothing by
+    // a bare word finds what a glob of before found nothing by
     [`-f 'a*/'`, '--glob !**'],
     [`-f '!a*/' x`, 'x'],
     [`-f '?:/a*'`, '--glob !**'],
@@ -46,6 +46,8 @@ describe(movedSearchGiven.name, () => {
     // what a glob reads, and a `!` within a value, was a text
     [`-f 'a)|[b'`, '--glob *a[)]*{,/**}|*[[]b*{,/**}'],
     [`-f '|!a' 'x*|!b?'`, '--glob *!a*{,/**} x*|**/!b?'],
+    // plain to a glob, and a wildcard as a bare word now
+    [`-f '{*' '[?'`, '--glob *[{][*]*{,/**} *[[][?]*{,/**}'],
   ])('should move %j', (line, moved) => {
     expect(movedOf(line)).toBe(moved)
   })

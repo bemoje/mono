@@ -654,7 +654,7 @@ describe(interactiveSearch.name, () => {
       ui.chooseActions.mockResolvedValueOnce({ pipe: true })
       prompt.answer([GUIDE, README])
       await done
-      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(2, actions({ literal: ['docs'] }))
+      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(2, actions({ bareGlobs: ['docs'] }))
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
         { pipe: true },
         selection([GUIDE, README], ['docs'])
