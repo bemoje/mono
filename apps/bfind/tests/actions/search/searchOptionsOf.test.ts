@@ -58,12 +58,15 @@ describe(searchOptionsOf.name, () => {
   })
 
   it('should keep a default of --glob beside a glob without an option that has a wildcard', () => {
-    const configured = commandWithSearchOptions().addValueSource({
-      name: 'config',
-      replacesDefault: true,
-      valueOf: ({ name }) => {
-        return name === 'glob' ? ['!dist/'] : undefined
-      },
+    const configured = commandWithSearchOptions().use((own, pluginBuilder) => {
+      pluginBuilder.addValueSource({
+        name: 'config',
+        replacesDefault: true,
+        valueOf: ({ name }) => {
+          return name === 'glob' ? ['!dist/'] : undefined
+        },
+      })
+      return own
     })
     const options = searchOptionsOf(givenOptions('*.ts'), { ...from, cmd: configured })
     expect(options.glob).toEqual(['!dist/', '*.ts'])
