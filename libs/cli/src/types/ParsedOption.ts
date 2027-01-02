@@ -1,12 +1,20 @@
 import type { Option } from './Option'
 
-/** An option as it is named in the words, with the values given to it there. */
+/**
+ * One option that the user typed, matched to the option that the command declares.
+ *
+ * `--ext ts md` is one parsed option: its `option` is the declared `--ext`, and its `values` are `['ts', 'md']`.
+ */
 export type ParsedOption = {
+  /** The option that the command declares. */
   option: Option
-  /** how it was named: `-t`, `--text`, `--no-color`. A long name is in kebab-case */
+  /** The flag that was typed, without its value: `-e`, `--ext` or `--no-color`. */
   rawName: string
-  /** a flag that is named as `--no-<long>` */
+  /** Whether the option is turned off, as `--no-color` does. */
   isNegated: boolean
-  /** as the option keeps them. None for a flag, and for an option given without a value */
+  /**
+   * The typed values, as text and already normalized. It is empty for a flag, and for an option that was typed without
+   * a value.
+   */
   values: string[]
 }

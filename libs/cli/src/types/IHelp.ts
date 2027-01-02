@@ -2,237 +2,238 @@ import type { Argument } from './Argument'
 import type { Example } from './Example'
 import type { ICommand } from './ICommand'
 import type { Option } from './Option'
+import type { Command } from '../Command'
 
-/** The settings and methods that render the help text of a command. */
+/**
+ * The settings and methods that render the help text of a command. To change how help looks, set or replace them in the
+ * callback that extends the help of a `Command`.
+ */
 export interface IHelp {
-  /** the width the help is wrapped to; default that of the terminal, or 80 when the output is no terminal */
+  /**
+   * The width that the help is fitted to, in characters. The default is the width of the terminal, or 80 when the
+   * output is no terminal.
+   */
   helpWidth: number
-  /** a column of descriptions narrower than this is neither wrapped nor truncated; default 40 */
+  /** The narrowest column of descriptions that is still wrapped or truncated. The default is 40. */
   minWidthToWrap: number
-  /** whether the subcommands are listed by group and name, not in the order added; default true */
+  /**
+   * Whether the subcommands are sorted by group and name. Otherwise they are in the order they were added. The default
+   * is true.
+   */
   sortSubcommands: boolean
-  /** whether the options are listed by short flag (long name without one), not in the order added; default true */
+  /**
+   * Whether the options are sorted by short flag, or by long flag where there is no short one. Otherwise they are in
+   * the order they were added. The default is true.
+   */
   sortOptions: boolean
-  /** what stands for the options in a usage line; default `[opts]` */
+  /** The text that stands for the options in a usage line. The default is `[opts]`. */
   usageDisplayOptionsAs: string
-  /** what stands for a subcommand in a usage line; default `[cmd]` */
+  /** The text that stands for a subcommand in a usage line. The default is `[cmd]`. */
   usageDisplaySubcommandAs: string
-  /** whether the whole subcommand tree is listed, each indented under its parent; default false */
+  /**
+   * Whether the help lists the commands at every depth below the command, each indented under its parent. The default
+   * is false.
+   */
   recursive: boolean
-  /** whether a line too long for the help is wrapped onto the next, or cut to fit, ending in ` ...`; default `'wrap'` */
+  /**
+   * What happens to a line that is too long. `'wrap'` goes on in the next line, and `'truncate'` cuts the line and ends
+   * it in ` ...`. The default is `'wrap'`.
+   */
   truncateOrWrap: 'truncate' | 'wrap'
   /**
-   * Get the command whose arguments and options the command takes: its default subcommand, else itself.
+   * Get the command whose arguments and options the help shows: the default subcommand, or the command itself when it
+   * has none.
    */
   effectiveCommand(): ICommand
   /**
-   * Get an array of the visible subcommands.
+   * Get the subcommands of `cmd` that are not hidden, sorted when `sortSubcommands` is on. By default `cmd` is the
+   * command whose help this is.
    */
   visibleCommands(cmd?: ICommand): ICommand[]
   /**
-   * Get the help group heading of a subcommand: `'Commands'`, or its group in start case ending in `'Commands'`.
+   * Get the heading that a subcommand is listed under: `'Commands'`, or its group in start case followed by
+   * `'Commands'`.
    */
   commandGroup(sub: ICommand): string
-  /**
-   * Get the subcommand, followed by its visible descendants depth first when the whole tree is listed.
-   */
+  /** Get a subcommand, and with `recursive` also the commands below it that are not hidden, depth first. */
   withDescendants(sub: ICommand): ICommand[]
-  /**
-   * Get the visible subcommands, and their descendants when the whole tree is listed.
-   */
+  /** Get every command that the help lists: the subcommands, and with `recursive` also the commands below them. */
   commandTree(): ICommand[]
   /**
-   * Get the commands from a subcommand of this command down to `sub`.
+   * Get the commands on the way from the command whose help this is down to `sub`. `sub` is last, and the command
+   * itself is left out.
    */
   commandPath(sub: ICommand): ICommand[]
   /**
-   * Get the alias to show for a subcommand: the path of its ancestors' aliases, or their names where they have none.
-   * Empty when the subcommand has no alias.
+   * Get the alias to show for a subcommand, or an empty text when it has none.
+   *
+   * With `recursive`, the alias of each command on the way to `sub` comes before it, or the name of one that has no
+   * alias.
    */
   subcommandAlias(sub: ICommand): string
-  /**
-   * Join the segments of a command path, the ancestors styled by `style`.
-   */
+  /** Join the names of a command path with spaces, and apply `style` to all of them but the last. */
   styleAncestorPath(segments: readonly string[], style: (str: string) => string): string
-  /**
-   * Compare options for sort.
-   */
+  /** Compare two options for the order that `sortOptions` asks for. */
   compareOptions(a: Option, b: Option): number
   /**
-   * Get an array of the visible options.
+   * Get the options that the help lists: the declared and the inherited options of `effectiveCommand()` that are not
+   * hidden.
    */
   visibleOptions(): Option[]
-  /**
-   * Get an array of the arguments.
-   */
+  /** Get the arguments that the help lists: the arguments of `effectiveCommand()`. */
   visibleArguments(): Argument[]
   /**
-   * Get the command term to show in the list of subcommands.
+   * Get what stands on the left of a subcommand in its list: its alias, name, options and arguments, such as
+   * `b | build [opts] <file>`.
    */
   subcommandTerm(sub: ICommand): string
   /**
-   * Get the option term to show in the list of options: padded so that its long flag starts in the column of those of
-   * `listed`, by default the visible options.
+   * Get what stands on the left of an option in its list: its flags.
+   *
+   * Spaces after the short flag put the long flag in line with the long flags of `listed`. By default `listed` is every
+   * option that the help lists.
    */
   optionTerm(option: Option, listed?: readonly Option[]): string
-  /**
-   * Get the argument term to show in the list of arguments.
-   */
+  /** Get what stands on the left of an argument in its list: how it was declared, such as `<file>`. */
   argumentTerm(argument: Argument): string
-  /**
-   * Get the longest subcommand primary alias length.
-   */
+  /** Get the width of the longest alias in the list of subcommands. */
   longestSubcommandAliasLength(): number
-  /**
-   * Get the longest subcommand term length.
-   */
+  /** Get the width of the longest entry on the left in the list of subcommands. */
   longestSubcommandTermLength(): number
-  /**
-   * Get the longest option term length.
-   */
+  /** Get the width of the longest entry on the left in the list of options. */
   longestOptionTermLength(): number
-  /**
-   * Get the longest argument term length.
-   */
+  /** Get the width of the longest entry on the left in the list of arguments. */
   longestArgumentTermLength(): number
   /**
-   * Get the command usage to be displayed at the top of the built-in help.
+   * Get the usage line: the names of the commands from the root, then the subcommand, the options and the arguments
+   * that may follow.
    */
   commandUsage(): string
   /**
-   * Get the description for the command: its aliases, its summary, then its description, which says the rest.
+   * Get the text between the usage line and the lists: the aliases, the summary and the description of the command,
+   * then the summary and the description of its default subcommand.
    */
   commandDescription(): string
   /**
-   * Get the examples of the command and of the visible commands below it, depth first, each a command line from the
-   * root.
+   * Get the examples of `cmd` and of the commands below it that are not hidden, depth first. By default `cmd` is the
+   * command whose help this is.
+   *
+   * Each command line starts with the names of the commands from the root.
    */
   commandExamples(cmd?: ICommand): Example[]
   /**
-   * Get the subcommand summary to show in the list of subcommands: the first sentence of its description when it has
-   * none.
+   * Get what stands on the right of a subcommand in its list: its summary, or the first sentence of its description
+   * when it has no summary.
    */
   subcommandDescription(sub: ICommand): string
   /**
-   * Get the option as the help says it, with what is known only as the help is made.
+   * Get the option that the help describes, which is `option` itself by default.
+   *
+   * Replace this method to change what the help says about an option, such as choices that are only known when the app
+   * runs. Tab completion completes the choices of the option that this returns.
    */
   optionAsShown(option: Option): Option
   /**
-   * Get the option description to show in the list of options.
+   * Get what stands on the right of an option in its list: its description, then in brackets its choices, its default
+   * and the flag that turns it off.
    */
   optionDescription(option: Option): string
   /**
-   * Get the argument description to show in the list of arguments.
+   * Get what stands on the right of an argument in its list: its description, then in brackets its choices and its
+   * default.
    */
   argumentDescription(argument: Argument): string
   /**
-   * Format a list of items, given a heading and an array of formatted items.
+   * Get the lines of one section of the help: the `heading`, the `items` and an empty line. Without items there are no
+   * lines.
    */
   formatItemList(heading: string, items: string[]): string[]
   /**
-   * Group items by their help group heading.
+   * Group items by the heading that `getGroup` gives for each.
+   *
+   * The groups are in the order of `unsortedItems`, and the items of a group are in the order of `visibleItems`. A
+   * group of which no item is visible is empty.
    */
   groupItems<T extends ICommand | Option>(
     unsortedItems: T[],
     visibleItems: T[],
     getGroup: (item: T) => string
   ): Map<string, T[]>
-  /**
-   * Return display width of string, ignoring ANSI escape sequences. Used in padding and wrapping calculations.
-   */
+  /** Get the width that a text has on the screen, which is its length without the codes that style it. */
   displayWidth(str: string): number
-  /**
-   * Style the title for displaying in the help. Called with 'Usage', 'Options', 'Commands', etc.
-   */
+  /** Style a heading, such as `'Usage'` or `'Options'`. */
   styleTitle(str: string): string
   /**
-   * Style the usage line for displaying in the help. Applies specific styling to different parts like options, commands, and arguments.
+   * Style the usage line. By default the names, the options, the subcommand and the arguments each have a color of
+   * their own.
    */
   styleUsage(str: string): string
-  /**
-   * Style command descriptions for display in help output.
-   */
+  /** Style the summary and the description of the command whose help this is. */
   styleCommandDescription(str: string): string
-  /**
-   * Style option descriptions for display in help output.
-   */
+  /** Style the description of an option in its list. */
   styleOptionDescription(str: string): string
-  /**
-   * Style subcommand descriptions for display in help output.
-   */
+  /** Style the description of a subcommand in its list. */
   styleSubcommandDescription(str: string): string
-  /**
-   * Style argument descriptions for display in help output.
-   */
+  /** Style the description of an argument in its list. */
   styleArgumentDescription(str: string): string
   /**
-   * Base style used by descriptions. Override in subclass to apply custom formatting.
+   * Style a description of any kind. The methods that style one kind of description call this one, so replace it to
+   * style them all.
    */
   styleDescriptionText(str: string): string
   /**
-   * Style option terms (flags) for display in help output: dim what the option takes.
+   * Style the flags of an option in its list. By default the value that the option takes, such as `<path>`, is dimmed.
    */
   styleOptionTerm(str: string): string
-  /**
-   * Style subcommand terms for display in help output. Applies specific styling to different parts like options and arguments.
-   */
+  /** Style the alias, the name, the options and the arguments of a subcommand in its list. */
   styleSubcommandTerm(str: string): string
-  /**
-   * Style argument terms for display in help output.
-   */
+  /** Style an argument in its list, such as `<file>`. */
   styleArgumentTerm(str: string): string
-  /**
-   * Style the command line of an example for display in help output.
-   */
+  /** Style the command line of an example. */
   styleExampleTerm(str: string): string
-  /**
-   * Style what an example does for display in help output.
-   */
+  /** Style what an example says that its command line does. */
   styleExampleDescription(str: string): string
   /**
-   * Base style used in terms and usage for options. Override in subclass to apply custom formatting.
+   * Style the text of an option in its list. `styleOptionTerm` calls it after it dimmed the value. By default the text
+   * stays as it is.
    */
   styleOptionText(str: string): string
-  /**
-   * Base style used in terms and usage for arguments. Override in subclass to apply custom formatting.
-   */
+  /** Style the text of an argument in its list. `styleArgumentTerm` calls it. By default the text stays as it is. */
   styleArgumentText(str: string): string
   /**
-   * Base style used in terms and usage for subcommands. Override in subclass to apply custom formatting.
+   * Style each word of the name of a subcommand in its list. `styleSubcommandTerm` calls it. By default the text stays
+   * as it is.
    */
   styleSubcommandText(str: string): string
   /**
-   * Base style used in terms and usage for commands. Override in subclass to apply custom formatting.
+   * Style the name of a command in the usage line. `styleUsage` calls it for each name but the one right before a `[`,
+   * which has a color of its own. By default the text stays as it is.
    */
   styleCommandText(str: string): string
   /**
-   * Calculate the pad width from the maximum term length.
+   * Get the width of the column on the left, which is that of the longest entry in the lists of options, subcommands
+   * and arguments.
    */
   padWidth(): number
-  /**
-   * Detect manually wrapped and indented strings by checking for line break followed by whitespace.
-   */
+  /** Whether a text is laid out by hand, which is so when a line after the first starts with a space or a tab. */
   preformatted(str: string): boolean
   /**
-   * Format the "item", which consists of a term and description. Pad the term and wrap the description, indenting the following lines.
+   * Get one entry of a list: the `term`, padded to `termWidth`, and the `description` fitted to the room on its right.
    *
-   * So "TTT", 5, "DDD DDDD DD DDD" might be formatted for a help width of 17 like so:
-   *   TTT  DDD DDDD
-   *        DD DDD
+   * A description is left as it is when that room is narrower than `minWidthToWrap`. So is one that is laid out by
+   * hand, unless `truncateOrWrap` is `'truncate'`.
    */
   formatItem(term: string, termWidth: number, description: string): string
   /**
-   * Wrap a string at whitespace, preserving existing line breaks.
-   * Wrapping is skipped if the width is below the minimum to wrap.
+   * Wrap a text at whitespace into lines of at most `width`. Line breaks that are in the text stay. When `width` is
+   * less than `minWidthToWrap`, the text is left as it is.
    */
   boxWrap(str: string, width: number): string
   /**
-   * Fit a string to the width: wrapped or each line truncated, as this help is set to. Neither when the width is below
-   * the minimum to wrap.
+   * Fit a text to `width` as `truncateOrWrap` says: wrap it, or cut each of its lines. When `width` is less than
+   * `minWidthToWrap`, the text is left as it is.
    */
   fitToWidth(str: string, width: number): string
-  /**
-   * Generate the built-in help text.
-   */
+  /** Get the whole help text. */
   render(): string
 }

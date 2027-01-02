@@ -1,15 +1,27 @@
 import type { ICommand } from './ICommand'
 import type { Option } from './Option'
 import type { Options } from './Options'
+import type { PluginBuilder } from './PluginBuilder'
 
-/** Where the value of an option comes from when it is not typed, as the environment or a config. */
+/**
+ * A place to look up the value of an option that the user did not type, such as the environment or a config file. A
+ * plugin adds one with its `PluginBuilder`.
+ */
 export type ValueSource = {
-  /** one word: errors and the help say it */
+  /** What errors and the help call the source, such as `'environment'`. */
   name: string
-  /** the value of the option on the command. Undefined when it has none. What it throws is what is wrong with it */
+  /**
+   * Gives the value of the `option` on the command `cmd`, or undefined when the source has none. What it throws is
+   * reported as an error of the command line.
+   *
+   * The value is normalized and checked after this, in the same way as a typed value.
+   */
   valueFor: (option: Option, cmd: ICommand) => Options[string]
-  /** of a list that adds to its default: its answer takes the place of what is below it, in place of adding to it */
+  /**
+   * Whether the value of a list that adds to its default replaces that default, and what later sources have. Without
+   * this, the values are put together. For every other option, the value always replaces the default.
+   */
   replacesDefault?: boolean
-  /** the help names the source in place of the value */
+  /** Whether the help shows only the name of the source and not the value, which may be a secret. */
   hidesValue?: boolean
 }

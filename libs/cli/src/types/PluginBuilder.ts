@@ -20,11 +20,11 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    * withClock.plugins.clock.now()
    * ```
    *
-   * Other code then finds the object under `name` among the plugins of the command, as above, and of every command below
-   * it. `mount` returns the command, typed with the object: return that from the plugin. Call `mount` before you add
-   * anything else, so that a taken name adds nothing.
+   * Other code then finds the object under `name` among the plugins of the command, as above, and of every command
+   * below it. `mount` returns the command, typed with the object: return that from the plugin. Call `mount` before you
+   * add anything else, so that a taken name adds nothing.
    *
-   * @throws When the command, or a command above or below it, already has the name.
+   * @throws When the command, or a command above or below it, already has a plugin of that `name`.
    */
   mount: <Name extends string, Api extends object>(
     name: Name,
@@ -48,8 +48,8 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    * of one command run in the order they were added.
    *
    * A callback that is added while these callbacks run still runs, after the others. An error that a callback throws
-   * reaches the code that parses the command line or renders the help. Nothing waits for an async callback, so one is an
-   * error.
+   * reaches the code that parses the command line or renders the help. An async callback is an error, because nothing
+   * waits for it.
    *
    * An option may be added here too. Another plugin may still add a command after your callback, so go through the
    * commands in `onCommandsAdded`.
@@ -70,10 +70,10 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    * ```
    *
    * The `callback` runs once for the whole app, after every callback of `onSetup`, so every command is there. Adding a
-   * command here is an error, because another callback may have gone through the commands already. An option that another
-   * plugin adds may still be missing: read the options in `onReady`.
+   * command here is an error, because another callback may have gone through the commands already. An option that
+   * another plugin adds may still be missing: read the options in `onReady`.
    *
-   * The callbacks run in the same order as those of `onSetup`.
+   * The callbacks run in the same order as the callbacks of `onSetup`.
    *
    * @throws When these callbacks have all run: a callback that is added then would never run.
    */
@@ -94,11 +94,11 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    * line is parsed or the first help is rendered. It sees what every plugin added, whatever the order the plugins are
    * used in.
    *
-   * Nothing is added here: a command, an argument, an option, a version or an override of an option is an error, because
-   * another callback may have read the app already. Only the methods of a command check this, so do not write to its
-   * lists of options or commands yourself.
+   * Nothing is added here: a command, an argument, an option, a version or an override of an option is an error,
+   * because another callback may have read the app already. Only the methods of a command check this, so do not write
+   * to its lists of options or commands yourself.
    *
-   * The callbacks run in the same order as those of `onSetup`.
+   * The callbacks run in the same order as the callbacks of `onSetup`.
    *
    * @throws When these callbacks have all run: a callback that is added then would never run.
    */
@@ -125,8 +125,10 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
    *
    * The `source` is asked for the options of the command that uses the plugin, and of every command below it. The
    * sources of the root are asked first, and the sources of one command in the order they were added. The first source
-   * that has a value wins, also over the default of the option. An option that adds to its default is the exception: it
-   * takes the values of all sources.
+   * that has a value wins, also over the default of the option.
+   *
+   * An option that adds to its default is the exception. It gets the values of every source together with its default,
+   * until a source says that its value replaces the rest.
    */
   addValueSource: (source: ValueSource) => PluginBuilder<A, O, S, P>
 }

@@ -7,9 +7,11 @@ import type { PluginApis } from './PluginApis'
 import type { SubCommands } from './SubCommands'
 
 /**
- * What an action, the action of an option and a middleware are given of the run they are part of: the command that
- * matched, what was parsed for it, and a logger. The context of any command is one of this type, so a function that
- * takes one takes the context of every command.
+ * What an action gets to know about its run: the command, the values of its arguments and options, and a logger. A
+ * middleware and the action of an option get it too.
+ *
+ * Without type parameters it is the context of any command, so a function that takes a `RunContext` can be called from
+ * every action.
  */
 export type RunContext<
   A extends Arguments = Arguments,
@@ -17,20 +19,25 @@ export type RunContext<
   Subs extends SubCommands = SubCommands,
   P extends PluginApis = {},
 > = {
-  /** the names of the ancestors of the command, the root first */
+  /** The names of the commands above the command that runs, the root first. */
   path: string[]
-  /** the name of the command */
+  /** The name of the command that runs. */
   name: string
-  /** the words given, as they were written, without the names of the subcommands */
+  /** What was typed for the command, without the names of the subcommands. */
   argv: string[]
-  /** the parsed arguments */
+  /** The values of the arguments, in the order they were declared. */
   args: A
-  /** the parsed options */
+  /** The values of the options, by name in camel case. */
   opts: O
-  /** the validation errors. Only the action of an option can be given any */
+  /**
+   * One message for each error of the command line. Only the action of an option can get any, because nothing else runs
+   * when there are errors.
+   */
   errors?: string[]
-  /** the command that matched, as it is read, with its subcommands and plugins typed, and its help */
+  /** The command that runs, with its subcommands and its plugins. It can render its help. */
   cmd: Omit<ICommand, 'commands'> & { commands: Subs; plugins: P; renderHelp: Command['renderHelp'] }
-  /** what the command logs with: the logger set on it or on the nearest ancestor that has one, or `console` */
+  /**
+   * What the command logs with: the logger that was set on it or on the nearest command above it, or else `console`.
+   */
   logger: ConsoleLike
 }

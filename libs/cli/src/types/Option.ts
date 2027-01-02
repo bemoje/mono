@@ -1,46 +1,81 @@
 import type { OptionActionHandler } from './OptionActionHandler'
 
-/** Base descriptor for command-line options with shared properties */
+/** One option that a command declares, such as `-o, --output <path>`. */
 export type Option = {
+  /** What a typed value is converted to. A `'boolean'` option is a flag, which takes no value. */
   type: 'boolean' | 'string' | 'number'
+  /** How the option was declared, and how the help shows it: `-o, --output <path>`. */
   flags: string
+  /** The short flag without its dash: `'o'`. */
   short?: string
+  /** The long flag without its dashes: `'dry-run'`. */
   long: string
+  /** The long flag in camel case: `'dryRun'`. The value of the option is found under this name. */
   name: string
+  /** What `flags` calls the value, without brackets and dots: `'path'`. A flag has none. */
   argName?: string
+  /** What the help says about the option. */
   description?: string
+  /** Whether it is an error when the option has no value, neither typed nor from a value source or a default. */
   required?: boolean
+  /** Whether the option takes a list of values: `--ext ts md`. */
   variadic?: boolean
+  /** The value when the user does not type the option and no value source has one. */
   defaultValue?: boolean | string | number | string[] | number[]
+  /** What the help shows in place of the default value, such as `'the current directory'`. */
   defaultValueDescription?: string
-  /** the value of an option written `[value]` when it is given without one (`--cwd`), which is an error without it */
+  /**
+   * The value when the option is typed without one, as in `--open` alone.
+   *
+   * Only an option that is declared as `[value]` can have it. Without it, typing such an option without a value is an
+   * error. With it, `--no-open` turns the option off.
+   */
   implicitValue?: string | number
-  /** the help leaves the option out */
+  /** Whether the help and Tab completion leave the option out. The option can still be typed. */
   hideFromHelp?: boolean
+  /** The values that are allowed. Any value is allowed when this is left out. */
   choices?: string[] | number[]
-  /** of a list: what value sources answer and what is given come after the default, no value twice */
+  /**
+   * Whether the values of a list are added to its default, and do not replace it. A value that is there already is not
+   * added again.
+   */
   addsToDefault?: boolean
-  /** the option has no property in the config of the app and no environment variable */
+  /**
+   * Whether the option can only be typed: it has no environment variable, and no place in the config file or in a
+   * preset.
+   */
   hideFromConfig?: boolean
   /**
-   * of an option whose values are text: makes a value as it is written into the one that is kept. It is applied to every
-   * value given in words and to those of a value source, not to a default or an implicit value. What is allowed is
-   * checked against what it makes. What is written again is read again, so it leaves what it has made as it is. What it
-   * throws is an error of the command line.
+   * Changes each typed value to the form that the program uses, such as lower case. Only an option with text values can
+   * have it.
+   *
+   * It runs before the `choices` are checked, on every typed value and on every value of a value source. It does not
+   * run on a default or an implicit value. A value that is saved and parsed again is normalized again, so a second time
+   * must change nothing.
+   *
+   * What it throws is reported as an error of the command line.
    */
   normalizeValue?: (value: string) => string
   /**
-   * throws for a value of a value source that the option does not take: an error that names the option and the source,
-   * and says what is thrown. It is given a value that is of the type and among the choices, a list whole. A typed value
-   * is not given to it: check that where it is used.
+   * Checks a value that comes from a value source, such as a config file. Throw an error to refuse it: the command line
+   * then has an error with that message, the option and the source.
+   *
+   * It gets a value of the right type that is among the `choices`, and it gets a list whole. It is not called for a
+   * typed value: check that in the action.
    */
   assertSourceValue?: (value: NonNullable<Option['defaultValue']>) => void
+  /** The heading that the help lists the option under: `'output'` is shown as "Output Options". */
   group?: string
   /**
-   * runs in place of the action of the command when the option is given and not negated, also when the command line
-   * is invalid, as `--help` does. A default or a value of a source does not run it.
+   * Runs in place of the action of the command when the option is typed, as `--help` does.
+   *
+   * It also runs when the command line has errors. It does not run when the option is turned off, or for a default or a
+   * value of a value source.
    */
   action?: OptionActionHandler
-  /** set on --help and --version as the command adds them: such an option gives way to one of the user's */
+  /**
+   * Whether the command added the option by itself, as it does `--help` and `--version`. Such an option gives way to an
+   * option of your own.
+   */
   builtin?: boolean
 }

@@ -1,14 +1,15 @@
-/** Union of all option usage pattern types. The short flag may be left out: `--long` */
+/**
+ * How an option is declared: `-v, --verbose`, `-o, --output <path>`. The short flag may be left out.
+ *
+ * - `--verbose` is a flag, which takes no value.
+ * - `--output <path>` needs a value, and `--output [path]` takes one that may be left out.
+ * - `--ext <names...>` needs one value or more, and `--ext [names...]` takes any number.
+ */
 export type OptionUsage<Long extends string> =
-  // boolean flag
   | `${OptionShortFlag}--${Long}`
-  // required string option
   | `${OptionShortFlag}--${Long} <${string}>`
-  // optional string option
   | `${OptionShortFlag}--${Long} [${string}]`
-  // required variadic option
   | `${OptionShortFlag}--${Long} <${string}...>`
-  // optional variadic option
   | `${OptionShortFlag}--${Long} [${string}...]`
 
 type OptionShortFlag = '' | `-${string}, `

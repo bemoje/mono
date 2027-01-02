@@ -1,4 +1,4 @@
 import type { OptionValueType } from './OptionValueType'
 
-/** One value of an option of that type */
+/** The type of one value of an option: a number for the type `'number'`, and else a string. */
 export type OptionValueOf<T extends OptionValueType> = T extends 'number' ? number : string
