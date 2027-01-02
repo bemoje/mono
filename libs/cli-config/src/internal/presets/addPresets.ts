@@ -26,8 +26,8 @@ export function addPresets(cli: AnyCommand, pluginBuilder: AnyPluginBuilder, sta
   // it has the plugin of the config
   const kept = keptPresetsOf(cli as CliWithConfig, state)
   pluginBuilder
-    .transformInput((given, taking) => {
-      return expandOnCommand(kept, given, taking, (cmd) => {
+    .transformInput((input, taking) => {
+      return expandOnCommand(kept, input, taking, (cmd) => {
         return errorFor(cmd, state)
       })
     })

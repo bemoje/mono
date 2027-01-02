@@ -24,15 +24,14 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**getCommandOptions**](./src/getCommandOptions.ts): Returns the options that apply to a command: its own and those it inherits, the options of the root first. A built-in option (--help, --version) gives way to an option with its long name or its short flag, whichever of the two was added first: it is replaced, or keeps its long name only (as a copy: the option of the ancestor is not changed). Of two built-ins with one long name, the nearer counts. Each is as the overrides of the command and of those above it leave it.
 - [**getCommandSiblings**](./src/getCommandSiblings.ts): Returns all sibling commands of the given command, excluding the command itself.
 - [**getOwnOptions**](./src/getOwnOptions.ts): The options added to the command, without those it inherits, each as it holds on it.
-- [**givenArgumentsOf**](./src/givenArgumentsOf.ts): The words that a command takes as arguments, given as an option is, so that they can be handed on with the options, as those of a preset. They are named as its first argument is, and no value source answers for them. None of a command without arguments.
 - [**isConfigurable**](./src/isConfigurable.ts): Whether the option may be set for good, as by a config or an environment variable: then a preset may hold it too. Not one that is built in, has an action or is hidden from the config.
 - [**isConfigurableOn**](./src/isConfigurableOn.ts): Whether an option of the command may be set for good, as it holds on the command that declared it and on this one. Not one that the command does not have.
 - [**optionValuesOf**](./src/optionValuesOf.ts): The value of each option that is given, by its name: the later one wins, a list grows, and `--no-<long>` turns a flag off. An option with a value that is turned off is in it as undefined. An option that is not given is not in it, unless it is among those of `defaultsOf`.
 - [**parseOptionFlags**](./src/parseOptionFlags.ts): Parses option flags string into its components. The long name is words of letters, digits and underscores, a letter first, with one dash between two words.
-- [**readOptions**](./src/readOptions.ts): Reads words as the command line reads them: the options given, in their order, and what is wrong with them. A required option that is not given is no error. To read several lines in a row, read each on its own and join the lists.
+- [**readOptions**](./src/readOptions.ts): Reads words as the command line reads them: the options given, in their order and without those that are wrong, the arguments, and what is wrong. A required option that is not given is no error. To read several lines in a row, read each on its own and join the lists.
 - [**resolveGivenOptions**](./src/resolveGivenOptions.ts): The options given as they end up, as few entries as say it: a later value has replaced an earlier one, a list has no value twice, and what ends off is gone. An option is named by its short flag where it has one, and its implicit value is left out. The entries are in the order of `options`, and an option that is not among those is left out. What turns an option off is said only where it would else be on.
 - [**runCli**](./src/runCli.ts): Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what that returned. An error, of a command line that is not valid or thrown by what ran, is logged in red with the logger of the command that matched, that of `cli` when none did yet, and the exit code of the process is set to 1: nothing is thrown, and the process is not ended, so what is still to be done is done. What `ansi-colors` colors, the help too, has no color in a pipe or a file, nor where `NO_COLOR` is set and not empty; `FORCE_COLOR=1` keeps it. Where the shell asks for the candidates of Tab completion, an error is no candidate: nothing is logged, and the exit code stays 0.
-- [**writeOptionWords**](./src/writeOptionWords.ts): Writes options as the words that give them, the inverse of reading them: the order and the names are kept, also of what is turned off. A value that starts with a dash is written in one word with its long name, and an implicit value is not written. Arguments come before the options, which would else take them for values, or after them and `--` when one starts with a dash.
+- [**writeOptionWords**](./src/writeOptionWords.ts): Writes options and arguments as the words that give them, the inverse of reading them: the order and the names are kept, also of what is turned off. A value that starts with a dash is written in one word with its long name, and an implicit value is not written. Arguments come before the options, which would else take them for values, or after them and `--` when one starts with a dash.
 
 Types:
 
@@ -46,12 +45,12 @@ Types:
 - [**ConsoleLike**](./src/types/ConsoleLike.ts): What a command logs with: `console`, or a logger of the same methods.
 - [**EnvPlugin**](./src/types/EnvPlugin.ts): What the plugin of the environment puts on the root.
 - [**Example**](./src/types/Example.ts): An example of a command: a command line, and what it does
-- [**GivenOption**](./src/types/GivenOption.ts): An option as it is named in the words, with the values given to it there.
 - [**HelpSettings**](./src/types/HelpSettings.ts): The settings of the help, its properties without its methods: those given are set, the others left as they are.
 - [**ICommand**](./src/types/ICommand.ts): A command as it is read: what the help, the parser and the helpers that walk the tree of commands take. Any command is one, whatever its typed arguments, options and action, which make two command types unassignable.
 - [**IHelp**](./src/types/IHelp.ts): The settings and methods that render the help text of a command.
 - [**InferActionArgs**](./src/types/InferActionArgs.ts): Infer the argument type of the action of a command.
 - [**InferActionOptions**](./src/types/InferActionOptions.ts): Infer the options type of the action of a command.
+- [**InputTransform**](./src/types/InputTransform.ts): Changes what the user typed before it is checked, as a plugin does that lets one option stand for others. It gets the `input` and the command that the command line is for, and returns the options and the arguments to use in place of those of the `input`.
 - [**Middleware**](./src/types/Middleware.ts): A function around the action of a command and of every command below it; not around the action of an option, as that of `--help`. `next()` runs what is inside and resolves to what the action returned; a middleware that does not call it ends the run. What the middleware returns is awaited and otherwise ignored.
 - [**Option**](./src/types/Option.ts): Base descriptor for command-line options with shared properties
 - [**OptionActionHandler**](./src/types/OptionActionHandler.ts): The action of an option, which runs in place of the action of the command when the option is given, as `--help` does. What it returns (or resolves to) is what running the parse result gives back.
@@ -63,7 +62,9 @@ Types:
 - [**OptionValueType**](./src/types/OptionValueType.ts): What the words of an option that takes a value are read as
 - [**Options**](./src/types/Options.ts): Parsed command-line options
 - [**ParseArgvResult**](./src/types/ParseArgvResult.ts): What parsing a command line gives: the command that matched, its parsed arguments and options, and a function that runs its action.
-- [**PluginBuilder**](./src/types/PluginBuilder.ts): What only a plugin can do: offer an object to other code, wait until the app has declared its commands and options, change the options that the user typed, and look up those that the user did not type. A plugin gets it as its second parameter, beside the command that uses the plugin.
+- [**ParsedInput**](./src/types/ParsedInput.ts): Holds what the user typed after the name of a command, so that options and arguments are handed on together.
+- [**ParsedOption**](./src/types/ParsedOption.ts): An option as it is named in the words, with the values given to it there.
+- [**PluginBuilder**](./src/types/PluginBuilder.ts): What only a plugin can do: offer an object to other code, wait until the app has declared its commands and options, change the options and the arguments that the user typed, and look up the options that the user did not type. A plugin gets it as its second parameter, beside the command that uses the plugin.
 - [**Plugins**](./src/types/Plugins.ts): The plugins of a command by their names: what each put on it
 - [**RunContext**](./src/types/RunContext.ts): What an action, the action of an option and a middleware are given of the run they are part of: the command that matched, what was parsed for it, and a logger. The context of any command is one of this type, so a function that takes one takes the context of every command.
 - [**RunContextOf**](./src/types/RunContextOf.ts): The context of a run of a command: its arguments, its options with those it inherits, its subcommands and plugins.
@@ -313,18 +314,17 @@ Any other option that takes a value cannot be negated: a later value replaces an
 
 **Reading words yourself**, as of a line that is stored or typed:
 
-- `readOptions(words, options)` gives the options in their order (`given`), the words that are no option nor the value of one (`args`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`); a long name in another case (`--lineNumbers`) is still an unknown option.
+- `readOptions(words, options)` gives the options in their order (`options`), the words that are no option nor the value of one (`args`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`); a long name in another case (`--lineNumbers`) is still an unknown option.
 - `optionValuesOf(given)` gives the value of each option given: one with a value that is turned off is `undefined`, one that is not given is not there. With `{ defaultsOf: { cmd, options } }`, what those options have on the command when not typed fills in the rest.
-- `writeOptionWords(given)` writes them as words again, with `{ longNames: true }` each option by its long flag.
-- `givenArgumentsOf(cmd, words)` gives the words a command takes as arguments as an entry among those given, so that they can be handed on with the options: `writeOptionWords` writes them first, and a `transformInput` of a plugin that gives such an entry adds to the arguments.
+- `writeOptionWords({ options, args })` writes both as words again, with `{ longNames: true }` each option by its long flag. The arguments come first, or last behind `--` when one starts with a dash.
 - `resolveGivenOptions(given, options, otherwise)` gives them as they end up, in the order of `options`: written, the shortest words that say the same. `otherwise` is what each option has when nothing is given, by name: what turns one off is said only where that is on.
 
 ```ts
-const { given } = readOptions(['-e', 'ts', '-n', '--no-line-numbers'], cmd.options)
+const input = readOptions(['-e', 'ts', '-n', '--no-line-numbers'], cmd.options)
 
-optionValuesOf(given) // { ext: ['ts'], lineNumbers: false }
-writeOptionWords(given) // ['-e', 'ts', '-n', '--no-line-numbers']
-writeOptionWords(given, { longNames: true }) // ['--ext', 'ts', '--line-numbers', '--no-line-numbers']
+optionValuesOf(input.options) // { ext: ['ts'], lineNumbers: false }
+writeOptionWords(input) // ['-e', 'ts', '-n', '--no-line-numbers']
+writeOptionWords(input, { longNames: true }) // ['--ext', 'ts', '--line-numbers', '--no-line-numbers']
 ```
 
 **kebab-case to camelCase** - multi-word option names are automatically camelCased:
@@ -557,7 +557,7 @@ new Command('tool').use(verbose).setAction((opts) => {
 | add a command late                    | `onSetup(callback)`         | once, first                                 |
 | add options to the commands of others | `onCommandsAdded(callback)` | once, when every command is there           |
 | read or check the finished app        | `onReady(callback)`         | once, when every option is there too        |
-| change the options the user typed     | `transformInput(transform)` | on every command line, before it is checked |
+| change what the user typed            | `transformInput(transform)` | on every command line, before it is checked |
 | look up an option not typed           | `addValueSource(source)`    | on every command line, for each such option |
 
 **Offer an object** to other code with `mount`. The object is then `cmd.plugins.<name>` on the command and on every command below it. In an action it is `ctx.cmd.plugins.<name>`.
@@ -603,11 +603,13 @@ cli.use((cmd, pluginBuilder) => {
 - An error that a callback throws reaches the code that called `parseArgv` or `renderHelp`. That callback does not run again. The callbacks after it run at the next command line.
 - Nothing waits for an async callback, so one is an error.
 
-**Change the input** with `transformInput`. The transform gets the options that the user typed, as `readOptions` gives them, and the command that the command line is for. The arguments that the user typed are not in the list. The transform returns the options to use in their place:
+**Change the input** with `transformInput`. The transform gets the options and the arguments that the user typed, as a `ParsedInput`, and the command that the command line is for. The transform returns the options and the arguments to use in their place:
 
 ```ts
 cli.use((cmd, pluginBuilder) => {
-  pluginBuilder.transformInput((given) => given.filter(({ option }) => option.name !== 'legacy'))
+  pluginBuilder.transformInput(({ options, args }) => {
+    return { options: options.filter(({ option }) => option.name !== 'legacy'), args }
+  })
   return cmd
 })
 ```

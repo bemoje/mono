@@ -1,16 +1,20 @@
-import type { GivenOption } from '../src/types/GivenOption'
 import type { ICommand } from '../src/types/ICommand'
+import type { InputTransform } from '../src/types/InputTransform'
+import type { ParsedInput } from '../src/types/ParsedInput'
+import type { ParsedOption } from '../src/types/ParsedOption'
 import { Command } from '../src/Command'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
+import { vi } from 'vitest'
 import { readOptions } from '../src/readOptions'
 
-type Transform = (given: readonly GivenOption[], cmd: ICommand) => GivenOption[]
-
 /** The plugin that adds the transforms, in their order. */
-function transforming(...transforms: Transform[]) {
-  return <C extends ICommand>(cmd: C, pluginBuilder: { transformInput: (transform: Transform) => unknown }): C => {
+function transforming(...transforms: InputTransform[]) {
+  return <C extends ICommand>(
+    cmd: C,
+    pluginBuilder: { transformInput: (transform: InputTransform) => unknown }
+  ): C => {
     for (const transform of transforms) {
       pluginBuilder.transformInput(transform)
     }
@@ -32,8 +36,8 @@ describe('transformInput', () => {
       .addOption('--save <name>', { required: false, action: () => {} })
       .addArgument('[words...]')
     return cmd.use(
-      transforming((given) => {
-        return given.flatMap((entry): GivenOption[] => {
+      transforming(({ options, args }) => {
+        const expanded = options.flatMap((entry): ParsedOption[] => {
           if (entry.option.name !== 'preset') {
             return [entry]
           }
@@ -42,11 +46,12 @@ describe('transformInput', () => {
             throw new Error(`No preset: ${entry.values[0]}`)
           }
           // without the choices, which the command checks of what is returned
-          const options = cmd.options.map((option) => {
+          const declared = cmd.options.map((option) => {
             return { ...option, choices: undefined }
           })
-          return [entry, ...readOptions(line.split(' '), options).given]
+          return [entry, ...readOptions(line.split(' '), declared).options]
         })
+        return { options: expanded, args }
       })
     )
   }
@@ -90,8 +95,8 @@ describe('transformInput', () => {
   it('should return the plugin builder', () => {
     new Command('x').use((cmd, pluginBuilder) => {
       expect(
-        pluginBuilder.transformInput((given) => {
-          return [...given]
+        pluginBuilder.transformInput((input) => {
+          return input
         })
       ).toBe(pluginBuilder)
       return cmd
@@ -101,9 +106,9 @@ describe('transformInput', () => {
   it('should hand a transform the command that the command line is for', () => {
     const seen: string[] = []
     const cli = new Command('x').addCommand('sub').use(
-      transforming((given, cmd) => {
+      transforming((input, cmd) => {
         seen.push(cmd.name)
-        return [...given]
+        return input
       })
     )
     cli.parseArgv(['sub'])
@@ -111,13 +116,54 @@ describe('transformInput', () => {
     expect(seen).toEqual(['sub', 'x'])
   })
 
+  describe('the arguments', () => {
+    const parsedBy = (transform: InputTransform, ...argv: string[]) => {
+      const cmd = new Command('find').addOption('-n, --num').addArgument('<first>').addArgument('[others...]')
+      const { args, opts, errors } = cmd.use(transforming(transform)).parseArgv(argv)
+      return { args, opts, errors }
+    }
+
+    it('should be handed to it as they are typed', () => {
+      const transform = vi.fn<InputTransform>((input) => {
+        return input
+      })
+      parsedBy(transform, 'a', '-n', 'b', '--', '-c')
+      expect(transform.mock.calls[0][0].args).toEqual(['a', 'b', '-c'])
+    })
+
+    it('should be those that it returns', () => {
+      const transform: InputTransform = ({ options, args }) => {
+        return { options, args: [...args.slice(1), 'added'] }
+      }
+      expect(parsedBy(transform, 'dropped', 'b', '-n')).toEqual({
+        args: ['b', ['added']],
+        opts: { num: true },
+        errors: undefined,
+      })
+    })
+
+    it('should be missing when it drops them all', () => {
+      const transform: InputTransform = ({ options }) => {
+        return { options, args: [] }
+      }
+      expect(parsedBy(transform, 'a').errors).toEqual(['Missing argument [0] <first>'])
+    })
+
+    it('should be those typed when it throws', () => {
+      const transform: InputTransform = () => {
+        throw new Error('No.')
+      }
+      expect(parsedBy(transform, 'a', 'b')).toEqual({ args: ['a', ['b']], opts: {}, errors: ['No.'] })
+    })
+  })
+
   it('should be of the commands below too, the root first, each handed what the one before made', () => {
     const calls: string[] = []
     const { options } = new Command('y').addOption('-e, --ext [exts...]')
     const add = (name: string) => {
-      return (given: readonly GivenOption[]) => {
+      return (input: ParsedInput): ParsedInput => {
         calls.push(name)
-        return [...given, ...readOptions(['-e', name], options).given]
+        return { ...input, options: [...input.options, ...readOptions(['-e', name], options).options] }
       }
     }
     const root = new Command('x')

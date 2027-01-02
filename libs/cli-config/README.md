@@ -120,15 +120,15 @@ With `presets`, a preset is options with their values, saved by name under the c
 The app says what more holds, each time of the presets of one command: `presets: { hintFor, assertSavable, assertValues, readsEveryPreset }`.
 
 - **`hintFor(word, cmd)`:** what to write in place of a word of a preset that cannot be read, such as an option that is gone.
-- **`assertSavable(given, cmd)`:** throws for what the app will not save.
-- **`assertValues(given, cmd)`:** throws for a value of a preset that the command refuses as it runs: `config check` lists the preset.
+- **`assertSavable(input, cmd)`:** throws for options and arguments that the app will not save.
+- **`assertValues(input, cmd)`:** throws for a value of a preset that the command refuses as it runs: `config check` lists the preset.
 - **`readsEveryPreset(cmd)`:** whether the command reads every preset as it runs, as by `assertValid`: `config check` then says that one that cannot be read stops it.
 
 `ctx.cmd.plugins.config.presetsOf(cmd)` gives the presets of a command to the app, once the app has all its commands and options. Each member reads the file at each call; `ofLines(lines)` gives the same by lines that are handed in, for one reading of them, as a prompt needs.
 
 - **`lines`:** the line of each preset that the command has, by its name.
 - **`assertValid()`:** checks every preset of the command, for an app that fails at its start.
-- **`expand(given)`:** for an app that reads words itself, such as in a prompt: reads the presets into what `readOptions(splitWords(text), options, { wholeWords: true })` gave.
+- **`expand(input)`:** for an app that reads words itself, such as in a prompt: reads the presets into the options and arguments that `readOptions(splitWords(text), options, { wholeWords: true })` gave. The arguments of the presets come after those typed.
 - **`read(what, line)`:** reads a line as that of a preset.
 
 A config whose presets are one list by name, of one command, is moved as it loads where `upgrade` says of which: `cli.plugins.config.withPresetsOf(content, cli.commands.search)`.

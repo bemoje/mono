@@ -15,13 +15,13 @@ type App = ReturnType<typeof createApp>
 
 const CONFIG = { presets: ofSearch({ ts: '-e ts tsx -n', docs: '-p ts -e md -f docs' }) } as const
 
-function givenOf(app: App, ...words: string[]) {
-  return readOptions(words, app.options).given
+function inputOf(app: App, ...words: string[]) {
+  const { options, args } = readOptions(words, app.options)
+  return { options, args }
 }
 
 function valuesOf(app: App, ...words: string[]) {
-  const given = givenOf(app, ...words)
-  return optionValuesOf(app.presets.expand(given))
+  return optionValuesOf(app.presets.expand(inputOf(app, ...words)).options)
 }
 
 function byDefault(names: string[], presets: Record<string, string>) {
@@ -45,8 +45,8 @@ describe(`${config.name}() presets expand`, () => {
 
   it('should give what is given when there is no preset', () => {
     const app = createApp()
-    const given = givenOf(app, '-n')
-    expect(app.presets.expand(given)).toEqual(given)
+    const input = inputOf(app, '-n')
+    expect(app.presets.expand(input)).toEqual(input)
   })
 
   it('should let what is typed after a preset win over it, and what is typed before lose', () => {
@@ -82,8 +82,8 @@ describe(`${config.name}() presets expand`, () => {
 
   it('should read by the lines that it is handed, and not load the config', () => {
     const app = createApp()
-    const given = givenOf(app, '-p', 'a')
-    expect(optionValuesOf(app.presets.ofLines({ a: '-n' }).expand(given)).lineNumbers).toBe(true)
+    const { options } = app.presets.ofLines({ a: '-n' }).expand(inputOf(app, '-p', 'a'))
+    expect(optionValuesOf(options).lineNumbers).toBe(true)
   })
 
   it('should take one preset reached by two ways, which is no cycle', () => {

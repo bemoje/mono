@@ -16,9 +16,9 @@ export function saveCommandLine(
   name: string,
   { argv, logger }: Pick<RunContext, 'argv' | 'logger'>
 ): void {
-  const given = typedOptionsOf(kept, cmd, argv)
-  if (!given.length) {
+  const input = typedOptionsOf(kept, cmd, argv)
+  if (!input.options.length && !input.args.length) {
     throw new CommandLineError([`There is nothing to save as the preset ${name}: type its options too.`])
   }
-  writePreset(kept, cmd, name, given, logger)
+  writePreset(kept, cmd, name, input, logger)
 }

@@ -1,4 +1,4 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { PresetsByLines } from './PresetsByLines'
 import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
@@ -10,12 +10,12 @@ import { toError } from '@bemoje/fn/toError'
 // JSON makes one of a backslash that is written once: \b, \n
 const CONTROL_CHARACTER = /\p{Cc}/u
 
-/** The options of a line of a preset as it is written, names of presets kept. Errors begin with `what`. */
+/** The options and arguments of a line of a preset as it is written, names of presets kept. Errors begin with `what`. */
 export function readLineOfPreset(
   { command, hintFor, lines }: PresetsByLines,
   what: string,
   line: string
-): GivenOption[] {
+): ParsedInput {
   const settings = {
     command,
     options: presetOptionsOf(command),

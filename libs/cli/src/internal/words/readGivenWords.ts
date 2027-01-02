@@ -1,11 +1,11 @@
-import type { GivenOption } from '../../types/GivenOption'
+import type { ParsedOption } from '../../types/ParsedOption'
 import type { Option } from '../../types/Option'
 import type { ReadWord } from './ReadWord'
 import { numberProblem } from '../values/numberProblem'
 import { readWords } from './readWords'
 import { toError } from '@bemoje/fn/toError'
 
-type Given = Extract<ReadWord, { given: GivenOption }>
+type Given = Extract<ReadWord, { given: ParsedOption }>
 
 /** Reads the words as the options of a command. Each value is the one that the option keeps. */
 export function readGivenWords(

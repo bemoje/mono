@@ -6,8 +6,8 @@
 
 New:
 
-- `readOptions`, `optionValuesOf`, `writeOptionWords` and the type `GivenOption`: read words as a command does, and write them again, with `longNames` each option by its long flag.
-- `transformInput` of the plugin builder that `use` hands a plugin: change the options given, as a preset does.
-- `givenArgumentsOf`: the words a command takes as arguments, as an entry among the options given, so that they can be handed on with them: `writeOptionWords` writes them as words of their own, and an input transform that gives such an entry adds to the arguments.
+- `readOptions`, `optionValuesOf`, `writeOptionWords` and the type `ParsedOption`: read words as a command does, into `{ options, args, errors }`, and write them again, with `longNames` each option by its long flag.
+- `ParsedInput`: the options and the arguments of a command line, as `{ options, args }`. `writeOptionWords` takes one.
+- `transformInput` of the plugin builder that `use` hands a plugin: takes an `InputTransform`, which gets the `ParsedInput` that the user typed and returns the one to use in its place, as a preset does.
 
 Fixed: a subcommand, and the first argument with `setFirstArgumentEndsOptions`, is no longer found among the values of a list (`--ext=a sub`), and is found after a list that an option ended (`--ext a -v sub`). `--no-<flag>=value` is the error `Option --no-<flag> does not take a value`, not an unknown option.

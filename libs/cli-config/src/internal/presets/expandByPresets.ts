@@ -1,29 +1,34 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
+import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import type { PresetsByLines } from './PresetsByLines'
 import { defaultNamesProblem } from './defaultNamesProblem'
 import { defaultOf } from '@bemoje/cli/defaultOf'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { isConfigurable } from '@bemoje/cli/isConfigurable'
 import { isNamingPresets } from './isNamingPresets'
+import { joinInputs } from './joinInputs'
 import { namesProblem } from './namesProblem'
 import { optionsOfPreset } from './optionsOfPreset'
 import { partition } from 'es-toolkit/array/partition'
 import { presetsOptionOf } from './presetsOptionOf'
 
 /**
- * The options given, each that names presets followed by what those hold, those of the default when none names any. A
- * preset may hold an option that is hidden from the config on the command: one that is given throws, and of one of the
- * default, which no one typed, that option is left out.
+ * The options given, each that names presets followed by the options those hold, those of the default when none names
+ * any. The arguments that the presets hold come after those given. A preset may hold an option that is hidden from the
+ * config on the command: one that is given throws, and of one of the default, which no one typed, that option is left
+ * out.
  */
-export function expandByPresets(presets: PresetsByLines, given: readonly GivenOption[]): GivenOption[] {
-  const isByDefault = !given.some(isNamingPresets)
+export function expandByPresets(presets: PresetsByLines, input: ParsedInput): ParsedInput {
+  const isByDefault = !input.options.some(isNamingPresets)
   const byDefault = isByDefault ? namedByDefault(presets) : []
-  return [...byDefault, ...given].flatMap((entry) => {
-    return isNamingPresets(entry) ? [entry, ...optionsNamedBy(presets, entry, { isByDefault })] : [entry]
+  const expanded = [...byDefault, ...input.options].flatMap((entry) => {
+    const itself = { options: [entry], args: [] }
+    return isNamingPresets(entry) ? [itself, ...optionsNamedBy(presets, entry, { isByDefault })] : [itself]
   })
+  return joinInputs([{ options: [], args: input.args }, ...expanded])
 }
 
-function namedByDefault({ command, lines }: PresetsByLines): GivenOption[] {
+function namedByDefault({ command, lines }: PresetsByLines): ParsedOption[] {
   const option = presetsOptionOf(command)
   // also one that no config sets: the app's own default names presets too
   const { value, sources } = defaultOf(option, command)
@@ -42,24 +47,26 @@ function namedByDefault({ command, lines }: PresetsByLines): GivenOption[] {
   return [naming]
 }
 
+// what each of the presets named holds
 function optionsNamedBy(
   presets: PresetsByLines,
-  named: GivenOption,
+  named: ParsedOption,
   { isByDefault }: { isByDefault: boolean }
-): GivenOption[] {
+): ParsedInput[] {
   const problem = namesProblem(named, Object.keys(presets.lines))
   if (problem) {
     throw new Error(problem)
   }
-  return named.values.flatMap((name) => {
-    const [taken, [hidden]] = partition(optionsOfPreset(presets, name), ({ option }) => {
-      return isConfigurable(option) || !!option.isArgument
+  return named.values.map((name) => {
+    const { options, args } = optionsOfPreset(presets, name)
+    const [taken, [hidden]] = partition(options, ({ option }) => {
+      return isConfigurable(option)
     })
     if (hidden && !isByDefault) {
       throw new Error(
         `The preset ${name} cannot be used by "${defaultsKeyOf(presets.command)}": it holds --${hidden.option.long}, which is hidden from the config there.`
       )
     }
-    return taken
+    return { options: taken, args }
   })
 }

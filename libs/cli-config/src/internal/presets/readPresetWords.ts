@@ -1,7 +1,6 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
-import { givenArgumentsOf } from '@bemoje/cli/givenArgumentsOf'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import { isNamingPresets } from './isNamingPresets'
 import { namesProblem } from './namesProblem'
 import { readOptions } from '@bemoje/cli/readOptions'
@@ -27,12 +26,12 @@ export function readPresetWords(
     hintFor?: (word: string) => string | undefined
   },
   names: readonly string[]
-): GivenOption[] {
+): ParsedInput {
   const fail = (problem: string, word?: string): never => {
     const hint = word === undefined ? undefined : hintFor?.(word)
     throw new Error([`${preset} ${problem}`, ...(hint ? [hint] : [])].join('\n'))
   }
-  const { given, args, errors } = readOptions(words, options)
+  const { options: parsed, args, errors } = readOptions(words, options)
   const [error] = errors
   if (error) {
     fail(`cannot be read: ${error.message}`, error.word)
@@ -41,11 +40,11 @@ export function readPresetWords(
   if (argument !== undefined) {
     fail(`has ${argument}, which is no option nor the value of one.`, argument)
   }
-  for (const entry of given) {
+  for (const entry of parsed) {
     const problem = isNamingPresets(entry) ? namesProblem(entry, names) : undefined
     if (problem) {
       fail(`cannot be read: ${problem}`)
     }
   }
-  return [...givenArgumentsOf(command, args), ...given]
+  return { options: parsed, args }
 }

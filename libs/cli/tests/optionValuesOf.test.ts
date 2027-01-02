@@ -24,14 +24,14 @@ const OPTIONS: readonly Option[] = [
 const CMD = new Command('x')
 
 const values = (line: string) => {
-  return optionValuesOf(readOptions(line ? line.split(' ') : [], OPTIONS).given)
+  return optionValuesOf(readOptions(line ? line.split(' ') : [], OPTIONS).options)
 }
 
 describe(optionValuesOf.name, () => {
   it('examples', () => {
     expect(() => {
-      const { given } = readOptions(['-e', 'ts', '-c', 'a', '-e', 'md', '--cwd', 'b'], OPTIONS)
-      assert.deepStrictEqual(optionValuesOf(given), { ext: ['ts', 'md'], cwd: 'b' }, 'later')
+      const { options } = readOptions(['-e', 'ts', '-c', 'a', '-e', 'md', '--cwd', 'b'], OPTIONS)
+      assert.deepStrictEqual(optionValuesOf(options), { ext: ['ts', 'md'], cwd: 'b' }, 'later')
     }).not.toThrow()
   })
 
@@ -78,7 +78,7 @@ describe(optionValuesOf.name, () => {
   describe('with defaultsOf', () => {
     const filled = (line: string) => {
       const defaultsOf = { cmd: CMD, options: OPTIONS }
-      return optionValuesOf(readOptions(line ? line.split(' ') : [], OPTIONS).given, { defaultsOf })
+      return optionValuesOf(readOptions(line ? line.split(' ') : [], OPTIONS).options, { defaultsOf })
     }
 
     it('should fill in what is not given', () => {
@@ -105,14 +105,14 @@ describe(optionValuesOf.name, () => {
     })
 
     it('should fill in no default of an option that is not among them', () => {
-      const { given } = readOptions(['--add', 'c'], OPTIONS)
-      expect(optionValuesOf(given, { defaultsOf: { cmd: CMD, options: [] } })).toEqual({ add: ['c'] })
+      const { options } = readOptions(['--add', 'c'], OPTIONS)
+      expect(optionValuesOf(options, { defaultsOf: { cmd: CMD, options: [] } })).toEqual({ add: ['c'] })
     })
 
     it('should fill in what the sources of the command answer, and add it to a list that adds', () => {
       const cmd = new Command('x').use(asPlugin(recordSource('config', { cwd: 'there', add: ['c'] })))
-      const { given } = readOptions(['--add', 'd'], OPTIONS)
-      expect(optionValuesOf(given, { defaultsOf: { cmd, options: OPTIONS } })).toMatchObject({
+      const { options } = readOptions(['--add', 'd'], OPTIONS)
+      expect(optionValuesOf(options, { defaultsOf: { cmd, options: OPTIONS } })).toMatchObject({
         cwd: 'there',
         add: ['a', 'b', 'c', 'd'],
       })

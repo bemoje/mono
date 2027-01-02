@@ -19,8 +19,8 @@ export function presetsPluginOf({ read, settings }: KeptPresets, command: IComma
     get lines() {
       return linesNow()
     },
-    expand: (given) => {
-      return now().expand(given)
+    expand: (input) => {
+      return now().expand(input)
     },
     read: (what, line) => {
       return now().read(what, line)

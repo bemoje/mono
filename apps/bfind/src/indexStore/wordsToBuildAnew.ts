@@ -8,6 +8,7 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
  * a build with them would fail for ever.
  */
 export function wordsToBuildAnew(dirpath: string, options: readonly Option[]): string[] {
-  const { given } = readOptions(readIndexRecipe(dirpath).given ?? [], options)
-  return writeOptionWords(given, { longNames: true })
+  const { options: given } = readOptions(readIndexRecipe(dirpath).given ?? [], options)
+  // a build takes no arguments
+  return writeOptionWords({ options: given, args: [] }, { longNames: true })
 }

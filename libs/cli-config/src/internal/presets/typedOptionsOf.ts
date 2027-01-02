@@ -1,4 +1,5 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
+import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { KeptPresets } from './KeptPresets'
 import type { Option } from '@bemoje/cli/Option'
@@ -6,7 +7,6 @@ import { CommandLineError } from '@bemoje/cli/CommandLineError'
 import { findDeclaringCommand } from '@bemoje/cli/findDeclaringCommand'
 import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
-import { givenArgumentsOf } from '@bemoje/cli/givenArgumentsOf'
 import { isConfigurable } from '@bemoje/cli/isConfigurable'
 import { presetsPluginOf } from './presetsPluginOf'
 import { readOptions } from '@bemoje/cli/readOptions'
@@ -17,11 +17,11 @@ import { roomForArguments } from './roomForArguments'
  * of the root, which are of every command, and with the arguments. Throws for a command line that cannot be read, and
  * for a word or an option that a preset cannot hold.
  */
-export function typedOptionsOf(kept: KeptPresets, cmd: ICommand, argv: readonly string[]): GivenOption[] {
+export function typedOptionsOf(kept: KeptPresets, cmd: ICommand, argv: readonly string[]): ParsedInput {
   const names = Object.keys(presetsPluginOf(kept, cmd).lines)
   const options = withNamesAsChoices(getCommandOptions(cmd), names)
-  const { given, args, errors } = readOptions(argv, options)
-  const ofThePreset = given.filter((entry) => {
+  const { options: parsed, args, errors } = readOptions(argv, options)
+  const ofThePreset = parsed.filter((entry) => {
     return !isLeftOut(entry, cmd)
   })
   const refused = [
@@ -45,10 +45,10 @@ export function typedOptionsOf(kept: KeptPresets, cmd: ICommand, argv: readonly 
   if (problems.length) {
     throw new CommandLineError(problems)
   }
-  return [...givenArgumentsOf(cmd, args), ...ofThePreset]
+  return { options: ofThePreset, args }
 }
 
-function isLeftOut(entry: GivenOption, cmd: ICommand): boolean {
+function isLeftOut(entry: ParsedOption, cmd: ICommand): boolean {
   if (entry.option.long === 'save-preset') {
     return true
   }

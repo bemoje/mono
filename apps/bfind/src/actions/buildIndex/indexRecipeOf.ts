@@ -1,5 +1,5 @@
 import { CommandLineError } from '@bemoje/cli/CommandLineError'
-import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { INDEX_VERSION } from '../../indexStore/INDEX_VERSION'
 import type { IndexRecipe } from '../../indexStore/IndexRecipe'
@@ -28,7 +28,7 @@ export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): 
   const options = indexOptionsOf(cmd)
   const { given, byDefault, isWithoutDefault } = optionsOfBuild(
     cmd,
-    readOptions(argv, getCommandOptions(cmd)).given
+    readOptions(argv, getCommandOptions(cmd)).options
   )
   const ofIndex = ofOptions([...byDefault, ...given], options).map(withAbsoluteRootdirs)
   assertSourceValuesOfBuild(cmd, options, ofIndex)
@@ -43,21 +43,21 @@ export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): 
     defaults: indexDefaultsOf(cmd),
     given: [
       ...(isWithoutDefault ? ['--without-default-presets'] : []),
-      ...writeOptionWords(kept, { longNames: true }),
+      ...writeOptionWords({ options: kept, args: [] }, { longNames: true }),
     ],
   }
 }
 
 type OptionsOfBuild = {
-  given: GivenOption[]
-  byDefault: GivenOption[]
+  given: readonly ParsedOption[]
+  byDefault: readonly ParsedOption[]
   isWithoutDefault: boolean
 }
 
 // Those given, with what the presets hold that are named, and apart those of
 // the default of --presets. It has none where presets are named, or were for
 // the index that is built anew
-function optionsOfBuild(cmd: ICommand, typed: GivenOption[]): OptionsOfBuild {
+function optionsOfBuild(cmd: ICommand, typed: readonly ParsedOption[]): OptionsOfBuild {
   const isTyped = (long: string) => {
     return typed.some(({ option }) => {
       return option.long === long
@@ -71,7 +71,7 @@ function optionsOfBuild(cmd: ICommand, typed: GivenOption[]): OptionsOfBuild {
 }
 
 // by name: what a preset holds is read by copies of the options
-function ofOptions(given: readonly GivenOption[], options: readonly Option[]): GivenOption[] {
+function ofOptions(given: readonly ParsedOption[], options: readonly Option[]): ParsedOption[] {
   return given.filter(({ option }) => {
     return options.some(({ name }) => {
       return name === option.name
@@ -79,7 +79,7 @@ function ofOptions(given: readonly GivenOption[], options: readonly Option[]): G
   })
 }
 
-function withAbsoluteRootdirs(given: GivenOption): GivenOption {
+function withAbsoluteRootdirs(given: ParsedOption): ParsedOption {
   if (!isRootdirs(given)) {
     return given
   }
@@ -89,7 +89,7 @@ function withAbsoluteRootdirs(given: GivenOption): GivenOption {
   return { ...given, values }
 }
 
-function isRootdirs({ option }: GivenOption): boolean {
+function isRootdirs({ option }: ParsedOption): boolean {
   return option.name === 'rootdirs'
 }
 
@@ -98,7 +98,7 @@ function isRootdirs({ option }: GivenOption): boolean {
 function assertSourceValuesOfBuild(
   cmd: ICommand,
   options: readonly Option[],
-  given: readonly GivenOption[]
+  given: readonly ParsedOption[]
 ): void {
   const errors = options.flatMap((option) => {
     const assertSourceValue = assertionOfBuild(option)
@@ -138,7 +138,7 @@ function assertIgnoreRegexes(value: unknown): void {
 }
 
 // as one of the config too. Of presets that are named, it is as if typed
-function assertAbsoluteByDefault(byDefault: readonly GivenOption[]): void {
+function assertAbsoluteByDefault(byDefault: readonly ParsedOption[]): void {
   const rootdirs = byDefault.filter(isRootdirs).flatMap(({ values }) => {
     return values
   })

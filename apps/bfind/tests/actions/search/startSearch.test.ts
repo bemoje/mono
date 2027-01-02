@@ -163,9 +163,9 @@ describe(startSearch.name, () => {
     it('should read the same from what is typed in it as from the command line', async () => {
       withConfig(DATA)
       await search('foo', '-p', 'docs', '--no-line-numbers', '-i')
-      const given = readSearchLine(typed(), { cmd: settings().cmd, options: settings().options })
+      const input = readSearchLine(typed(), { cmd: settings().cmd, options: settings().options })
       const from = { cmd: settings().cmd, presets: settings().presets }
-      expect(said(searchOptionsOf(given, from))).toEqual({
+      expect(said(searchOptionsOf(input, from))).toEqual({
         interactive: true,
         anywhereGlobs: ['foo', 'docs'],
         presets: ['docs'],
@@ -290,7 +290,7 @@ describe(startSearch.name, () => {
       await search('a')
       await search('a', '-p', 'ts')
       expect([searched(0).options, searched(1).options]).toEqual([
-        { anywhereGlobs: ['docs', 'a'], ext: ['.ts', '.tsx'], lineNumbers: true, presets: ['docs'] },
+        { anywhereGlobs: ['a', 'docs'], ext: ['.ts', '.tsx'], lineNumbers: true, presets: ['docs'] },
         { anywhereGlobs: ['a'], ext: ['.ts', '.tsx'], lineNumbers: true, presets: ['ts'] },
       ])
       expect(searched(0).commandLine).toEqual(['a'])

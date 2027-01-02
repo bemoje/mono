@@ -1,11 +1,11 @@
-import type { GivenOption } from '../../types/GivenOption'
+import type { ParsedOption } from '../../types/ParsedOption'
 
 /**
  * What one word of a command line says, at its place in the words. A word that is the value of an option says nothing
  * of its own: it is among the values of that option.
  */
 export type ReadWord = { index: number } & (
-  | { given: GivenOption }
+  | { given: ParsedOption }
   /** an option that is wrongly given */
   | {
       problem: {

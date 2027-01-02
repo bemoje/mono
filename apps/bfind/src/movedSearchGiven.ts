@@ -1,8 +1,8 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
+import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import { MIN_PATH_CHARS } from './constants'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
-import { givenArgumentsOf } from '@bemoje/cli/givenArgumentsOf'
 import { hasStarOrQuestionMark } from './util/hasStarOrQuestionMark'
 import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
 import { hasWildcard } from './util/hasWildcard'
@@ -46,20 +46,20 @@ type MovedAlternative = (alternative: string) => string[] | undefined
  * then lacks them, and is not to be used.
  */
 export function movedSearchGiven(
-  given: readonly GivenOption[],
+  input: ParsedInput,
   { search, isArgumentAllowed }: { search: ICommand; isArgumentAllowed: boolean }
-): { moved: GivenOption[]; unwritable: string[] } {
+): { moved: ParsedInput; unwritable: string[] } {
   const optionOf = (name: string) => {
     return getCommandOptions(search).find((option) => {
       return option.name === name
     })!
   }
-  const valuesOf = (...names: string[]) => {
-    return given.flatMap((entry) => {
-      return names.includes(nameOf(entry)) ? entry.values : []
+  const valuesOf = (name: string) => {
+    return input.options.flatMap((entry) => {
+      return nameOf(entry) === name ? entry.values : []
     })
   }
-  const [asArguments, ofPath] = partition(valuesOf('globs', 'filepath'), (value) => {
+  const [asArguments, ofPath] = partition([...input.args, ...valuesOf('filepath')], (value) => {
     return isArgumentAllowed && isFoundAsArgument(value)
   })
   const movedBy = (movedAlternative: MovedAlternative) => {
@@ -78,9 +78,9 @@ export function movedSearchGiven(
     .map(({ value }) => {
       return value
     })
-  const others = given
+  const others = input.options
     .filter((entry) => {
-      return !['globs', 'filepath', 'basename'].includes(nameOf(entry))
+      return !['filepath', 'basename'].includes(nameOf(entry))
     })
     .map((entry) => {
       return nameOf(entry) === 'text' ? { ...entry, option: optionOf('contentRegex') } : entry
@@ -88,11 +88,11 @@ export function movedSearchGiven(
   const ofGlobs = globs.length
     ? [{ option: optionOf('glob'), rawName: '--glob', isNegated: false, values: globs }]
     : []
-  const moved = [...givenArgumentsOf(search, asArguments.map(argumentGlobOf)), ...others, ...ofGlobs]
+  const moved = { options: [...others, ...ofGlobs], args: asArguments.map(argumentGlobOf) }
   return { moved, unwritable }
 }
 
-function nameOf({ option }: GivenOption): string {
+function nameOf({ option }: ParsedOption): string {
   return option.name
 }
 

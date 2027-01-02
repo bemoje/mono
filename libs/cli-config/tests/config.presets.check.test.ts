@@ -1,4 +1,4 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import { afterAll } from 'vitest'
 import { config } from '../src/config'
 import { afterEach } from 'vitest'
@@ -114,9 +114,9 @@ describe(`${config.name}() presets in config check`, () => {
   })
 
   it('should list a preset with a value that the app refuses, which stops only what names it', async () => {
-    const assertValues = vi.fn((given: readonly GivenOption[]) => {
+    const assertValues = vi.fn(({ options }: ParsedInput) => {
       if (
-        given.some(({ values }) => {
+        options.some(({ values }) => {
           return values.includes('no')
         })
       ) {

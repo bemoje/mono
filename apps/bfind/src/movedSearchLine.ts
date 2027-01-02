@@ -1,6 +1,5 @@
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
-import { givenArgumentsOf } from '@bemoje/cli/givenArgumentsOf'
 import { joinWords } from '@bemoje/cli-config/joinWords'
 import { movedSearchGiven } from './movedSearchGiven'
 import { readOptions } from '@bemoje/cli/readOptions'
@@ -38,21 +37,19 @@ export function movedSearchLine(
   }
   const words = withoutOldWords(written, presetNames)
   const rewritten = words.join('\n') === written.join('\n') ? line : joinWords(words)
-  const { given, args, errors } = readOptions(words, getCommandOptions(search))
+  const { options, args, errors } = readOptions(words, getCommandOptions(search))
   if (errors.length) {
     return { line: rewritten, unwritable: [] }
   }
-  const argumentGlobs = givenArgumentsOf(search, args)
-  const before = [...argumentGlobs, ...given]
-  const { moved, unwritable } = movedSearchGiven(isDefault ? given : before, {
-    search,
-    isArgumentAllowed: !isDefault,
-  })
+  const { moved, unwritable } = movedSearchGiven(
+    { options, args: isDefault ? [] : args },
+    { search, isArgumentAllowed: !isDefault }
+  )
   if (unwritable.length) {
     return { line, unwritable }
   }
-  const [was, is] = [before, isDefault ? [...argumentGlobs, ...moved] : moved].map((entries) => {
-    return joinWords(writeOptionWords(entries, { longNames: true }))
+  const [was, is] = [{ options, args }, isDefault ? { ...moved, args } : moved].map((input) => {
+    return joinWords(writeOptionWords(input, { longNames: true }))
   })
   return { line: was === is ? rewritten : is, unwritable }
 }

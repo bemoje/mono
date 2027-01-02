@@ -140,7 +140,7 @@ describe(`${config.name}() with presets by command`, () => {
             saw(cmd)
             return undefined
           },
-          assertSavable: (_given, cmd) => {
+          assertSavable: (_input, cmd) => {
             saw(cmd)
           },
         }

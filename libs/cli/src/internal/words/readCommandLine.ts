@@ -1,13 +1,14 @@
 import type { CommandLine } from './CommandLine'
-import type { GivenOption } from '../../types/GivenOption'
 import type { ICommand } from '../../types/ICommand'
-import type { InputTransform } from './InputTransform'
+import type { InputTransform } from '../../types/InputTransform'
 import type { Option } from '../../types/Option'
 import type { Options } from '../../types/Options'
+import type { ParsedInput } from '../../types/ParsedInput'
 import type { ReadWord } from './ReadWord'
 import { addedTo } from '../values/addedTo'
 import { defaultOf } from '../../defaultOf'
 import { getCommandOptions } from '../../getCommandOptions'
+import { inputOf } from './inputOf'
 import { optionValuesOf } from '../../optionValuesOf'
 import { readGivenWords } from './readGivenWords'
 import { resolveArguments } from './resolveArguments'
@@ -24,23 +25,17 @@ type Problem = { message: string; optionName?: string }
 export function readCommandLine(
   cmd: ICommand,
   argv: readonly string[],
-  /** change the options typed before their values are made, each what the one before returned */
+  /** change the options and arguments typed before the values are made, each what the one before returned */
   inputTransforms: readonly InputTransform[] = []
 ): CommandLine {
   const options = getCommandOptions(cmd)
   const read = readGivenWords(argv, options)
-  const transformed = transformInput(givenOf(read), inputTransforms, cmd)
-  const { inputTransformError } = transformed
-  const given = transformed.given.filter(({ option }) => {
-    return !option.isArgument
-  })
-  const givenValues = optionValuesOf(given)
+  const { input, inputTransformError } = transformInput(inputOf(read), inputTransforms, cmd)
+  const givenValues = optionValuesOf(input.options)
   const notTyped = valuesNotTyped(cmd, options, givenValues)
   const isKeptByName = keptByName(options)
   const unknown = unknownOf(read, isKeptByName)
   const problems = [...problemsOf(read, isKeptByName), ...notTyped.problems]
-  // those that an input transform brings, as a preset, come after those typed
-  const positionals = [...positionalsOf(read), ...argumentsOf(transformed.given)]
   const values = {
     ...noValueOfInheritedNames(options),
     ...givenValues,
@@ -50,8 +45,8 @@ export function readCommandLine(
   return {
     options,
     values: sort(values, valuesBeforeFlags),
-    positionals,
-    args: resolveArguments(positionals, cmd.arguments),
+    positionals: input.args,
+    args: resolveArguments(input.args, cmd.arguments),
     given: new Set(Object.keys(givenValues)),
     unknownMessages: unknown.messages,
     valueErrors: messagesOf(problems),
@@ -60,31 +55,19 @@ export function readCommandLine(
   }
 }
 
-function argumentsOf(given: readonly GivenOption[]): string[] {
-  return given.flatMap(({ option, values }) => {
-    return option.isArgument ? values : []
-  })
-}
-
-function givenOf(read: readonly ReadWord[]): GivenOption[] {
-  return read.flatMap((item) => {
-    return 'given' in item ? [item.given] : []
-  })
-}
-
 // where one throws, what was typed is kept, for the action of an option
 function transformInput(
-  typed: GivenOption[],
+  typed: ParsedInput,
   inputTransforms: readonly InputTransform[],
   cmd: ICommand
-): { given: GivenOption[]; inputTransformError?: string } {
+): { input: ParsedInput; inputTransformError?: string } {
   try {
-    const given = inputTransforms.reduce((current, transform) => {
+    const input = inputTransforms.reduce((current, transform) => {
       return transform(current, cmd)
     }, typed)
-    return { given }
+    return { input }
   } catch (error) {
-    return { given: typed, inputTransformError: toError(error).message }
+    return { input: typed, inputTransformError: toError(error).message }
   }
 }
 
@@ -155,12 +138,6 @@ function problemsOf(read: readonly ReadWord[], isKeptByName: (name: string) => b
       return isKeptByName(item.unknown.name) ? [] : [{ message: item.unknown.message }]
     }
     return 'problem' in item ? [item.problem] : []
-  })
-}
-
-function positionalsOf(read: readonly ReadWord[]): string[] {
-  return read.flatMap((item) => {
-    return 'word' in item ? [item.word] : []
   })
 }
 

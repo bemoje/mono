@@ -1,6 +1,6 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { IndexSettings } from './IndexSettings'
+import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import { expandedByPresets } from './expandedByPresets'
 import { indexOptionsOf } from './indexOptionsOf'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
@@ -22,7 +22,7 @@ export function indexDefaultsOf(cmd: ICommand): IndexSettings {
 
 // None of a default that cannot be read: a build says why, and a search goes on
 // with the index there is
-function namedByDefault(cmd: ICommand): GivenOption[] {
+function namedByDefault(cmd: ICommand): readonly ParsedOption[] {
   try {
     return expandedByPresets(cmd, [])
   } catch {

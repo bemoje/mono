@@ -7,7 +7,7 @@ export type CommandLine = {
   /** the value of every option: that given, else that of its value sources, else its default, else undefined */
   values: Record<string, unknown>
   /** the words that are no option, nor the value of one */
-  positionals: string[]
+  positionals: readonly string[]
   /** the value of each argument of the command, by its place */
   args: unknown[]
   /** the names of the options that are given, flags that are turned off too */

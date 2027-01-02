@@ -18,7 +18,6 @@ type OptionOptionsBase<P extends Plugins> = Omit<
   | 'flags'
   | 'builtin'
   | 'implicitValue'
-  | 'isArgument'
   | 'normalizeValue'
   | 'defaultValue'
   | 'choices'

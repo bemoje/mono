@@ -1,5 +1,6 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
+import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import { IGNORE_LISTS_OF_BEFORE } from './IGNORE_LISTS_OF_BEFORE'
 import type { PresetsPlugin } from '@bemoje/cli-config/PresetsPlugin'
 import type { cli as bfind } from './cli'
@@ -126,7 +127,7 @@ function withUnmoved(content: Content, unmoved: readonly UnmovedSearchValue[]): 
 
 function givesOptionOfBefore(line: string, search: ICommand): boolean {
   const names: readonly string[] = OPTIONS_OF_BEFORE
-  return readOptions(writtenWordsOf(line), getCommandOptions(search)).given.some(({ option }) => {
+  return readOptions(writtenWordsOf(line), getCommandOptions(search)).options.some(({ option }) => {
     return names.includes(option.name)
   })
 }
@@ -142,14 +143,14 @@ function withSearchDefaultsMoved(content: Content, search: ICommand): Content {
   if (!ofBefore.length) {
     return content
   }
-  const given = ofBefore.map((name): GivenOption => {
+  const given = ofBefore.map((name): ParsedOption => {
     // there is one: the search has each still, to answer it with
     const option = getCommandOptions(search).find((own) => {
       return own.name === name
     })!
     return { option, rawName: `--${name}`, isNegated: false, values: part[name] as string[] }
   })
-  const ofGiven = movedSearchGiven(given, { search, isArgumentAllowed: false })
+  const ofGiven = movedSearchGiven({ options: given, args: [] }, { search, isArgumentAllowed: false })
   if (ofGiven.unwritable.length) {
     const unmoved = ofGiven.unwritable.map((value) => {
       const name = ofBefore.find((candidate) => {
@@ -159,7 +160,7 @@ function withSearchDefaultsMoved(content: Content, search: ICommand): Content {
     })
     return withUnmoved(content, unmoved)
   }
-  const moved = optionValuesOf(ofGiven.moved)
+  const moved = optionValuesOf(ofGiven.moved.options)
   const added = mapValues(moved as Content, (values, name) => {
     return addedTo(part[name], values as string[])
   })
@@ -268,10 +269,10 @@ function defaultPresetValuesIn(
   const presetNames = isPlainObject(presets) ? Object.keys(presets as Content) : []
   try {
     const line = typeof written === 'string' ? movedDefaultLine(written, { search, presetNames }) : written
-    const given = readDefaultPreset(line, content, ofLines)
-    const { moved, unwritable } = movedSearchGiven(given, { search, isArgumentAllowed: false })
+    const input = readDefaultPreset(line, content, ofLines)
+    const { moved, unwritable } = movedSearchGiven(input, { search, isArgumentAllowed: false })
     assertNoneUnwritable(unwritable)
-    return optionValuesOf(moved)
+    return optionValuesOf(moved.options)
   } catch (error) {
     throw asErrorOfConfig(toError(error))
   }
@@ -299,7 +300,7 @@ function readDefaultPreset(
   line: unknown,
   { presets: lines }: Content,
   ofLines: PresetsPlugin['ofLines']
-): GivenOption[] {
+): ParsedInput {
   if (typeof line !== 'string') {
     throw new TypeError('The defaultPreset is no text.')
   }
@@ -309,30 +310,27 @@ function readDefaultPreset(
       }) as Record<string, string>)
     : {}
   const { read, expand } = ofLines(presetLines)
-  const given = read('The defaultPreset', line)
-  const word = given.find(({ option }) => {
-    return option.isArgument
-  })?.values[0]
+  const input = read('The defaultPreset', line)
+  const [word] = input.args
   if (word !== undefined) {
     throw new Error(`The defaultPreset has ${word}, which is no option nor the value of one.`)
   }
-  if (!given.some(isNaming)) {
-    return given
+  if (!input.options.some(isNaming)) {
+    return input
   }
-  const expanded = expand(given)
-  const isSaidTwice = expanded.some((entry) => {
+  const expanded = expand(input)
+  const isSaidTwice = expanded.options.some((entry) => {
     return (
-      !given.includes(entry) &&
-      given.some((own) => {
+      !input.options.includes(entry) &&
+      input.options.some((own) => {
         return !isNaming(own) && own.option.name === entry.option.name
       })
     )
   })
-  return isSaidTwice
-    ? expanded.filter((entry) => {
-        return !isNaming(entry)
-      })
-    : given
+  const unnamed = expanded.options.filter((entry) => {
+    return !isNaming(entry)
+  })
+  return isSaidTwice ? { options: unnamed, args: expanded.args } : input
 }
 
 // as one of what the config holds, which the commands that mend it go on after
@@ -343,6 +341,6 @@ function asErrorOfConfig(failure: Error): Error {
   return new Error(message, { cause: new SyntaxError(message, { cause: failure }) })
 }
 
-function isNaming({ option }: GivenOption): boolean {
+function isNaming({ option }: ParsedOption): boolean {
   return option.long === 'presets'
 }

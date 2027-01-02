@@ -1,4 +1,5 @@
 import type { Option } from '../src/types/Option'
+import type { ParsedOption } from '../src/types/ParsedOption'
 import assert from 'node:assert'
 import { createOption } from '../src/internal/options/createOption'
 import { describe } from 'vitest'
@@ -27,11 +28,15 @@ const OPTIONS: readonly Option[] = [
 const OTHERWISE = { color: true, debug: true, size: 1 } as const
 
 const given = (words: readonly string[]) => {
-  return readOptions(words, OPTIONS).given
+  return readOptions(words, OPTIONS).options
+}
+
+const argvOf = (options: readonly ParsedOption[], settings: { longNames?: boolean } = {}) => {
+  return writeOptionWords({ options, args: [] }, settings)
 }
 
 const resolved = (words: readonly string[], settings: { longNames?: boolean } = {}) => {
-  return writeOptionWords(resolveGivenOptions(given(words), OPTIONS, OTHERWISE), settings)
+  return argvOf(resolveGivenOptions(given(words), OPTIONS, OTHERWISE), settings)
 }
 
 const NAMINGS = [{ longNames: false }, { longNames: true }] as const
@@ -137,12 +142,12 @@ describe(resolveGivenOptions.name, () => {
 
   it('should leave out an option that is not among those told', () => {
     const entries = resolveGivenOptions(given(['-n', '-e', 'a']), [OPTIONS[1]], {})
-    expect(writeOptionWords(entries)).toEqual(['-e', 'a'])
+    expect(argvOf(entries)).toEqual(['-e', 'a'])
   })
 
   it('should take an option for the one told by its name', () => {
     const other = createOption('-x, --ext [exts...]')
-    expect(writeOptionWords(resolveGivenOptions(given(['-e', 'a']), [other], {}))).toEqual(['-x', 'a'])
+    expect(argvOf(resolveGivenOptions(given(['-e', 'a']), [other], {}))).toEqual(['-x', 'a'])
   })
 
   it('should not change what it is given', () => {
@@ -173,13 +178,13 @@ describe(resolveGivenOptions.name, () => {
     expect(resolved(['--no-size'])).toEqual(['--no-size'])
     expect(resolved(['--no-size', '--size', '3'])).toEqual(['--size', '3'])
     expect(resolved(['--no-open'])).toEqual([])
-    const off = readOptions(['--no-open'], OPTIONS).given
-    expect(writeOptionWords(resolveGivenOptions(off, OPTIONS, { open: 'code' }))).toEqual(['--no-open'])
+    const off = readOptions(['--no-open'], OPTIONS).options
+    expect(argvOf(resolveGivenOptions(off, OPTIONS, { open: 'code' }))).toEqual(['--no-open'])
   })
 
   it('should not take a property of every object for what an option has otherwise', () => {
     const option = createOption('--to-string [x]', { implicitValue: 'a' })
-    const off = readOptions(['--no-to-string'], [option]).given
+    const off = readOptions(['--no-to-string'], [option]).options
     expect(resolveGivenOptions(off, [option], {})).toEqual([])
   })
 
@@ -198,8 +203,8 @@ describe(resolveGivenOptions.name, () => {
 
   it('should not put the default of a list that adds in what it writes', () => {
     const list = createOption('--add [x...]', { addsToDefault: true, defaultValue: ['a'] })
-    const entries = readOptions(['--add', 'b', 'a', 'b'], [list]).given
-    expect(writeOptionWords(resolveGivenOptions(entries, [list], {}))).toEqual(['--add', 'b', 'a'])
+    const entries = readOptions(['--add', 'b', 'a', 'b'], [list]).options
+    expect(argvOf(resolveGivenOptions(entries, [list], {}))).toEqual(['--add', 'b', 'a'])
   })
 
   it.each(NAMINGS)('should write words that say the same options when read again, %j', (settings) => {
@@ -207,13 +212,13 @@ describe(resolveGivenOptions.name, () => {
       const read = readOptions(resolved(words, settings), OPTIONS)
       expect(read.errors, words.join(' ')).toEqual([])
       expect(read.args).toEqual([])
-      expect(optionValuesOf(read.given), words.join(' ')).toEqual(saidBy(words))
+      expect(optionValuesOf(read.options), words.join(' ')).toEqual(saidBy(words))
     }
   })
 
   it('should write no more words than were given', () => {
     for (const words of generatedLines(5000)) {
-      const written = writeOptionWords(given(words))
+      const written = argvOf(given(words))
       expect(resolved(words).join(' ').length, words.join(' ')).toBeLessThanOrEqual(written.join(' ').length)
     }
   })

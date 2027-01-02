@@ -38,12 +38,11 @@ function readAsTyped(option: Option, written: Value): Pick<ReadDefault, 'value' 
     return { value: written, problems: [] }
   }
   const values = [written].flat().map(String)
-  const words = writeOptionWords([{ option, rawName: `--${option.long}`, isNegated: false, values }], {
-    longNames: true,
-  })
-  const { given, errors } = readOptions(words, [option])
+  const typed = { option, rawName: `--${option.long}`, isNegated: false, values }
+  const words = writeOptionWords({ options: [typed], args: [] }, { longNames: true })
+  const { options, errors } = readOptions(words, [option])
   return {
-    value: optionValuesOf(given)[option.name] as Value,
+    value: optionValuesOf(options)[option.name] as Value,
     problems: errors.map(({ message }) => {
       return message
     }),

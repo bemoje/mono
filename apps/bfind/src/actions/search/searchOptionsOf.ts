@@ -1,6 +1,6 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Options } from '@bemoje/cli/Options'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import type { SearchOptions } from './SearchOptions'
 import type { PresetsOfLines } from '@bemoje/cli-config/PresetsOfLines'
 import { assertSearchNumbers } from './assertSearchNumbers'
@@ -15,22 +15,22 @@ import { promptOptionsOf } from './promptOptionsOf'
  * not take.
  */
 export function searchOptionsOf(
-  given: readonly GivenOption[],
+  input: ParsedInput,
   /** the search command, and the presets */
   { cmd, presets }: { cmd: ICommand; presets: PresetsOfLines }
 ): SearchOptions {
-  const expanded = presets.expand(given)
-  const values = optionValuesOf(expanded, { defaultsOf: { cmd, options: promptOptionsOf(cmd) } })
+  const { options, args } = presets.expand(input)
+  const values = optionValuesOf(options, { defaultsOf: { cmd, options: promptOptionsOf(cmd) } })
   // The cast holds: the options are those the type is made of
-  const options = withArgumentGlobsSplit(values) as SearchOptions
-  assertSearchNumbers(options)
-  return options
+  const searchOptions = withArgumentGlobsSplit(values, args) as SearchOptions
+  assertSearchNumbers(searchOptions)
+  return searchOptions
 }
 
 // Of the globs given without an option, those with a wildcard join the globs of
 // `--glob`, also a default of it. The others are found anywhere in the path
-function withArgumentGlobsSplit({ globs: argumentGlobs = [], ...options }: Options): Options {
-  const [withWildcard, anywhereGlobs] = partition(argumentGlobs as string[], hasStarOrQuestionMark)
+function withArgumentGlobsSplit(options: Options, argumentGlobs: readonly string[]): Options {
+  const [withWildcard, anywhereGlobs] = partition(argumentGlobs, hasStarOrQuestionMark)
   return {
     ...options,
     ...(withWildcard.length > 0 && { glob: [...((options.glob ?? []) as string[]), ...withWildcard] }),

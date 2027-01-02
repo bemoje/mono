@@ -1,24 +1,30 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import type { PresetsByLines } from './PresetsByLines'
 import { isNamingPresets } from './isNamingPresets'
+import { joinInputs } from './joinInputs'
 import { readLineOfPreset } from './readLineOfPreset'
 
-/** The options of a preset, with those of the presets that it names in place of their names. */
+/**
+ * The options and arguments of a preset. The options of the presets that it names are in place of their names, and the
+ * arguments of those come after its own.
+ */
 export function optionsOfPreset(
   presets: PresetsByLines,
   name: string,
   /** the presets that name this one, the outermost first */
   path: readonly string[] = []
-): GivenOption[] {
+): ParsedInput {
   if (path.includes(name)) {
     const cycle = [...path.slice(path.indexOf(name)), name]
     throw new Error(`The preset ${name} names itself: ${cycle.join(' > ')}.`)
   }
-  return readLineOfPreset(presets, `The preset ${name}`, presets.lines[name]).flatMap((entry) => {
+  const { options, args } = readLineOfPreset(presets, `The preset ${name}`, presets.lines[name])
+  const expanded = options.flatMap((entry): ParsedInput[] => {
     return isNamingPresets(entry)
-      ? entry.values.flatMap((named) => {
+      ? entry.values.map((named) => {
           return optionsOfPreset(presets, named, [...path, name])
         })
-      : [entry]
+      : [{ options: [entry], args: [] }]
   })
+  return joinInputs([{ options: [], args }, ...expanded])
 }

@@ -1,22 +1,20 @@
-import type { GivenOption } from './types/GivenOption'
 import type { Option } from './types/Option'
+import type { ParsedInput } from './types/ParsedInput'
+import type { ParsedOption } from './types/ParsedOption'
 import type { ReadWord } from './internal/words/ReadWord'
 import { choiceProblem } from './internal/values/choiceProblem'
+import { inputOf } from './internal/words/inputOf'
 import { readGivenWords } from './internal/words/readGivenWords'
 
-type Read = {
-  /** the options in the order of the words, without those that are wrong */
-  given: GivenOption[]
-  /** the words that are no option nor the value of one: the arguments */
-  args: string[]
+type Read = ParsedInput & {
   /** what is wrong, in the order of the words, each with the option at fault as it was named */
   errors: { word: string; message: string }[]
 }
 
 /**
- * Reads words as the command line reads them: the options given, in their order, and what is wrong with them. A
- * required option that is not given is no error. To read several lines in a row, read each on its own and join the
- * lists.
+ * Reads words as the command line reads them: the options given, in their order and without those that are wrong, the
+ * arguments, and what is wrong. A required option that is not given is no error. To read several lines in a row, read
+ * each on its own and join the lists.
  */
 export function readOptions(
   words: readonly string[],
@@ -31,15 +29,7 @@ export function readOptions(
   } = {}
 ): Read {
   const read = readGivenWords(words, options, settings).map(withCheckedChoices)
-  return {
-    given: read.flatMap((item) => {
-      return 'given' in item ? [item.given] : []
-    }),
-    args: read.flatMap((item) => {
-      return 'word' in item ? [item.word] : []
-    }),
-    errors: read.flatMap(errorsOf),
-  }
+  return { ...inputOf(read), errors: read.flatMap(errorsOf) }
 }
 
 // an option is wrongly given too when its choices do not allow a value of it
@@ -52,7 +42,7 @@ function withCheckedChoices(item: ReadWord): ReadWord {
   return message ? { index: item.index, problem: { rawName, message, optionName: option.name } } : item
 }
 
-function choiceError({ option, values }: GivenOption): string | undefined {
+function choiceError({ option, values }: ParsedOption): string | undefined {
   if (!values.length) {
     return undefined
   }

@@ -6,7 +6,7 @@ import { splitWords } from '../../splitWords'
 /** The presets that a line names, also one that cannot be read whole. `options` are those that a preset is read by. */
 export function presetNamesIn(line: string, options: readonly Option[]): string[] {
   return readOptions(cutWords(line), options)
-    .given.filter(isNamingPresets)
+    .options.filter(isNamingPresets)
     .flatMap(({ values }) => {
       return values
     })

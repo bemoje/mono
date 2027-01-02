@@ -1,9 +1,9 @@
 import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
 import type { Found } from '../Search'
-import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { NewestIndex } from '../paths/NewestIndex'
 import type { Option } from '@bemoje/cli/Option'
+import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import type { PresetsOfLines } from '@bemoje/cli-config/PresetsOfLines'
 import { Search } from '../Search'
 import type { SearchActions } from '../searchActions'
@@ -56,7 +56,7 @@ type PromptSettings = {
 }
 
 // What a line typed gives, and what its options say
-type Typed = { given: GivenOption[]; search: SearchOptions }
+type Typed = { parsed: ParsedInput; search: SearchOptions }
 
 type FoundFor = Found & { input: string; unindexed?: string; maxShown: number }
 
@@ -74,8 +74,8 @@ type FoundFor = Found & { input: string; unindexed?: string; maxShown: number }
 export async function interactiveSearch(initialInput: string, settings: PromptSettings): Promise<void> {
   const from = { cmd: settings.cmd, presets: settings.presets }
   const read = (input: string): Typed => {
-    const given = readSearchLine(withoutHelp(input), settings)
-    return { given, search: searchOptionsOf(given, from) }
+    const parsed = readSearchLine(withoutHelp(input), settings)
+    return { parsed, search: searchOptionsOf(parsed, from) }
   }
   const problemOf = (input: string): string | undefined => {
     try {
@@ -87,11 +87,11 @@ export async function interactiveSearch(initialInput: string, settings: PromptSe
   }
   // None for what cannot be read
   const commandLineOf = (input: string): string[] | undefined => {
-    return problemOf(input) ? undefined : writeSearchWords(read(input).given, settings.cmd)
+    return problemOf(input) ? undefined : writeSearchWords(read(input).parsed, settings.cmd)
   }
   // None for what cannot be read
   const thisSearchOf = (input: string): string | undefined => {
-    return problemOf(input) ? undefined : thisSearchLine(read(input).given, settings)
+    return problemOf(input) ? undefined : thisSearchLine(read(input).parsed, settings)
   }
   const index = new NewestIndex(settings, () => {
     found = undefined
@@ -201,8 +201,8 @@ export async function interactiveSearch(initialInput: string, settings: PromptSe
   }
   const input = withoutHelp(prompt.userInput)
   saveToSearchHistory(input)
-  const { given, search: typed } = read(input)
-  const commandLine = writeSearchWords(given, settings.cmd)
+  const { parsed, search: typed } = read(input)
+  const commandLine = writeSearchWords(parsed, settings.cmd)
   // The shell has the line that started the prompt as it is
   if (!isEqual(commandLine, commandLineOf(initialInput))) {
     handCommandToShell(commandLine, settings)

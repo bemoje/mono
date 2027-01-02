@@ -1,4 +1,4 @@
-import type { GivenOption } from './types/GivenOption'
+import type { ParsedOption } from './types/ParsedOption'
 import type { Option } from './types/Option'
 import type { Options } from './types/Options'
 import { getOwnProperty } from '@bemoje/object/getOwnProperty'
@@ -13,11 +13,11 @@ type Value = ReturnType<typeof optionValuesOf>[string]
  * out. What turns an option off is said only where it would else be on.
  */
 export function resolveGivenOptions(
-  given: readonly GivenOption[],
+  given: readonly ParsedOption[],
   options: readonly Option[],
   /** what each option has when nothing is given, by its name */
   otherwise: Options
-): GivenOption[] {
+): ParsedOption[] {
   const values = optionValuesOf(given)
   return options.flatMap((option) => {
     // own only: the values have the properties of every object too. Not given
@@ -29,7 +29,7 @@ export function resolveGivenOptions(
 }
 
 // off: false for a flag, undefined for an option with a value
-function entriesOf(option: Option, value: Value, otherwise: Value): GivenOption[] {
+function entriesOf(option: Option, value: Value, otherwise: Value): ParsedOption[] {
   if (isOff(value)) {
     return isOff(otherwise) ? [] : [{ option, rawName: `--no-${option.long}`, isNegated: true, values: [] }]
   }

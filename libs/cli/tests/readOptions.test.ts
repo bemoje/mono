@@ -1,5 +1,5 @@
 import type { Option } from '../src/types/Option'
-import type { GivenOption } from '../src/types/GivenOption'
+import type { ParsedOption } from '../src/types/ParsedOption'
 import assert from 'node:assert'
 import { createOption } from '../src/internal/options/createOption'
 import { describe } from 'vitest'
@@ -22,18 +22,18 @@ const OPTIONS: readonly Option[] = [
 
 const read = (line: string, wholeWords = false) => {
   const result = readOptions(line.split(' '), OPTIONS, { wholeWords })
-  return { given: told(result.given), errors: result.errors, args: result.args }
+  return { options: told(result.options), errors: result.errors, args: result.args }
 }
 
 // what is given, as short as it can be told: the name as written, then the values
-function told(given: readonly GivenOption[]): string[][] {
+function told(given: readonly ParsedOption[]): string[][] {
   return given.map(({ rawName, values }) => {
     return [rawName, ...values]
   })
 }
 
 const given = (line: string, wholeWords = false) => {
-  const { given: entries, errors } = read(line, wholeWords)
+  const { options: entries, errors } = read(line, wholeWords)
   expect(errors, line).toEqual([])
   return entries
 }
@@ -41,7 +41,7 @@ const given = (line: string, wholeWords = false) => {
 describe(readOptions.name, () => {
   it('examples', () => {
     expect(() => {
-      const { given: entries, args } = readOptions(['-np', 'src', '--no-plain'], OPTIONS)
+      const { options: entries, args } = readOptions(['-np', 'src', '--no-plain'], OPTIONS)
       assert.deepStrictEqual(args, ['src'], 'arguments')
       assert.deepStrictEqual(
         entries.map(({ option, rawName, isNegated, values }) => {
@@ -62,7 +62,7 @@ describe(readOptions.name, () => {
   })
 
   it('should give nothing of no words', () => {
-    expect(readOptions([], OPTIONS)).toEqual({ given: [], args: [], errors: [] })
+    expect(readOptions([], OPTIONS)).toEqual({ options: [], args: [], errors: [] })
   })
 
   it('should give an entry for each flag given together, the last taking the rest of the word or the next', () => {
@@ -127,7 +127,7 @@ describe(readOptions.name, () => {
       return readOptions(words.split(' '), options, { wholeWords })
     }
     const values = (words: string, wholeWords = false) => {
-      return read(words, wholeWords).given.map(({ values }) => {
+      return read(words, wholeWords).options.map(({ values }) => {
         return values
       })
     }
@@ -145,12 +145,12 @@ describe(readOptions.name, () => {
     })
 
     it('should name the option and the value that cannot be normalized, and leave that entry out', () => {
-      const { given, errors } = read('-e a bad b -p x')
+      const { options, errors } = read('-e a bad b -p x')
       expect(errors).toEqual([
         { word: '-e', message: 'Invalid option value -e, --ext [exts...]: Got `bad`. It is bad.' },
       ])
       expect(
-        given.map(({ rawName }) => {
+        options.map(({ rawName }) => {
           return rawName
         })
       ).toEqual(['-p'])
@@ -169,7 +169,7 @@ describe(readOptions.name, () => {
 
   it('should give apart the words that are no option nor the value of one, in their order', () => {
     expect(read('a b -n c -f d e -c dir g --no-plain h -- -i -j')).toEqual({
-      given: [['-n'], ['-f', 'd', 'e'], ['-c', 'dir'], ['--no-plain']],
+      options: [['-n'], ['-f', 'd', 'e'], ['-c', 'dir'], ['--no-plain']],
       args: ['a', 'b', 'c', 'g', 'h', '-i', '-j'],
       errors: [],
     })
@@ -178,7 +178,7 @@ describe(readOptions.name, () => {
   describe('errors', () => {
     it('should tell them in the order of the words, each option at fault as it was named, and leave it out', () => {
       expect(read('-z --nosuch=1 --no-zz --clip -n=')).toEqual({
-        given: [['-n']],
+        options: [['-n']],
         args: [],
         errors: [
           { word: '-z', message: 'Unknown option -z' },
@@ -219,7 +219,7 @@ describe(readOptions.name, () => {
       'should read --no- of an option with an implicit value, which takes no word, %j',
       ({ wholeWords }) => {
         expect(read('--no-cwd x', wholeWords)).toEqual({
-          given: [['--no-cwd']],
+          options: [['--no-cwd']],
           errors: [],
           args: ['x'],
         })

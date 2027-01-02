@@ -17,7 +17,7 @@ describe(`${config.name}() presets read`, () => {
   it('should give the options of a line, names of presets kept', () => {
     const app = createApp({ presets: ofSearch({ ts: '-e ts' }) })
     app.parse()
-    expect(optionValuesOf(app.presets.read('The line', '-p ts -f a'))).toEqual({
+    expect(optionValuesOf(app.presets.read('The line', '-p ts -f a').options)).toEqual({
       presets: ['ts'],
       filepath: ['a'],
     })
@@ -29,6 +29,6 @@ describe(`${config.name}() presets read`, () => {
     expect(() => {
       return app.presets.ofLines({}).read('The old line', 'src')
     }).toThrow('The old line has src')
-    expect(app.presets.ofLines({ a: '' }).read('The old line', '-p a')).toHaveLength(1)
+    expect(app.presets.ofLines({ a: '' }).read('The old line', '-p a').options).toHaveLength(1)
   })
 })

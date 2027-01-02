@@ -77,9 +77,9 @@ describe(Command.prototype.use.name, () => {
       pluginBuilder.mount('failed', {})
       pluginBuilder
         .addValueSource(source)
-        .transformInput((given) => {
+        .transformInput((input) => {
           note('transform')()
-          return [...given]
+          return input
         })
         .onSetup(note('setup'))
         .onCommandsAdded(note('commandsAdded'))

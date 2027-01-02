@@ -1,6 +1,6 @@
 import type { Arguments } from './Arguments'
 import type { Command } from '../Command'
-import type { InputTransform } from '../internal/words/InputTransform'
+import type { InputTransform } from './InputTransform'
 import type { Options } from './Options'
 import type { Plugins } from './Plugins'
 import type { SubCommands } from './SubCommands'
@@ -8,8 +8,8 @@ import type { ValueSource } from './ValueSource'
 
 /**
  * What only a plugin can do: offer an object to other code, wait until the app has declared its commands and options,
- * change the options that the user typed, and look up those that the user did not type. A plugin gets it as its second
- * parameter, beside the command that uses the plugin.
+ * change the options and the arguments that the user typed, and look up the options that the user did not type. A plugin
+ * gets it as its second parameter, beside the command that uses the plugin.
  */
 export type PluginBuilder<A extends Arguments, O extends Options, S extends SubCommands, P extends Plugins> = {
   /**
@@ -105,14 +105,14 @@ export type PluginBuilder<A extends Arguments, O extends Options, S extends SubC
   onReady: (callback: () => void) => PluginBuilder<A, O, S, P>
 
   /**
-   * Change the options that the user typed, before they are checked.
+   * Change the options and the arguments that the user typed, before they are checked.
    *
    * Use it to let one option stand for others. A preset works this way: the options that the preset holds are put after
    * the option that names it.
    *
-   * The `transform` gets the options in the order they were typed, and the command that the command line is for. The
-   * arguments that the user typed are not in the list, nor is the value of an option that the user did not type. The
-   * transform returns the options to use in their place, and leaves the list it got as it is.
+   * The `transform` gets the options and the arguments, each in the order they were typed, and the command that the
+   * command line is for. The value of an option that the user did not type is not among them. The transform returns the
+   * options and the arguments to use in their place, and leaves what it got as it is.
    *
    * The transform runs for every command line of the command that uses the plugin, and of the commands below it. The
    * transforms of the root run first, and each transform gets what the one before it returned. An error that a transform

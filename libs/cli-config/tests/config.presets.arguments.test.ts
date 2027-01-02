@@ -74,8 +74,8 @@ describe(`${config.name}() presets with arguments`, () => {
     const app = createApp({ 'app find': { a: 'one', b: 'two -p a' } })
     const presets = app.cli.plugins.config.presetsOf(app.cli.commands.find)
     app.cli.renderHelp()
-    const { given } = readOptions(['-p', 'b'], getCommandOptions(app.cli.commands.find))
-    expect(optionValuesOf(presets.expand(given))).toEqual({ presets: ['b'], word: ['two', 'one'] })
+    const { options, args } = presets.expand(readOptions(['-p', 'b'], getCommandOptions(app.cli.commands.find)))
+    expect([optionValuesOf(options), args]).toEqual([{ presets: ['b'] }, ['two', 'one']])
   })
 
   it('should save the words typed as they are, before the options', async () => {

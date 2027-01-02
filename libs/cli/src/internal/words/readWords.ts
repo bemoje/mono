@@ -1,4 +1,4 @@
-import type { GivenOption } from '../../types/GivenOption'
+import type { ParsedOption } from '../../types/ParsedOption'
 import type { Option } from '../../types/Option'
 import type { ReadWord } from './ReadWord'
 import { canBeTurnedOff } from '../options/canBeTurnedOff'
@@ -36,7 +36,7 @@ export function readWords(
     : isOptionValue
   const read: ReadWord[] = []
   // the last option that takes a list, while words can add to it
-  let list: GivenOption | undefined
+  let list: ParsedOption | undefined
 
   for (let index = 0; index < words.length; index++) {
     const word = words[index]
@@ -71,7 +71,7 @@ function wordsAfter(words: readonly string[], end: number): ReadWord[] {
 }
 
 // a word that is wrong leaves the list that is open as it is
-function listAfter(item: ReadWord, list: GivenOption | undefined): GivenOption | undefined {
+function listAfter(item: ReadWord, list: ParsedOption | undefined): ParsedOption | undefined {
   if ('problem' in item) {
     return list
   }
@@ -236,7 +236,7 @@ function given(
   { index }: Place,
   { isNegated = false }: { isNegated?: boolean } = {}
 ): ReadWord {
-  const givenOption: GivenOption = { option, rawName, isNegated, values }
+  const givenOption: ParsedOption = { option, rawName, isNegated, values }
   return { index, given: givenOption }
 }
 

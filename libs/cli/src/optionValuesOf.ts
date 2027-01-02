@@ -1,4 +1,4 @@
-import type { GivenOption } from './types/GivenOption'
+import type { ParsedOption } from './types/ParsedOption'
 import type { Option } from './types/Option'
 import type { Options } from './types/Options'
 import type { ICommand } from './types/ICommand'
@@ -13,7 +13,7 @@ type Value = Options[string]
  * unless it is among those of `defaultsOf`.
  */
 export function optionValuesOf(
-  given: readonly GivenOption[],
+  given: readonly ParsedOption[],
   {
     defaultsOf,
   }: {
@@ -37,7 +37,7 @@ export function optionValuesOf(
 }
 
 // undefined: it says nothing, or turns off what has a value
-function valueAfter({ option, isNegated, values }: GivenOption, before: Value): Value {
+function valueAfter({ option, isNegated, values }: ParsedOption, before: Value): Value {
   if (option.type === 'boolean') {
     return !isNegated
   }

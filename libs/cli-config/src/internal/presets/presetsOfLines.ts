@@ -8,14 +8,14 @@ import { readLineOfPreset } from './readLineOfPreset'
 export function presetsOfLines(presets: PresetsByLines): PresetsOfLines {
   return {
     lines: presets.lines,
-    expand: (given) => {
-      return expandByPresets(presets, given)
+    expand: (input) => {
+      return expandByPresets(presets, input)
     },
     read: (what, line) => {
       return readLineOfPreset(presets, what, line)
     },
     assertValid: () => {
-      expandByPresets(presets, [])
+      expandByPresets(presets, { options: [], args: [] })
       for (const name of Object.keys(presets.lines)) {
         optionsOfPreset(presets, name)
       }

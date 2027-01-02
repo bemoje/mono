@@ -40,8 +40,8 @@ export function presetsCommand(cli: ICommand, kept: KeptPresets): Command {
                 return kept.settings.hintFor?.(word, cmd)
               },
             }
-            const given = readPresetWords(`The preset ${name}`, words, settings, names)
-            writePreset(kept, cmd, name, given, ctx.logger)
+            const input = readPresetWords(`The preset ${name}`, words, settings, names)
+            writePreset(kept, cmd, name, input, ctx.logger)
           })
       )
     })
