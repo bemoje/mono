@@ -112,7 +112,7 @@ function refusedMistakesOf(
 
 // whether the default of `--presets` of the command brings the preset
 function isNamedByDefault(view: PresetView, name: string): boolean {
-  return namedThrough(view, view.byDefault?.names ?? []).has(name)
+  return namedThrough(view, view.namesByDefault).has(name)
 }
 
 function stopsByReading(failures: readonly Failure[]): string {

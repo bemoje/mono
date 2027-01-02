@@ -105,7 +105,7 @@ describe(presetsCommand.name, () => {
       expect(app.saved().presets).toEqual({})
     })
 
-    it('should take the names up to the command, also where the name follows them', async () => {
+    it('should take one value, which the name may follow', async () => {
       const app = create({ presets: ofSearch({ a: '-n' }) })
       await app.run('presets', 'remove', '--command', 'search', 'a')
       expect(app.saved().presets).toEqual({})
@@ -114,7 +114,7 @@ describe(presetsCommand.name, () => {
     it('should take the root by its name, alone or before the names below it', async () => {
       const app = create()
       await app.run('presets', 'set', '-c', 'app', 'mine', '-D')
-      await app.run('presets', 'set', '-c', 'app', 'search', 'mine', '-n')
+      await app.run('presets', 'set', '-c', 'app search', 'mine', '-n')
       expect(app.saved().presets).toEqual({
         'app': { mine: '--debug' },
         'app search': { mine: '--line-numbers' },
@@ -141,12 +141,12 @@ describe(presetsCommand.name, () => {
     it('should refuse a command that there is not, and one that takes no presets', async () => {
       const app = create()
       await expect(app.run('presets', 'set', '-c', 'nope', 'x', '-n')).rejects.toThrow(
-        'There is no command "app nope".'
+        'There is no command "nope".'
       )
-      await expect(app.run('presets', 'remove', 'x', '-c', 'config', 'path')).rejects.toThrow(
+      await expect(app.run('presets', 'remove', 'x', '-c', 'config path')).rejects.toThrow(
         '"app config path" takes no presets.'
       )
-      await expect(app.run('presets', 'set', '-c', 'presets', 'set', 'x', '-n')).rejects.toThrow(
+      await expect(app.run('presets', 'set', '-c', 'presets set', 'x', '-n')).rejects.toThrow(
         '"app presets set" takes no presets.'
       )
     })

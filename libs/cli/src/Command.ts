@@ -685,8 +685,8 @@ export class Command<
     }
     const byDefault = defaultSub?.parseArgv(words)
     // an option with an action that this command has too, as --help, is its own
-    const own = byDefault && findOption(this, byDefault.optionAction?.name ?? '')
-    return own && !own.runsOnDefaultCommand ? undefined : byDefault
+    const isOwn = byDefault && findOption(this, byDefault.optionAction?.name ?? '')
+    return isOwn ? undefined : byDefault
   }
 
   private parseItself(words: string[]): ParseArgvResult<Arguments, Options & O, SubCommands, P> {

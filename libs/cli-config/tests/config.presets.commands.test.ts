@@ -24,7 +24,7 @@ const PREFIX = 'ZZ_CLI_CONFIG_PRESETS'
 
 /**
  * app (takes none) > find (declares) > files (declares) and count (declares nothing), and beside find: other. `-d`
- * of find is its own, and `--flat` that of files and of other.
+ * of find is its own, and `--flat` that of files and of other. files and other have `-p` and `-s`.
  */
 function create(content: object = {}, presets: PresetsSettings = {}) {
   const dirpath = upath.join(testDir, String(++n))
@@ -108,20 +108,24 @@ describe(`${config.name}() with presets by command`, () => {
       expect(app.optsOf('find', 'files', '-p', 'a')).toMatchObject({ depth: 2 })
       expect(app.optsOf('find', 'files', '-p', 'b')).toMatchObject({ depth: 4 })
       expect(app.optsOf('find', 'files', '-p', 'c')).toMatchObject({ depth: 2, flat: true })
-      expect(app.optsOf('find', '-p', 'b')).toMatchObject({ depth: 3 })
+      expect(app.cli.plugins.config.presetsOf(app.cli.commands.find).lines).toEqual(nested.presets['app find'])
     })
 
-    it('should be none from below or beside it', () => {
+    it('should be none from below or beside it', async () => {
       const app = create(nested)
-      expect(app.errorsOf('find', '-p', 'c')).toEqual([expect.stringContaining('Accepted values: [`a`,`b`]')])
+      await expect(app.run('presets', 'set', '-c', 'find', 'x', '-p', 'c')).rejects.toThrow(
+        'Accepted values: [`a`,`b`,`x`]'
+      )
       expect(app.errorsOf('find', 'files', '-p', 'o')).toEqual([expect.stringContaining('Got `o`')])
       expect(app.errorsOf('other', '-p', 'a')).toEqual([expect.stringContaining('Accepted values: [`o`]')])
     })
 
-    it('should be read with the options of the command that names them, and name the preset where one is not', () => {
+    it('should be read with the options of the command that names them, and name the preset where one is not', async () => {
       const app = create({ presets: { 'app find': { deep: '--flat' } } })
       expect(app.optsOf('find', 'files', '-p', 'deep')).toMatchObject({ flat: true })
-      expect(app.errorsOf('find', '-p', 'deep')).toEqual(['The preset deep cannot be read: Unknown option --flat'])
+      await expect(app.run('presets', 'set', '-c', 'find', 'x', '-p', 'deep')).rejects.toThrow(
+        'The preset deep cannot be read: Unknown option --flat'
+      )
     })
 
     it('should hand the command to what the app says of them', async () => {
@@ -170,50 +174,58 @@ describe(`${config.name}() with presets by command`, () => {
       expect(await app.run('config', 'check')).toContain('There is no mistake')
     })
 
-    it('should start a command from those of the default of its part or of one above', async () => {
+    it('should start a command from those of the default of its own part, not of that of a group', () => {
       const app = create({
         presets: nested.presets,
-        defaults: { 'app find': { presets: ['a'] }, 'app find files': { presets: ['b'] } },
+        defaults: { 'app find': { presets: ['a'] }, 'app other': { presets: ['o'] } },
       })
-      expect(app.optsOf('find')).toMatchObject({ depth: 2, presets: ['a'] })
-      expect(app.optsOf('find', 'files')).toMatchObject({ depth: 4, presets: ['b'] })
-      expect(app.optsOf('other')).not.toMatchObject({ presets: ['a'] })
+      expect(app.optsOf('other')).toMatchObject({ flat: true, presets: ['o'] })
+      expect(app.optsOf('find', 'files')).toMatchObject({ depth: 1 })
+      expect(app.optsOf('find', 'files')).not.toHaveProperty('presets')
+      const own = create({ presets: nested.presets, defaults: { 'app find files': { presets: ['b'] } } })
+      expect(own.optsOf('find', 'files')).toMatchObject({ depth: 4, presets: ['b'] })
     })
 
-    it('should start a command from those of its variable, and not of that of one above it', () => {
+    it('should list the default in the part of a group as one of no option, and of no preset', async () => {
+      const app = create({ presets: nested.presets, defaults: { 'app find': { presets: ['gone'] } } })
+      const printed = await app.run('config', 'check')
+      expect(printed).toMatch(/^defaults\/app find\/presets: [^\n]+$/)
+      expect(printed).not.toContain('The default of --presets')
+    })
+
+    it('should start a command from those of its own variable, not of that of a group', () => {
       const app = create(nested)
       vi.stubEnv(`${PREFIX}_PRESETS`, 'nope')
       vi.stubEnv(`${PREFIX}_FIND_PRESETS`, 'a')
-      expect(app.optsOf('find')).toMatchObject({ depth: 2 })
       expect(app.optsOf('find', 'files')).toMatchObject({ depth: 1 })
       vi.stubEnv(`${PREFIX}_FIND_FILES_PRESETS`, 'b')
       expect(app.optsOf('find', 'files')).toMatchObject({ depth: 4 })
-      expect(app.optsOf('find')).toMatchObject({ depth: 2 })
+      vi.stubEnv(`${PREFIX}_OTHER_PRESETS`, 'o')
+      expect(app.optsOf('other')).toMatchObject({ flat: true })
     })
   })
 
-  describe('a command that takes none', () => {
-    it.each([[[]], [['find', 'count']], [['config', 'path']], [['config', 'reset']], [['presets', 'remove']]])(
-      'should say so of -p and -s, and show them nowhere: %j',
-      (words) => {
-        const app = create()
-        const { cmd } = app.cli.parseArgv(words)
-        const name = ['app', ...words].join(' ')
-        for (const given of [
-          ['-p', 'x'],
-          ['-s', 'x'],
-        ]) {
-          expect(app.errorsOf(...words, ...given)).toContain(`"${name}" takes no presets.`)
-        }
-        const help = cmd.renderHelp({ noColor: true })
-        expect(help).not.toMatch(/--presets <|--save-preset/)
-        expect(
-          app.cli.plugins.completion.candidates([...words, '--']).map(({ text }) => {
-            return text
-          })
-        ).not.toContain('--presets')
-      }
-    )
+  describe('a command that takes none, and one with subcommands', () => {
+    it.each([
+      [[]],
+      [['find']],
+      [['find', 'count']],
+      [['config', 'path']],
+      [['config', 'reset']],
+      [['presets', 'remove']],
+    ])('should know no -p and no -s, and show them nowhere: %j', (words) => {
+      const app = create()
+      const { cmd } = app.cli.parseArgv(words)
+      expect(app.errorsOf(...words, '-p', 'x')).toContain('Unknown option -p')
+      expect(app.errorsOf(...words, '-s', 'x')).toContain('Unknown option -s')
+      const help = cmd.renderHelp({ noColor: true })
+      expect(help).not.toMatch(/--presets <|--save-preset/)
+      expect(
+        app.cli.plugins.completion.candidates([...words, '--']).map(({ text }) => {
+          return text
+        })
+      ).not.toContain('--presets')
+    })
 
     it('should have no variable of --presets, which an option of the root may then have', () => {
       const history = { dirpath: upath.join(testDir, 'variable-history') }
@@ -227,21 +239,25 @@ describe(`${config.name}() with presets by command`, () => {
 
     it('should save nothing with -s, and read no preset of a default above it', async () => {
       const app = create({ presets: nested.presets, defaults: { 'app find': { presets: ['a'] } } })
-      await expect(app.run('find', 'count', '-d', '3', '-s', 'x')).rejects.toThrow('takes no presets')
+      await expect(app.run('find', 'count', '-d', '3', '-s', 'x')).rejects.toThrow('Unknown option -s')
       expect(app.optsOf('find', 'count')).toMatchObject({ depth: 1 })
       expect(app.saved()).toMatchObject({ presets: nested.presets })
     })
 
-    it('should give the commands below one that takes none the options again', () => {
-      const app = create()
-      expect(app.cli.commands.find.renderHelp({ noColor: true })).toContain('-p, --presets <names...>')
-      expect(app.cli.commands.find.commands.files.renderHelp({ noColor: true })).toContain('--save-preset')
+    it('should leave both to each command that takes presets and has no subcommands', () => {
+      const { find, other } = create().cli.commands
+      for (const cmd of [find.commands.files, other]) {
+        const help = cmd.renderHelp({ noColor: true })
+        expect(help).toContain('-p, --presets <names...>')
+        expect(help).toContain('-s, --save-preset <name>')
+      }
     })
 
     it('should keep what the app hides on a command that takes them', () => {
       const app = create()
-      app.cli.commands.find.overrideOption('presets', { hideFromHelp: true })
-      expect(app.cli.commands.find.renderHelp({ noColor: true })).not.toContain('--presets <')
+      const { files } = app.cli.commands.find.commands
+      files.overrideOption('presets', { hideFromHelp: true })
+      expect(files.renderHelp({ noColor: true })).not.toContain('--presets <')
       expect(app.cli.commands.other.renderHelp({ noColor: true })).toContain('--presets <')
     })
   })
@@ -270,10 +286,16 @@ describe(`${config.name}() with presets by command`, () => {
     it('should not remove one that a preset from above names on a command that has it', async () => {
       const presets = { 'app find': { a: '-p x' }, 'app find files': { x: '--flat' } }
       const app = create({ presets })
-      await expect(app.run('presets', 'remove', '-c', 'find', 'files', 'x')).rejects.toThrow(
+      await expect(app.run('presets', 'remove', '-c', 'find files', 'x')).rejects.toThrow(
         'The preset x is named by the preset a of "app find"'
       )
       expect(app.saved().presets).toEqual(presets)
+    })
+
+    it('should remove one that only the part of a group names as a default, which reaches nothing', async () => {
+      const app = create({ presets: nested.presets, defaults: { 'app find': { presets: ['b'] } } })
+      await app.run('presets', 'remove', '-c', 'find', 'b')
+      expect(app.saved().presets['app find']).toEqual({ a: '-d 2' })
     })
 
     it('should remove one that a command below has one of its own of', async () => {
@@ -289,7 +311,7 @@ describe(`${config.name}() with presets by command`, () => {
         ['presets'],
         ['config', 'check'],
         ['find', '--help'],
-        ['completion', 'candidates', '--at-tab', 'bash', '--', 'find', '-p', ''],
+        ['completion', 'candidates', '--at-tab', 'bash', '--', 'find', 'files', '-p', ''],
       ]) {
         const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
         await app.run(...words)

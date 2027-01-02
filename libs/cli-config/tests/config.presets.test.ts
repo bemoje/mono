@@ -136,12 +136,13 @@ describe(`${config.name} with presets`, () => {
     }).toThrow('The config of `app` takes no presets.')
   })
 
-  it('should refuse a -p of the app on the root, which has that of the presets', () => {
+  it('should refuse a -p of the app on a command that takes presets, which has that of the presets', () => {
+    const cli = new Command('app').use(configOfOwn({})).addCommand('search', (cmd) => {
+      return cmd.addOption('-p, --port <n>')
+    })
     expect(() => {
-      return new Command('app').use(configOfOwn({})).addCommand('search', (cmd) => {
-        return cmd.addOption('-p, --port <n>')
-      })
-    }).toThrow('Option short name, -p already in use by: -p, --presets <names...>')
+      return cli.parseArgv([])
+    }).toThrow('Option short name, -p already in use by: -p, --port <n>')
   })
 
   describe('with a mistake in the config', () => {

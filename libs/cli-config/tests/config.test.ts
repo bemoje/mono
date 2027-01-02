@@ -335,9 +335,10 @@ describe(config.name, () => {
         'app presets remove',
       ])
       const search = defaults.properties['app search'].properties
+      // none for a command with subcommands
+      expect(Object.keys(defaults.properties.app.properties)).toEqual(['debug'])
       expect(Object.keys(search)).toEqual([
         'debug',
-        'presets',
         'ext',
         'dirs',
         'open',
@@ -346,6 +347,7 @@ describe(config.name, () => {
         'sizes',
         'color',
         'pipe',
+        'presets',
       ])
       expect(search.ext).toMatchObject({ type: 'array', description: 'Extensions.', items: { type: 'string' } })
       expect(search.dirs.default).toEqual(['src'])
@@ -503,7 +505,7 @@ describe(config.name, () => {
       const { run } = create({ kept: { defaults: { 'app search': { clip: 'paths', ext: ['ts'] } } } })
       const inherited = { debug: false }
       expect(JSON.parse((await run('config', 'defaults')).output)).toEqual({
-        'app': { ...inherited, presets: [] },
+        'app': inherited,
         'app stats': inherited,
         'app shell': inherited,
         'app shell print': inherited,
