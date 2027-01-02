@@ -652,7 +652,7 @@ Options
   -v, --version         Display semver version
   -y, --yes             Add it without asking. (negate: --no-yes)
 
-An option has an environment variable too: --profile is BFIND_COMPLETION_INSTALL_PROFILE.
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 ### `bfind completion uninstall`
@@ -672,7 +672,7 @@ Options
   -v, --version         Display semver version
   -y, --yes             Take it out without asking. (negate: --no-yes)
 
-An option has an environment variable too: --profile is BFIND_COMPLETION_UNINSTALL_PROFILE.
+An option has an environment variable too: --debug is BFIND_DEBUG.
 ```
 
 <!-- COMMANDS_END -->

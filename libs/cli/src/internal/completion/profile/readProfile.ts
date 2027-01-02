@@ -9,7 +9,9 @@ const MARKS = [
 
 /** The profile of a shell, empty where there is no file: undefined when it is neither UTF-8 nor UTF-16 LE. */
 export function readProfile(filepath: string): Profile | undefined {
-  const bytes = fs.existsSync(filepath) ? fs.readFileSync(filepath) : undefined
+  // a link to a file that is not there is no profile to make anew: it fails
+  const isThere = fs.lstatSync(filepath, { throwIfNoEntry: false }) !== undefined
+  const bytes = isThere ? fs.readFileSync(filepath) : undefined
   const { mark, encoding } = MARKS.find((known) => {
     return bytes?.subarray(0, known.mark.length).equals(known.mark)
   }) ?? { mark: Buffer.alloc(0), encoding: 'utf8' as const }

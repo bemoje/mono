@@ -418,7 +418,7 @@ describe('bfind with a config', () => {
   it('should stop what inherits a wrong default of bfind, and nothing else', async () => {
     const from = await withConfig({ defaults: { bfind: { debug: 'x' } } })
     const message = 'Invalid config.\n  defaults/bfind/debug: Expected boolean, got "x"'
-    for (const words of [['src'], ['index'], ['shell', 'install', 'bash'], ['completion', 'install', 'bash']]) {
+    for (const words of [['src'], ['index']]) {
       await expect(from.parseArgv(words).execute(), words.join(' ')).rejects.toThrow(message)
     }
     expect(await printedBy(['shell', 'bash'], from)).toEqual([[setupOf('bash')]])
@@ -433,20 +433,19 @@ describe('bfind with a config', () => {
     await expect(from.parseArgv(['index']).execute()).rejects.toThrow('defaults/bfind index/nonsense')
   })
 
-  it('should change no profile with a config that cannot be read, and still print the script', async () => {
+  it('should change a profile and print the script with a config that cannot be read, of which neither reads', async () => {
     fs.outputFileSync(CONFIG_FILEPATH, '{')
     vi.resetModules()
     const { cli: from } = await import('../src/cli')
     const profile = upath.join(upath.dirname(CONFIG_FILEPATH), 'profile')
-    for (const words of [
-      ['shell', 'install'],
-      ['completion', 'install'],
-      ['completion', 'uninstall'],
-    ]) {
-      const parsed = from.parseArgv([...words, 'bash', '--profile', profile, '-y'])
-      await expect(parsed.execute()).rejects.toThrow('is no JSON')
+    for (const [words, lines] of [
+      [['shell', 'install'], 3],
+      [['completion', 'uninstall'], 0],
+      [['completion', 'install'], 3],
+    ] as const) {
+      await from.parseArgv([...words, 'bash', '--profile', profile, '-y']).execute()
+      expect(fs.readFileSync(profile, 'utf8').match(/\n/g) ?? []).toHaveLength(lines)
     }
-    expect(fs.existsSync(profile)).toBe(false)
     expect(await printedBy(['completion', 'print', 'powershell'], from)).toEqual([[setupOf('powershell')]])
   })
 
@@ -483,7 +482,9 @@ describe('bfind with a config', () => {
       'bfind shell powershell',
       'bfind shell install',
     ])
-    expect(defaults['bfind completion install']).toEqual({ debug: false, yes: false })
+    expect(defaults['bfind config reset']).toEqual({ debug: false, yes: false })
+    // which changes a profile: its file and its answer are only typed
+    expect(defaults['bfind completion install']).toEqual({ debug: false })
     expect(Object.keys(defaults['bfind index'])).toContain('ignoreDirnamesGlob')
     expect(defaults['bfind search']).not.toHaveProperty('last')
     expect(defaults['bfind search']).toMatchObject({

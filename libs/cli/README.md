@@ -599,10 +599,10 @@ new Command('app').use(completion())
 It adds the command `completion`, for the shells `bash` and `powershell`. The root is one that takes subcommands, without an action or arguments of its own.
 
 - `app completion print <shell>` prints the script of the shell, which a line in its profile loads.
-- `app completion install <shell>` puts that line into the profile, after showing it and asking. `-y, --yes` does not ask, `--profile <file>` names another file than the default one of the shell. Without a terminal to ask in and without `--yes`, nothing changes.
+- `app completion install <shell>` puts that line into the profile, after showing it and asking. `-y, --yes` does not ask, `--profile <file>` names another file than the default one of the shell; neither is read from a config or the environment. Without a terminal to ask in and without `--yes`, nothing changes.
 - `app completion uninstall <shell>` takes it out, the same way.
 
-The line stands between the comments `# >>> app completion >>>` and `# <<< app completion <<<`. `install` replaces a block that is there, and a line that loads the script without the comments; `uninstall` removes them. A block that is not whole, or more than one, is not guessed at. Nothing else in the file changes, and a file that is neither UTF-8 nor UTF-16 LE is not written.
+The line stands between the comments `# >>> app completion >>>` and `# <<< app completion <<<`. `install` replaces a block that is there, and a line that loads the script without the comments; `uninstall` removes them. A line that is part of more, as of a here-string or the only one of an `if` of bash, stays, and is named. A block that is not whole, or more than one, is not guessed at. Nothing else in the file changes, and a file that is neither UTF-8 nor UTF-16 LE is not written. A write that breaks off leaves what the profile held in `<profile>.before-completion`.
 
 `app completion <shell>` still prints the script, hidden, for the profiles that run it. The settings of the plugin:
 

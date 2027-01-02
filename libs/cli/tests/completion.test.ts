@@ -300,6 +300,12 @@ describe(completion.name, () => {
       expect(cli.plugins.completion.script('bash')).toContain("_my_app_s_completion -- 'my-app'\\''s'")
     })
 
+    it('should not read a name as a part of the script', () => {
+      const cli = new Command('__PROGRAM__;ran;__NAMES__').use(completion())
+      expect(cli.plugins.completion.script('powershell')).toContain("-CommandName '__PROGRAM__;ran;__NAMES__' ")
+      expect(cli.plugins.completion.script('bash')).toContain("(command -- '__PROGRAM__;ran;__NAMES__' ")
+    })
+
     it('should write a name for PowerShell in ASCII, and with no quote that ends it early', () => {
       const script = new Command('\u00e9\u2019; echo ran; \u2019')
         .use(completion())
@@ -318,8 +324,13 @@ describe(completion.name, () => {
       expect(lineOf('bash', "my app's")).toContain(
         `command -v 'my app'\\''s' >/dev/null && eval "$('my app'\\''s' completion print bash)"`
       )
-      expect(lineOf('PowerShell', "my app's\u2019")).toContain(
-        "(Get-Command 'my app''s\u2019\u2019' -ErrorAction SilentlyContinue) { & 'my app''s\u2019\u2019' completion print powershell |"
+      expect(lineOf('PowerShell', "my app's")).toContain(
+        "(Get-Command 'my app''s' -ErrorAction SilentlyContinue) { & 'my app''s' completion print powershell |"
+      )
+      // Windows PowerShell reads a profile in the code page: a quote in this
+      const name = "([System.Uri]::UnescapeDataString('%D1%91'))"
+      expect(lineOf('PowerShell', '\u0451')).toContain(
+        `(Get-Command ${name} -ErrorAction SilentlyContinue) { & ${name} completion print powershell |`
       )
     })
 

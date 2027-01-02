@@ -11,6 +11,10 @@ export type CompletionSetup = {
    * the check that the app is there
    */
   profileLines: (name: string, command: string) => readonly [checked: string, bare: string]
+  /** a text, a comment or an escape of the language of that file, each of which may span lines */
+  spans: RegExp
+  /** the end of a line that is not whole without the next one */
+  unfinished: RegExp
   /** what loads a profile in a shell that is open: the default one without a path */
   loadCommand: (filepath?: string) => string
   /** the script that completes the app when it is typed by one of the names, the first that of the program */

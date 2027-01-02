@@ -5,18 +5,25 @@ import type { ProfileBlock } from './ProfileBlock'
 
 /** The block of an app in the profile of a shell. */
 export function profileBlockOf({ names, formerName }: CompletionApp, shell: CompletionShell): ProfileBlock {
-  const { profileLines } = COMPLETION_SETUPS[shell]
+  const { profileLines, spans, unfinished } = COMPLETION_SETUPS[shell]
   const [name] = names
+  // it would end the comment, and the rest of the name be run
+  if (/\p{Cc}/u.test(name)) {
+    throw new Error(`A profile cannot hold the name ${JSON.stringify(name)}, which has a control character.`)
+  }
   // the one now, then those of before
   const commands = ['completion print', 'completion', ...(formerName === undefined ? [] : [formerName])]
+  const end = `# <<< ${name} completion <<<`
   return {
     start: `# >>> ${name} completion >>>`,
     line: profileLines(name, `completion print ${shell}`)[0],
-    end: `# <<< ${name} completion <<<`,
+    end,
+    endAfterAdded: `${end} `,
     looseLines: names.flatMap((word) => {
       return commands.flatMap((command) => {
         return profileLines(word, `${command} ${shell}`)
       })
     }),
+    syntax: { spans, unfinished },
   }
 }

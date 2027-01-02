@@ -4,6 +4,7 @@ import { findProfilePath } from './findProfilePath'
 import { isAllowed } from './isAllowed'
 import { profileBlockOf } from './profileBlockOf'
 import { readProfile } from './readProfile'
+import { sayWhatIsLeft } from './sayWhatIsLeft'
 import { withBlock } from './withBlock'
 import { writeProfile } from './writeProfile'
 
@@ -19,14 +20,15 @@ export async function installBlock(request: ProfileRequest): Promise<void> {
       `${filepath} is not in UTF-8 or UTF-16 LE. Nothing is changed: add these lines by hand:\n\n${shown}`
     )
   }
-  const { text, replaced } = withBlock(current.text, block, filepath)
+  const { text, taken, left } = withBlock(current.text, block, filepath)
+  sayWhatIsLeft(logger, left)
   if (text === current.text) {
     logger.log(`${filepath} has it already. Nothing is changed.`)
     return
   }
   logger.log(`This is written to ${filepath}:\n\n${shown}\n`)
-  if (replaced.length) {
-    logger.log(`In place of:\n\n${replaced.join('').trimEnd()}\n`)
+  if (taken) {
+    logger.log(`In place of:\n\n${taken.trimEnd()}\n`)
   }
   if (!(await isAllowed('Write it?', request))) {
     logger.log('Nothing is changed.')

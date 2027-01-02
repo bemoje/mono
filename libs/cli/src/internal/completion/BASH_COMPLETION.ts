@@ -65,6 +65,19 @@ complete -o default -F __FUNCTION__ -- __NAMES__`.replaceAll(String.raw`\${`, '$
 // what is read as one plain word also where it is not quoted
 const PLAIN_NAME = /^\w[\w.-]*$/
 
+const SPANS = new RegExp(
+  [
+    String.raw`\\[^]`,
+    // a here-document, to the line that ends it
+    String.raw`(?<!<)<<-?[ \t]*(['"]?)\\?([\w.-]+)\1(?![\w.-])[^]*?[\r\n]\t*\2(?![^\r\n])`,
+    String.raw`(?<![^\s;|&()])#.*`,
+    String.raw`\$'(?:\\[^]|[^\\'])*'`,
+    "'[^']*'",
+    String.raw`"(?:\\[^]|[^\\"])*"`,
+  ].join('|'),
+  'g'
+)
+
 /** Completion in bash. */
 export const BASH_COMPLETION: Readonly<CompletionSetup> = {
   title: 'bash',
@@ -78,18 +91,21 @@ export const BASH_COMPLETION: Readonly<CompletionSetup> = {
     const bare = `eval "$(${word} ${command})"`
     return [`command -v ${word} >/dev/null && ${bare}`, bare]
   },
+  spans: SPANS,
+  unfinished: /(?:\\|(?:\||&&|[({]|(?:^|[\s;])(?:then|do|else|if|elif|while|until))[ \t]*)$/,
   loadCommand: (filepath) => {
     return `source ${filepath === undefined ? '~/.bashrc' : quote(filepath)}`
   },
   script: (names) => {
-    const functionName = `_${names[0].replaceAll(/\W/g, '_')}_completion`
-    return SCRIPT.replaceAll('__FUNCTION__', functionName)
-      .replace('__PROGRAM__', () => {
-        return quote(names[0])
-      })
-      .replace('__NAMES__', () => {
-        return names.map(quote).join(' ')
-      })
+    const parts: Readonly<Record<string, string>> = {
+      __FUNCTION__: `_${names[0].replaceAll(/\W/g, '_')}_completion`,
+      __PROGRAM__: quote(names[0]),
+      __NAMES__: names.map(quote).join(' '),
+    }
+    // in one go: a name may be that of a part
+    return SCRIPT.replaceAll(/__[A-Z]+__/g, (part) => {
+      return parts[part]
+    })
   },
   wordsOf: (handed) => {
     // after the --

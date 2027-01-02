@@ -5,10 +5,12 @@ import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { completion } from '../src/completion'
 import { describe } from 'vitest'
+import { env } from '../src/env'
 import { expect } from 'vitest'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from './helpers/makeTempDir'
+import os from 'node:os'
 import path from 'node:path'
 import readline from 'node:readline'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
@@ -94,7 +96,8 @@ describe('completion install', () => {
     ['no file', undefined, BLOCK],
     ['an empty file', '', BLOCK],
     ['other lines', 'a\nb\n', `a\nb\n${BLOCK}`],
-    ['no last line end', 'a\nb', `a\nb\n${BLOCK}`],
+    // the space says that the line end before the block was added with it
+    ['no last line end', 'a\nb', `a\nb\n${BLOCK.replace(/\n$/, ' \n')}`],
     ['CRLF', 'a\r\nb\r\n', `a\r\nb\r\n${BLOCK.replaceAll('\n', '\r\n')}`],
     ['a byte order mark of UTF-8', '\uFEFF# æ\n', `\uFEFF# æ\n${BLOCK}`],
   ])('should add the block after %s, once', async (_what, before, written) => {
@@ -131,6 +134,49 @@ describe('completion install', () => {
     ]
     const before = `${own.join('\n')}\n`
     expect(await textAfter('completion install powershell', before)).toBe(`${before}${BLOCK}`)
+  })
+
+  const sh = 'eval "$(app shell bash)"'
+  it.each([
+    ['powershell', 'a here-string', `$a = @'\n${ps('app', 'shell')}\n'@\n`],
+    ['powershell', 'a comment of more lines', `<# it's\n${ps('app', 'shell')}\n#>\n`],
+    ['powershell', 'a pipe that goes on', `1 |\n${ps('app', 'shell')}\n`],
+    ['bash', 'a here-document', `cat <<'EOF' # it's\n${sh}\nEOF\n`],
+    ['bash', 'a quoted text', `alias a='\n${sh}\n'\n`],
+    ['bash', 'the one thing an if does', `if true; then # it's\n\n# app\n${sh}\nfi\n`],
+    ['bash', 'a line that goes on', `command -v app && \\\n${sh}\n`],
+  ])('should leave a line of %s that is part of %s, and say so', async (shell, _what, before) => {
+    const line = before.split('\n').findIndex((text) => {
+      return text === sh || text === ps('app', 'shell')
+    })
+    const block = shell === 'bash' ? `${START}\n${BASH_LINE}\n${END}\n` : BLOCK
+    expect(await textAfter(`completion install ${shell}`, before)).toBe(`${before}${block}`)
+    expect(log.mock.calls.flat().join('\n')).toContain(`part of more: line ${line + 1}.`)
+    expect(await run(`completion uninstall ${shell}`)).toContain(`part of more: line ${line + 1}.`)
+    expect(fs.readFileSync(profile, 'utf8')).toBe(before)
+    expect(await run(`completion uninstall ${shell}`)).toContain('has no line of app to take out')
+  })
+
+  it('should not take a block within a text for its own', async () => {
+    const before = `$a = @'\n${BLOCK}'@\n`
+    for (const command of ['install', 'uninstall']) {
+      await expect(textAfter(`completion ${command} powershell`, before)).rejects.toThrow('on line 2 and 4')
+      expect(fs.readFileSync(profile, 'utf8')).toBe(before)
+    }
+  })
+
+  it('should put the block after a text that it is no part of', async () => {
+    const before = `$a = @"\nit's\n"@\n$b = 'it''s' # don't\n${ps('app', 'shell')}\n`
+    const written = before.replace(`${ps('app', 'shell')}\n`, BLOCK)
+    expect(await textAfter('completion install powershell', before)).toBe(written)
+  })
+
+  it('should refuse a name that would end the comment of the block', async () => {
+    const cli = new Command('a\nrun').use(completion())
+    await expect(
+      cli.parseArgv(['completion', 'install', 'bash', '--profile', profile, '-y']).execute()
+    ).rejects.toThrow('a control character')
+    expect(fs.existsSync(profile)).toBe(false)
   })
 
   it('should show what it writes, where, in place of what, and how an open terminal loads it', async () => {
@@ -185,7 +231,132 @@ describe('completion install', () => {
   })
 })
 
+describe('the write', () => {
+  const copy = `${profile}.before-completion`
+  const fullDisk = () => {
+    return Object.assign(new Error('no space left'), { code: 'ENOSPC' })
+  }
+  afterEach(() => {
+    fs.rmSync(copy, { force: true })
+  })
+
+  it('should keep the other names of the file, and leave no copy', async () => {
+    const other = path.join(root, 'other')
+    fs.writeFileSync(other, 'a\n')
+    fs.linkSync(other, profile)
+    await run('completion install powershell')
+    expect(fs.readFileSync(other, 'utf8')).toBe(`a\n${BLOCK}`)
+    expect(fs.existsSync(copy)).toBe(false)
+  })
+
+  it.skipIf(process.platform === 'win32')(
+    'should write to what a link leads to, and make none that is not there (skipped on Windows, where a link takes rights)',
+    async () => {
+      const target = path.join(root, 'target')
+      fs.symlinkSync(target, profile)
+      await expect(run('completion install powershell')).rejects.toThrow('ENOENT')
+      fs.writeFileSync(target, 'a\n')
+      await run('completion install powershell')
+      expect(fs.lstatSync(profile).isSymbolicLink()).toBe(true)
+      expect(fs.readFileSync(target, 'utf8')).toBe(`a\n${BLOCK}`)
+    }
+  )
+
+  it('should change nothing of a file that is read only', async () => {
+    fs.writeFileSync(profile, 'a\n')
+    vi.spyOn(fs, 'openSync').mockImplementationOnce(() => {
+      throw Object.assign(new Error('not permitted'), { code: 'EPERM' })
+    })
+    await expect(run('completion install powershell')).rejects.toThrow('not permitted')
+    expect(fs.readFileSync(profile, 'utf8')).toBe('a\n')
+  })
+
+  it('should change nothing where the copy cannot be made', async () => {
+    const { openSync } = fs
+    vi.spyOn(fs, 'openSync').mockImplementation((...args) => {
+      if (args[0] === copy) {
+        throw Object.assign(new Error('no right to the directory'), { code: 'EACCES' })
+      }
+      return openSync(...args)
+    })
+    await expect(textAfter('completion install powershell', 'a\n')).rejects.toThrow('no right to the directory')
+    expect(fs.readFileSync(profile, 'utf8')).toBe('a\n')
+  })
+
+  it('should change nothing where a change before broke off, and name the copy', async () => {
+    fs.writeFileSync(copy, 'whole\n')
+    await expect(textAfter('completion install powershell', 'half')).rejects.toThrow(`${copy} is there`)
+    expect(fs.readFileSync(profile, 'utf8')).toBe('half')
+    expect(fs.readFileSync(copy, 'utf8')).toBe('whole\n')
+  })
+
+  // the writes: the copy, the profile, and the profile as it was
+  it.each([
+    ['the copy', 1],
+    ['the profile', 2],
+  ])('should leave the profile as it was, and no copy, where the disk is full at %s', async (_what, failing) => {
+    const { writeSync } = fs
+    let writes = 0
+    vi.spyOn(fs, 'writeSync').mockImplementation(((...args: Parameters<typeof writeSync>) => {
+      if (++writes === failing) {
+        // part of it is written
+        writeSync(args[0], Buffer.from('#'), 0, 1, 0)
+        throw fullDisk()
+      }
+      return writeSync(...args)
+    }) as typeof writeSync)
+    await expect(textAfter('completion install powershell', 'a\nb\n')).rejects.toThrow('no space left')
+    expect(fs.readFileSync(profile, 'utf8')).toBe('a\nb\n')
+    expect(fs.existsSync(copy)).toBe(false)
+  })
+
+  it('should keep the copy, and name it, where what was there cannot be put back', async () => {
+    const { writeSync } = fs
+    let writes = 0
+    vi.spyOn(fs, 'writeSync').mockImplementation(((...args: Parameters<typeof writeSync>) => {
+      if (++writes > 1) {
+        throw fullDisk()
+      }
+      return writeSync(...args)
+    }) as typeof writeSync)
+    await expect(textAfter('completion install powershell', 'a\n')).rejects.toThrow(`What it held is in ${copy}`)
+    expect(fs.readFileSync(copy, 'utf8')).toBe('a\n')
+  })
+
+  it('should leave no half of a new file', async () => {
+    vi.spyOn(fs, 'writeSync').mockImplementation(() => {
+      throw fullDisk()
+    })
+    await expect(run('completion install powershell')).rejects.toThrow('no space left')
+    expect(fs.existsSync(profile)).toBe(false)
+  })
+})
+
 describe('completion uninstall', () => {
+  it.each(['a', 'a\r\nb', 'a\n', 'a\n\n', '\n', ''])(
+    'should leave %j as it was before the install',
+    async (before) => {
+      await textAfter('completion install powershell', before)
+      // also where it was installed twice
+      await run('completion install powershell')
+      await run('completion uninstall powershell')
+      expect(fs.readFileSync(profile, 'utf8')).toBe(before)
+    }
+  )
+
+  it('should keep the line end it added where lines came after the block', async () => {
+    await textAfter('completion install powershell', 'a')
+    fs.appendFileSync(profile, 'z')
+    await run('completion uninstall powershell')
+    expect(fs.readFileSync(profile, 'utf8')).toBe('a\nz')
+  })
+
+  it('should not take out a block that an if of bash is not whole without', async () => {
+    const before = `if true; then\n${START}\nold\n${END}\nfi\n`
+    await expect(textAfter('completion uninstall bash', before)).rejects.toThrow(`'${START}' on line 2 as part of`)
+    expect(fs.readFileSync(profile, 'utf8')).toBe(before)
+  })
+
   it.each([
     ['the block', `a\n${BLOCK}z\n`, 'a\nz\n'],
     ['a block at the end of a CRLF file', `a\r\n${BLOCK.replaceAll('\n', '\r\n')}`, 'a\r\n'],
@@ -212,7 +383,7 @@ describe('completion uninstall', () => {
       fs.writeFileSync(profile, before)
     }
     const shown = await run('completion uninstall powershell', '--profile', profile)
-    expect(shown).toBe(`${profile} has no line of app. Nothing is changed.`)
+    expect(shown).toBe(`${profile} has no line of app to take out. Nothing is changed.`)
     expect(fs.existsSync(profile)).toBe(before !== undefined)
   })
 })
@@ -274,6 +445,22 @@ describe('the asking', () => {
     }
   })
 
+  it('should take neither the answer nor the file from the environment', async () => {
+    setTerminal({ stdin: false, stdout: false })
+    vi.stubEnv('HOME', path.join(root, 'home'))
+    vi.stubEnv('APP_COMPLETION_INSTALL_YES', '1')
+    vi.stubEnv('APP_COMPLETION_INSTALL_PROFILE', profile)
+    const install = (...words: string[]) => {
+      const cli = new Command('app').use(env({ prefix: 'APP' })).use(completion())
+      cli.setLogger({ ...console, log })
+      return cli.parseArgv(['completion', 'install', 'bash', ...words]).execute()
+    }
+    await expect(install()).rejects.toThrow('no terminal to ask in')
+    await install('-y')
+    expect(fs.existsSync(profile)).toBe(false)
+    expect(fs.existsSync(path.join(root, 'home', '.bashrc'))).toBe(true)
+  })
+
   it.each([
     { stdin: false, stdout: true },
     { stdin: true, stdout: false },
@@ -299,18 +486,37 @@ describe('the default profile', () => {
     expect(runProgram).not.toHaveBeenCalled()
   })
 
+  it('should be that of the user for bash where HOME is not set', async () => {
+    vi.stubEnv('HOME', '')
+    vi.spyOn(os, 'homedir').mockReturnValue(path.join(root, 'user'))
+    // else the next line would change a real profile
+    expect(os.homedir()).toBe(path.join(root, 'user'))
+    await run('completion install bash', '-y')
+    expect(fs.existsSync(path.join(root, 'user', '.bashrc'))).toBe(true)
+  })
+
   it('should be what PowerShell 7 says it is, which runs no profile for it', async () => {
     const filepath = path.join(root, 'Søren', 'profile.ps1')
     runProgram.mockResolvedValue(printed(filepath))
     const shown = await run('completion install powershell', '-y')
     expect(fs.readFileSync(filepath, 'utf8')).toBe(BLOCK)
     expect(shown).toContain('loads it with: . $PROFILE')
-    expect(runProgram).toHaveBeenCalledExactlyOnceWith('pwsh', [
-      '-NoProfile',
-      '-NonInteractive',
-      '-Command',
-      expect.stringContaining('$PROFILE'),
-    ])
+    expect(runProgram).toHaveBeenCalledExactlyOnceWith(
+      'pwsh',
+      ['-NoProfile', '-NonInteractive', '-Command', expect.stringContaining('$PROFILE')],
+      expect.objectContaining({ timeout: expect.any(Number) })
+    )
+  })
+
+  it.each([
+    ['nothing', ''],
+    ['a warning', 'WARNING: old'],
+    ['a warning and the path', `WARNING ${printed(path.join(root, 'profile.ps1')).stdout}`],
+    ['a path that is not whole', printed('profile.ps1').stdout],
+    ['a file that is no profile', printed(path.join(root, 'hosts')).stdout],
+  ])('should not write to what it prints where that is %s', async (_what, stdout) => {
+    runProgram.mockResolvedValue({ stdout })
+    await expect(run('completion install powershell', '-y')).rejects.toThrow('name the file with --profile <file>')
   })
 
   it('should be what Windows PowerShell says it is where there is no PowerShell 7', async () => {
@@ -318,11 +524,11 @@ describe('the default profile', () => {
       if (program === 'pwsh') {
         throw new ProgramNotFoundError('no pwsh')
       }
-      return printed(profile)
+      return printed(`${profile}.ps1`)
     })
     await run('completion install powershell', '-y')
-    expect(runProgram).toHaveBeenLastCalledWith('powershell', expect.anything())
-    expect(fs.readFileSync(profile, 'utf8')).toBe(BLOCK)
+    expect(runProgram).toHaveBeenLastCalledWith('powershell', expect.anything(), expect.anything())
+    expect(fs.readFileSync(`${profile}.ps1`, 'utf8')).toBe(BLOCK)
   })
 
   it('should fail when PowerShell 7 does', async () => {

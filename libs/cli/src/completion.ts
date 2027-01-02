@@ -132,23 +132,28 @@ function addProfileCommand(
   command: { name: string; summary: string; yes: string; change: (request: ProfileRequest) => Promise<void> }
 ): void {
   cmd.addCommand(command.name, (sub) => {
-    return sub
-      .setSummary(command.summary)
-      .addArgument('<shell>', { description: 'The shell.', choices: [...SHELLS] })
-      .addOption('--profile <file>', {
-        description: 'The profile, when it is not the default one.',
-        required: false,
-      })
-      .addOption('-y, --yes', { description: command.yes })
-      .setAction((shell, opts, ctx) => {
-        return command.change({
-          app: { names: [cli.name, ...cli.aliases], formerName },
-          shell: shell as CompletionShell,
-          profile: opts.profile as string | undefined,
-          yes: opts.yes as boolean | undefined,
-          logger: ctx.logger,
+    return (
+      sub
+        .setSummary(command.summary)
+        .addArgument('<shell>', { description: 'The shell.', choices: [...SHELLS] })
+        // both only as typed: a config or the environment would say for good
+        // which file is written, and that it is done without asking
+        .addOption('--profile <file>', {
+          description: 'The profile, when it is not the default one.',
+          required: false,
+          hideFromConfig: true,
         })
-      })
+        .addOption('-y, --yes', { description: command.yes, hideFromConfig: true })
+        .setAction((shell, opts, ctx) => {
+          return command.change({
+            app: { names: [cli.name, ...cli.aliases], formerName },
+            shell: shell as CompletionShell,
+            profile: opts.profile as string | undefined,
+            yes: opts.yes as boolean | undefined,
+            logger: ctx.logger,
+          })
+        })
+    )
   })
 }
 
