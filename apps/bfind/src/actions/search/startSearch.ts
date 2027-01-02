@@ -124,11 +124,11 @@ function searchAfterLast(
   }
 }
 
-// The globs without an option, what was searched last as it was typed, then the options
-// given. A space after it: the next word is typed at once
+// The globs without an option, what was searched last as it was typed, then
+// the options given. A space after it: the next word is typed at once
 function promptTextOf(lastLine: string, typed: readonly GivenOption[]): string {
-  // the globs without an option first and as they are: a list would take one after it, also
-  // one of the last line, and the prompt reads `--` as one of them
+  // the globs without an option first and as they are: a list would take one
+  // after it, also one of the last line, and the prompt reads `--` as one
   const argumentGlobs = typed.flatMap(({ option, values }) => {
     return option.isArgument ? values : []
   })

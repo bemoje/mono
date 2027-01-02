@@ -20,6 +20,7 @@ import { hintForRemoved } from './actions/search/removedOptions'
 import { relativeRootdirsIn } from './relativeRootdirsIn'
 import { refusedSearchNumbersIn } from './refusedSearchNumbersIn'
 import { unmovedIgnoreListsIn } from './unmovedIgnoreListsIn'
+import { unmovedSearchValuesIn } from './unmovedSearchValuesIn'
 import { upgradeConfig } from './upgradeConfig'
 import { isHelpOnlySearch } from './actions/search/isHelpOnlySearch'
 import pkg from '../package.json' with { type: 'json' }
@@ -86,6 +87,7 @@ export const cli = new Command('bfind')
           ...relativeRootdirsIn(content, app),
           ...refusedSearchNumbersIn(content, app),
           ...unmovedIgnoreListsIn(content, app),
+          ...unmovedSearchValuesIn(content),
         ]
       },
     })

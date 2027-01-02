@@ -216,6 +216,19 @@ describe(upgradeConfig.name, () => {
       })
     })
 
+    it('should leave a value that cannot be moved, and keep where it is for the check to tell of', () => {
+      const presets = { bad: '-f C:/(b+', good: '-f *.ts' }
+      expect(upgrade({ presets })).toEqual({
+        presets: { bad: '-f C:/(b+', good: '--glob *.ts' },
+        unmovedSearchValues: [{ place: ['presets', 'bfind search', 'bad'], value: 'C:/(b+' }],
+      })
+      const defaults = { 'bfind search': { filepath: ['src'], basename: ['/|a'] } }
+      expect(upgrade({ defaults })).toEqual({
+        defaults,
+        unmovedSearchValues: [{ place: ['defaults', 'bfind search', 'basename'], value: '/|a' }],
+      })
+    })
+
     it('should leave a preset that is no text, for the check of the config to tell of', () => {
       expect(upgrade({ presets: { a: 1 } })).toEqual({ presets: { a: 1 } })
     })
@@ -326,6 +339,12 @@ describe(upgradeConfig.name, () => {
         glob: ['*src*{,/**}', '*.ts', '!*a*{,/**}|*b*{,/**}', '*c/d*{,/**}', '*test*', '*.md'],
         contentRegex: ['x'],
       })
+    })
+
+    it.each(['-f C:/(b+', '-b /|a'])('should fail for %j, which cannot be moved', (defaultPreset) => {
+      expect(() => {
+        return upgrade({ defaultPreset })
+      }).toThrow(/^The defaultPreset has .*, which cannot be moved/)
     })
 
     it('should find a share at the start alone, which no path below a directory has', () => {

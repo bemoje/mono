@@ -24,7 +24,7 @@ vi.mock('@bemoje/os/isWindows', () => {
 
 describe(movedSearchGiven.name, () => {
   const movedOf = (line: string) => {
-    return movedSearchLine(line, { search: searchCommand(), presetNames: ['docs'] })
+    return movedSearchLine(line, { search: searchCommand(), presetNames: ['docs'] }).line
   }
 
   it.each([
@@ -52,8 +52,28 @@ describe(movedSearchGiven.name, () => {
     [`-f '{+*'`, '--glob *[{][+][*]*{,/**}'],
     // a glob to the library alone, which would else be an exact name
     [`-f '(b+'`, '--glob **/(b+'],
+    // a repeated group is no plain parentheses, and a name may end in a dot
+    [`-f '(b)+'`, '--glob **/(b)+'],
+    [`-b '.env.'`, '--glob *.env[.]*'],
+    // the library found no name by this
+    [`-b 'a*/**'`, '--glob !**'],
+    ['-f /a/(b', '--glob /a/(b'],
   ])('should move %j', (line, moved) => {
     expect(movedOf(line)).toBe(moved)
+  })
+
+  it.each([
+    // an absolute glob to the library alone, which nothing else reads so
+    [`-f 'C:/(b+' src`, 'C:/(b+'],
+    [`-f 'C:/a)(b|x'`, 'C:/a)(b|x'],
+    // a name cannot be said to have a slash, or to stop stars at one
+    [`-b '[a/]+'`, '[a/]+'],
+    [`-b ')**'`, ')**'],
+    // what finds nothing was text of the path too, without which it is too little
+    [`-b '/|a'`, '/|a'],
+  ])('should leave %j as it is, naming the value that cannot be moved', (line, value) => {
+    const moved = movedSearchLine(line, { search: searchCommand(), presetNames: [] })
+    expect(moved).toEqual({ line, unwritable: [value] })
   })
 
   it('should find an absolute text anywhere too, where what is below can have it', () => {

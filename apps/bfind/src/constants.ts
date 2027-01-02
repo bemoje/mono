@@ -43,3 +43,6 @@ export const INDEX_BUILD_ABANDONED_AFTER_MS = 60 * 60 * 1000
 
 /** What was searched in the prompt, one a line. */
 export const SEARCH_HISTORY_FILEPATH = upath.join(APPDATA_DIRPATH, 'search-history.txt')
+
+/** The characters of the text of the path that a search takes at least: fewer would find most paths. */
+export const MIN_PATH_CHARS = 2

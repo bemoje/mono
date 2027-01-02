@@ -1,5 +1,6 @@
 import type { ContentSearchProgress } from './content/ContentSearch'
 import type { LiveIndex } from './paths/LiveIndex'
+import { MIN_PATH_CHARS } from '../../constants'
 import type { SearchOptions } from './SearchOptions'
 import { ThreadedContentSearch } from './content/ThreadedContentSearch'
 import { contentTermsOf } from './content/contentTerms'
@@ -10,9 +11,6 @@ import { pathRegexProblem } from './paths/pathRegexes'
 import { placedTermOf } from './content/contentTerms'
 import { regexProblem } from './content/contentTerms'
 import { wantedLiteralsOf } from './paths/pathGlobs'
-
-// Of the globs found anywhere and of the text of the others: fewer would find most paths
-const MIN_PATH_CHARS = 2
 
 /** What a search found. */
 export type Found = {

@@ -42,7 +42,7 @@ export function createPathSearch(indexDirpath: string): (options: SearchOptions)
       return caseInsensitive ? text.toLowerCase() : text
     }
     const { hasEveryWanted, hasAnIgnored } = anywhereGlobMatchersOf(options)
-    // What has such a glob below the directory searched has it in all of its path
+    // What has one below the directory searched has it in all of its path
     let withWanted = fspaths
     if (hasEveryWanted) {
       const casedPaths = caseInsensitive ? (lowerCasedPaths ??= fspaths.map(cased)) : fspaths
