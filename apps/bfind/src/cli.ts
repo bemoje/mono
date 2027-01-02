@@ -208,7 +208,7 @@ export const cli = new Command('bfind')
         'The lists of --include, --ignore and --ignore-regex add up, also to their',
         'default. --include says what is walked, --ignore takes out of it, and !pattern',
         'puts back. A directory that is ignored is not walked, but for an include',
-        'below it. In a glob, a|b is either.',
+        'below it. In a glob, a|b is either. Nothing is ignored until you say so.',
         '',
         'The index keeps the options given: a search that builds it anew uses them.',
         'Without them, the defaults again.',

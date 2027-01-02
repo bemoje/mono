@@ -333,12 +333,11 @@ describe('bfind with a config', () => {
     return started.buildIndex.mock.calls[0]
   }
 
-  it('should build with the defaults of the options, and keep nothing given without an option', async () => {
+  it('should build with the defaults of the options, which ignore nothing, and keep nothing given', async () => {
     const [recipe, opts] = await builtBy(await withConfig({}))
     expect(recipe.given).toEqual([])
     expect(recipe.settings).toEqual(recipe.defaults)
-    expect(recipe.settings).toMatchObject({ includePATH: true, ignoreRegex: [] })
-    expect(recipe.settings.ignore).toContain('node_modules/')
+    expect(recipe.settings).toMatchObject({ includePATH: true, ignore: [], ignoreRegex: [] })
     expect(opts).not.toMatchObject({ printScanErrors: true })
   })
 
@@ -432,7 +431,7 @@ describe('bfind with a config', () => {
     const [recipe] = await builtBy(from, '-p', 'nightly')
 
     expect(recipe.settings).toMatchObject({ includePATH: false })
-    expect(recipe.settings.ignore).toEqual(expect.arrayContaining(['node_modules/', 'tmp/']))
+    expect(recipe.settings.ignore).toEqual(['tmp/'])
     // what is named is in the words that a build anew is started with
     expect(recipe.given).toEqual(['--without-default-presets', '--ignore', 'tmp/', '--no-include-PATH'])
     expect(recipe.defaults.includePATH).toBe(true)
@@ -445,7 +444,7 @@ describe('bfind with a config', () => {
 
     const [recipe] = await builtBy(from, '--ignore', 'other/')
 
-    expect(recipe.settings.ignore).toEqual(expect.arrayContaining(['node_modules/', 'tmp/', 'other/']))
+    expect(recipe.settings.ignore).toEqual(['tmp/', 'other/'])
     expect(recipe.settings.include).toEqual([getHomeDirectory(), rootdir])
     expect(recipe.given).toEqual(['--ignore', 'other/'])
     // an index of before the preset was changed is outdated by it
@@ -483,10 +482,10 @@ describe('bfind with a config', () => {
 
   it('should take the defaults of a build without those of presets that cannot be read', async () => {
     const presets = { 'bfind index': { bad: '--gone' } }
-    const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['bad'] } } })
+    const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['bad'], ignore: ['x/'] } } })
 
     await expect(builtBy(from)).rejects.toThrow('Unknown option --gone')
-    expect(indexDefaultsOf(from.commands.index).ignore).toContain('node_modules/')
+    expect(indexDefaultsOf(from.commands.index).ignore).toEqual(['x/'])
   })
 
   it('should keep a preset of the search out of reach of a build', async () => {

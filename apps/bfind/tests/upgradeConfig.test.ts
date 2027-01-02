@@ -1,6 +1,7 @@
 import { cli } from '../src/cli'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { IGNORED_BY_DEFAULT_BEFORE } from './helpers/ignoredByDefaultBefore'
 import { isWindows } from '@bemoje/os/isWindows'
 import { it } from 'vitest'
 import { testIndexOptions } from './helpers/testIndexOptions'
@@ -18,6 +19,10 @@ const upgrade = (content: unknown) => {
   return upgradeConfig(content, cli)
 }
 
+// what a config of before that names no ignore list of its own gets
+const indexOfBefore = { ignore: IGNORED_BY_DEFAULT_BEFORE }
+const defaultsOfBefore = { 'bfind index': indexOfBefore }
+
 /** The defaults that the move makes of a `defaultPreset`, with the presets. */
 const searchDefaultsOf = (defaultPreset: string, presets: Record<string, string> = {}) => {
   const { defaults } = upgrade({ defaultPreset, presets }) as { defaults: Record<string, object> }
@@ -25,15 +30,20 @@ const searchDefaultsOf = (defaultPreset: string, presets: Record<string, string>
 }
 
 describe(upgradeConfig.name, () => {
-  it.each([[{}], [{ presets: { a: '-n' }, defaults: { 'bfind search': { pipe: true } } }], [[1]], [null]])(
-    'should give %j, which is of the shape of now, as it is',
-    (content) => {
-      expect(upgrade(content)).toEqual(content)
-    }
-  )
+  it.each([
+    [{}],
+    [{ presets: { 'bfind search': { a: '-n' } }, defaults: { 'bfind search': { pipe: true } } }],
+    [[1]],
+    [null],
+  ])('should give %j, which is of the shape of now, as it is', (content) => {
+    expect(upgrade(content)).toEqual(content)
+  })
 
   it('should leave out the settings that there are no longer', () => {
-    expect(upgrade({ relativeAtGitRoot: true, defaultActions: ['delete'], presets: {} })).toEqual({ presets: {} })
+    expect(upgrade({ relativeAtGitRoot: true, defaultActions: ['delete'], presets: {} })).toEqual({
+      presets: {},
+      defaults: defaultsOfBefore,
+    })
   })
 
   it('should move every setting of the index to the default of its option', () => {
@@ -41,7 +51,9 @@ describe(upgradeConfig.name, () => {
     const before = { ...settings, rootdirs: ['/a', '/b|c'], rootdirsIncludePATH: false, ignoreTypes: ['ts'] }
     expect(upgrade(before)).toEqual({
       ignoreTypes: ['ts'],
-      defaults: { 'bfind index': { ...settings, include: ['/a', '/b[|]c'], includePATH: false } },
+      defaults: {
+        'bfind index': { ...indexOfBefore, ...settings, include: ['/a', '/b[|]c'], includePATH: false },
+      },
     })
   })
 
@@ -53,17 +65,19 @@ describe(upgradeConfig.name, () => {
       })
     )
     const content = { ...settings, printScanErrors: false, printScanIgnored: false, defaultPreset: '' }
-    expect(upgrade(content)).toEqual({ defaults: {} })
+    expect(upgrade(content)).toEqual({ defaults: defaultsOfBefore })
   })
 
   it('should keep a setting that is wrong as it is, for the check of the config to tell of', () => {
-    expect(upgrade({ rootdirs: 'C:/a' })).toEqual({ defaults: { 'bfind index': { include: 'C:/a' } } })
+    expect(upgrade({ rootdirs: 'C:/a' })).toEqual({
+      defaults: { 'bfind index': { ...indexOfBefore, include: 'C:/a' } },
+    })
   })
 
   it('should leave a part of the defaults that is written null, for the check of the config to tell of', () => {
-    for (const defaults of [null, { 'bfind search': null }]) {
-      expect(upgrade({ maxResults: 3, defaults })).toEqual({ defaults })
-    }
+    expect(upgrade({ maxResults: 3, defaults: null })).toEqual({ defaults: null })
+    const defaults = { 'bfind search': null }
+    expect(upgrade({ maxResults: 3, defaults })).toEqual({ defaults: { ...defaults, ...defaultsOfBefore } })
     expect(() => {
       return upgrade({ defaultPreset: null })
     }).toThrow('The defaultPreset is no text.')
@@ -73,7 +87,7 @@ describe(upgradeConfig.name, () => {
     const defaults = { 'bfind index': { rootdirs: ['/mine'] }, 'bfind search': { pipe: true } }
     expect(upgrade({ rootdirs: ['/old'], printScanErrors: true, defaults })).toEqual({
       defaults: {
-        'bfind index': { include: ['/mine'], printScanErrors: true },
+        'bfind index': { ...indexOfBefore, include: ['/mine'], printScanErrors: true },
         'bfind search': { pipe: true },
       },
     })
@@ -111,7 +125,7 @@ describe(upgradeConfig.name, () => {
           'bfind search': { f: 'g[|]h --ext .ts --glob *.i|j', k: '-g l|m', n: '"o' },
         },
         // the include that has the name of now wins
-        defaults: { 'bfind index': { include: ['/q'], includePATH: false } },
+        defaults: { 'bfind index': { ...indexOfBefore, include: ['/q'], includePATH: false } },
       })
     })
 
@@ -128,11 +142,6 @@ describe(upgradeConfig.name, () => {
       return defaults['bfind index'] ?? {}
     }
 
-    /** What the lists that a config does not have held. */
-    const byDefault = testIndexOptions().find(({ name }) => {
-      return name === 'ignore'
-    })!.defaultValue as string[]
-
     it('should become ignore, each glob written as its list said, with the lists of bfind that are not set', () => {
       const lists = {
         ignoreDirnamesGlob: ['tmp'],
@@ -144,34 +153,49 @@ describe(upgradeConfig.name, () => {
       expect(movedTo(lists)).toEqual({
         ignore: ['tmp/', '**/a/b/', '**/dist/*.js', '*.log', '?*.map', '?*.bak'],
       })
-      const ofDirpaths = byDefault.filter((glob) => {
+      const ofDirpaths = IGNORED_BY_DEFAULT_BEFORE.filter((glob) => {
         return glob.startsWith('?:')
       })
-      expect(movedTo({ ignoreFilenamesGlob: ['x'] })).toEqual({ ignore: [...byDefault, 'x'] })
+      expect(movedTo({ ignoreFilenamesGlob: ['x'] })).toEqual({ ignore: [...IGNORED_BY_DEFAULT_BEFORE, 'x'] })
       expect(movedTo({ ignoreDirnamesGlob: ['x'] })).toEqual({ ignore: ['x/', ...ofDirpaths] })
     })
 
-    it('should keep nothing of lists that hold what bfind does, or nothing', () => {
-      const dirnames = byDefault
-        .filter((glob) => {
-          return !glob.startsWith('?:')
-        })
-        .map((glob) => {
-          return glob.slice(0, -1)
-        })
+    it('should write what bfind shipped for a config of before that names none, and leave an empty list', () => {
+      const dirnames = IGNORED_BY_DEFAULT_BEFORE.filter((glob) => {
+        return !glob.startsWith('?:')
+      }).map((glob) => {
+        return glob.slice(0, -1)
+      })
       const empty = { ignoreDirnamesRegex: [], ignoreFilepathsRegex: [], ignoreFilenamesGlob: [] }
-      expect(upgrade({ ignoreDirnamesGlob: dirnames, ...empty })).toEqual({ defaults: {} })
-      expect(upgrade({ ignoreFilepathsRegex: [] })).toEqual({ defaults: {} })
+      expect(movedTo({ ignoreDirnamesGlob: dirnames, ...empty })).toEqual(indexOfBefore)
+      expect(movedTo({ ignoreFilepathsRegex: [] })).toEqual(indexOfBefore)
+      expect(movedTo({ rootdirs: ['/a'] })).toEqual({ ...indexOfBefore, include: ['/a'] })
+      expect(movedTo({ ignoreDirnamesGlob: [], ignoreDirpathsGlob: [] })).toEqual({ ignore: [] })
+    })
+
+    it('should write it for a config of a build that names none, by a key of before', () => {
+      const presets = { 'bfind index': { a: '--rootdirs /a' } }
+      for (const content of [{ defaults: { 'bfind index': { rootdirsIncludePath: false } } }, { presets }]) {
+        expect(movedTo(content)).toMatchObject(indexOfBefore)
+      }
+    })
+
+    it('should leave a config of now that has no ignore, as it is', () => {
+      const content = { defaults: { 'bfind index': { include: ['/a'] } }, presets: {} }
+      expect(upgrade(content)).toEqual(content)
     })
 
     it('should become ignoreRegex where it is of file paths', () => {
-      expect(movedTo({ ignoreFilepathsRegex: ['/gen/', '!keep'] })).toEqual({ ignoreRegex: ['/gen/', '!keep'] })
+      expect(movedTo({ ignoreFilepathsRegex: ['/gen/', '!keep'] })).toEqual({
+        ...indexOfBefore,
+        ignoreRegex: ['/gen/', '!keep'],
+      })
     })
 
     it('should move those under the defaults of the index too, which go before those at the top', () => {
       const defaults = { 'bfind index': { ignoreFilepathsRegex: ['mine'], printScanErrors: true } }
       expect(upgrade({ ignoreFilepathsRegex: ['old'], defaults })).toEqual({
-        defaults: { 'bfind index': { printScanErrors: true, ignoreRegex: ['mine'] } },
+        defaults: { 'bfind index': { ...indexOfBefore, printScanErrors: true, ignoreRegex: ['mine'] } },
       })
     })
 
@@ -249,11 +273,12 @@ describe(upgradeConfig.name, () => {
       const presets = { bad: '-f C:/(b+', good: '-f *.ts' }
       expect(upgrade({ presets })).toEqual({
         presets: { bad: '-f C:/(b+', good: '--glob *.ts' },
+        defaults: defaultsOfBefore,
         unmovedSearchValues: [{ place: ['presets', 'bfind search', 'bad'], value: 'C:/(b+' }],
       })
       const defaults = { 'bfind search': { filepath: ['src'], basename: ['/|a'] } }
       expect(upgrade({ defaults })).toEqual({
-        defaults,
+        defaults: { ...defaults, ...defaultsOfBefore },
         unmovedSearchValues: [{ place: ['defaults', 'bfind search', 'basename'], value: '/|a' }],
       })
     })
@@ -265,7 +290,10 @@ describe(upgradeConfig.name, () => {
     it('should make globs of the defaults of the options that are gone, beside those of now', () => {
       const part = { filepath: ['src'], basename: ['*.ts'], text: ['a'], glob: ['x'] }
       expect(upgrade({ defaults: { 'bfind search': part } })).toEqual({
-        defaults: { 'bfind search': { glob: ['x', '*src*{,/**}', '*.ts'], contentRegex: ['a'] } },
+        defaults: {
+          'bfind search': { glob: ['x', '*src*{,/**}', '*.ts'], contentRegex: ['a'] },
+          ...defaultsOfBefore,
+        },
       })
     })
   })
@@ -280,6 +308,7 @@ describe(upgradeConfig.name, () => {
       }
       expect(upgrade(settings)).toEqual({
         defaults: {
+          ...defaultsOfBefore,
           'bfind search': {
             caseInsensitive: !isWindows(),
             maxPromptResults: 5,
@@ -297,19 +326,22 @@ describe(upgradeConfig.name, () => {
         contentSearchMaxSizeMB: 1,
         reindexAfterMinutes: 10,
       }
-      expect(upgrade({ ...settings, presets: {} })).toEqual({ presets: {}, defaults: {} })
+      expect(upgrade({ ...settings, presets: {} })).toEqual({ presets: {}, defaults: defaultsOfBefore })
     })
 
     it('should keep what is wrong as it is, for the check of the config to tell of', () => {
       expect(upgrade({ reindexAfterMinutes: 'x', maxResults: -1 })).toEqual({
-        defaults: { 'bfind search': { reindexAfterMinutes: 'x', maxPromptResults: -1 } },
+        defaults: { ...defaultsOfBefore, 'bfind search': { reindexAfterMinutes: 'x', maxPromptResults: -1 } },
       })
     })
 
     it('should let a default that the config has win, and stand beside what defaultPreset says', () => {
       const defaults = { 'bfind search': { maxPromptResults: 9 } }
       expect(upgrade({ maxResults: 5, reindexAfterMinutes: 3, defaultPreset: '-n', defaults })).toEqual({
-        defaults: { 'bfind search': { maxPromptResults: 9, reindexAfterMinutes: 3, lineNumbers: true } },
+        defaults: {
+          ...defaultsOfBefore,
+          'bfind search': { maxPromptResults: 9, reindexAfterMinutes: 3, lineNumbers: true },
+        },
       })
     })
   })
@@ -329,7 +361,7 @@ describe(upgradeConfig.name, () => {
     })
 
     it('should keep what it turns off only where that says other than bfind does', () => {
-      expect(upgrade({ defaultPreset: '--no-line-numbers --no-open' })).toEqual({ defaults: {} })
+      expect(upgrade({ defaultPreset: '--no-line-numbers --no-open' })).toEqual({ defaults: defaultsOfBefore })
     })
 
     it('should keep the names of the presets that it names', () => {

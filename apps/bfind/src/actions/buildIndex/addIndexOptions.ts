@@ -1,25 +1,7 @@
 import type { Command } from '@bemoje/cli/Command'
 import { getHomeDirectory } from '@bemoje/os/getHomeDirectory'
 import { includeOf } from '../../util/includeOf'
-import { isWindows } from '@bemoje/os/isWindows'
 import upath from 'upath'
-
-const DIRECTORY_GLOBS = [
-  '.git/',
-  'node_modules/',
-  '{.,}coverage/',
-  '{.,}cache/',
-  '{.,}dist/',
-  'AppData/',
-  'Application Data/',
-] as const
-
-const WINDOWS_SYSTEM_GLOBS = [
-  '?:/$Recycle.Bin/',
-  '?:/ProgramData/',
-  '?:/System Volume Information/',
-  '?:/Recovery/',
-] as const
 
 /**
  * Adds the options of a build of the index: where it walks, what it leaves out, and what it tells of. Their defaults
@@ -47,8 +29,6 @@ export function addIndexOptions<T extends Command<any, any, any, any>>(cmd: T): 
       description:
         'Globs of files and directories, as in a .gitignore: a name, a path (a/b) or an absolute one. With a trailing /, directories only.',
       addsToDefault: true,
-      defaultValue: [...DIRECTORY_GLOBS, ...(isWindows() ? WINDOWS_SYSTEM_GLOBS : [])],
-      defaultValueDescription: `[${DIRECTORY_GLOBS.join(',')}], on Windows also [${WINDOWS_SYSTEM_GLOBS.join(',')}]`,
     })
     .addOption('--ignore-regex [regexes...]', {
       group: 'Ignore',

@@ -114,7 +114,7 @@ export class NewestIndex implements LiveIndex {
       this.hasFailed = code !== 0
     }
     this.isBuildingHere = true
-    startBackgroundIndex(this.open ? wordsToBuildAnew(this.open.dirpath, this.indexCommand.options) : [])
+    startBackgroundIndex(this.open ? wordsToBuildAnew(this.open.dirpath, this.indexCommand) : [])
       .on('exit', ended)
       .on('error', () => {
         return ended(null)

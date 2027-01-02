@@ -6,9 +6,11 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
+import { IGNORED_BY_DEFAULT_BEFORE } from './helpers/ignoredByDefaultBefore'
 import { testIndexOptions } from './helpers/testIndexOptions'
 import upath from 'upath'
 import { vi } from 'vitest'
+import { wordsToBuildAnew } from '../src/indexStore/wordsToBuildAnew'
 import { emptyWhenFree } from './helpers/emptyWhenFree'
 
 const appData = await vi.hoisted(async () => {
@@ -264,13 +266,35 @@ describe('config', () => {
     expect(copies()).toContain(before)
   })
 
+  it.each([
+    ['ignore nothing, as its empty lists did', { ignoreDirnamesGlob: [], ignoreDirpathsGlob: [] }, []],
+    ['say nothing, where the config has them', {}, IGNORED_BY_DEFAULT_BEFORE],
+  ])('should %s, for an index of before of a config of before', async (_what, lists, ignore) => {
+    const cli = await withConfig({ ...lists, maxResults: 3 })
+    const dirpath = upath.join(appData, 'index-of-before')
+    fs.outputJsonSync(upath.join(dirpath, 'config.json'), {})
+
+    expect(written().defaults['bfind index'].ignore).toEqual(ignore)
+    expect(wordsToBuildAnew(dirpath, cli.commands.index)).toEqual([])
+  })
+
+  it('should name what bfind ignored by default for an index of before, also where a variable adds to it', async () => {
+    vi.stubEnv('BFIND_INDEX_IGNORE', 'mine/')
+    const cli = await withConfig({})
+    const dirpath = upath.join(appData, 'index-of-before')
+    fs.outputJsonSync(upath.join(dirpath, 'config.json'), {})
+
+    expect(wordsToBuildAnew(dirpath, cli.commands.index)).toEqual(['--ignore', ...IGNORED_BY_DEFAULT_BEFORE])
+    vi.unstubAllEnvs()
+  })
+
   it('should restore a config of before in the new shape', async () => {
     const source = upath.join(appData, 'before.json')
     fs.outputJsonSync(source, { printScanErrors: true, reindexAfterMinutes: 3 })
     const cli = await loaded()
     await cli.parseArgv(['config', 'restore', source, '--yes']).execute()
     expect(written().defaults).toEqual({
-      'bfind index': { ...listsOfBfind(), printScanErrors: true },
+      'bfind index': { ...listsOfBfind(), ignore: IGNORED_BY_DEFAULT_BEFORE, printScanErrors: true },
       'bfind search': { reindexAfterMinutes: 3 },
     })
   })

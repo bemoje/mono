@@ -8,6 +8,7 @@ import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findIndexes } from '../src/indexStore/findIndexes'
+import { IGNORED_BY_DEFAULT_BEFORE } from './helpers/ignoredByDefaultBefore'
 import fs from 'fs-extra'
 import nodeFs from 'node:fs'
 import { isIndexBeingBuilt } from '../src/indexStore/isIndexBeingBuilt'
@@ -16,7 +17,7 @@ import { INDEX_VERSION } from '../src/indexStore/INDEX_VERSION'
 import { it } from 'vitest'
 import { pruneIndexes } from '../src/indexStore/pruneIndexes'
 import { testRecipe } from './helpers/testRecipe'
-import { testIndexOptions } from './helpers/testIndexOptions'
+import { testIndexCommand } from './helpers/testIndexCommand'
 import { wordsToBuildAnew } from '../src/indexStore/wordsToBuildAnew'
 import { readIndexRecipe } from '../src/indexStore/readIndexRecipe'
 import upath from 'upath'
@@ -164,7 +165,7 @@ describe(isIndexOutdated.name, () => {
 
 describe(wordsToBuildAnew.name, () => {
   const wordsOf = (given: string[]) => {
-    return wordsToBuildAnew(makeIndex('1', true, testRecipe({}, given)), testIndexOptions())
+    return wordsToBuildAnew(makeIndex('1', true, testRecipe({}, given)), testIndexCommand())
   }
 
   it('should give the options that the index was given', () => {
@@ -183,7 +184,7 @@ describe(wordsToBuildAnew.name, () => {
   it('should give those of an index of before by the names of now, and a `|` of it as the character', () => {
     const given = ['--rootdirs=/a|b', '--no-rootdirs-include-path', '--ignore', 'c|d', '!*.log|e']
     const before = { ...testRecipe({}, given), version: 2 }
-    expect(wordsToBuildAnew(makeIndex('1', true, before), testIndexOptions())).toEqual([
+    expect(wordsToBuildAnew(makeIndex('1', true, before), testIndexCommand())).toEqual([
       '--without-default-include',
       '--include',
       '/a[|]b',
@@ -194,8 +195,24 @@ describe(wordsToBuildAnew.name, () => {
     ])
   })
 
-  it('should give none for an index of the shape before', () => {
-    expect(wordsToBuildAnew(makeIndex('1', true, {}), testIndexOptions())).toEqual([])
+  it('should name what bfind ignored by default for an index of the shape before, which does not say', () => {
+    expect(wordsToBuildAnew(makeIndex('1', true, {}), testIndexCommand())).toEqual([
+      '--ignore',
+      ...IGNORED_BY_DEFAULT_BEFORE,
+    ])
+  })
+
+  it('should name what an index of before left out by the defaults of then, and no other', () => {
+    const before = { ...testRecipe({ ignore: ['node_modules/', 'mine/'] }), version: 3 }
+    expect(wordsToBuildAnew(makeIndex('1', true, before), testIndexCommand())).toEqual([
+      '--ignore',
+      'node_modules/',
+    ])
+  })
+
+  it('should name nothing ignored for an index of now', () => {
+    const recipe = testRecipe({ ignore: ['node_modules/'] })
+    expect(wordsToBuildAnew(makeIndex('1', true, recipe), testIndexCommand())).toEqual([])
   })
 })
 

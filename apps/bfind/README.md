@@ -45,7 +45,7 @@ bfind config history               # where the copies of earlier configs are: bf
 bfind completion install bash      # have Tab complete bfind in bash (or powershell), and the prompt in its history
 bfind index                        # build the index anew now, without waiting for a search to do it
 bfind index --include D:/data      # ... and index D:/data besides your home directory
-bfind index --ignore tmp/          # ... and leave out directories named tmp too
+bfind index --ignore tmp/          # ... and leave out directories named tmp
 bfind index -p nightly             # ... with the options of the preset nightly of bfind index
 ```
 
@@ -121,7 +121,7 @@ A command takes the options it inherits too, as `debug` of `bfind`: `"bfind inde
 
 The command line comes first, then the [variables](#environment-variables), then the config, then bfind. A list in the config replaces that of bfind.
 
-`include`, `ignore` and `ignoreRegex` of `bfind index` add to those of bfind, and the config holds them whole: add a line for more, delete one for less, and `[]` stays empty. bfind writes each list that the config does not have, with its own, when it writes the config anyway (made new, `config reset`, a command that runs by it) and before `config edit` opens it. What a later version of bfind ignores besides does not reach a list that is written.
+`include`, `ignore` and `ignoreRegex` of `bfind index` add up, and the config holds them whole: add a line for more, delete one for less, and `[]` stays empty. The one list of bfind's own is your home directory, in `include`: nothing is ignored until you say so ([What is ignored](#what-is-ignored)). bfind writes each list that the config does not have, with its own, when it writes the config anyway (made new, `config reset`, a command that runs by it) and before `config edit` opens it.
 
 A mistake in the config stops only what it concerns, with an error that names the entry: a wrong default of `bfind search` or a preset that is no text stops the search, and one of `bfind index`, as a wrong default or preset of it, stops the build, while a search goes on with the index there is. One of `bfind`, as `debug`, stops what has options of its own below it. A file that is no JSON stops every command that has options. `bfind config`, `--help` and `--version` always run. `bfind config check` lists every mistake and what each stops, writes nothing, and exits with 1 when there is one. A preset that cannot be read stops every search, and one with a number that a search refuses stops what names it. A number that a search refuses, as `"maxPromptResults": -1`, is a mistake of the config.
 
@@ -149,9 +149,19 @@ Every option that the config can set has a variable too: `BFIND_`, the command t
 - Every file is indexed by each path it has, as the names of a hard link. A symbolic link or a junction to a directory is not followed: what it leads to is indexed only when it is below an included directory itself. A volume mounted in a directory is walked as any other, also by a junction to a path that names the volume (`\\?\Volume{...}`), so what is mounted twice is indexed twice, but not one that is mounted inside itself.
 - A directory that cannot be read is left out, and the build goes on: `--print-scan-errors` names it.
 - The files are listed by how deep they are, then by directory and name.
-- A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. A preset and the `defaultPreset` of before find what they found: `-f` becomes words without an option, or `-g` where it had a wildcard, `-b` becomes `-g` and `--text` `--content-regex`. A default holds only options, so there each becomes a glob of `-g`. A value of the search that cannot be moved so that it finds what it did, as an absolute glob with an unmatched `(` before a `+`, is left as it is: `bfind config check` names it, and the search does not run until it is written anew. Its `rootdirs` and `rootdirsIncludePATH` are `include` and `includePATH`, and its list is its own: the home directory is not added to it. A preset that named root directories has `--without-default-include`, which keeps the home directory out of what it builds. Its ignore lists become `ignore` and `ignoreRegex`. Where one cannot be moved so that it ignores what it did, as a regex of directory names, a `!` that meant all but its pattern or a set as `[!a]` in a list of files, `bfind config check` says why, and `bfind index` does not build until it is written anew.
+- A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. A preset and the `defaultPreset` of before find what they found: `-f` becomes words without an option, or `-g` where it had a wildcard, `-b` becomes `-g` and `--text` `--content-regex`. A default holds only options, so there each becomes a glob of `-g`. A value of the search that cannot be moved so that it finds what it did, as an absolute glob with an unmatched `(` before a `+`, is left as it is: `bfind config check` names it, and the search does not run until it is written anew. Its `rootdirs` and `rootdirsIncludePATH` are `include` and `includePATH`, and its list is its own: the home directory is not added to it. A preset that named root directories has `--without-default-include`, which keeps the home directory out of what it builds. Its ignore lists become `ignore` and `ignoreRegex`. One that names none ignored what bfind did then, which is written into it, and an index built then is built anew leaving the same out, until `bfind index` builds it by the config alone. Where one cannot be moved so that it ignores what it did, as a regex of directory names, a `!` that meant all but its pattern or a set as `[!a]` in a list of files, `bfind config check` says why, and `bfind index` does not build until it is written anew.
 
 ### What is ignored
+
+Nothing is ignored until you say so: a build walks all that it includes. To ignore the same at every build, set your own in the config (`bfind config edit`). On Windows, name your `AppData` by its path:
+
+```json
+{
+  "defaults": {
+    "bfind index": { "ignore": [".git/", "node_modules/", "C:/Users/me/AppData/"] }
+  }
+}
+```
 
 `--ignore` takes globs of files and directories. Their slashes say what each is of, as in a `.gitignore`:
 
@@ -369,7 +379,7 @@ Build the search index anew, now: scan the included directories. A search does s
 The lists of --include, --ignore and --ignore-regex add up, also to their
 default. --include says what is walked, --ignore takes out of it, and !pattern
 puts back. A directory that is ignored is not walked, but for an include
-below it. In a glob, a|b is either.
+below it. In a glob, a|b is either. Nothing is ignored until you say so.
 
 The index keeps the options given: a search that builds it anew uses them.
 Without them, the defaults again.
@@ -399,10 +409,7 @@ Scan Options
 
 Ignore Options
       --ignore [globs...]          Globs of files and directories, as in a .gitignore: a name, a path (a/b) or an
-                                   absolute one. With a trailing /, directories only. (default:
-                                   [.git/,node_modules/,{.,}coverage/,{.,}cache/,{.,}dist/,AppData/,Application Data/],
-                                   on Windows also [?:/$Recycle.Bin/,?:/ProgramData/,?:/System Volume
-                                   Information/,?:/Recovery/], adds to the default)
+                                   absolute one. With a trailing /, directories only. (adds to the default)
       --ignore-regex [regexes...]  Regexes of whole paths, with forward slashes: that of a directory ends in /. (adds to
                                    the default)
 

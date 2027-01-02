@@ -128,15 +128,17 @@ describe(NewestIndex.name, () => {
   it('should build an index of before anew once, by the names of now, and not at the search after', async () => {
     const recipe = testRecipe({}, ['--rootdirs', '/a'])
     // the settings of then had other names
-    const before = { ...recipe, version: 2, settings: { rootdirs: ['/a'] }, defaults: { rootdirs: ['/a'] } }
+    const ofThen = { rootdirs: ['/a'], ignore: ['node_modules/'] }
+    const before = { ...recipe, version: 2, settings: ofThen, defaults: ofThen }
     await saveIndex(before as unknown as IndexRecipe, 1, [OLD])
     open()
-    expect(builds.words).toEqual([['--without-default-include', '--include', '/a']])
+    const words = ['--without-default-include', '--include', '/a', '--ignore', 'node_modules/']
+    expect(builds.words).toEqual([words])
 
     // the build that those words start
     const anew = indexRecipeOf({ cmd: addIndexOptions(new Command('index')), argv: builds.words[0] as string[] })
     // the home directory is in neither
-    expect(anew.settings.include).toEqual([upath.resolve('/a')])
+    expect(anew.settings).toMatchObject({ include: [upath.resolve('/a')], ignore: ['node_modules/'] })
     await saveIndex(anew, 2, [NEW])
     builds.started[0].emit('exit', 0)
     poll()

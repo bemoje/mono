@@ -72,7 +72,7 @@ describe('the environment of bfind', () => {
     ])
   })
 
-  it('should add the variable and what is typed to a list of the config, or else to that of bfind', async () => {
+  it('should add the variable and what is typed to a list of the config, or else to none of bfind', async () => {
     vi.stubEnv('BFIND_INDEX_IGNORE', 'a, b')
     const typed = ['index', '--ignore', 'c']
     const configured = await bfindWith({ 'bfind index': { ignore: ['mine'] } })
@@ -80,7 +80,7 @@ describe('the environment of bfind', () => {
 
     const bare = await bfindWith()
     const { ignore } = bare.parseArgv(typed).opts as { ignore: string[] }
-    expect(ignore).toEqual(expect.arrayContaining(['node_modules/', 'a', 'b', 'c']))
+    expect(ignore).toEqual(['a', 'b', 'c'])
   })
 
   it('should start from the presets that the variable names, which are removed by the file alone', async () => {

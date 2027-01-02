@@ -1,13 +1,13 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { IGNORE_LISTS_OF_BEFORE } from './IGNORE_LISTS_OF_BEFORE'
+import { IGNORE_LISTS_SHIPPED_BEFORE } from './IGNORE_LISTS_SHIPPED_BEFORE'
 import type { PresetsPlugin } from '@bemoje/cli-config/PresetsPlugin'
 import type { cli as bfind } from './cli'
 import { defaultsKeyOf } from '@bemoje/cli-config/defaultsKeyOf'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import { isStringArray } from '@bemoje/is/isStringArray'
-import { isWindows } from '@bemoje/os/isWindows'
 import { movedIgnoreListsOf } from './movedIgnoreListsOf'
 import { movedSearchGiven } from './movedSearchGiven'
 import { movedSearchLine } from './movedSearchLine'
@@ -31,22 +31,6 @@ const REMOVED_SETTINGS = ['relativeAtGitRoot', 'defaultActions'] as const
 // The settings that are options of `bfind index` now, by the names of those
 const INDEX_SETTINGS = ['include', 'includePATH', 'printScanErrors', 'printScanIgnored'] as const
 
-// What the glob lists of before held where a config did not set them
-const GLOB_LISTS_BY_DEFAULT = {
-  ignoreDirnamesGlob: [
-    '.git',
-    'node_modules',
-    '{.,}coverage',
-    '{.,}cache',
-    '{.,}dist',
-    'AppData',
-    'Application Data',
-  ],
-  ignoreDirpathsGlob: isWindows()
-    ? ['?:/$Recycle.Bin', '?:/ProgramData', '?:/System Volume Information', '?:/Recovery']
-    : [],
-} as const
-
 // The options of `bfind search` that are gone, which a default of it may name
 const OPTIONS_OF_BEFORE = ['filepath', 'basename', 'text'] as const
 
@@ -66,6 +50,14 @@ const SETTINGS_NAMED_APART: Readonly<Record<string, string>> = {
   contentSearchMaxSizeMb: 'contentSearchMaxSizeMB',
 }
 
+// The settings of a config of before, which were all at its top
+const TOP_SETTINGS_OF_BEFORE = [
+  ...[...INDEX_SETTINGS, ...SEARCH_SETTINGS].map(settingOf),
+  ...IGNORE_LISTS_OF_BEFORE,
+  ...REMOVED_SETTINGS,
+  'defaultPreset',
+] as const
+
 type Content = Record<string, unknown>
 
 /**
@@ -73,9 +65,9 @@ type Content = Record<string, unknown>
  * each of the search and the words of the default preset those of `bfind search`. What is the default of bfind already
  * is not kept, and a default that the config has wins. The root directories of before are the includes of now. An
  * empty default of `--presets` of bfind itself, which has no such option, is taken out. The ignore lists become one of
- * globs and one of regexes: where one cannot, they are kept aside, for the check of the config to refuse it, and so is
- * a value of the search that nothing written now finds the same by, which stays where it is. Throws for a default
- * preset that cannot be read.
+ * globs and one of regexes, with those that bfind shipped before where a config of before names none of its own: where
+ * one cannot, they are kept aside, for the check of the config to refuse it, and so is a value of the search that
+ * nothing written now finds the same by, which stays where it is. Throws for a default preset that cannot be read.
  */
 export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   if (!isPlainObject(content)) {
@@ -84,7 +76,36 @@ export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   const { search } = cli.commands
   const present = withoutEmptyPresets(omit(content as Content, REMOVED_SETTINGS), defaultsKeyOf(cli))
   const kept = withSearchPresetsMoved(withRootdirsMoved(present, cli), search)
-  return withIgnoreListsMoved(withSearchDefaultsMoved(withSettingsMoved(kept, cli), search), cli)
+  const moved = withSearchDefaultsMoved(withSettingsMoved(kept, cli), search)
+  return withIgnoreListsMoved(moved, cli, { isOfBefore: isConfigOfBefore(content as Content, cli) })
+}
+
+// A config of before has what none of now has: a setting at the top, the one
+// list of presets, or a name of before under a command
+function isConfigOfBefore(content: Content, cli: typeof bfind): boolean {
+  const { index, search } = cli.commands
+  const presets = isPlainObject(content.presets) ? Object.values(content.presets as Content) : []
+  const hasAny = (part: Content, names: readonly string[]) => {
+    return names.some((name) => {
+      return Object.hasOwn(part, name)
+    })
+  }
+  return (
+    hasAny(content, TOP_SETTINGS_OF_BEFORE) ||
+    hasAny(partOfDefaults(content, index), IGNORE_LISTS_OF_BEFORE) ||
+    hasAny(partOfDefaults(content, search), OPTIONS_OF_BEFORE) ||
+    presets.some((line) => {
+      return typeof line === 'string'
+    }) ||
+    withRootdirsMoved(content, cli) !== content
+  )
+}
+
+// It has none where the part is no object, which the check of the config tells
+// of
+function partOfDefaults({ defaults }: Content, cmd: ICommand): Content {
+  const part = isPlainObject(defaults) ? (defaults as Content)[defaultsKeyOf(cmd)] : undefined
+  return isPlainObject(part) ? (part as Content) : {}
 }
 
 // A preset list of before is one list, of the search alone. Of one that is kept
@@ -190,21 +211,24 @@ function withSettingsMoved(kept: Content, cli: typeof bfind): Content {
 
 // The lists are at the top, as they were first, or under the defaults of the
 // index, which go first
-function withIgnoreListsMoved(content: Content, cli: typeof bfind): Content {
-  const { index } = cli.commands
-  const key = defaultsKeyOf(index)
+function withIgnoreListsMoved(
+  content: Content,
+  cli: typeof bfind,
+  { isOfBefore }: { isOfBefore: boolean }
+): Content {
+  const key = defaultsKeyOf(cli.commands.index)
   const defaults = isPlainObject(content.defaults) ? (content.defaults as Content) : {}
-  const part = isPlainObject(defaults[key]) ? (defaults[key] as Content) : {}
+  const part = partOfDefaults(content, cli.commands.index)
   const lists: Content = { ...pick(content, IGNORE_LISTS_OF_BEFORE), ...pick(part, IGNORE_LISTS_OF_BEFORE) }
-  if (!Object.keys(lists).length) {
+  // a config that has the list of now has said what it holds
+  const filled = isOfBefore && part.ignore === undefined ? { ...IGNORE_LISTS_SHIPPED_BEFORE, ...lists } : lists
+  if (!Object.keys(filled).length) {
     return content
   }
   const rest = omit(content, IGNORE_LISTS_OF_BEFORE)
-  // a config that has the list of now has said what it holds
-  const hasGlobLists = Object.keys(lists).some((name) => {
+  const hasGlobLists = Object.keys(filled).some((name) => {
     return name.endsWith('Glob')
   })
-  const filled = hasGlobLists && part.ignore === undefined ? { ...GLOB_LISTS_BY_DEFAULT, ...lists } : lists
   // those at the top alone are of the first layout
   const namesAtTop = IGNORE_LISTS_OF_BEFORE.filter((name) => {
     return Object.hasOwn(content, name) && !Object.hasOwn(part, name)
@@ -225,7 +249,20 @@ function withIgnoreListsMoved(content: Content, cli: typeof bfind): Content {
   // nothing is written of a config with a mistake, which the check says one is
   return problems.length
     ? { ...withoutLists, unmovedIgnoreLists: { lists: filled, namesAtTop } }
-    : cli.plugins.config.withDefaultsOf(withoutLists, index, moved)
+    : withListsSet(withoutLists, key, moved)
+}
+
+// Also an empty list, which is the default and would else be left out: a
+// config that says to ignore nothing goes on saying so
+function withListsSet(content: Content, key: string, lists: Content): Content {
+  const { defaults = {} } = content
+  if (!isPlainObject(defaults) || !Object.keys(lists).length) {
+    return content
+  }
+  const { [key]: part = {} } = defaults as Content
+  return isPlainObject(part)
+    ? { ...content, defaults: { ...(defaults as Content), [key]: { ...(part as Content), ...lists } } }
+    : content
 }
 
 // what is no list stays as it is, for the check of the config to tell of
