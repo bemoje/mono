@@ -11,6 +11,8 @@ import { isWindows } from '@bemoje/os/isWindows'
 import { movedIgnoreListsOf } from './movedIgnoreListsOf'
 import { movedSearchGiven } from './movedSearchGiven'
 import { movedSearchLine } from './movedSearchLine'
+import { NOT_MOVED } from './unmovedSearchValuesIn'
+import type { UnmovedSearchValue } from './unmovedSearchValuesIn'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { mapValues } from 'es-toolkit/object/mapValues'
 import { omit } from 'es-toolkit/object/omit'
@@ -69,7 +71,8 @@ type Content = Record<string, unknown>
  * each of the search and the words of the default preset those of `bfind search`. What is the default of bfind already
  * is not kept, and a default that the config has wins. An empty default of `--presets` of bfind itself, which has no
  * such option, is taken out. The ignore lists become one of globs and one of regexes: where one cannot, they are kept
- * aside, for the check of the config to refuse it. Throws for a default preset that cannot be read.
+ * aside, for the check of the config to refuse it, and so is a value of the search that nothing written now finds the
+ * same by, which stays where it is. Throws for a default preset that cannot be read.
  */
 export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   if (!isPlainObject(content)) {
@@ -97,11 +100,28 @@ function withSearchPresetsMoved(content: Content, search: ICommand): Content {
     return content
   }
   const presetNames = isOneList ? Object.keys(ofSearch as Content) : []
-  const moved = mapValues(ofSearch as Content, (line) => {
+  const unmoved: UnmovedSearchValue[] = []
+  const moved = mapValues(ofSearch as Content, (line, name) => {
     const isOfBefore = typeof line === 'string' && (isOneList || givesOptionOfBefore(line, search))
-    return isOfBefore ? movedSearchLine(line, { search, presetNames }) : line
+    if (!isOfBefore) {
+      return line
+    }
+    const ofLine = movedSearchLine(line, { search, presetNames })
+    const place = ['presets', key, name as string]
+    unmoved.push(
+      ...ofLine.unwritable.map((value) => {
+        return { place, value }
+      })
+    )
+    return ofLine.line
   })
-  return { ...content, presets: isOneList ? moved : { ...lines, [key]: moved } }
+  return withUnmoved({ ...content, presets: isOneList ? moved : { ...lines, [key]: moved } }, unmoved)
+}
+
+// kept aside for the check of the config, which refuses what has them
+function withUnmoved(content: Content, unmoved: readonly UnmovedSearchValue[]): Content {
+  const { unmovedSearchValues = [] } = content as { unmovedSearchValues?: UnmovedSearchValue[] }
+  return unmoved.length ? { ...content, unmovedSearchValues: [...unmovedSearchValues, ...unmoved] } : content
 }
 
 function givesOptionOfBefore(line: string, search: ICommand): boolean {
@@ -111,7 +131,7 @@ function givesOptionOfBefore(line: string, search: ICommand): boolean {
   })
 }
 
-// A default of the search holds no literal: each becomes a glob
+// A default of the search holds options only: each becomes a glob of --glob
 function withSearchDefaultsMoved(content: Content, search: ICommand): Content {
   const key = defaultsKeyOf(search)
   const defaults = isPlainObject(content.defaults) ? (content.defaults as Content) : {}
@@ -129,7 +149,17 @@ function withSearchDefaultsMoved(content: Content, search: ICommand): Content {
     })!
     return { option, rawName: `--${name}`, isNegated: false, values: part[name] as string[] }
   })
-  const moved = optionValuesOf(movedSearchGiven(given, { search, isKeptAsLiteral: false }))
+  const ofGiven = movedSearchGiven(given, { search, isArgumentAllowed: false })
+  if (ofGiven.unwritable.length) {
+    const unmoved = ofGiven.unwritable.map((value) => {
+      const name = ofBefore.find((candidate) => {
+        return (part[candidate] as string[]).includes(value)
+      })!
+      return { place: ['defaults', key, name], value }
+    })
+    return withUnmoved(content, unmoved)
+  }
+  const moved = optionValuesOf(ofGiven.moved)
   const added = mapValues(moved as Content, (values, name) => {
     return addedTo(part[name], values as string[])
   })
@@ -225,8 +255,8 @@ function valuesIn(content: Content, names: readonly string[]): Content {
   )
 }
 
-// What the default preset said of the search: of its literals and those of the
-// presets read in, globs, as a default holds no literal
+// What the default preset said of the search. Its globs without an option and
+// those of the presets read in become ones of --glob: a default holds options
 function defaultPresetValuesIn(
   content: Content,
   { search, ofLines }: { search: ICommand; ofLines: PresetsPlugin['ofLines'] }
@@ -237,12 +267,28 @@ function defaultPresetValuesIn(
   }
   const presetNames = isPlainObject(presets) ? Object.keys(presets as Content) : []
   try {
-    const line =
-      typeof written === 'string' ? movedSearchLine(written, { search, presetNames, isDefault: true }) : written
+    const line = typeof written === 'string' ? movedDefaultLine(written, { search, presetNames }) : written
     const given = readDefaultPreset(line, content, ofLines)
-    return optionValuesOf(movedSearchGiven(given, { search, isKeptAsLiteral: false }))
+    const { moved, unwritable } = movedSearchGiven(given, { search, isArgumentAllowed: false })
+    assertNoneUnwritable(unwritable)
+    return optionValuesOf(moved)
   } catch (error) {
     throw asErrorOfConfig(toError(error))
+  }
+}
+
+function movedDefaultLine(
+  written: string,
+  settings: { search: ICommand; presetNames: readonly string[] }
+): string {
+  const { line, unwritable } = movedSearchLine(written, { ...settings, isDefault: true })
+  assertNoneUnwritable(unwritable)
+  return line
+}
+
+function assertNoneUnwritable([value]: readonly string[]): void {
+  if (value !== undefined) {
+    throw new Error(`The defaultPreset has ${value}, ${NOT_MOVED}`)
   }
 }
 

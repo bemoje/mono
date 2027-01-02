@@ -20,10 +20,18 @@ type Side = keyof PathGlobs
 // in `@(a|b)`
 const ALTERNATIVE_SEPARATOR = /\|(?![^()]*\))/
 
-const BRACKET_EXPRESSION = /\[[^\]]*\]/g
+// A set of the separator or of a parenthesis is that character, and neither
+const SET_OF_SEPARATING = /\[[|()]\]/g
 
-// Splits a glob into its texts of the path: the slashes of `**` are cut with it
-const WILDCARDS = /(?:\/?\*\*\/?|[!+@]\(|[*?{}()|,])+/
+// Stands for such a set while a glob is cut: no path has it
+const SET_MARK = '\0'
+
+// A set of one character, which is that character, any other set, or wildcards:
+// the slashes of `**` are cut with it
+const SET_OR_WILDCARDS = /\[([^\]!^])\]|\[[^\]]*\]|(?:\/?\*\*\/?|[!+@]\(|[*?{}()|,])+/g
+
+// Between the texts of a glob: no path has it
+const TEXT_END = '\0'
 
 /**
  * The globs that a search asks for: one that starts with `!` is ignored. A backslash is a slash, and a glob without
@@ -32,7 +40,7 @@ const WILDCARDS = /(?:\/?\*\*\/?|[!+@]\(|[*?{}()|,])+/
 export function pathGlobsOf({ glob = [], caseInsensitive }: SearchOptions): PathGlobs {
   const sided = glob.map((written): { side: Side; alternatives: PathGlob[] } => {
     const { pattern: unnegated, isNegated } = splitNegation(written)
-    const patterns = upath.toUnix(unnegated).split(ALTERNATIVE_SEPARATOR).filter(Boolean)
+    const patterns = alternativesOfGlob(upath.toUnix(unnegated))
     return {
       side: isNegated ? 'ignored' : 'wanted',
       alternatives: patterns.map((pattern) => {
@@ -52,14 +60,33 @@ export function pathGlobsOf({ glob = [], caseInsensitive }: SearchOptions): Path
   return { wanted: alternativesOf('wanted'), ignored: alternativesOf('ignored').flat() }
 }
 
+function alternativesOfGlob(glob: string): string[] {
+  const sets = glob.match(SET_OF_SEPARATING) ?? []
+  let restored = 0
+  return glob
+    .replaceAll(SET_OF_SEPARATING, SET_MARK)
+    .split(ALTERNATIVE_SEPARATOR)
+    .filter(Boolean)
+    .map((alternative) => {
+      return alternative.replaceAll(SET_MARK, () => {
+        return sets[restored++]
+      })
+    })
+}
+
 /**
  * The texts that the globs wanted are written with: one without wildcards whole, and of one with them what is between.
  * A path found has them as they are, and how much there is of them says how narrow the search is.
  */
 export function wantedLiteralsOf({ wanted }: PathGlobs): string[] {
   return wanted.flat().flatMap(({ pattern }) => {
-    return hasWildcard(pattern)
-      ? pattern.replaceAll(BRACKET_EXPRESSION, '*').split(WILDCARDS).filter(Boolean)
-      : [pattern]
+    return hasWildcard(pattern) ? textsOf(pattern) : [pattern]
   })
+}
+
+function textsOf(pattern: string): string[] {
+  const cut = pattern.replaceAll(SET_OR_WILDCARDS, (_found, character: string | undefined) => {
+    return character ?? TEXT_END
+  })
+  return cut.split(TEXT_END).filter(Boolean)
 }

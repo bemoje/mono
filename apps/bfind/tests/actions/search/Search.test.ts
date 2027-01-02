@@ -20,8 +20,8 @@ describe(searchesTooMuch.name, () => {
   it('should be too much with nothing to search by', () => {
     for (const options of [
       {},
-      { literal: [] },
-      { literal: ['|'] },
+      { anywhereGlobs: [] },
+      { anywhereGlobs: ['|'] },
       { contentRegex: [] },
       { ext: [] },
       { cwd: '.' },
@@ -32,8 +32,8 @@ describe(searchesTooMuch.name, () => {
   })
 
   it('should be too much with one character of the path, whatever else is given', () => {
-    expect(searchesTooMuch({ literal: ['a'] })).toBe(true)
-    expect(searchesTooMuch({ literal: ['a'], contentRegex: ['x'] })).toBe(true)
+    expect(searchesTooMuch({ anywhereGlobs: ['a'] })).toBe(true)
+    expect(searchesTooMuch({ anywhereGlobs: ['a'], contentRegex: ['x'] })).toBe(true)
   })
 
   it('should not count the wildcards of a glob', () => {
@@ -45,24 +45,24 @@ describe(searchesTooMuch.name, () => {
     }
   })
 
-  it('should count the globs as the literals', () => {
+  it('should count the globs as those found anywhere', () => {
     expect(searchesTooMuch({ glob: ['a'] })).toBe(true)
-    expect(searchesTooMuch({ glob: ['a'], literal: ['b'] })).toBe(false)
+    expect(searchesTooMuch({ glob: ['a'], anywhereGlobs: ['b'] })).toBe(false)
     expect(searchesTooMuch({ glob: ['!test'] })).toBe(true)
   })
 
   it('should not count what is ignored', () => {
-    for (const options of [{ literal: ['!src'] }, { ext: ['!ts'] }, { literal: ['a', '!src'] }]) {
+    for (const options of [{ anywhereGlobs: ['!src'] }, { ext: ['!ts'] }, { anywhereGlobs: ['a', '!src'] }]) {
       expect(searchesTooMuch(options), JSON.stringify(options)).toBe(true)
     }
-    expect(searchesTooMuch({ literal: ['!src'], ext: ['ts'] })).toBe(false)
-    expect(searchesTooMuch({ literal: ['ab', '!src'] })).toBe(false)
+    expect(searchesTooMuch({ anywhereGlobs: ['!src'], ext: ['ts'] })).toBe(false)
+    expect(searchesTooMuch({ anywhereGlobs: ['ab', '!src'] })).toBe(false)
   })
 
   it('should not be too much from two characters of the path, in one term or more', () => {
-    expect(searchesTooMuch({ literal: ['ab'] })).toBe(false)
-    expect(searchesTooMuch({ literal: ['a', 'b'] })).toBe(false)
-    expect(searchesTooMuch({ literal: ['a|b'] })).toBe(false)
+    expect(searchesTooMuch({ anywhereGlobs: ['ab'] })).toBe(false)
+    expect(searchesTooMuch({ anywhereGlobs: ['a', 'b'] })).toBe(false)
+    expect(searchesTooMuch({ anywhereGlobs: ['a|b'] })).toBe(false)
   })
 
   it('should not be too much without terms of the path when another option narrows it', () => {
@@ -70,7 +70,7 @@ describe(searchesTooMuch.name, () => {
       { contentRegex: ['x'] },
       { regex: ['x'] },
       { ext: ['ts'] },
-      { literal: ['!'], ext: ['.md'] },
+      { anywhereGlobs: ['!'], ext: ['.md'] },
     ]) {
       expect(searchesTooMuch(options), JSON.stringify(options)).toBe(false)
     }
@@ -109,13 +109,13 @@ describe(Search.name, () => {
 
   it('should not ask the index when the search would find too much', () => {
     const { index, asked } = indexOf([guide, readme])
-    expect(new Search(index, () => {}).find({ literal: ['a'] })).toEqual({ pathLiterals: ['a'] })
+    expect(new Search(index, () => {}).find({ anywhereGlobs: ['a'] })).toEqual({ pathLiterals: ['a'] })
     expect(asked).toEqual([])
   })
 
   it('should give the paths of the index, and what the globs wanted are written with, with forward slashes', () => {
     const { index, asked } = indexOf([guide, readme])
-    const options = { literal: ['docs\\guide', '!x'], glob: ['*.md'], ext: ['.md'] }
+    const options = { anywhereGlobs: ['docs\\guide', '!x'], glob: ['*.md'], ext: ['.md'] }
     const found = new Search(index, () => {}).find(options)
     expect(found).toEqual({ pathLiterals: ['docs/guide', '.md'], paths: [guide, readme], content: undefined })
     expect(asked).toEqual([options])
@@ -129,13 +129,13 @@ describe(Search.name, () => {
 
   it('should give no paths while there is no index', () => {
     const { index } = indexOf(undefined)
-    expect(new Search(index, () => {}).find({ literal: ['docs'] })).toEqual({ pathLiterals: ['docs'] })
+    expect(new Search(index, () => {}).find({ anywhereGlobs: ['docs'] })).toEqual({ pathLiterals: ['docs'] })
   })
 
   it('should search the contents of the paths found for the regexes of the content, and tell as it finds', async () => {
     const { index } = indexOf([guide, readme])
     const onProgress = vi.fn()
-    const { content } = new Search(index, onProgress).find({ literal: ['md'], contentRegex: ['guide'] })
+    const { content } = new Search(index, onProgress).find({ anywhereGlobs: ['md'], contentRegex: ['guide'] })
     await vi.waitFor(() => {
       return expect(content?.done).toBe(true)
     })
@@ -170,13 +170,13 @@ describe(Search.name, () => {
 
   it('should not search the contents when no term of the content is left', () => {
     const { index } = indexOf([guide, readme])
-    const found = new Search(index, () => {}).find({ literal: ['md'], contentRegex: ['|'] })
+    const found = new Search(index, () => {}).find({ anywhereGlobs: ['md'], contentRegex: ['|'] })
     expect(found).toEqual({ pathLiterals: ['md'], paths: [guide, readme] })
   })
 
   it('should say what is wrong with a regex that is none, and not ask the index', () => {
     const { index, asked } = indexOf([guide, readme])
-    expect(new Search(index, () => {}).find({ literal: ['md'], contentRegex: ['a('] })).toEqual({
+    expect(new Search(index, () => {}).find({ anywhereGlobs: ['md'], contentRegex: ['a('] })).toEqual({
       pathLiterals: ['md'],
       problem: 'SyntaxError: Invalid regular expression: /a(/m: Unterminated group',
     })

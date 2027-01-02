@@ -9,7 +9,7 @@ import { toError } from '@bemoje/fn/toError'
 import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 
 // What an action was given to, which is a flag now: a word after it would be
-// read as a literal
+// read as a glob
 const ACTIONS: ReadonlySet<string> = new Set([
   'copyPaths',
   'copyCommand',
@@ -21,7 +21,8 @@ const ACTIONS: ReadonlySet<string> = new Set([
 /**
  * The line of a preset of a search of before as that of now, which finds the same files. A line that needs no change,
  * and one that cannot be read, is as it is written, for the check of the config to tell of. Of the line of a default,
- * which holds no literal, each value of `--filepath` is a glob and a word with no option stays one.
+ * which holds options only, each value of `--filepath` is a glob and a word with no option stays one. A line with a
+ * value that nothing written now finds the same by is as it is written too.
  */
 export function movedSearchLine(
   line: string,
@@ -30,26 +31,30 @@ export function movedSearchLine(
     presetNames,
     isDefault = false,
   }: { search: ICommand; presetNames: readonly string[]; isDefault?: boolean }
-): string {
+): { line: string; unwritable: string[] } {
   const written = wordsOf(line)
   if (!written) {
-    return line
+    return { line, unwritable: [] }
   }
   const words = withoutOldWords(written, presetNames)
   const rewritten = words.join('\n') === written.join('\n') ? line : joinWords(words)
   const { given, args, errors } = readOptions(words, getCommandOptions(search))
   if (errors.length) {
-    return rewritten
+    return { line: rewritten, unwritable: [] }
   }
-  const literals = givenArgumentsOf(search, args)
-  const before = [...literals, ...given]
-  const moved = isDefault
-    ? [...literals, ...movedSearchGiven(given, { search, isKeptAsLiteral: false })]
-    : movedSearchGiven(before, { search, isKeptAsLiteral: true })
-  const [was, is] = [before, moved].map((entries) => {
+  const argumentGlobs = givenArgumentsOf(search, args)
+  const before = [...argumentGlobs, ...given]
+  const { moved, unwritable } = movedSearchGiven(isDefault ? given : before, {
+    search,
+    isArgumentAllowed: !isDefault,
+  })
+  if (unwritable.length) {
+    return { line, unwritable }
+  }
+  const [was, is] = [before, isDefault ? [...argumentGlobs, ...moved] : moved].map((entries) => {
     return joinWords(writeOptionWords(entries, { longNames: true }))
   })
-  return was === is ? rewritten : is
+  return { line: was === is ? rewritten : is, unwritable }
 }
 
 // None of what is no line of words, which is told as such where it is read
