@@ -16,6 +16,7 @@ import { defaultsSchemaOf } from '../defaults/defaultsSchemaOf'
 import { presetsSchemaOf } from '../presets/presetsSchemaOf'
 import { soundPartOf } from '../mistakes/soundPartOf'
 import { withContentChecked } from './withContentChecked'
+import { withHolderOfPresets } from '../presets/withHolderOfPresets'
 
 // what one kind of the config file does its own way
 type Kind = {
@@ -53,6 +54,9 @@ export function configFileOf(
   return new ConfigFile<object>({
     store: store?.(keptStore) ?? keptStore,
     validator: withContentChecked<object>(new TypeBoxValidator(schemaOf(state, commands)), {
+      explained: (mistake) => {
+        return state.settings.presets && commands ? withHolderOfPresets(mistake, commands) : mistake
+      },
       furtherMistakesOf: furtherMistakesOf(cli, state.settings, commands),
       isRefused,
       withMore,

@@ -149,7 +149,7 @@ describe(`${config.name}() presets in config check`, () => {
     const app = createApp(
       {
         presets: { app: { old: '--nonsense', docs: '-p old' } },
-        defaults: { app: { presets: ['gone', 'docs'] } },
+        defaults: { 'app search': { presets: ['gone', 'docs'] }, 'app stats': { presets: ['docs'] } },
       },
       {
         readsEveryPreset: ({ name }) => {
@@ -157,9 +157,12 @@ describe(`${config.name}() presets in config check`, () => {
         },
       }
     )
+    app.cli.addCommand('stats', (cmd) => {
+      return cmd.addOption('--flat')
+    })
     const printed = await app.run('config', 'check')
-    expect(printed).toContain(`(stops app search, app when no preset is named)`)
-    expect(printed).toMatch(/defaults\/app\/presets: .+ \(stops app search, app when no preset is named\)/)
+    expect(printed).toContain('(stops app search, app stats when no preset is named)')
+    expect(printed).toMatch(/defaults\/app search\/presets: .+ \(stops app search\)/)
   })
 
   it('should find no preset where there is none to read', async () => {

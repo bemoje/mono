@@ -13,7 +13,7 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**Help**](./src/Help.ts): This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the expected interface of the Command instance to parse, are both similar, but different and not compatible without custom adaptations.
 - [**completion**](./src/completion.ts): The plugin of the root of a CLI whose commands, flags and choices Tab completes in PowerShell and bash, from the commands as they are at that moment. It adds the command completion, which prints the script of a shell, and puts the line that loads it into the profile of the shell and takes it out again. The script completes the app by its name and its aliases.
 - [**defaultOf**](./src/defaultOf.ts): What an option of a command has when it is not typed: the answer of the first source that gives one, else the default of the developer, as it holds on the command. A list that adds to its default has that and every answer, the developer's first, down to a source that replaces the default.
-- [**env**](./src/env.ts): The plugin of the root of a CLI whose options each have an environment variable, which is their value when they are not typed. It is named by the prefix, the names of the commands to the one that declared the option, and the long name of the option. An option that has an action or is hidden from the config, there or on the command, has none. An option may have one of each command that has it in place of that, named by that command. Two options with one variable are an error, thrown when the commands are first read or help is first rendered. It is looked for when every command has added what it adds by then, whatever the order they and the plugins were declared in: also an option that a subcommand adds only then counts.
+- [**env**](./src/env.ts): The plugin of the root of a CLI whose options each have an environment variable, which is their value when they are not typed. It is named by the prefix, the names of the commands to the one that declared the option, and the long name of the option. An option that has an action or is hidden from the config, there or on the command, has none. Two options with one variable are an error, thrown when the commands are first read or help is first rendered. It is looked for when every command has added what it adds by then, whatever the order they and the plugins were declared in: also an option that a subcommand or a plugin adds only then counts.
 - [**findCommand**](./src/findCommand.ts): Finds subcommand by name or alias
 - [**findDeclaringCommand**](./src/findDeclaringCommand.ts): The command that an option of the command was added to: itself, or the nearest above it that has the long name. A built-in option and one of your own with that name are two.
 - [**findOption**](./src/findOption.ts): Finds option by name, short name or long name, among the options that apply to the command: its own and those it inherits
@@ -191,8 +191,6 @@ cmd.parseArgv(['-i', 'src', 'lib', '-e', 'test'])
 // opts.exclude: ['test']
 ```
 
-A list takes every word up to the next option. With `listEndsBefore(word, values)` it also ends before a word that is not one more of it, which is then read as an argument; the first value is always of the list.
-
 **Numbers** - with `type: 'number'`, the values, the `defaultValue`, the `implicitValue`, the `choices` and `opts.<name>` of an option that takes a value are numbers, a list `number[]`. A word that is no plain decimal, as `12`, `-3` and `0.5` are (not `1e3`, `0x10`, `.5` or `+1`), is an error that names the flag, also in a variable. Choices are compared as numbers. Such an option takes no `normalizeValue`; whether a number is whole or in range is yours to check.
 
 ```ts
@@ -275,8 +273,6 @@ const cli = new Command('app')
 ```
 
 The variable of an option is the prefix, the commands from below the root to the one that declared it, and its long name. An option that has an action or is hidden from the config, there or on the command, has none, and two options with one variable are an error, checked after every `beforeRead`. A flag is on for `true`, `t`, `yes`, `y` and `1` in any case. A comma always parts a list, so a glob such as `{.,}cache` is for a config or the command line. The help never shows a value of the environment, and ends with one line that says the rule.
-
-An option that commands inherit has the one variable of the command that declared it. With `variablePerCommand: true` each command that has it has one of its own, and reads no other.
 
 **Hidden from the config** - an option with `hideFromConfig: true` has no property in the config file of an app that takes its defaults from one, and no environment variable.
 
@@ -497,8 +493,6 @@ cli.addOption('-c, --clean', { description: 'Clean before running' }).addMiddlew
 })
 ```
 
-Where a command line names no subcommand, an option with an action that the command with the default one has stays with it, as `--help`. One with `runsOnDefaultCommand: true` goes to the default subcommand, as its other options do.
-
 ### Logger
 
 `ctx.logger` is `cmd.logger`: `console`, or a logger of the same methods (`log`, `info`, `warn`, `error`, `debug`) set on the command or on an ancestor, with `setLogger` or `cmd.logger = ...`. The help, the version and the errors are printed with it too.
@@ -592,7 +586,7 @@ The type of a subcommand has the plugins its parent had when it was added, so us
 A plugin registers for the moments, which hold for its command and the commands below it. More than one has each in the order added:
 
 - `beforeRead(() => {})` is called once, when the commands are complete: before the first `parseArgv` or `renderHelp` of any command of the tree. Those of the root are called first, then depth first. What it throws leaves `parseArgv` and `renderHelp`.
-- `whenComplete(() => {})` is called once, after every `beforeRead` of the tree: for a check of all commands and options together. It adds nothing.
+- `whenComplete(() => {})` is called once, after every `beforeRead` of the tree: for what depends on all commands and options together. It may add options, but no command; one that other plugins go by, as the presets of `@bemoje/cli-config` do, is added in `beforeRead`. A `whenComplete` added while they run is called after all of them, and sees what they added.
 - `expand((given, taking) => given)` makes more of the options given on a command line before their values are made, as by putting what a named preset holds where it is named. Those of the ancestors are called first, each handed what the one before returned, and the command that takes the line. What it throws is an error of the command line.
 
 ### Completion

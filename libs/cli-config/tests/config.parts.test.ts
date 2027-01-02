@@ -234,13 +234,9 @@ describe(`${config.name}() with an inherited option in the part of a command`, (
     it('should give none to a command that declares no option, whatever a part above names', async () => {
       const app = create({ presets, defaults: { 'app search': { presets: ['two'] } } })
       expect((await app.run('search', 'middle', 'leaf')).result).toMatchObject({ depth: 1 })
-      expect(app.cli.parseArgv(['search', 'middle', 'leaf', '-p', 'two']).errors).toEqual([
-        '"app search middle leaf" takes no presets.',
-      ])
+      expect(app.cli.parseArgv(['search', 'middle', 'leaf', '-p', 'two']).errors).toContain('Unknown option -p')
       expect(app.leaf.renderHelp({ noColor: true })).not.toContain('--presets')
-      await expect(app.run('search', 'middle', '--depth', '3', '-s', 'mine')).rejects.toThrow(
-        '"app search middle" takes no presets.'
-      )
+      await expect(app.run('search', 'middle', '--depth', '3', '-s', 'mine')).rejects.toThrow('Unknown option -s')
     })
 
     it('should start a command from those that its part names, and keep what a preset may hold', async () => {

@@ -20,12 +20,18 @@ export function keptPresetsOf(cli: CliWithConfig, state: ConfigState): KeptPrese
   const reader = () => {
     return completedOf(cli, state).reader
   }
+  const takes: KeptPresets['takes'] = (cmd) => {
+    return takesPresets(cmd, state)
+  }
+  // one with subcommands runs nothing itself
+  const hasOptions: KeptPresets['hasOptions'] = (cmd) => {
+    return takes(cmd) && !Object.keys(cmd.commands).length
+  }
   return {
     // made only for a config that takes presets
     settings: presets === true ? {} : presets!,
-    takes: (cmd) => {
-      return takesPresets(cmd, state)
-    },
+    takes,
+    hasOptions,
     takers: () => {
       // there once the file is loaded, which comes before every run
       return [...state.presetTakers!.values()]
@@ -50,7 +56,7 @@ export function keptPresetsOf(cli: CliWithConfig, state: ConfigState): KeptPrese
     },
     // without defaults the file may still say some, which nothing reads
     writtenDefaultOf: (cmd) => {
-      return state.settings.defaults ? writtenDefaultOf(cmd, 'presets', reader()) : undefined
+      return state.settings.defaults && hasOptions(cmd) ? writtenDefaultOf(cmd, 'presets', reader()) : undefined
     },
   }
 }

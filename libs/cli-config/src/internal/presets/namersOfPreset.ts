@@ -7,7 +7,6 @@ import { presetLinesOn } from './presetLinesOn'
 import { presetNamesIn } from './presetNamesIn'
 import { presetOptionsOf } from './presetOptionsOf'
 import { uniq } from 'es-toolkit/array/uniq'
-import { writtenDefaultOn } from './writtenDefaultOn'
 
 /**
  * What names the preset of the command: the default of `--presets` and the other presets, also those from above, of each
@@ -19,7 +18,7 @@ export function namersOfPreset(kept: KeptPresets, parts: PresetParts, cmd: IComm
     return presetHolderOf(parts, taker, name) === key
   })
   const isOfDefault = readers.some((reader) => {
-    return [writtenDefaultOn(kept, reader)?.written].flat().includes(name)
+    return [kept.writtenDefaultOf(reader)].flat().includes(name)
   })
   const presets = readers.flatMap((reader) => {
     const options = presetOptionsOf(reader)

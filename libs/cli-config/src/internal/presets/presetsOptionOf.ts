@@ -2,9 +2,22 @@ import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 
-/** `--presets` as the command has it: an option of the root, which every command has. */
+// of a command with subcommands, which runs nothing and whose presets may name
+// others too
+const OF_A_GROUP: Readonly<Option> = {
+  type: 'string',
+  flags: '-p, --presets <names...>',
+  short: 'p',
+  long: 'presets',
+  name: 'presets',
+  argName: 'names',
+  variadic: true,
+}
+
+/** `--presets` as the command has it. */
 export function presetsOptionOf(cmd: ICommand): Option {
-  return getCommandOptions(cmd).find(({ long }) => {
+  const own = getCommandOptions(cmd).find(({ long }) => {
     return long === 'presets'
-  })!
+  })
+  return own ?? OF_A_GROUP
 }

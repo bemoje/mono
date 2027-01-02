@@ -1,10 +1,10 @@
 /**
  * What a command calls once, when the commands of its tree are complete: its steps, which may still add to the tree,
- * and then its checks.
+ * and then its last steps, which see what every step added.
  */
 export class CommandPreparation {
   readonly #steps: (() => void)[] = []
-  readonly #checks: (() => void)[] = []
+  #lastSteps: (() => void)[] = []
   readonly #ofSubcommands: () => CommandPreparation[]
   #isPrepared?: boolean
   #isRunning?: boolean
@@ -20,8 +20,8 @@ export class CommandPreparation {
     this.#steps.push(step)
   }
 
-  addCheck(check: () => void): void {
-    this.#checks.push(check)
+  addLastStep(step: () => void): void {
+    this.#lastSteps.push(step)
   }
 
   /** calls what was not called yet, of the command and of all below it, each command's before those below it */
@@ -37,7 +37,7 @@ export class CommandPreparation {
         isAnyCalled = this.#callSteps()
       } while (isAnyCalled)
       if (!isNested) {
-        this.#callChecks()
+        this.#callLastSteps()
       }
     } finally {
       this.#isRunning = isNested
@@ -61,13 +61,26 @@ export class CommandPreparation {
     return isAnyCalled
   }
 
-  #callChecks(): void {
-    // taken out: each is called once
-    for (const check of this.#checks.splice(0)) {
-      check()
+  // in rounds: one added while they run sees what all the others added
+  #callLastSteps(): void {
+    let round = this.#takeLastSteps()
+    while (round.length) {
+      for (const step of round) {
+        step()
+      }
+      round = this.#takeLastSteps()
     }
-    for (const preparation of this.#ofSubcommands()) {
-      preparation.#callChecks()
-    }
+  }
+
+  // of the command and of all below it, out of the lists: each is called once
+  #takeLastSteps(): (() => void)[] {
+    const own = this.#lastSteps
+    this.#lastSteps = []
+    return [
+      ...own,
+      ...this.#ofSubcommands().flatMap((preparation) => {
+        return preparation.#takeLastSteps()
+      }),
+    ]
   }
 }
