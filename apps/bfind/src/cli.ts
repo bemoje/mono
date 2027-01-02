@@ -1,8 +1,8 @@
 import { Command } from '@bemoje/cli/Command'
 import type { ICommand } from '@bemoje/cli/ICommand'
-import { SHELLS } from './shell/Shell'
-import { SHELL_SETUPS } from './shell/shellSetups'
-import type { Shell } from './shell/Shell'
+import { BASH_WRAPPER } from './shell/bashWrapper'
+import type { CompletionShell } from '@bemoje/cli/CompletionShell'
+import { POWERSHELL_WRAPPER } from './shell/powershellWrapper'
 import { addIndexOptions } from './actions/buildIndex/addIndexOptions'
 import { addSearchOptions } from './actions/search/addSearchOptions'
 import { CONFIG_FILEPATH } from './constants'
@@ -23,6 +23,12 @@ import { unmovedIgnoreListsIn } from './unmovedIgnoreListsIn'
 import { upgradeConfig } from './upgradeConfig'
 import { isHelpOnlySearch } from './actions/search/isHelpOnlySearch'
 import pkg from '../package.json' with { type: 'json' }
+
+// the function of each shell that stands in front of bfind
+const WRAPPERS: Readonly<Record<CompletionShell, string>> = {
+  powershell: POWERSHELL_WRAPPER,
+  bash: BASH_WRAPPER,
+}
 
 /**
  * The command line of bfind. What a command runs is loaded as it runs: the help, and a Tab of the shell, wait for none
@@ -134,8 +140,8 @@ export const cli = new Command('bfind')
         'Presets of the config are named by -p, which takes every word after it: write',
         'it last.',
         '',
-        'bfind shell: have Tab complete bfind in your shell, and what you type in the prompt',
-        'in its history.'
+        'bfind completion: have Tab complete bfind in your shell, and keep a search of',
+        'the prompt in its history.'
       )
 
       .addOption('-l, --last', {
@@ -168,8 +174,24 @@ export const cli = new Command('bfind')
       .addExample("-g '*.test.ts' --save-preset tests", 'Save it as preset tests.')
   })
 
-  // the command completion, and what bfind shell prints of it
-  .use(completion())
+  // the command completion, which was shell before
+  .use(
+    completion({
+      addedScript: (shell) => {
+        return WRAPPERS[shell]
+      },
+      formerName: 'shell',
+      summary: 'Have Tab complete bfind, and keep a search of the prompt in the history of your shell.',
+      description: [
+        'Tab completes the commands, the flags and their values, as the names of presets.',
+        '',
+        'A search typed in the prompt is a command of the history of your shell: up-arrow',
+        'gives bfind --interactive --ext .txt, not bfind -i.',
+        '',
+        'bfind completion install <shell> adds the line for both to the profile.',
+      ],
+    })
+  )
 
   .addCommand('i | index', (cmd) => {
     return addIndexOptions(cmd)
@@ -197,56 +219,6 @@ export const cli = new Command('bfind')
           import('./actions/buildIndex/indexRecipeOf'),
         ])
         return buildIndex(indexRecipeOf(ctx), opts)
-      })
-  })
-
-  .addCommand('shell', (cmd) => {
-    return cmd
-      .setSummary('Have PowerShell or bash complete bfind, and keep a search of the prompt in its history.')
-      .setDescription(
-        'Tab completes the commands, the flags and their values, as the names of presets.',
-        '',
-        'A search typed in the prompt is a command of the history of your shell: up-arrow',
-        'gives bfind --interactive --ext .txt, not bfind -i. The profile of the shell',
-        'has a line for it.',
-        '',
-        'PowerShell:',
-        SHELL_SETUPS.powershell.profileLine,
-        '',
-        'bash:',
-        SHELL_SETUPS.bash.profileLine,
-        '',
-        'bfind shell install <powershell|bash> adds it.'
-      )
-      .addCommand('powershell', (sub) => {
-        return sub.setSummary('Print what the line in the profile of PowerShell loads.').setAction(
-          (ctx) => {
-            console.log(`${SHELL_SETUPS.powershell.wrapper}\n${ctx.cmd.plugins.completion.script('powershell')}`)
-          },
-          { onlyCtx: true }
-        )
-      })
-      .addCommand('bash', (sub) => {
-        return sub.setSummary('Print what the line in the profile of bash loads.').setAction(
-          (ctx) => {
-            console.log(`${SHELL_SETUPS.bash.wrapper}\n${ctx.cmd.plugins.completion.script('bash')}`)
-          },
-          { onlyCtx: true }
-        )
-      })
-      .addCommand('install', (sub) => {
-        return sub
-          .setSummary('Add the line to the profile of the shell, after asking.')
-          .addArgument('<shell>', { description: 'The shell.', choices: [...SHELLS] })
-          .addOption('--profile <file>', {
-            description: 'The profile, when it is not the default one.',
-            required: false,
-          })
-          .addOption('-y, --yes', { description: 'Add it without asking.' })
-          .setAction(async (shell, opts) => {
-            const { installShellWrapper } = await import('./actions/shell/installShellWrapper')
-            await installShellWrapper(shell as Shell, opts)
-          })
       })
   })
 

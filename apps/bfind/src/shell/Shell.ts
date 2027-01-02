@@ -1,5 +1,5 @@
-/** The shells that have a wrapper of bfind: PowerShell is 7 and Windows PowerShell 5.1. */
-export const SHELLS = ['powershell', 'bash'] as const
+// the shells that have a wrapper of bfind: PowerShell is 7 and 5.1
+const SHELLS = ['powershell', 'bash'] as const
 
 export type Shell = (typeof SHELLS)[number]
 

@@ -1,0 +1,29 @@
+import type { ProfileBlock } from './ProfileBlock'
+import type { ProfileChange } from './ProfileChange'
+import { findOwnLines } from './findOwnLines'
+import { isPartOfLineBefore } from './isPartOfLineBefore'
+import { lineEndOf } from './lineEndOf'
+import { linesOf } from './linesOf'
+
+/** The text of a profile without what it has of the app. Every other line stays as it is, with its line end. */
+export function withoutBlock(text: string, block: ProfileBlock, filepath: string): ProfileChange {
+  const lines = linesOf(text)
+  const { at, own, left } = findOwnLines(lines, block, filepath)
+  if (at !== undefined && isPartOfLineBefore(lines, at, block.syntax.unfinished)) {
+    throw new Error(
+      `${filepath} has '${block.start}' on line ${at + 1} as part of what is before it, which is not whole ` +
+        'without it. Nothing is changed: take it out by hand.'
+    )
+  }
+  const taken = lines.filter((_, index) => {
+    return own.has(index)
+  })
+  const kept = lines
+    .filter((_, index) => {
+      return !own.has(index)
+    })
+    .join('')
+  const last = lines.at(-1) ?? ''
+  const added = last === `${block.endAfterAdded}${lineEndOf(last)}` ? lineEndOf(kept) : ''
+  return { text: kept.slice(0, kept.length - added.length), taken: taken.join(''), left }
+}

@@ -1,4 +1,5 @@
 import type { CompletionSetup } from './CompletionSetup'
+import { findPowerShellProfile } from './findPowerShellProfile'
 
 // Each word is handed over in hex: PowerShell drops an empty word, changes a
 // quote on the way to a program, and a script or a batch file in front of the
@@ -49,21 +50,45 @@ const SCRIPT = String.raw`Register-ArgumentCompleter -Native -CommandName __NAME
 // what is read as one plain word also where it is not quoted
 const PLAIN_NAME = /^\w[\w.-]*$/
 
+// it takes a curly quote for a straight one
+const SPANS = new RegExp(
+  [
+    '`[^]',
+    String.raw`@['\u2018-\u201B][ \t]*(?=[\r\n])[^]*?[\r\n]['\u2018-\u201B]@`,
+    String.raw`@["\u201C-\u201E][ \t]*(?=[\r\n])[^]*?[\r\n]["\u201C-\u201E]@`,
+    '<#[^]*?#>',
+    String.raw`(?<![^\s;|&(){}])#.*`,
+    String.raw`['\u2018-\u201B][^'\u2018-\u201B]*['\u2018-\u201B]`,
+    '["\\u201C-\\u201E](?:`[^]|[^`"\\u201C-\\u201E])*["\\u201C-\\u201E]',
+  ].join('|'),
+  'g'
+)
+
 /** Completion in PowerShell 7 and Windows PowerShell 5.1. */
 export const POWERSHELL_COMPLETION: Readonly<CompletionSetup> = {
   title: 'PowerShell',
   profile: '$PROFILE',
-  profileLine: (name) => {
-    const word = PLAIN_NAME.test(name) ? name : quote(name)
+  findProfile: findPowerShellProfile,
+  profileLines: (name, command) => {
+    const word = PLAIN_NAME.test(name) ? name : asExpression(name)
     const call = word === name ? name : `& ${word}`
-    return `if (Get-Command ${word} -ErrorAction SilentlyContinue) { ${call} completion powershell | Out-String | Invoke-Expression }`
+    const bare = `${call} ${command} | Out-String | Invoke-Expression`
+    return [`if (Get-Command ${word} -ErrorAction SilentlyContinue) { ${bare} }`, bare]
+  },
+  spans: SPANS,
+  // not at a {, as an empty block is no error
+  unfinished: /(?:`|(?:[|,(=+]|&&)[ \t]*)$/,
+  loadCommand: (filepath) => {
+    return `. ${filepath === undefined ? '$PROFILE' : quote(filepath)}`
   },
   script: (names) => {
-    // a function as the replacement: a $ of a name stays
-    return SCRIPT.replace('__NAMES__', () => {
-      return names.map(asExpression).join(', ')
-    }).replace('__PROGRAM__', () => {
-      return asExpression(names[0])
+    const parts: Readonly<Record<string, string>> = {
+      __NAMES__: names.map(asExpression).join(', '),
+      __PROGRAM__: asExpression(names[0]),
+    }
+    // in one go: a name may be that of a part
+    return SCRIPT.replaceAll(/__[A-Z]+__/g, (part) => {
+      return parts[part]
     })
   },
   wordsOf: (handed) => {
@@ -74,12 +99,12 @@ export const POWERSHELL_COMPLETION: Readonly<CompletionSetup> = {
 }
 
 // PowerShell takes a curly quote for a straight one
-function quote(name: string): string {
-  return `'${name.replaceAll(/['\u2018-\u201B]/g, '$&$&')}'`
+function quote(text: string): string {
+  return `'${text.replaceAll(/['\u2018-\u201B]/g, '$&$&')}'`
 }
 
-// in ASCII: a letter that the code page of a terminal garbles may come out as a
-// quote
+// in ASCII: a letter that a code page garbles, that of a terminal or of Windows
+// PowerShell as it reads a profile, may come out as a quote
 function asExpression(name: string): string {
   return /^[ -~]*$/.test(name)
     ? quote(name)

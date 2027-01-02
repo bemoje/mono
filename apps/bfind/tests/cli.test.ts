@@ -1,4 +1,5 @@
-import { SHELL_SETUPS } from '../src/shell/shellSetups'
+import { BASH_WRAPPER } from '../src/shell/bashWrapper'
+import { POWERSHELL_WRAPPER } from '../src/shell/powershellWrapper'
 import type { Shell } from '../src/shell/Shell'
 import colors from 'ansi-colors'
 import { describe } from 'vitest'
@@ -22,7 +23,7 @@ await vi.hoisted(async () => {
 
 /** No prompt and no search in a test of the command line. */
 const started = vi.hoisted(() => {
-  return { interactiveSearch: vi.fn(), searchOnce: vi.fn(), installShellWrapper: vi.fn(), buildIndex: vi.fn() }
+  return { interactiveSearch: vi.fn(), searchOnce: vi.fn(), buildIndex: vi.fn() }
 })
 
 vi.mock('../src/actions/search/prompt/interactiveSearch', () => {
@@ -35,19 +36,14 @@ vi.mock('../src/actions/search/searchOnce', () => {
 vi.mock('../src/actions/buildIndex/buildIndex', () => {
   return { buildIndex: started.buildIndex }
 })
-// No profile is changed either
-vi.mock('../src/actions/shell/installShellWrapper', () => {
-  return { installShellWrapper: started.installShellWrapper }
-})
-
 const { cli } = await import('../src/cli')
 
 const CONFIG_FILEPATH = (await import('../src/constants')).CONFIG_FILEPATH
 const { indexDefaultsOf } = await import('../src/indexStore/indexDefaultsOf')
 
-/** What `bfind shell` prints for a shell: the wrapper, and the script that completes bfind. */
+/** What the line of the profile of a shell loads: the wrapper, and the script that completes bfind. */
 const setupOf = (shell: Shell) => {
-  return `${SHELL_SETUPS[shell].wrapper}\n${cli.plugins.completion.script(shell)}`
+  return cli.plugins.completion.script(shell)
 }
 
 /** What a command line prints. */
@@ -176,31 +172,28 @@ describe('bfind presets', () => {
   })
 })
 
-describe('bfind shell', () => {
-  it('should print the wrapper of the shell and the script of completion, and nothing else', async () => {
-    expect(await printedBy(['shell', 'powershell'])).toEqual([[setupOf('powershell')]])
-    expect(await printedBy(['shell', 'bash'])).toEqual([[setupOf('bash')]])
+describe('bfind completion print', () => {
+  it('should print the wrapper of the shell and then the script of completion, also by the words of before', async () => {
+    for (const [shell, wrapper, completing] of [
+      ['powershell', POWERSHELL_WRAPPER, 'Register-ArgumentCompleter'],
+      ['bash', BASH_WRAPPER, 'complete -o default'],
+    ] as const) {
+      expect(setupOf(shell).startsWith(`${wrapper}\n`)).toBe(true)
+      expect(setupOf(shell)).toContain(completing)
+      for (const words of [['completion', 'print'], ['completion'], ['shell']]) {
+        expect(await printedBy([...words, shell]), words.join(' ')).toEqual([[setupOf(shell)]])
+      }
+    }
   })
 
-  it('should show its help without a shell: what it is for, the line of each profile, and install', () => {
-    const shell = cli.parseArgv(['shell'])
-    expect(shell.errors).toBeUndefined()
-    const help = shell.cmd.renderHelp({ noColor: true }).replaceAll(/\s+/g, ' ')
+  it('should say in the help what completion sets up, and leave the former name out of it', () => {
+    const help = cli.parseArgv(['completion']).cmd.renderHelp({ noColor: true }).replaceAll(/\s+/g, ' ')
+    expect(help).toContain('and keep a search of the prompt in the history of your shell')
     expect(help).toContain('up-arrow gives bfind --interactive --ext .txt, not bfind -i.')
-    expect(help).toContain(SHELL_SETUPS.powershell.profileLine)
-    expect(help).toContain(SHELL_SETUPS.bash.profileLine)
-    expect(help).toContain('bfind shell install <powershell|bash>')
-    expect(cli.renderHelp({ noColor: true })).toContain('bfind shell: ')
-  })
-
-  it('should install for a shell that it has, with the options given', async () => {
-    await cli.parseArgv(['shell', 'install', 'bash', '--profile', 'rc', '-y']).execute()
-    expect(started.installShellWrapper).toHaveBeenCalledExactlyOnceWith(
-      'bash',
-      expect.objectContaining({ profile: 'rc', yes: true })
-    )
-    expect(cli.parseArgv(['shell', 'install', 'zsh']).errors).toHaveLength(1)
-    expect(cli.parseArgv(['shell', 'install']).errors).toHaveLength(1)
+    expect(help).toContain('bfind completion install <shell>')
+    const whole = cli.renderHelp({ noColor: true })
+    expect(whole).toContain('bfind completion: ')
+    expect(whole).not.toMatch(/bfind shell|\| shell/)
   })
 })
 
@@ -213,12 +206,12 @@ describe('bfind completion', () => {
   }
 
   it('should offer the commands, and the flags and values of a search where none is named', () => {
-    expect(offered([''])).toEqual(['index', 'shell', 'config', 'presets', 'completion'])
+    expect(offered([''])).toEqual(['index', 'config', 'presets', 'completion'])
     expect(offered(['--line'])).toEqual(['--line-numbers'])
     expect(offered(['src', '--clip', ''])).toEqual(['paths', 'command'])
     expect(offered(['src', ''])).toEqual([])
-    expect(offered(['shell', ''])).toEqual(['powershell', 'bash', 'install'])
-    expect(offered(['shell', 'install', ''])).toEqual(['powershell', 'bash'])
+    expect(offered(['completion', ''])).toEqual(['print', 'install', 'uninstall'])
+    expect(offered(['completion', 'install', ''])).toEqual(['bash', 'powershell'])
     expect(offered(['index', '--cou'])).toEqual(['--counts'])
   })
 
@@ -226,6 +219,28 @@ describe('bfind completion', () => {
     expect(offered(['-p', ''])).toEqual(['ts', 'docs'])
     expect(offered(['src', '--presets', 'ts', 'd'])).toEqual(['docs'])
     expect(offered(['--presets=t'])).toEqual(['--presets=ts'])
+  })
+
+  it('should have no presets on what changes a profile, also by the words of before', async () => {
+    for (const words of [
+      ['completion', 'install'],
+      ['completion', 'uninstall'],
+      ['shell', 'install'],
+    ]) {
+      const help = cli.parseArgv(words).cmd.renderHelp({ noColor: true })
+      expect(help, words.join(' ')).not.toMatch(/--presets|--save-preset/)
+      expect(offered([...words, '--']), words.join(' ')).toContain('--profile')
+      expect(offered([...words, '--']), words.join(' ')).not.toContain('--presets')
+      expect(offered([...words, '--']), words.join(' ')).not.toContain('--save-preset')
+      for (const given of [
+        ['-p', 'ts'],
+        ['-s', 'mine'],
+      ]) {
+        await expect(async () => {
+          await cli.parseArgv([...words, 'bash', ...given]).execute()
+        }, words.join(' ')).rejects.toThrow('takes no presets')
+      }
+    }
   })
 
   it('should answer for a config with a mistake, and build and read no index', async () => {
@@ -491,7 +506,7 @@ describe('bfind with a config', () => {
   it('should stop what inherits a wrong default of bfind, and nothing else', async () => {
     const from = await withConfig({ defaults: { bfind: { debug: 'x' } } })
     const message = 'Invalid config.\n  defaults/bfind/debug: Expected boolean, got "x"'
-    for (const words of [['src'], ['index'], ['shell', 'install', 'bash']]) {
+    for (const words of [['src'], ['index']]) {
       await expect(from.parseArgv(words).execute(), words.join(' ')).rejects.toThrow(message)
     }
     expect(await printedBy(['shell', 'bash'], from)).toEqual([[setupOf('bash')]])
@@ -506,14 +521,20 @@ describe('bfind with a config', () => {
     await expect(from.parseArgv(['index']).execute()).rejects.toThrow('defaults/bfind index/nonsense')
   })
 
-  it('should install no line in a profile with a config that cannot be read', async () => {
+  it('should change a profile and print the script with a config that cannot be read, of which neither reads', async () => {
     fs.outputFileSync(CONFIG_FILEPATH, '{')
     vi.resetModules()
     const { cli: from } = await import('../src/cli')
-    started.installShellWrapper.mockClear()
-    await expect(from.parseArgv(['shell', 'install', 'bash']).execute()).rejects.toThrow('is no JSON')
-    expect(started.installShellWrapper).not.toHaveBeenCalled()
-    expect(await printedBy(['shell', 'powershell'], from)).toEqual([[setupOf('powershell')]])
+    const profile = upath.join(upath.dirname(CONFIG_FILEPATH), 'profile')
+    for (const [words, lines] of [
+      [['shell', 'install'], 3],
+      [['completion', 'uninstall'], 0],
+      [['completion', 'install'], 3],
+    ] as const) {
+      await from.parseArgv([...words, 'bash', '--profile', profile, '-y']).execute()
+      expect(fs.readFileSync(profile, 'utf8').match(/\n/g) ?? []).toHaveLength(lines)
+    }
+    expect(await printedBy(['completion', 'print', 'powershell'], from)).toEqual([[setupOf('powershell')]])
   })
 
   it('should take a default of what answers a confirmation, and none of --last', async () => {
@@ -525,10 +546,6 @@ describe('bfind with a config', () => {
       'bfind',
       'bfind search',
       'bfind index',
-      'bfind shell',
-      'bfind shell powershell',
-      'bfind shell bash',
-      'bfind shell install',
       'bfind config',
       'bfind config edit',
       'bfind config path',
@@ -542,11 +559,22 @@ describe('bfind with a config', () => {
       'bfind presets set',
       'bfind presets remove',
       'bfind completion',
-      'bfind completion powershell',
+      'bfind completion print',
+      'bfind completion install',
+      'bfind completion uninstall',
       'bfind completion bash',
+      'bfind completion powershell',
       'bfind completion candidates',
+      'bfind shell',
+      'bfind shell bash',
+      'bfind shell powershell',
+      'bfind shell install',
     ])
-    expect(defaults['bfind shell install']).toEqual({ debug: false, presets: [], yes: false })
+    expect(defaults['bfind config reset']).toEqual({ debug: false, yes: false })
+    // which changes a profile: its file and its answer are only typed
+    expect(defaults['bfind completion install']).toEqual({ debug: false })
+    expect(defaults['bfind completion uninstall']).toEqual({ debug: false })
+    expect(defaults['bfind shell install']).toEqual({ debug: false })
     expect(Object.keys(defaults['bfind index'])).toContain('ignore')
     expect(defaults['bfind search']).not.toHaveProperty('last')
     expect(defaults['bfind search']).toMatchObject({

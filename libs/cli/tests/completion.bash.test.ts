@@ -48,7 +48,7 @@ describe('completion in bash', { timeout: 60_000 }, () => {
         _app_completion app ${quoted(replaced)}; printf '%s\\0' "\${COMPREPLY[@]}" > ${name}`
     })
     await runBashCommand(
-      `cd "$ROOT"; PATH="$PWD/bin:$PATH"; eval "$(app completion bash)"\n${tabs.join('\n')}`,
+      `cd "$ROOT"; PATH="$PWD/bin:$PATH"; eval "$(app completion print bash)"\n${tabs.join('\n')}`,
       [],
       {
         env: { ROOT: root, HOME: root, BASH_ENV: '' },
@@ -83,7 +83,7 @@ describe('completion in bash', { timeout: 60_000 }, () => {
 
   it('should leave bash to complete the files when there is no candidate', async () => {
     expect(replies.nothing).toEqual([])
-    const { stdout } = await runBashCommand('eval "$(bin/app completion bash)"; complete -p app', [], {
+    const { stdout } = await runBashCommand('eval "$(bin/app completion print bash)"; complete -p app', [], {
       cwd: root,
     })
     expect(stdout).toBe('complete -o default -F _app_completion app')

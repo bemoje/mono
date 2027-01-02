@@ -17,7 +17,6 @@ await vi.hoisted(async () => {
 // where it is loaded
 vi.mock('../src/actions/search/startSearch', failsToLoad)
 vi.mock('../src/actions/buildIndex/buildIndex', failsToLoad)
-vi.mock('../src/actions/shell/installShellWrapper', failsToLoad)
 vi.mock('@clack/prompts', failsToLoad)
 vi.mock('@bemoje/run/runProgram', failsToLoad)
 

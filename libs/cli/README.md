@@ -11,7 +11,7 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**Command**](./src/Command.ts): a type-safe CLI composer that can parse argv and generate help without execution coupling.
 - [**CommandLineError**](./src/CommandLineError.ts): What running a parsed command line rejects with when it is not valid: an option that is not known, an argument that is missing, a value that is not allowed. The message of the error has a line for each problem.
 - [**Help**](./src/Help.ts): This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the expected interface of the Command instance to parse, are both similar, but different and not compatible without custom adaptations.
-- [**completion**](./src/completion.ts): The plugin of the root of a CLI whose commands, flags and choices Tab completes in PowerShell and bash, from the commands as they are at that moment. It adds the command that prints the script of a shell. The script completes the app by its name and its aliases.
+- [**completion**](./src/completion.ts): The plugin of the root of a CLI whose commands, flags and choices Tab completes in PowerShell and bash, from the commands as they are at that moment. It adds the command completion, which prints the script of a shell, and puts the line that loads it into the profile of the shell and takes it out again. The script completes the app by its name and its aliases.
 - [**defaultOf**](./src/defaultOf.ts): What an option of a command has when it is not typed: the answer of the first source that gives one, else the default of the developer, as it holds on the command. A list that adds to its default has that and every answer, the developer's first, down to a source that replaces the default.
 - [**env**](./src/env.ts): The plugin of the root of a CLI whose options each have an environment variable, which is their value when they are not typed. It is named by the prefix, the names of the commands to the one that declared the option, and the long name of the option. An option that has an action or is hidden from the config, there or on the command, has none. An option may have one of each command that has it in place of that, named by that command. Two options with one variable are an error, thrown when the commands are first read or help is first rendered. It is looked for when every command has added what it adds by then, whatever the order they and the plugins were declared in: also an option that a subcommand adds only then counts.
 - [**findCommand**](./src/findCommand.ts): Finds subcommand by name or alias
@@ -41,6 +41,7 @@ Types:
 - [**Arguments**](./src/types/Arguments.ts): Parsed command-line arguments
 - [**CompletionCandidate**](./src/types/CompletionCandidate.ts): A word that may be typed at the cursor, and what the help says of it
 - [**CompletionPlugin**](./src/types/CompletionPlugin.ts): What the plugin of Tab completion puts on a command
+- [**CompletionSettings**](./src/types/CompletionSettings.ts): What an app says of its own to the plugin of Tab completion
 - [**CompletionShell**](./src/types/CompletionShell.ts): A shell that can complete a CLI: PowerShell is 7 and Windows PowerShell 5.1
 - [**ConsoleLike**](./src/types/ConsoleLike.ts): What a command logs with: `console`, or a logger of the same methods.
 - [**EnvPlugin**](./src/types/EnvPlugin.ts): What the plugin of the environment puts on the root.
@@ -591,7 +592,19 @@ The plugin `completion()`, used on the root, has Tab complete the app in PowerSh
 new Command('app').use(completion())
 ```
 
-It adds `app completion powershell` and `app completion bash`, which print the script of that shell; their help says the line of the profile that loads it. The root is one that takes subcommands, without an action or arguments of its own.
+It adds the command `completion`, for the shells `bash` and `powershell`. The root is one that takes subcommands, without an action or arguments of its own.
+
+- `app completion print <shell>` prints the script of the shell, which a line in its profile loads.
+- `app completion install <shell>` puts that line into the profile, after showing it and asking. `-y, --yes` does not ask, `--profile <file>` names another file than the default one of the shell; neither is read from a config or the environment. Without a terminal to ask in and without `--yes`, nothing changes.
+- `app completion uninstall <shell>` takes it out, the same way.
+
+The line stands between the comments `# >>> app completion >>>` and `# <<< app completion <<<`. `install` replaces a block that is there, and a line that loads the script without the comments; `uninstall` removes them. A line that is part of more, as of a here-string or the only one of an `if` of bash, stays, and is named. A block that is not whole, or more than one, is not guessed at. Nothing else in the file changes, and a file that is neither UTF-8 nor UTF-16 LE is not written. A write that breaks off leaves what the profile held in `<profile>.before-completion`.
+
+`app completion <shell>` still prints the script, hidden, for the profiles that run it. The settings of the plugin:
+
+- `addedScript(shell)`: what more the script of a shell holds, before what completes the app;
+- `summary` and `description`: of the command `completion`;
+- `formerName`: the name the command had before, which stays, hidden, with `<shell>` and `install <shell>`.
 
 The script asks the app at every Tab, by its name and its aliases, also where a function of the shell stands in front of the program. For the command that the words reach, it offers:
 
@@ -605,7 +618,7 @@ In PowerShell a menu, as that of `MenuComplete` or of PSFzf, shows a line each: 
 
 Each Tab starts the app: what only an action needs is best imported in the action.
 
-An app that prints a script of its own adds that of `plugins.completion.script('powershell')` to it. A plugin gives choices that are known only at run time by replacing `optionAsShown` of the help:
+`plugins.completion.script(shell)` is the script that is printed. A plugin gives choices that are known only at run time by replacing `optionAsShown` of the help:
 
 ```ts
 cmd.extendHelp((help) => {

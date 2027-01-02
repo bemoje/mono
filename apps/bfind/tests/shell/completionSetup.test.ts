@@ -1,5 +1,3 @@
-import { BASH_WRAPPER } from '../../src/shell/bashWrapper'
-import { POWERSHELL_WRAPPER } from '../../src/shell/powershellWrapper'
 import { ProgramNotFoundError } from '@bemoje/run/ProgramNotFoundError'
 import { afterAll } from 'vitest'
 import { cli } from '../../src/cli'
@@ -29,10 +27,10 @@ const FAKE_BFIND_PS1 = `Set-Content -LiteralPath "$env:ROOT/seen" -Value ($args 
 "index\`tBuild%20it."
 `
 
-// what `bfind shell` prints, which the line of the profile loads
+// what `bfind completion print` prints, which the line of the profile loads
 const setups = {
-  powershell: `${POWERSHELL_WRAPPER}\n${cli.plugins.completion.script('powershell')}`,
-  bash: `${BASH_WRAPPER}\n${cli.plugins.completion.script('bash')}`,
+  powershell: cli.plugins.completion.script('powershell'),
+  bash: cli.plugins.completion.script('bash'),
 }
 
 function isInstalled(shell: string): boolean {
@@ -48,7 +46,7 @@ function isInstalled(shell: string): boolean {
 }
 
 // bash and PowerShell take seconds when the machine is busy
-describe('what bfind shell prints', { timeout: 120_000 }, () => {
+describe('what bfind completion print prints', { timeout: 120_000 }, () => {
   const root = makeTempDir('completion', {
     'bin/bfind': FAKE_BFIND,
     'bin/bfind.ps1': FAKE_BFIND_PS1,

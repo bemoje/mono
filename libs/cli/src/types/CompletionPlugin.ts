@@ -8,6 +8,6 @@ export type CompletionPlugin = {
    * cursor, `''` where none is typed yet
    */
   candidates: (words: readonly string[]) => CompletionCandidate[]
-  /** the script that has the shell complete the app, for one that prints it with a script of its own */
+  /** the script that the line in the profile loads: what the app adds, and what has the shell complete it */
   script: (shell: CompletionShell) => string
 }

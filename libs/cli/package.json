@@ -33,13 +33,13 @@
     "@bemoje/iter": "workspace:^",
     "@bemoje/node": "workspace:^",
     "@bemoje/object": "workspace:^",
+    "@bemoje/run": "workspace:^",
     "@bemoje/string": "workspace:^",
     "ansi-colors": "^4.1.3",
     "es-toolkit": "^1.53.2"
   },
   "devDependencies": {
     "@bemoje/fs": "workspace:^",
-    "@bemoje/run": "workspace:^",
     "tsup": "^9.0.0",
     "type-fest": "^6.0.3"
   },
@@ -75,6 +75,7 @@
     "./Arguments": "./src/types/Arguments.ts",
     "./CompletionCandidate": "./src/types/CompletionCandidate.ts",
     "./CompletionPlugin": "./src/types/CompletionPlugin.ts",
+    "./CompletionSettings": "./src/types/CompletionSettings.ts",
     "./CompletionShell": "./src/types/CompletionShell.ts",
     "./ConsoleLike": "./src/types/ConsoleLike.ts",
     "./EnvPlugin": "./src/types/EnvPlugin.ts",
