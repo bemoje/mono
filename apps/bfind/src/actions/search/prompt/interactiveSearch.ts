@@ -93,7 +93,7 @@ export async function interactiveSearch(initialInput: string, settings: PromptSe
   const thisSearchOf = (input: string): string | undefined => {
     return problemOf(input) ? undefined : thisSearchLine(read(input).parsed, settings)
   }
-  const index = new NewestIndex(settings, () => {
+  const index = new NewestIndex({ ...settings, keepTermResults: true }, () => {
     found = undefined
     prompt.refresh()
   })

@@ -1,6 +1,7 @@
 import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
 import { hasWildcard } from './hasWildcard'
 import { isAbsoluteGlob } from './isAbsoluteGlob'
+import { matcherOfExpression } from './matcherOfExpression'
 import picomatch from 'picomatch'
 import upath from 'upath'
 
@@ -16,6 +17,12 @@ export type ReadGlob = {
   isOfDirectory: boolean
   /** of a whole path, not of a name or of a path below any directory */
   isAbsolute: boolean
+  /** of a name at any depth */
+  isName: boolean
+  /** the one name or path that it says, without a trailing `/`: nothing for one with wildcards */
+  exact?: string
+  /** what `isOf` tests the name or the path by */
+  expression: RegExp
   /** whether it is of the path, or of its name. The path has forward slashes */
   isOf: (fspath: string) => boolean
 }
@@ -35,13 +42,10 @@ export function readGlob(pattern: string, { nocase = false }: { nocase?: boolean
   return {
     isOfDirectory: trimmed !== slashed,
     isAbsolute,
-    isOf: (fspath) => {
-      // a root ends in a slash, and has no name
-      if (isName) {
-        return expression.test(fspath.slice(fspath.lastIndexOf('/') + 1))
-      }
-      return expression.test(fspath.endsWith('/') ? fspath.slice(0, -1) : fspath)
-    },
+    isName,
+    exact: hasWildcard(trimmed) ? undefined : trimmed,
+    expression,
+    isOf: matcherOfExpression(expression, { isName }),
   }
 }
 

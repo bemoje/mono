@@ -85,6 +85,20 @@ describe(NewestIndex.name, () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  it('should drop what it kept of the terms when a newer index is opened', async () => {
+    await saveIndex(testRecipe(), Date.now() - 1000, [INDEX, APP])
+    const upkeep = { reindexAfterMinutes: 10, indexCommand: testIndexCommand(), keepTermResults: true }
+    const index = new NewestIndex(upkeep, onChange)
+    opened.push(index)
+    const search = () => {
+      return index.search({ cwd: '/', anywhereGlobs: ['index'] })
+    }
+    expect(search()).toEqual([INDEX])
+    await saveIndex(testRecipe(), Date.now(), [OLD, NEW])
+    poll()
+    expect(search()).toEqual([OLD, NEW])
+  })
+
   it('should build the index when there is none, and search it once it is there', async () => {
     const index = open()
     expect(builds.started).toHaveLength(1)

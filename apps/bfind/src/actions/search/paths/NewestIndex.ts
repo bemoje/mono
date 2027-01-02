@@ -23,6 +23,7 @@ const POLL_MS = 500
 export class NewestIndex implements LiveIndex {
   private open: { dirpath: string; search: (options: SearchOptions) => string[] } | undefined
   private readonly indexCommand: ICommand
+  private readonly keepTermResults: boolean
   private isBuilding = false
   private isBuildingHere = false
   private hasFailed = false
@@ -32,16 +33,20 @@ export class NewestIndex implements LiveIndex {
     {
       reindexAfterMinutes,
       indexCommand,
+      keepTermResults = false,
     }: {
       /** an index older than this is outdated */
       reindexAfterMinutes: number
       /** the command that builds the index */
       indexCommand: ICommand
+      /** keep what each term of a search found, for the next one */
+      keepTermResults?: boolean
     },
     /** Called when the index or what is told of it changed. */
     onChange: () => void
   ) {
     this.indexCommand = indexCommand
+    this.keepTermResults = keepTermResults
     this.openNewest()
     this.buildIfAged(reindexAfterMinutes)
     this.timer = setInterval(() => {
@@ -103,7 +108,7 @@ export class NewestIndex implements LiveIndex {
     if (!dirpath || dirpath === this.open?.dirpath) {
       return false
     }
-    this.open = { dirpath, search: createPathSearch(dirpath) }
+    this.open = { dirpath, search: createPathSearch(dirpath, { keepTermResults: this.keepTermResults }) }
     this.hasFailed = false
     return true
   }

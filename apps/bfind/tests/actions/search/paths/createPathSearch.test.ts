@@ -184,6 +184,40 @@ describe(createPathSearch.name, () => {
     })
   })
 
+  it('should find by a glob of alternatives, sets and a + what it is of, whatever is checked first', () => {
+    expect(search({ glob: ['{app,index}.ts'] })).toEqual(['src/app.ts', 'src/index.ts'])
+    expect(search({ glob: ['[ai]+(n|p)*.ts'] })).toEqual(['src/App.test.ts', 'src/app.ts', 'src/index.ts'])
+  })
+
+  it('should find by a directory glob with a slash in it the files below such directories', () => {
+    expect(search({ glob: ['src/components/'] })).toHaveLength(2)
+    expect(search({ glob: ['src/components/Button.tsx/'] })).toEqual([])
+    expect(search({ glob: ['rc/components/'] })).toEqual([])
+  })
+
+  it('should find with the results kept of the terms what a search without them finds', () => {
+    const keeping = createPathSearch(indexDirpath, { keepTermResults: true })
+    // one term changes at a time: its text, its kind, the case and the directory
+    const searches: SearchOptions[] = [
+      { anywhereGlobs: ['src', 'ap'] },
+      { anywhereGlobs: ['src', 'app'] },
+      { anywhereGlobs: ['src'], glob: ['app'] },
+      { anywhereGlobs: ['src'], glob: ['app*'] },
+      { anywhereGlobs: ['src', '!app*'] },
+      { anywhereGlobs: ['App'] },
+      { anywhereGlobs: ['App'], caseInsensitive: false },
+      { anywhereGlobs: ['App'], cwd: `${ROOT}/docs` },
+      { regex: ['md'] },
+      { ext: ['md'] },
+      { ext: ['!md'] },
+      { anywhereGlobs: ['src', 'app'] },
+    ]
+    for (const options of searches) {
+      const asked = { caseInsensitive: true, ...options }
+      expect(keeping(asked), JSON.stringify(options)).toEqual(search(asked))
+    }
+  })
+
   describe('the regexes of the path', () => {
     it('should find the paths that every regex matches, with forward slashes', () => {
       expect(search({ regex: ['^src/[^/]+[.]ts$'] })).toEqual(['src/App.test.ts', 'src/app.ts', 'src/index.ts'])

@@ -1,17 +1,16 @@
 import { FILE_LIST_FILENAME } from '../../../constants'
 import type { AnywhereAlternative } from './pathAnywhereGlobs'
 import type { PathGlob } from './pathGlobs'
-import type { PathGlobs } from './pathGlobs'
-import type { PathRegexes } from './pathRegexes'
 import type { SearchOptions } from '../SearchOptions'
+import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
 import { extensionsOf } from './extensionsOf'
 import { belowDirectory } from '../../../util/belowDirectory'
 import fs from 'node:fs'
 import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
 import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { isAbsoluteGlob } from '../../../util/isAbsoluteGlob'
+import { keepingLastUsed } from './keepingLastUsed'
 import { normalizeFileExtension } from '../../../util/normalizeFileExtension'
-import { partition } from 'es-toolkit/array/partition'
 import { pathGlobsOf } from './pathGlobs'
 import { pathAnywhereGlobsOf } from './pathAnywhereGlobs'
 import { pathRegexesOf } from './pathRegexes'
@@ -21,10 +20,24 @@ import upath from 'upath'
 
 type PathMatcher = (fspath: string) => boolean
 
-// It gets the whole path and the part below the searched directory, both in
-// lower case when the search ignores the case. The last parameter is the path
-// as it is, for a glob with a wildcard
-type AnywhereGlobMatcher = (casedPath: string, casedBelow: string, fspath: string) => boolean
+// Whether the path at this place in the index is of one term of the search line
+type Term = (i: number) => boolean
+
+// Of the terms of the prompt: those used last
+const MAX_KEPT_TERMS = 50
+
+// A set in brackets, which is one character
+const SET = /\[[^[\]]*\]/g
+
+// Left of these, what is written may be no text that every match has
+const UNSURE = /[[\]{}()|"]/
+
+// `+` too: after a set it says how often the set is
+const BETWEEN_TEXTS = /[*?+/]/
+
+const ONLY_DOTS = /^\.*$/
+
+const ASCII = /^[\x20-\x7e]*$/
 
 /**
  * Searches the paths of the index in `indexDirpath`, which are in memory: the files whose path has the globs found
@@ -34,63 +47,138 @@ type AnywhereGlobMatcher = (casedPath: string, casedBelow: string, fspath: strin
  * files found here. A path below the current working directory is given relative to it, any other one absolute, as all
  * are when that is asked for.
  */
-export function createPathSearch(indexDirpath: string): (options: SearchOptions) => string[] {
+export function createPathSearch(
+  indexDirpath: string,
+  {
+    keepTermResults,
+  }: {
+    /** keep what each term found, so the next search computes only the terms that are new, as for a prompt */
+    keepTermResults?: boolean
+  } = {}
+): (options: SearchOptions) => string[] {
   const fspaths = readJsonFile(upath.join(indexDirpath, FILE_LIST_FILENAME)) as string[]
   // made once, for the first search that needs them
   let lowerCasedPaths: string[] | undefined
+  // gone with this search, which is of one index
+  const kept = keepTermResults ? keepingLastUsed<Uint8Array>(MAX_KEPT_TERMS) : undefined
 
   return (options) => {
     const { caseInsensitive = false } = options
     const cased = (text: string) => {
       return caseInsensitive ? text.toLowerCase() : text
     }
-    const belowSearched = belowDirectory(writtenAsIndexed(upath.resolve(options.cwd ?? '.')))
-    const ofGlob = (glob: PathGlob): PathMatcher => {
-      return matcherOfPathGlob(glob, (fspath) => {
-        return belowSearched(fspath)!
+    const casedPaths = caseInsensitive ? (lowerCasedPaths ??= fspaths.map(cased)) : fspaths
+    const dirpath = writtenAsIndexed(upath.resolve(options.cwd ?? '.'))
+    const belowSearched = belowDirectory(dirpath)
+    // empty for a path that is not searched, which is left out anyway
+    const below = (fspath: string) => {
+      return belowSearched(fspath) ?? ''
+    }
+    // The same term, of which the result is kept. The key is all it depends on
+    const keptAs = (term: Term, ...key: string[]): Term => {
+      if (!kept) {
+        return term
+      }
+      const result = kept(JSON.stringify([...key, dirpath, caseInsensitive]), () => {
+        return new Uint8Array(fspaths.length).map((_, i) => {
+          return Number(term(i))
+        })
       })
-    }
-    const { hasEveryText, hasEveryWanted, hasAnIgnored } = anywhereGlobMatchersOf(options, ofGlob)
-    // What has one below the directory searched has it in all of its path
-    let withWanted = fspaths
-    if (hasEveryText) {
-      const casedPaths = caseInsensitive ? (lowerCasedPaths ??= fspaths.map(cased)) : fspaths
-      withWanted = fspaths.filter((fspath, i) => {
-        return hasEveryText(casedPaths[i], casedPaths[i], fspath)
-      })
-    }
-
-    const isSearched: PathMatcher = (fspath) => {
-      return belowSearched(fspath) !== undefined
-    }
-    const matcherBy = (hasAnywhereGlobs: AnywhereGlobMatcher): PathMatcher => {
-      return (fspath) => {
-        // there is one: what is not in the directory searched is left out first
-        return hasAnywhereGlobs(cased(fspath), cased(belowSearched(fspath)!), fspath)
+      return (i) => {
+        return result[i] === 1
       }
     }
-    // there is one, as above
-    const ofGlobs = globMatchersOf(pathGlobsOf(options), ofGlob)
-    const ofRegexes = regexMatchersOf(pathRegexesOf(options), (fspath) => {
-      return belowSearched(fspath)!
-    })
+
+    // A text is found anywhere below the directory searched, and an absolute
+    // one at the start of the whole path
+    const termOfText = (text: string): Term => {
+      const word = cased(text)
+      // Without a slash, and not in the path of the directory: where a searched
+      // path has it, it is below. That saves cutting and casing each path
+      const isOnlyBelow = !word.includes('/') && !dirpath.toLowerCase().includes(word.toLowerCase())
+      const term: Term = isAbsoluteGlob(word)
+        ? (i) => {
+            return casedPaths[i].startsWith(word)
+          }
+        : (i) => {
+            // all of the path first: that is quick
+            return casedPaths[i].includes(word) && (isOnlyBelow || cased(below(fspaths[i])).includes(word))
+          }
+      return keptAs(term, 'text', text)
+    }
+    const termOfGlob = (glob: PathGlob): Term => {
+      const texts = textsEveryMatchHas(glob.pattern, { caseInsensitive })
+      const isOf = matcherOfPathGlob(glob, below)
+      return keptAs(
+        (i) => {
+          const hasTexts = texts.every((text) => {
+            return casedPaths[i].includes(text)
+          })
+          return hasTexts && isOf(fspaths[i])
+        },
+        'glob',
+        glob.pattern
+      )
+    }
+    const termOfRegex = (regex: RegExp): Term => {
+      return keptAs(
+        (i) => {
+          return regex.test(below(fspaths[i]))
+        },
+        'regex',
+        String(regex)
+      )
+    }
+    const termOfAlternative = (alternative: AnywhereAlternative): Term => {
+      return typeof alternative === 'string' ? termOfText(alternative) : termOfGlob(alternative)
+    }
+    // None for no extension. With or without the dot, in any case
+    const termsOfExtensions = (written: readonly string[]): Term[] => {
+      const exts = new Set(written.map(normalizeFileExtension).filter(Boolean))
+      const term: Term = (i) => {
+        return exts.has(upath.extname(fspaths[i]).toLowerCase())
+      }
+      return exts.size ? [keptAs(term, 'ext', ...exts)] : []
+    }
+
+    const anywhere = pathAnywhereGlobsOf(options)
+    const globs = pathGlobsOf(options)
+    const regexes = pathRegexesOf(options)
     const extensions = extensionsOf(options)
-    const matchers = [
-      matcherOfExtensions(extensions.wanted),
-      not(matcherOfExtensions(extensions.ignored)),
-      isSearched,
-      hasEveryWanted ? matcherBy(hasEveryWanted) : undefined,
-      hasAnIgnored ? not(matcherBy(hasAnIgnored)) : undefined,
-      ofGlobs.hasEveryWanted,
-      not(ofGlobs.hasAnIgnored),
-      ofRegexes.matchesEveryWanted,
-      not(ofRegexes.matchesAnIgnored),
-    ].filter((isMatch) => {
-      return isMatch !== undefined
+    // A path found has a term of each of those wanted, and none of the ignored
+    const wanted = [
+      ...anywhere.wanted.map((alternatives) => {
+        return alternatives.map(termOfAlternative)
+      }),
+      ...termsOfExtensions(extensions.wanted).map((term) => {
+        return [term]
+      }),
+      ...globs.wanted.map((alternatives) => {
+        return alternatives.map(termOfGlob)
+      }),
+      ...regexes.wanted.map((regex) => {
+        return [termOfRegex(regex)]
+      }),
+    ]
+    const ignored = [
+      ...termsOfExtensions(extensions.ignored),
+      ...anywhere.ignored.map(termOfAlternative),
+      ...globs.ignored.map(termOfGlob),
+      ...regexes.ignored.map(termOfRegex),
+    ]
+    const isSearched = keptAs((i) => {
+      return belowSearched(fspaths[i]) !== undefined
+    }, 'directory')
+
+    const found = fspaths.filter((_fspath, i) => {
+      const isOfPath = (term: Term) => {
+        return term(i)
+      }
+      const hasEveryWanted = wanted.every((alternatives) => {
+        return alternatives.some(isOfPath)
+      })
+      return hasEveryWanted && isSearched(i) && !ignored.some(isOfPath)
     })
-    const found = matchers.reduce((found, isMatch) => {
-      return found.filter(isMatch)
-    }, withWanted)
 
     return options.absolute ? found : found.map(shortenedFrom(writtenAsIndexed(upath.resolve('.'))))
   }
@@ -122,106 +210,50 @@ function shortenedFrom(dirpath: string): (fspath: string) => string {
   }
 }
 
-function not(isMatch: PathMatcher | undefined): PathMatcher | undefined {
-  return isMatch
-    ? (fspath) => {
-        return !isMatch(fspath)
-      }
-    : undefined
-}
-
-// A text is found anywhere below the searched directory, and an absolute text
-// at the start of the whole path. The globs that have only texts are returned
-// on their own too, because they are fast to look for in every path first
-function anywhereGlobMatchersOf(
-  options: SearchOptions,
-  ofGlob: (glob: PathGlob) => PathMatcher
-): {
-  hasEveryText?: AnywhereGlobMatcher
-  hasEveryWanted?: AnywhereGlobMatcher
-  hasAnIgnored?: AnywhereGlobMatcher
-} {
-  const { wanted, ignored } = pathAnywhereGlobsOf(options)
-  const matcherOf = (alternative: AnywhereAlternative): AnywhereGlobMatcher => {
-    if (typeof alternative !== 'string') {
-      const isOf = ofGlob(alternative)
-      return (_casedPath, _casedBelow, fspath) => {
-        return isOf(fspath)
-      }
-    }
-    const word = options.caseInsensitive ? alternative.toLowerCase() : alternative
-    return isAbsoluteGlob(word)
-      ? (casedPath) => {
-          return casedPath.startsWith(word)
-        }
-      : (_casedPath, casedBelow) => {
-          return casedBelow.includes(word)
-        }
-  }
-  const ofWritten = (alternatives: readonly AnywhereAlternative[]): AnywhereGlobMatcher => {
-    return hasAny(alternatives.map(matcherOf))
-  }
-  const [ofTexts] = partition(wanted, (alternatives) => {
-    return alternatives.every((alternative) => {
-      return typeof alternative === 'string'
-    })
-  })
-  return {
-    hasEveryText: ofTexts.length ? hasEvery(ofTexts.map(ofWritten)) : undefined,
-    hasEveryWanted: wanted.length ? hasEvery(wanted.map(ofWritten)) : undefined,
-    hasAnIgnored: ignored.length ? ofWritten(ignored) : undefined,
-  }
-}
-
-function hasEvery(matchers: readonly AnywhereGlobMatcher[]): AnywhereGlobMatcher {
-  return (casedPath, casedBelow, fspath) => {
-    return matchers.every((has) => {
-      return has(casedPath, casedBelow, fspath)
-    })
-  }
-}
-
-function hasAny(matchers: readonly AnywhereGlobMatcher[]): AnywhereGlobMatcher {
-  return (casedPath, casedBelow, fspath) => {
-    return matchers.some((has) => {
-      return has(casedPath, casedBelow, fspath)
-    })
-  }
-}
-
-// Of the path below the directory searched, an absolute one of all of it. One
-// of a directory is of a file below such a directory
+// Of the path below the directory searched, an absolute one of all of it
 function matcherOfPathGlob(glob: PathGlob, belowSearched: (fspath: string) => string): PathMatcher {
+  const isOf = glob.isOfDirectory ? matcherOfDirectoryGlob(glob) : glob.isOf
   return (fspath) => {
-    const searched = glob.isAbsolute ? fspath : belowSearched(fspath)
-    return glob.isOfDirectory ? directoriesOf(searched).some(glob.isOf) : glob.isOf(searched)
+    return isOf(glob.isAbsolute ? fspath : belowSearched(fspath))
   }
 }
 
-function globMatchersOf(
-  { wanted, ignored }: PathGlobs,
-  isOf: (glob: PathGlob) => PathMatcher
-): { hasEveryWanted?: PathMatcher; hasAnIgnored?: PathMatcher } {
-  const ofWanted = wanted.map((alternatives) => {
-    return alternatives.map(isOf)
+// Of a file below a directory that the glob is of. Without wildcards, one
+// expression says that of the whole path
+function matcherOfDirectoryGlob({ exact, isAbsolute, expression, isOf }: PathGlob): PathMatcher {
+  if (!exact) {
+    return (fspath) => {
+      return directoriesOf(fspath).some(isOf)
+    }
+  }
+  const above = new RegExp(`${isAbsolute ? '^' : '(?:^|/)'}${escapeRegExp(exact)}/`, expression.flags)
+  return (fspath) => {
+    return above.test(fspath)
+  }
+}
+
+// A path that lacks one of these is not of the glob, which is quicker to see
+// than by its expression. None when that is not sure
+function textsEveryMatchHas(pattern: string, { caseInsensitive }: { caseInsensitive?: boolean }): string[] {
+  const plain = pattern.replaceAll(SET, '/')
+  if (UNSURE.test(plain)) {
+    return []
+  }
+  const texts = plain.split(BETWEEN_TEXTS).filter((text) => {
+    return !ONLY_DOTS.test(text)
   })
-  const ofIgnored = ignored.map(isOf)
-  const hasEveryWanted: PathMatcher = (fspath) => {
-    return ofWanted.every((alternatives) => {
-      return alternatives.some((isMatch) => {
-        return isMatch(fspath)
-      })
+  if (!caseInsensitive) {
+    return texts
+  }
+  // of other characters, lower casing and an expression that ignores the case
+  // differ in some
+  return texts
+    .filter((text) => {
+      return ASCII.test(text)
     })
-  }
-  const hasAnIgnored: PathMatcher = (fspath) => {
-    return ofIgnored.some((isMatch) => {
-      return isMatch(fspath)
+    .map((text) => {
+      return text.toLowerCase()
     })
-  }
-  return {
-    hasEveryWanted: ofWanted.length ? hasEveryWanted : undefined,
-    hasAnIgnored: ofIgnored.length ? hasAnIgnored : undefined,
-  }
 }
 
 // Each directory of the path of a file, from the first: what is before a slash
@@ -231,36 +263,4 @@ function directoriesOf(filepath: string): string[] {
     directories.push(filepath.slice(0, at))
   }
   return directories
-}
-
-function regexMatchersOf(
-  { wanted, ignored }: PathRegexes,
-  belowSearched: (fspath: string) => string
-): { matchesEveryWanted?: PathMatcher; matchesAnIgnored?: PathMatcher } {
-  const matchesEveryWanted: PathMatcher = (fspath) => {
-    const below = belowSearched(fspath)
-    return wanted.every((regex) => {
-      return regex.test(below)
-    })
-  }
-  const matchesAnIgnored: PathMatcher = (fspath) => {
-    const below = belowSearched(fspath)
-    return ignored.some((regex) => {
-      return regex.test(below)
-    })
-  }
-  return {
-    matchesEveryWanted: wanted.length ? matchesEveryWanted : undefined,
-    matchesAnIgnored: ignored.length ? matchesAnIgnored : undefined,
-  }
-}
-
-// With or without the dot, in any case
-function matcherOfExtensions(exts: readonly string[]): PathMatcher | undefined {
-  const wanted = new Set(exts.map(normalizeFileExtension).filter(Boolean))
-  return wanted.size
-    ? (fspath) => {
-        return wanted.has(upath.extname(fspath).toLowerCase())
-      }
-    : undefined
 }

@@ -85,6 +85,13 @@ describe(PathFilter.name, () => {
     expect([exact.dir('/A/TMP'), exact.file('/a/X.LOG'), exact.dir('/A/GEN')]).toEqual([true, true, true])
   })
 
+  it('should ignore on Windows in any case also beside a glob that cannot be read', () => {
+    platform.isWindows = true
+    const filter = new PathFilter(testSettings({ ignore: ['src{x', 'tmp/', '*.log', 'a/b'] }), () => {})
+    expect([filter.dir('/A/TMP'), filter.file('/a/X.LOG'), filter.file('/x/A/B')]).toEqual([false, false, false])
+    expect([filter.file('/a/tmp'), filter.file('/a/x.ts')]).toEqual([true, true])
+  })
+
   it('should tell what is ignored with the glob or regex that did it, only when asked to', () => {
     const settings = { ignore: ['.git/'], ignoreRegex: ['[.]md$'] }
     const logged: string[] = []

@@ -1,6 +1,8 @@
 import type { IndexBuild } from './IndexBuild'
+import type { ReadGlob } from '../../util/readGlob'
 import { alternativesOfGlob } from '../../util/alternativesOfGlob'
 import { isWindows } from '@bemoje/os/isWindows'
+import { matcherOfExpression } from '../../util/matcherOfExpression'
 import { readGlob } from '../../util/readGlob'
 import { splitNegation } from '../../util/splitNegation'
 
@@ -11,6 +13,8 @@ type Rule = {
   // as it is told of
   said: string
   isNegated: boolean
+  // none of a regex
+  glob?: ReadGlob
   isOf: (found: Found) => boolean
 }
 
@@ -23,6 +27,7 @@ export class PathFilter {
   private readonly log: (line: string) => void
   private readonly ignoring: Rule[]
   private readonly takingOut: Rule[]
+  private readonly isOfIgnoring: (found: Found) => boolean
 
   constructor(settings: IndexBuild['settings'], log: (line: string) => void) {
     this.settings = settings
@@ -34,6 +39,7 @@ export class PathFilter {
     this.takingOut = rules.filter((rule) => {
       return rule.isNegated
     })
+    this.isOfIgnoring = matcherOfAnyRule(this.ignoring)
   }
 
   /** Whether a directory is to be indexed. */
@@ -50,14 +56,62 @@ export class PathFilter {
     const isOfFound = (rule: Rule) => {
       return rule.isOf(found)
     }
-    const rule = this.ignoring.find(isOfFound)
-    if (!rule || this.takingOut.some(isOfFound)) {
+    if (!this.isOfIgnoring(found) || this.takingOut.some(isOfFound)) {
       return false
     }
     if (this.settings.printScanIgnored) {
+      // each rule by itself, to name the one: there is one
+      const rule = this.ignoring.find(isOfFound)!
       this.log(`Ignored by ${rule.said}: ${found.fspath}`)
     }
     return true
+  }
+}
+
+// Whether any of the rules is of what is found, without a test of each glob
+function matcherOfAnyRule(rules: readonly Rule[]): (found: Found) => boolean {
+  const globs = rules.flatMap(({ glob }) => {
+    return glob ?? []
+  })
+  const regexes = rules.filter(({ glob }) => {
+    return !glob
+  })
+  const isOfDirectory = matcherOfAnyGlob(globs)
+  const isOfFile = matcherOfAnyGlob(
+    globs.filter((glob) => {
+      return !glob.isOfDirectory
+    })
+  )
+  return (found) => {
+    const isOfGlob = found.isDirectory ? isOfDirectory : isOfFile
+    return (
+      isOfGlob(found.fspath) ||
+      regexes.some((rule) => {
+        return rule.isOf(found)
+      })
+    )
+  }
+}
+
+// One expression of the globs of names and one of those of paths, which match
+// what any of them does
+function matcherOfAnyGlob(globs: readonly ReadGlob[]): (fspath: string) => boolean {
+  // their own flags do not say the case: one that cannot be read has none
+  const flags = isWindows() ? 'i' : ''
+  const matchers = [true, false].flatMap((isName) => {
+    const sources = globs
+      .filter((glob) => {
+        return glob.isName === isName
+      })
+      .map(({ expression }) => {
+        return `(?:${expression.source})`
+      })
+    return sources.length ? [matcherOfExpression(new RegExp(sources.join('|'), flags), { isName })] : []
+  })
+  return (fspath) => {
+    return matchers.some((isOf) => {
+      return isOf(fspath)
+    })
   }
 }
 
@@ -71,6 +125,7 @@ function rulesOf({ ignore, ignoreRegex }: IndexBuild['settings']): Rule[] {
       return {
         said: `--ignore ${written}`,
         isNegated,
+        glob,
         isOf: ({ fspath, isDirectory }) => {
           return (isDirectory || !glob.isOfDirectory) && glob.isOf(fspath)
         },
