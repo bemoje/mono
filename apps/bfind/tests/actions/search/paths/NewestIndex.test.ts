@@ -1,7 +1,11 @@
 import { EventEmitter } from 'node:events'
 import { INDEX_LOCK_FILEPATH } from '../../../../src/constants'
 import { INDEX_LOG_FILEPATH } from '../../../../src/constants'
+import type { IndexRecipe } from '../../../../src/indexStore/IndexRecipe'
 import { NewestIndex } from '../../../../src/actions/search/paths/NewestIndex'
+import { indexRecipeOf } from '../../../../src/actions/buildIndex/indexRecipeOf'
+import { addIndexOptions } from '../../../../src/actions/buildIndex/addIndexOptions'
+import { Command } from '@bemoje/cli/Command'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
@@ -113,25 +117,44 @@ describe(NewestIndex.name, () => {
     expect(index.status()).toBeUndefined()
   })
 
-  it('should build anew with the options that the index was given, and name its root directories', async () => {
-    const given = ['--rootdirs', '/a', '--ignore', 'tmp/']
-    await saveIndex(testRecipe({ rootdirs: ['/a'] }, given), 1, [OLD])
+  it('should build anew with the options that the index was given, and name what it includes and does not ignore', async () => {
+    const given = ['--include', '/a', '--ignore', 'tmp/']
+    await saveIndex(testRecipe({ include: ['/a', '/tmp'], ignore: ['tmp/'] }, given), 1, [OLD])
     const index = open(0)
     expect(builds.words).toEqual([given])
-    expect(index.rootdirs()).toEqual(['/a'])
+    expect(index.includes()).toEqual(['/a'])
+  })
+
+  it('should build an index of before anew once, by the names of now, and not at the search after', async () => {
+    const recipe = testRecipe({}, ['--rootdirs', '/a'])
+    // the settings of then had other names
+    const before = { ...recipe, version: 2, settings: { rootdirs: ['/a'] }, defaults: { rootdirs: ['/a'] } }
+    await saveIndex(before as unknown as IndexRecipe, 1, [OLD])
+    open()
+    expect(builds.words).toEqual([['--without-default-include', '--include', '/a']])
+
+    // the build that those words start
+    const anew = indexRecipeOf({ cmd: addIndexOptions(new Command('index')), argv: builds.words[0] as string[] })
+    // the home directory is in neither
+    expect(anew.settings.include).toEqual([upath.resolve('/a')])
+    await saveIndex(anew, 2, [NEW])
+    builds.started[0].emit('exit', 0)
+    poll()
+    open()
+    expect(builds.started).toHaveLength(1)
   })
 
   it('should build anew when a default of the index is no longer that of the build', async () => {
     const recipe = testRecipe()
-    await saveIndex({ ...recipe, defaults: { ...recipe.defaults, rootdirs: ['/before'] } }, 1, [OLD])
+    await saveIndex({ ...recipe, defaults: { ...recipe.defaults, include: ['/before'] } }, 1, [OLD])
     open()
     expect(builds.words).toEqual([[]])
   })
 
-  it('should build with the defaults, and name no root directory, when there is no index', () => {
+  it('should build with the defaults, and name no include, when there is no index', () => {
     const index = open()
     expect(builds.words).toEqual([[]])
-    expect(index.rootdirs()).toEqual([])
+    expect(index.includes()).toEqual([])
   })
 
   it('should say that the index could not be built when the build fails, or cannot be started', () => {

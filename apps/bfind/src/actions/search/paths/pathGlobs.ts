@@ -1,5 +1,6 @@
 import type { SearchOptions } from '../SearchOptions'
 import type { ReadGlob } from '../../../util/readGlob'
+import { alternativesOfGlob } from '../../../util/alternativesOfGlob'
 import { hasWildcard } from '../../../util/hasWildcard'
 import { readGlob } from '../../../util/readGlob'
 import { splitNegation } from '../../../util/splitNegation'
@@ -16,16 +17,6 @@ export type PathGlobs = { wanted: PathGlob[][]; ignored: PathGlob[] }
 
 type Side = keyof PathGlobs
 
-// The `|` between alternatives. Within parentheses it is of the glob itself, as
-// in `@(a|b)`
-const ALTERNATIVE_SEPARATOR = /\|(?![^()]*\))/
-
-// A set of the separator or of a parenthesis is that character, and neither
-const SET_OF_SEPARATING = /\[[|()]\]/g
-
-// Stands for such a set while a glob is cut: no path has it
-const SET_MARK = '\0'
-
 // A set of one character, which is that character, any other set, or wildcards:
 // the slashes of `**` are cut with it
 const SET_OR_WILDCARDS = /\[([^\]!^])\]|\[[^\]]*\]|(?:\/?\*\*\/?|[!+@]\(|[*?{}()|,])+/g
@@ -40,11 +31,12 @@ const TEXT_END = '\0'
 export function pathGlobsOf({ glob = [], caseInsensitive }: SearchOptions): PathGlobs {
   const sided = glob.map((written): { side: Side; alternatives: PathGlob[] } => {
     const { pattern: unnegated, isNegated } = splitNegation(written)
-    const patterns = alternativesOfGlob(upath.toUnix(unnegated))
+    // each by itself: a share starts with two slashes
+    const patterns = alternativesOfGlob(unnegated).map(upath.toUnix)
     return {
       side: isNegated ? 'ignored' : 'wanted',
       alternatives: patterns.map((pattern) => {
-        return { ...readGlob(pattern, { nocase: caseInsensitive }), pattern }
+        return readPathGlob(pattern, { nocase: caseInsensitive })
       }),
     }
   })
@@ -60,18 +52,9 @@ export function pathGlobsOf({ glob = [], caseInsensitive }: SearchOptions): Path
   return { wanted: alternativesOf('wanted'), ignored: alternativesOf('ignored').flat() }
 }
 
-function alternativesOfGlob(glob: string): string[] {
-  const sets = glob.match(SET_OF_SEPARATING) ?? []
-  let restored = 0
-  return glob
-    .replaceAll(SET_OF_SEPARATING, SET_MARK)
-    .split(ALTERNATIVE_SEPARATOR)
-    .filter(Boolean)
-    .map((alternative) => {
-      return alternative.replaceAll(SET_MARK, () => {
-        return sets[restored++]
-      })
-    })
+/** Reads one alternative of a glob of the path: with forward slashes, and without `!`. */
+export function readPathGlob(pattern: string, { nocase }: { nocase?: boolean } = {}): PathGlob {
+  return { ...readGlob(pattern, { nocase }), pattern }
 }
 
 /**
@@ -79,9 +62,12 @@ function alternativesOfGlob(glob: string): string[] {
  * A path found has them as they are, and how much there is of them says how narrow the search is.
  */
 export function wantedLiteralsOf({ wanted }: PathGlobs): string[] {
-  return wanted.flat().flatMap(({ pattern }) => {
-    return hasWildcard(pattern) ? textsOf(pattern) : [pattern]
-  })
+  return wanted.flat().flatMap(literalsOf)
+}
+
+/** The texts that a glob is written with. */
+export function literalsOf({ pattern }: PathGlob): string[] {
+  return hasWildcard(pattern) ? textsOf(pattern) : [pattern]
 }
 
 function textsOf(pattern: string): string[] {

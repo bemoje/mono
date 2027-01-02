@@ -6,6 +6,10 @@ import upath from 'upath'
 
 const TRAILING_SLASHES = /\/+$/
 
+// Parentheses without alternatives, which names have, as the one of the 32-bit
+// programs of Windows. The library would match a path without them
+const PLAIN_PARENTHESES = /(?<![!@+*?[])\(((?:\[[()]\]|[^()|])*)\)/g
+
 /** A glob as it is read: its slashes say what it is of. */
 export type ReadGlob = {
   /** written with a trailing `/`: of directories only */
@@ -43,7 +47,9 @@ export function readGlob(pattern: string, { nocase = false }: { nocase?: boolean
 
 function expressionOf(pattern: string, { isBelowAny, nocase }: { isBelowAny: boolean; nocase: boolean }): RegExp {
   if (hasWildcard(pattern)) {
-    return picomatch.makeRe(isBelowAny ? `**/${pattern}` : pattern, { dot: true, nocase, nonegate: true })
+    const glob = pattern.replaceAll(PLAIN_PARENTHESES, '[(]$1[)]')
+    // posix: a set as `[!a]` is all but its characters
+    return picomatch.makeRe(isBelowAny ? `**/${glob}` : glob, { dot: true, nocase, nonegate: true, posix: true })
   }
   const start = isBelowAny ? '(?:^|/)' : '^'
   return new RegExp(`${start}${escapeRegExp(pattern)}$`, nocase ? 'i' : '')

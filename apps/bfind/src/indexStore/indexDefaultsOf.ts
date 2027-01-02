@@ -3,7 +3,7 @@ import type { IndexSettings } from './IndexSettings'
 import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import { expandedByPresets } from './expandedByPresets'
 import { indexOptionsOf } from './indexOptionsOf'
-import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
+import { indexSettingsOf } from './indexSettingsOf'
 
 /**
  * What an index is built with when nothing is said: what the options of the command that builds it have then, by the
@@ -16,8 +16,7 @@ export function indexDefaultsOf(cmd: ICommand): IndexSettings {
       return name === option.name
     })
   })
-  // the cast holds: the options are those the type is made of
-  return optionValuesOf(ofPresets, { defaultsOf: { cmd, options } }) as IndexSettings
+  return indexSettingsOf(ofPresets, cmd)
 }
 
 // None of a default that cannot be read: a build says why, and a search goes on

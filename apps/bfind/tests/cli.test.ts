@@ -5,6 +5,7 @@ import colors from 'ansi-colors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
+import { getHomeDirectory } from '@bemoje/os/getHomeDirectory'
 import { isWindows } from '@bemoje/os/isWindows'
 import { it } from 'vitest'
 import upath from 'upath'
@@ -336,7 +337,7 @@ describe('bfind with a config', () => {
     const [recipe, opts] = await builtBy(await withConfig({}))
     expect(recipe.given).toEqual([])
     expect(recipe.settings).toEqual(recipe.defaults)
-    expect(recipe.settings).toMatchObject({ rootdirsIncludePath: true, ignoreRegex: [] })
+    expect(recipe.settings).toMatchObject({ includePATH: true, ignoreRegex: [] })
     expect(recipe.settings.ignore).toContain('node_modules/')
     expect(opts).not.toMatchObject({ printScanErrors: true })
   })
@@ -350,52 +351,102 @@ describe('bfind with a config', () => {
       '--ignore',
       'tmp/',
       '!dist/',
-      '--no-rootdirs-include-path',
+      '--no-include-PATH',
       '--print-scan-ignored',
       '--counts'
     )
-    expect(recipe.defaults).toMatchObject({ ignore: ['dist/'], rootdirsIncludePath: true })
+    expect(recipe.defaults).toMatchObject({ ignore: ['dist/'], includePATH: true })
     expect(recipe.settings).toMatchObject({
       ignore: ['dist/', 'tmp/', '!dist/'],
-      rootdirsIncludePath: false,
+      includePATH: false,
     })
     expect(recipe.settings).not.toHaveProperty('caseInsensitive')
-    expect(recipe.given).toEqual(['--ignore', 'tmp/', '!dist/', '--no-rootdirs-include-path'])
+    expect(recipe.given).toEqual(['--ignore', 'tmp/', '!dist/', '--no-include-PATH'])
     expect(opts).toMatchObject({ printScanErrors: true, printScanIgnored: true, counts: true })
   })
 
-  it('should replace the root directories by those given, made absolute', async () => {
-    const [recipe] = await builtBy(await withConfig({}), '--rootdirs', 'src', '/b')
-    const rootdirs = [upath.resolve('src'), upath.resolve('/b')]
-    expect(recipe.settings.rootdirs).toEqual(rootdirs)
-    expect(recipe.given).toEqual(['--rootdirs', ...rootdirs])
+  it('should add the includes given to the home directory, made absolute, each alternative by itself', async () => {
+    const [recipe] = await builtBy(await withConfig({}), '--include', 'src|lib', '/b')
+    const given = ['src', 'lib', '/b'].map((dirpath) => {
+      return upath.resolve(dirpath)
+    })
+    expect(recipe.settings.include).toEqual([getHomeDirectory(), ...given])
+    expect(recipe.given).toEqual(['--include', ...given])
+  })
+
+  it('should write the includes in the config, which owns the list and replaces that of bfind', async () => {
+    const from = await withConfig({})
+    await from.parseArgv(['index', '--ignore', 'tmp/', '-s', 'plain']).execute()
+    expect(fs.readJsonSync(CONFIG_FILEPATH).defaults['bfind index'].include).toEqual([getHomeDirectory()])
+
+    const own = upath.resolve('/own')
+    const [recipe] = await builtBy(await withConfig({ defaults: { 'bfind index': { include: [own] } } }))
+    expect(recipe.settings.include).toEqual([own])
+  })
+
+  it.each([
+    [['--rootdirs', 'x'], 'Write --include for --rootdirs.'],
+    [['--rootdirs-include-path'], 'Write --include-PATH for --rootdirs-include-path.'],
+    [['--no-rootdirs-include-path'], 'Write --no-include-PATH for --no-rootdirs-include-path.'],
+    [['--include-path'], 'Write --include-PATH for --include-path.'],
+    [['--no-include-path'], 'Write --no-include-PATH for --no-include-path.'],
+  ])('should answer %j with what to write, and build nothing', async (words, answer) => {
+    const from = await withConfig({})
+    await expect(builtBy(from, ...words)).rejects.toThrow(answer)
+    expect(started.buildIndex).not.toHaveBeenCalled()
+  })
+
+  it('should say what to write for a flag that a preset holds in the wrong case', async () => {
+    const from = await withConfig({ presets: { 'bfind index': { bad: '--no-include-path' } } })
+    await expect(builtBy(from, '-p', 'bad')).rejects.toThrow('Write --no-include-PATH for --no-include-path.')
+  })
+
+  it.each(['', '|'])('should refuse the empty include %j, which names no directory', async (empty) => {
+    await expect(builtBy(await withConfig({}), '--include', empty)).rejects.toThrow('An include is empty')
+    const from = await withConfig({ defaults: { 'bfind index': { include: [empty] } } })
+    await expect(builtBy(from)).rejects.toThrow('An include is empty')
+  })
+
+  it('should refuse an include with !, on the command line, in the config and in a preset', async () => {
+    const message = 'An include has no !: write x in --ignore.'
+    await expect(builtBy(await withConfig({}), '--include', '/a|!x')).rejects.toThrow(message)
+    for (const config of [
+      { defaults: { 'bfind index': { include: ['!x'] } } },
+      { presets: { 'bfind index': { bad: '--include !x' } }, defaults: { 'bfind index': { presets: ['bad'] } } },
+    ]) {
+      const from = await withConfig(config)
+      await expect(builtBy(from)).rejects.toThrow(message)
+      const [printed] = (await printedBy(['config', 'check'], from))[0]
+      expect(String(printed)).toContain(message)
+      process.exitCode = undefined
+    }
   })
 
   it('should save the options of a build as a preset of it, and build by them when it is named', async () => {
     const from = await withConfig({})
-    await from.parseArgv(['index', '--ignore', 'tmp/', '--no-rootdirs-include-path', '-s', 'nightly']).execute()
+    await from.parseArgv(['index', '--ignore', 'tmp/', '--no-include-PATH', '-s', 'nightly']).execute()
     expect(fs.readJsonSync(CONFIG_FILEPATH).presets).toEqual({
-      'bfind index': { nightly: '--ignore tmp/ --no-rootdirs-include-path' },
+      'bfind index': { nightly: '--ignore tmp/ --no-include-PATH' },
     })
 
     const [recipe] = await builtBy(from, '-p', 'nightly')
 
-    expect(recipe.settings).toMatchObject({ rootdirsIncludePath: false })
+    expect(recipe.settings).toMatchObject({ includePATH: false })
     expect(recipe.settings.ignore).toEqual(expect.arrayContaining(['node_modules/', 'tmp/']))
     // what is named is in the words that a build anew is started with
-    expect(recipe.given).toEqual(['--without-default-presets', '--ignore', 'tmp/', '--no-rootdirs-include-path'])
-    expect(recipe.defaults.rootdirsIncludePath).toBe(true)
+    expect(recipe.given).toEqual(['--without-default-presets', '--ignore', 'tmp/', '--no-include-PATH'])
+    expect(recipe.defaults.includePATH).toBe(true)
   })
 
   it('should build by the default of --presets, which a build anew reads itself', async () => {
     const rootdir = upath.resolve('/src')
-    const presets = { 'bfind index': { mine: `--ignore tmp/ --rootdirs ${rootdir}` } }
+    const presets = { 'bfind index': { mine: `--ignore tmp/ --include ${rootdir}` } }
     const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['mine'] } } })
 
     const [recipe] = await builtBy(from, '--ignore', 'other/')
 
     expect(recipe.settings.ignore).toEqual(expect.arrayContaining(['node_modules/', 'tmp/', 'other/']))
-    expect(recipe.settings.rootdirs).toEqual([rootdir])
+    expect(recipe.settings.include).toEqual([getHomeDirectory(), rootdir])
     expect(recipe.given).toEqual(['--ignore', 'other/'])
     // an index of before the preset was changed is outdated by it
     expect(recipe.defaults.ignore).toContain('tmp/')
@@ -406,7 +457,7 @@ describe('bfind with a config', () => {
     'should build anew by what the index was built by, with a default of --presets: %j',
     async (words) => {
       const presets = {
-        'bfind index': { mine: '--ignore tmp/ --no-rootdirs-include-path', x: '--rootdirs src' },
+        'bfind index': { mine: '--ignore tmp/ --no-include-PATH', x: '--include src' },
       }
       const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['mine'] } } })
 
@@ -415,19 +466,19 @@ describe('bfind with a config', () => {
       vi.spyOn(process, 'cwd').mockReturnValue(upath.resolve('/elsewhere'))
       const [anew] = await builtBy(from, ...recipe.given)
 
-      expect(recipe.settings.rootdirsIncludePath).toBe(words.includes('x'))
+      expect(recipe.settings.includePATH).toBe(words.includes('x'))
       expect(anew).toEqual(recipe)
       expect(recipe.defaults).toEqual(indexDefaultsOf(from.commands.index))
     }
   )
 
-  it('should refuse a relative root directory of the default of --presets, and take it of one that is named', async () => {
-    const presets = { 'bfind index': { mine: '--rootdirs src' } }
+  it('should refuse a relative include of the default of --presets, and take it of one that is named', async () => {
+    const presets = { 'bfind index': { mine: '--include src' } }
     const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['mine'] } } })
 
-    await expect(builtBy(from)).rejects.toThrow('--rootdirs: Got `src`. Write it absolute')
+    await expect(builtBy(from)).rejects.toThrow('--include: Got `src`. Write it absolute')
     const [recipe] = await builtBy(from, '-p', 'mine')
-    expect(recipe.settings.rootdirs).toEqual([upath.resolve('src')])
+    expect(recipe.settings.include).toEqual([getHomeDirectory(), upath.resolve('src')])
   })
 
   it('should take the defaults of a build without those of presets that cannot be read', async () => {
@@ -444,9 +495,9 @@ describe('bfind with a config', () => {
   })
 
   it('should move a config of before, and build and search by what it said', async () => {
-    const rootdirs = [upath.resolve('/a')]
+    const include = [upath.resolve('/a')]
     const from = await withConfig({
-      rootdirs,
+      rootdirs: include,
       rootdirsIncludePATH: false,
       ignoreFilenamesGlob: ['*.log'],
       defaultPreset: '--interactive',
@@ -456,9 +507,10 @@ describe('bfind with a config', () => {
       reindexAfterMinutes: 5,
     })
     const [recipe] = await builtBy(from)
+    // the list is the config's own: the home directory is not added to it
     expect(recipe.defaults).toMatchObject({
-      rootdirs,
-      rootdirsIncludePath: false,
+      include,
+      includePATH: false,
       ignore: expect.arrayContaining(['node_modules/', '*.log']),
     })
     expect(from.parseArgv(['src']).opts).toMatchObject({
@@ -490,11 +542,49 @@ describe('bfind with a config', () => {
     expect(await printedBy(['shell', 'powershell'], from)).toEqual([[setupOf('powershell')]])
   })
 
+  it('should move the root directories that a preset of a build names, and add no home directory', async () => {
+    const [a, b] = [upath.resolve('/a'), upath.resolve('/b')]
+    const from = await withConfig({
+      presets: {
+        'bfind index': {
+          mine: `--rootdirs ${a} --no-rootdirs-include-path`,
+          b: `--rootdirs ${b}`,
+          c: '--ignore c',
+        },
+      },
+      defaults: { 'bfind index': { presets: ['mine'] } },
+    })
+    const [byDefault] = await builtBy(from)
+    expect(byDefault.settings).toMatchObject({ include: [a], includePATH: false })
+    expect(byDefault.defaults.include).toEqual([a])
+    const [named] = await builtBy(from, '-p', 'b')
+    expect(named.settings).toMatchObject({ include: [b], includePATH: true })
+    // the words that build it anew keep it out too
+    const [anew] = await builtBy(from, ...named.given)
+    expect(anew).toEqual(named)
+    // one that named none had the home directory, and has it still
+    const [other] = await builtBy(from, '-p', 'c')
+    expect(other.settings.include).toEqual([getHomeDirectory()])
+  })
+
+  it('should move the root directories and the ignore globs of a config of a build, which index the same', async () => {
+    const a = upath.resolve('/a')
+    const from = await withConfig({
+      defaults: { 'bfind index': { rootdirs: [a], rootdirsIncludePath: false, ignore: ['b|c (1)/', '*.d|e'] } },
+    })
+    const [recipe] = await builtBy(from)
+    expect(recipe.settings).toMatchObject({
+      include: [a],
+      includePATH: false,
+      ignore: ['b[|]c [(]1[)]/', '*.d|e'],
+    })
+  })
+
   it('should refuse a root directory of the config that is not absolute, naming it', async () => {
     for (const config of [{ defaults: { 'bfind index': { rootdirs: ['src/*'] } } }, { rootdirs: ['src/*'] }]) {
       const from = await withConfig(config)
       await expect(from.parseArgv(['index']).execute()).rejects.toThrow(
-        'defaults/bfind index/rootdirs: Got `src/*`. Write it absolute'
+        'defaults/bfind index/include: Got `src/*`. Write it absolute'
       )
       expect(fs.readJsonSync(CONFIG_FILEPATH)).toEqual(config)
       started.searchOnce.mockClear()

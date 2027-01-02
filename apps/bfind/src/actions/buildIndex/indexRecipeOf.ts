@@ -3,43 +3,48 @@ import type { ParsedOption } from '@bemoje/cli/ParsedOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { INDEX_VERSION } from '../../indexStore/INDEX_VERSION'
 import type { IndexRecipe } from '../../indexStore/IndexRecipe'
-import type { IndexSettings } from '../../indexStore/IndexSettings'
 import type { Option } from '@bemoje/cli/Option'
 import type { RunContext } from '@bemoje/cli/RunContext'
+import { alternativesOfGlob } from '../../util/alternativesOfGlob'
 import { defaultOf } from '@bemoje/cli/defaultOf'
 import { expandedByPresets } from '../../indexStore/expandedByPresets'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { indexDefaultsOf } from '../../indexStore/indexDefaultsOf'
 import { indexOptionsOf } from '../../indexStore/indexOptionsOf'
+import { indexSettingsOf } from '../../indexStore/indexSettingsOf'
 import { isAbsoluteGlob } from '../../util/isAbsoluteGlob'
-import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { parseOptions } from '@bemoje/cli/parseOptions'
-import { relativeRootdirProblems } from '../../util/relativeRootdirProblems'
+import { relativeIncludeProblems } from '../../util/relativeIncludeProblems'
 import { splitNegation } from '../../util/splitNegation'
 import upath from 'upath'
 import { toArgv } from '@bemoje/cli/toArgv'
 
+// The variables of before, each with that of now
+const RENAMED_VARIABLES: Readonly<Record<string, string>> = {
+  BFIND_INDEX_ROOTDIRS: 'BFIND_INDEX_INCLUDE',
+  BFIND_INDEX_ROOTDIRS_INCLUDE_PATH: 'BFIND_INDEX_INCLUDE_PATH',
+}
+
 /**
- * What the command line of a build says the index is built with. A relative root directory is made absolute: the
- * search that builds the index anew runs in another directory. Throws for a relative one of a value source, and for
- * a regex of one that is none.
+ * What the command line of a build says the index is built with. A relative include is made absolute: the
+ * search that builds the index anew runs in another directory. Throws for a relative one of a value source, for a
+ * regex of one that is none, and for a variable of before.
  */
 export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): IndexRecipe {
+  assertNoVariableOfBefore()
   const options = indexOptionsOf(cmd)
   const { given, byDefault, isWithoutDefault } = optionsOfBuild(
     cmd,
     parseOptions(argv, getCommandOptions(cmd)).options
   )
-  const ofIndex = ofOptions([...byDefault, ...given], options).map(withAbsoluteRootdirs)
+  const ofIndex = ofOptions([...byDefault, ...given], options).map(withAbsoluteIncludes)
   assertSourceValuesOfBuild(cmd, options, ofIndex)
   assertAbsoluteByDefault(byDefault)
-  // the cast holds: the options are those the type is made of
-  const settings = optionValuesOf(ofIndex, { defaultsOf: { cmd, options } }) as IndexSettings
   // not what the default of --presets brings: a build anew reads that itself
-  const kept = ofOptions(given, options).map(withAbsoluteRootdirs)
+  const kept = ofOptions(given, options).map(withAbsoluteIncludes)
   return {
     version: INDEX_VERSION,
-    settings,
+    settings: indexSettingsOf(ofIndex, cmd),
     defaults: indexDefaultsOf(cmd),
     given: [
       ...(isWithoutDefault ? ['--without-default-presets'] : []),
@@ -79,18 +84,29 @@ function ofOptions(given: readonly ParsedOption[], options: readonly Option[]): 
   })
 }
 
-function withAbsoluteRootdirs(given: ParsedOption): ParsedOption {
-  if (!isRootdirs(given)) {
+// each alternative by itself: the cwd is before every one
+function withAbsoluteIncludes(given: ParsedOption): ParsedOption {
+  if (!isInclude(given)) {
     return given
   }
-  const values = given.values.map((dirpath) => {
-    return isAbsoluteGlob(dirpath) ? dirpath : upath.resolve(asGlob(process.cwd()), dirpath)
+  const values = given.values.flatMap(alternativesOfGlob).map((include) => {
+    return isAbsoluteGlob(include) ? include : upath.resolve(asGlob(process.cwd()), include)
   })
   return { ...given, values }
 }
 
-function isRootdirs({ option }: ParsedOption): boolean {
-  return option.name === 'rootdirs'
+// Not set without a word: the index would hold other files
+function assertNoVariableOfBefore(): void {
+  const name = Object.keys(RENAMED_VARIABLES).find((variable) => {
+    return process.env[variable] !== undefined
+  })
+  if (name !== undefined) {
+    throw new CommandLineError([`The variable ${name} is not read: set ${RENAMED_VARIABLES[name]} in its place.`])
+  }
+}
+
+function isInclude({ option }: ParsedOption): boolean {
+  return option.name === 'include'
 }
 
 // Asked here and not of the options: a search reads what they have by default,
@@ -116,16 +132,16 @@ function assertSourceValuesOfBuild(
 }
 
 function assertionOfBuild({ name }: Option): Option['assertSourceValue'] {
-  if (name === 'rootdirs') {
-    return assertAbsoluteRootdirs
+  if (name === 'include') {
+    return assertAbsoluteIncludes
   }
   return name.endsWith('Regex') ? assertIgnoreRegexes : undefined
 }
 
 // as one of the config, a relative one would be another directory for each
 // search that builds the index
-function assertAbsoluteRootdirs(value: unknown): void {
-  const problems = relativeRootdirProblems(value as string[])
+function assertAbsoluteIncludes(value: unknown): void {
+  const problems = relativeIncludeProblems(value as string[])
   if (problems.length) {
     throw new Error(problems.join(' '))
   }
@@ -139,17 +155,17 @@ function assertIgnoreRegexes(value: unknown): void {
 
 // as one of the config too. Of presets that are named, it is as if typed
 function assertAbsoluteByDefault(byDefault: readonly ParsedOption[]): void {
-  const rootdirs = byDefault.filter(isRootdirs).flatMap(({ values }) => {
+  const includes = byDefault.filter(isInclude).flatMap(({ values }) => {
     return values
   })
-  const problems = relativeRootdirProblems(rootdirs)
+  const problems = relativeIncludeProblems(includes)
   if (problems.length) {
-    throw new CommandLineError([`The default of --presets names a preset with --rootdirs: ${problems.join(' ')}`])
+    throw new CommandLineError([`The default of --presets names a preset with --include: ${problems.join(' ')}`])
   }
 }
 
 // the directory as a glob that matches it alone, as its name may have the
 // syntax of one
 function asGlob(dirpath: string): string {
-  return dirpath.replaceAll(/[?*()[\]]/g, '[$&]')
+  return dirpath.replaceAll(/[?*()[\]|]/g, '[$&]')
 }

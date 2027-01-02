@@ -4,7 +4,7 @@ import type { ParsedInput } from '@bemoje/cli/ParsedInput'
 import type { SearchOptions } from './SearchOptions'
 import type { PresetParser } from '@bemoje/cli-config/PresetParser'
 import { assertSearchNumbers } from './assertSearchNumbers'
-import { hasStarOrQuestionMark } from '../../util/hasStarOrQuestionMark'
+import { hasWildcardInEach } from '../../util/hasWildcardInEach'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { partition } from 'es-toolkit/array/partition'
 import { promptOptionsOf } from './promptOptionsOf'
@@ -27,10 +27,11 @@ export function searchOptionsOf(
   return searchOptions
 }
 
-// Of the globs given without an option, those with a wildcard join the globs of
-// `--glob`, also a default of it. The others are found anywhere in the path
+// Of the globs given without an option, those with a wildcard in every
+// alternative join the globs of `--glob`, also a default of it. Each other has
+// an alternative that is found anywhere in the path
 function withArgumentGlobsSplit(options: Options, argumentGlobs: readonly string[]): Options {
-  const [withWildcard, anywhereGlobs] = partition(argumentGlobs, hasStarOrQuestionMark)
+  const [withWildcard, anywhereGlobs] = partition(argumentGlobs, hasWildcardInEach)
   return {
     ...options,
     ...(withWildcard.length > 0 && { glob: [...((options.glob ?? []) as string[]), ...withWildcard] }),

@@ -5,6 +5,7 @@ import { MIN_PATH_CHARS } from './constants'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { hasStarOrQuestionMark } from './util/hasStarOrQuestionMark'
 import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
+import { escapedAsGlob } from './util/escapedAsGlob'
 import { hasWildcard } from './util/hasWildcard'
 import { isAbsoluteGlob } from './util/isAbsoluteGlob'
 import { partition } from 'es-toolkit/array/partition'
@@ -24,9 +25,6 @@ const OF_NOTHING = '!**'
 
 // One before `(` is of the glob itself
 const NEGATED = /^!(?!\()/
-
-// What a glob reads as other than itself
-const SYNTAX = /[[(){}|"*?+,]/g
 
 // What the library reads another way than a glob says on its face: a quote, a
 // repeated group, and stars with more than a slash beside them
@@ -162,7 +160,7 @@ function globsOfPath(alternative: string): string[] | undefined {
     if (!isAbsoluteGlob(alternative)) {
       return [anywhere]
     }
-    const atStart = withBelow(`${escaped(alternative)}*`)
+    const atStart = withBelow(`${escapedAsGlob(alternative)}*`)
     return isAbsoluteAndBelow(alternative) ? [atStart, anywhere] : [atStart]
   }
   const glob = withoutGroups(alternative)
@@ -176,9 +174,9 @@ function globsOfPath(alternative: string): string[] | undefined {
   }
   // `**/` before it has the library match it again. An absolute one takes none
   if (!readGlob(alternative).isAbsolute) {
-    return [`**/${alternative}`]
+    return [`**/${glob}`]
   }
-  return hasWildcard(alternative) ? [alternative] : undefined
+  return hasWildcard(glob) ? [glob] : undefined
 }
 
 // Whether `glob`, as it is read now, is of what `alternative` was matched to
@@ -225,7 +223,7 @@ function globsOfName(alternative: string): string[] | undefined {
   if (isReadAlike(alternative, name)) {
     return [name]
   }
-  return alternative.includes('/') ? undefined : [`**/${alternative}`]
+  return alternative.includes('/') ? undefined : [`**/${name}`]
 }
 
 // A file, or a directory above it
@@ -234,9 +232,5 @@ function withBelow(glob: string): string {
 }
 
 function anyWith(text: string): string {
-  return `*${escaped(text)}*`
-}
-
-function escaped(text: string): string {
-  return text.replaceAll(SYNTAX, '[$&]')
+  return `*${escapedAsGlob(text)}*`
 }

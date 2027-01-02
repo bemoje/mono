@@ -129,7 +129,7 @@ describe(isIndexOutdated.name, () => {
 
   it.each([
     ['a list', { ignore: ['*.ts'] }],
-    ['the roots', { rootdirs: ['/elsewhere'] }],
+    ['the roots', { include: ['/elsewhere'] }],
   ])('should be outdated when the default of %s is no longer that of the build', (_what, changed) => {
     expect(isIndexOutdated(10, { ...defaults, ...changed }, makeIndex('1'))).toBe(true)
   })
@@ -156,7 +156,7 @@ describe(isIndexOutdated.name, () => {
   })
 
   it('should be outdated for an index of the shape before, which has no defaults', () => {
-    const dirpath = makeIndex('1', true, { rootdirs: ['/a'], caseInsensitive: true })
+    const dirpath = makeIndex('1', true, { include: ['/a'], caseInsensitive: true })
     expect(isIndexOutdated(10, defaults, dirpath)).toBe(true)
     expect(readIndexRecipe(dirpath).given).toBeUndefined()
   })
@@ -168,12 +168,30 @@ describe(wordsToBuildAnew.name, () => {
   }
 
   it('should give the options that the index was given', () => {
-    const given = ['--ignore', 'tmp/', '!.git/', '--no-rootdirs-include-path']
+    const given = ['--ignore', 'tmp/', '!.git/', '--no-include-PATH']
     expect(wordsOf(given)).toEqual(given)
   })
 
   it('should drop those that the options of now cannot read', () => {
-    expect(wordsOf(['--gone', 'x', '--rootdirs', '/a', '--no-rootdirs'])).toEqual(['--rootdirs', '/a'])
+    // also one that is gone, which a build answers with what to write
+    expect(wordsOf(['--gone', 'x', '--include', '/a', '--rootdirs', '/b', '--no-include'])).toEqual([
+      '--include',
+      '/a',
+    ])
+  })
+
+  it('should give those of an index of before by the names of now, and a `|` of it as the character', () => {
+    const given = ['--rootdirs=/a|b', '--no-rootdirs-include-path', '--ignore', 'c|d', '!*.log|e']
+    const before = { ...testRecipe({}, given), version: 2 }
+    expect(wordsToBuildAnew(makeIndex('1', true, before), testIndexOptions())).toEqual([
+      '--without-default-include',
+      '--include',
+      '/a[|]b',
+      '--no-include-PATH',
+      '--ignore',
+      'c[|]d',
+      '!*.log|e',
+    ])
   })
 
   it('should give none for an index of the shape before', () => {

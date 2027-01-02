@@ -53,7 +53,7 @@ describe(movedSearchGiven.name, () => {
     // a glob to the library alone, which would else be an exact name
     [`-f '(b+'`, '--glob **/(b+'],
     // a repeated group is no plain parentheses, and a name may end in a dot
-    [`-f '(b)+'`, '--glob **/(b)+'],
+    [`-f '(b)+'`, '--glob **/+(b)'],
     [`-b '.env.'`, '--glob *.env[.]*'],
     // the library found no name by this
     [`-b 'a*/**'`, '--glob !**'],

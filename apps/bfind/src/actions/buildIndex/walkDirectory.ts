@@ -18,14 +18,16 @@ const MEMORY_ALARM_PERCENT = 85
 /**
  * Adds to the build every path in the directory and below it that is no directory, nor a link to one or to nothing,
  * and that the filter lets through. Goes into no link, nor into a directory that it is in already, as where a volume
- * is mounted inside itself. Logs how far it is, and what could not be read.
+ * is mounted inside itself, nor into one of those that are walked by themselves. Logs how far it is, and what could
+ * not be read.
  */
-export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void> {
+export function walkDirectory(
+  build: IndexBuild,
+  dirpath: string,
+  walkedApart: ReadonlySet<string> = new Set()
+): Promise<void> {
   const { settings, filter, log } = build
   const root = upath.toUnix(dirpath)
-  if (!filter.dir(root)) {
-    return Promise.resolve()
-  }
   return new Promise((resolve, reject) => {
     const isLoop = createLoopDetector(root)
     const walker = walkdir(root, {
@@ -42,7 +44,7 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
       try {
         const fspath = upath.toUnix(found)
         if (stat.isDirectory()) {
-          if (!filter.dir(fspath) || isLoop(fspath, stat)) {
+          if (walkedApart.has(fspath) || !filter.dir(fspath) || isLoop(fspath, stat)) {
             walker.ignore(found)
           }
         } else if (!stat.isSymbolicLink() || leadsToFile(found)) {

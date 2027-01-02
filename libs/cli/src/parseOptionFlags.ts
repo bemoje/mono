@@ -1,4 +1,4 @@
-import type { CamelCase } from 'type-fest'
+import type { CamelCase } from './internal/options/CamelCase'
 import type { OptionUsage } from './types/OptionUsage'
 
 /**

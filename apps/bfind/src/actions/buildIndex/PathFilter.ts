@@ -1,4 +1,5 @@
 import type { IndexBuild } from './IndexBuild'
+import { alternativesOfGlob } from '../../util/alternativesOfGlob'
 import { isWindows } from '@bemoje/os/isWindows'
 import { readGlob } from '../../util/readGlob'
 import { splitNegation } from '../../util/splitNegation'
@@ -63,16 +64,18 @@ export class PathFilter {
 function rulesOf({ ignore, ignoreRegex }: IndexBuild['settings']): Rule[] {
   // as the platform names its files
   const nocase = !!isWindows()
-  const ofGlobs = ignore.map((written): Rule => {
+  const ofGlobs = ignore.flatMap((written) => {
     const { pattern, isNegated } = splitNegation(written)
-    const glob = readGlob(pattern, { nocase })
-    return {
-      said: `--ignore ${written}`,
-      isNegated,
-      isOf: ({ fspath, isDirectory }) => {
-        return (isDirectory || !glob.isOfDirectory) && glob.isOf(fspath)
-      },
-    }
+    return alternativesOfGlob(pattern).map((alternative): Rule => {
+      const glob = readGlob(alternative, { nocase })
+      return {
+        said: `--ignore ${written}`,
+        isNegated,
+        isOf: ({ fspath, isDirectory }) => {
+          return (isDirectory || !glob.isOfDirectory) && glob.isOf(fspath)
+        },
+      }
+    })
   })
   const ofRegexes = ignoreRegex.map((written): Rule => {
     const { pattern, isNegated } = splitNegation(written)

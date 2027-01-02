@@ -297,11 +297,11 @@ describe(interactiveSearch.name, () => {
     })
 
     it('should say that nothing is indexed in the directory searched, naming -c', async () => {
-      await saveIndex(testRecipe({ rootdirs: [`${root}/docs`] }), Date.now() + 1000, FSPATHS)
+      await saveIndex(testRecipe({ include: [`${root}/docs`] }), Date.now() + 1000, FSPATHS)
       const { prompt, options } = open('docs -c nowhere')
       expect(options()).toEqual([])
       expect(prompt.opts.noMatches()).toBe(
-        `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in the rootdirs of the index: ${root}/docs`
+        `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in the includes of the index: ${root}/docs`
       )
     })
 

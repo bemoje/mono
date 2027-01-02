@@ -10,6 +10,7 @@ import { failFsCall } from '../../helpers/failFsCall'
 import { failRealpath } from '../../helpers/failRealpath'
 import { findIndexes } from '../../../src/indexStore/findIndexes'
 import fs from 'fs-extra'
+import nodeFs from 'node:fs'
 import { isIndexBeingBuilt } from '../../../src/indexStore/isIndexBeingBuilt'
 import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
@@ -33,8 +34,8 @@ describe(buildIndex.name, () => {
     'bin/tool.sh': '',
   })
   const SETTINGS = {
-    rootdirs: [root],
-    rootdirsIncludePath: false,
+    include: [root],
+    includePATH: false,
     ignore: ['bin/'],
   }
   const INDEXED = ['Makefile', 'a.ts', 'node_modules/pkg/index.js', 'src/b.ts', 'src/c.md']
@@ -75,13 +76,13 @@ describe(buildIndex.name, () => {
       .sort()
   }
 
-  it('should index the files of the root directories, without what is ignored', async () => {
+  it('should index the files of what is included, without what is ignored', async () => {
     await build()
     expect(indexed()).toEqual(INDEXED)
   })
 
   it('should save the files in the order of the index, not in that of the walks', async () => {
-    await build({ rootdirs: [`${root}/node_modules/pkg`, `${root}/src`] })
+    await build({ include: [`${root}/node_modules/pkg`, `${root}/src`] })
     const saved = fs.readJsonSync(upath.join(findIndexes()[0], FILE_LIST_FILENAME))
     expect(saved).toEqual([`${root}/src/b.ts`, `${root}/src/c.md`, `${root}/node_modules/pkg/index.js`])
   })
@@ -110,25 +111,49 @@ describe(buildIndex.name, () => {
     expect(summary).not.toHaveProperty('fileTypes')
   })
 
+  it('should index an include below a directory that is ignored or cannot be read, and each file once', async () => {
+    const include = [root, `${root}/src`, `${root}/node_modules/pkg`]
+    await build({ include })
+    expect(indexed()).toEqual(INDEXED)
+
+    await build({ include, ignore: ['bin/', 'src/'] })
+    expect(indexed()).toEqual(['Makefile', 'a.ts', 'node_modules/pkg/index.js'])
+
+    await build({ include, ignore: ['bin/', root] })
+    expect(indexed()).toEqual(['node_modules/pkg/index.js', 'src/b.ts', 'src/c.md'])
+
+    const { readdir } = nodeFs
+    vi.spyOn(nodeFs, 'readdir').mockImplementation(((dirpath: string, done: (error: Error) => void) => {
+      if (upath.toUnix(dirpath) === `${root}/node_modules`) {
+        done(new Error('EPERM'))
+      } else {
+        readdir(dirpath, done as never)
+      }
+    }) as never)
+    await build({ include }, { printScanErrors: true })
+    expect(printed.out).toContainEqual(expect.stringContaining('Failed to read path'))
+    expect(indexed()).toEqual(INDEXED)
+  })
+
   it('should index a directory once that is a root twice, also as a glob', async () => {
-    await build({ rootdirs: [root, `${upath.dirname(root)}/${upath.basename(root)}*`] })
+    await build({ include: [root, `${upath.dirname(root)}/${upath.basename(root)}*`] })
     expect(indexed()).toEqual(INDEXED)
   })
 
   it('should index the files of the PATH too when asked to', async () => {
     vi.stubEnv('PATH', `${root}/bin`)
     await build({
-      rootdirs: [`${root}/src`],
+      include: [`${root}/src`],
       ignore: [],
-      rootdirsIncludePath: true,
+      includePATH: true,
     })
     expect(indexed()).toEqual(['bin/tool.sh', 'src/b.ts', 'src/c.md'])
   })
 
   it.each(['EACCES', 'EPERM'])(
-    'should index the other rootdirs when one cannot be read (%s), and say which and why only when asked to',
+    'should index the other includes when one cannot be read (%s), and say which and why only when asked to',
     async (code) => {
-      const settings = { rootdirs: [`${root}/src`, `${root}/node_modules`] }
+      const settings = { include: [`${root}/src`, `${root}/node_modules`] }
       failRealpath(`${root}/node_modules`, code)
       await build(settings)
       expect(indexed()).toEqual(['src/b.ts', 'src/c.md'])
@@ -137,32 +162,32 @@ describe(buildIndex.name, () => {
       printed.out = []
       await build(settings, { printScanErrors: true })
       expect(printed.out).toEqual([
-        `Left out of rootdirs: ${code}: cannot resolve ${root}/node_modules`,
+        `Left out of the includes: ${code}: cannot resolve ${root}/node_modules`,
         expect.objectContaining({ filesIndexed: 2 }),
       ])
     }
   )
 
-  it('should tell of a rootdirs entry on a share that cannot be reached', async () => {
-    const rootdirs = [`${root}/src`, `${root}/unreachable`]
+  it('should tell of an include on a share that cannot be reached', async () => {
+    const include = [`${root}/src`, `${root}/unreachable`]
     failRealpath(`${root}/unreachable`, 'UNKNOWN')
-    await build({ rootdirs }, { printScanErrors: true })
+    await build({ include }, { printScanErrors: true })
     expect(printed.out).toEqual([
-      `Left out of rootdirs: UNKNOWN: cannot resolve ${root}/unreachable`,
+      `Left out of the includes: UNKNOWN: cannot resolve ${root}/unreachable`,
       expect.objectContaining({ filesIndexed: 2 }),
     ])
   })
 
-  it('should say nothing of a rootdirs entry that is a glob, a file or not there', async () => {
-    const rootdirs = [`${root}/sr*`, `${root}/{bin,src}`, `${root}/a.ts`, `${root}/nosuch`]
-    await build({ rootdirs }, { printScanErrors: true })
+  it('should say nothing of an include that is a glob, a file or not there', async () => {
+    const include = [`${root}/sr*`, `${root}/{bin,src}`, `${root}/a.ts`, `${root}/nosuch`]
+    await build({ include }, { printScanErrors: true })
     expect(printed.out).toEqual([expect.objectContaining({ filesIndexed: 2 })])
   })
 
   it.each(['EACCES', 'EPERM', 'EBUSY', 'UNKNOWN'])(
     'should index the other matches of a glob when one cannot be read (%s), and say which and why only when asked to',
     async (code) => {
-      const settings = { rootdirs: [`${root}/*`] }
+      const settings = { include: [`${root}/*`] }
       failRealpath(`${root}/node_modules`, code)
       await build(settings)
       expect(indexed()).toEqual(['src/b.ts', 'src/c.md'])
@@ -171,14 +196,14 @@ describe(buildIndex.name, () => {
       printed.out = []
       await build(settings, { printScanErrors: true })
       expect(printed.out).toEqual([
-        `Left out of rootdirs: ${code}: cannot resolve ${root}/node_modules`,
+        `Left out of the includes: ${code}: cannot resolve ${root}/node_modules`,
         expect.objectContaining({ filesIndexed: 2 }),
       ])
     }
   )
 
   it('should name a directory that a glob cannot list, only when asked to', async () => {
-    const settings = { rootdirs: [`${root}/src`, `${root}/node_modules/*`] }
+    const settings = { include: [`${root}/src`, `${root}/node_modules/*`] }
     failFsCall('readdirSync', `${root}/node_modules`, 'EPERM')
     await build(settings)
     expect(indexed()).toEqual(['src/b.ts', 'src/c.md'])
@@ -187,35 +212,35 @@ describe(buildIndex.name, () => {
     printed.out = []
     await build(settings, { printScanErrors: true })
     expect(printed.out).toEqual([
-      `Left out of rootdirs: EPERM: cannot read ${root}/node_modules`,
+      `Left out of the includes: EPERM: cannot read ${root}/node_modules`,
       expect.objectContaining({ filesIndexed: 2 }),
     ])
   })
 
   it('should fail when a directory that a glob lists fails in a way that is not expected', async () => {
     failFsCall('readdirSync', `${root}/node_modules`, 'EIO')
-    await expect(build({ rootdirs: [`${root}/node_modules/*`] })).rejects.toThrow('EIO')
+    await expect(build({ include: [`${root}/node_modules/*`] })).rejects.toThrow('EIO')
   })
 
   it('should leave out without a word a match whose path is too long to follow', async () => {
     failRealpath(`${root}/node_modules`, 'ENAMETOOLONG')
-    await build({ rootdirs: [`${root}/*`] }, { printScanErrors: true })
+    await build({ include: [`${root}/*`] }, { printScanErrors: true })
     expect(printed.out).toEqual([expect.objectContaining({ filesIndexed: 2 })])
   })
 
-  it('should tell once of a directory that rootdirs names and a glob matches', async () => {
-    const rootdirs = [`${root}/node_modules`, `${root}/*`, `${root}/node_modules/`]
+  it('should tell once of a directory that an include names and a glob matches', async () => {
+    const include = [`${root}/node_modules`, `${root}/*`, `${root}/node_modules/`]
     failRealpath(`${root}/node_modules`, 'EPERM')
-    await build({ rootdirs }, { printScanErrors: true })
+    await build({ include }, { printScanErrors: true })
     expect(printed.out).toEqual([
-      `Left out of rootdirs: EPERM: cannot resolve ${root}/node_modules`,
+      `Left out of the includes: EPERM: cannot resolve ${root}/node_modules`,
       expect.objectContaining({ filesIndexed: 2 }),
     ])
   })
 
-  it('should fail when a rootdirs entry fails in a way that is not expected', async () => {
+  it('should fail when an include fails in a way that is not expected', async () => {
     failRealpath(`${root}/nosuch`, 'EIO')
-    await expect(build({ rootdirs: [`${root}/nosuch`] }, { printScanErrors: true })).rejects.toThrow('EIO')
+    await expect(build({ include: [`${root}/nosuch`] }, { printScanErrors: true })).rejects.toThrow('EIO')
   })
 
   it('should not build while the index is being built already', async () => {

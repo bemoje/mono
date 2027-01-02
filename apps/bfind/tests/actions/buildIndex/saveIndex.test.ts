@@ -39,7 +39,7 @@ function failFsPromise(method: 'writeFile' | 'rename', failingName: string): voi
 
 describe(saveIndex.name, () => {
   it('should write the paths and the recipe to a directory named by when the build started', async () => {
-    const recipe = testRecipe({ rootdirs: ['/a'] }, ['--rootdirs', '/a'])
+    const recipe = testRecipe({ include: ['/a'] }, ['--include', '/a'])
     const dirpath = await saveIndex(recipe, 1234, ['/a/b.ts', '/a/c d.ts'])
     expect(dirpath).toBe(upath.join(INDEX_DATA_DIRPATH, '1234'))
     expect(fs.readdirSync(dirpath).sort()).toEqual([INDEX_CONFIG_FILENAME, FILE_LIST_FILENAME].sort())

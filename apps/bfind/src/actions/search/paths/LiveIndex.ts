@@ -11,8 +11,8 @@ export interface LiveIndex {
   status(): string | undefined
   /** Whether the last build of the index failed. */
   failed(): boolean
-  /** The root directories of the index that is searched, none while there is no index. */
-  rootdirs(): readonly string[]
+  /** The includes of the index that is searched, none while there is no index. */
+  includes(): readonly string[]
   /** Stops looking for a newer index. */
   close(): void
 }

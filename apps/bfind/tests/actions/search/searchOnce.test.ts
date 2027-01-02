@@ -132,12 +132,12 @@ describe(searchOnce.name, () => {
   })
 
   it('should tell on stderr that nothing is indexed in the current working directory, and name -c', async () => {
-    await saveIndex(testRecipe({ rootdirs: [`${root}/docs`] }), Date.now(), [`${root}/docs/guide.md`])
+    await saveIndex(testRecipe({ include: [`${root}/docs`] }), Date.now(), [`${root}/docs/guide.md`])
     process.chdir(cwdBefore)
     await search({ anywhereGlobs: ['guide'], cwd: `${root}/nowhere` })
     expect(printed.out).toEqual([])
     expect(printed.err).toEqual([
-      `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in the rootdirs of the index: ${root}/docs`,
+      `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in the includes of the index: ${root}/docs`,
     ])
     expect(process.exitCode).toBe(1)
   })

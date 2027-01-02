@@ -1,5 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { parseOptionFlags } from '../src/parseOptionFlags'
 
@@ -7,6 +8,12 @@ describe(parseOptionFlags.name, () => {
   it('should parse a boolean flag', () => {
     const result = parseOptionFlags('-v, --verbose')
     expect(result).toEqual({ short: 'v', long: 'verbose', name: 'verbose', argName: undefined })
+  })
+
+  it('should keep the capitals of a long flag in the name, and type it so', () => {
+    const { name } = parseOptionFlags('--include-PATH')
+    expect(name).toBe('includePATH')
+    expectTypeOf(name).toEqualTypeOf<'includePATH'>()
   })
 
   it('should parse an option without a short flag', () => {

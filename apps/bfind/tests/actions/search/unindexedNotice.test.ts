@@ -6,7 +6,7 @@ import { unindexedNotice } from '../../../src/actions/search/unindexedNotice'
 import upath from 'upath'
 
 /** An index that gives the paths for any search. */
-function indexOf(paths: string[] | undefined, rootdirs: string[]): LiveIndex {
+function indexOf(paths: string[] | undefined, includes: string[]): LiveIndex {
   return {
     search: () => {
       return paths
@@ -17,8 +17,8 @@ function indexOf(paths: string[] | undefined, rootdirs: string[]): LiveIndex {
     failed: () => {
       return false
     },
-    rootdirs: () => {
-      return rootdirs
+    includes: () => {
+      return includes
     },
     close: () => {},
   }
@@ -27,9 +27,9 @@ function indexOf(paths: string[] | undefined, rootdirs: string[]): LiveIndex {
 describe(unindexedNotice.name, () => {
   const start = `Nothing is indexed in ${upath.resolve('docs')}. Search another directory with -c <dir>`
 
-  it('should name the root directories of the index', () => {
+  it('should name what the index includes', () => {
     expect(unindexedNotice(indexOf([], ['/a', '/b']), { cwd: 'docs' })).toBe(
-      `${start}, in the rootdirs of the index: /a, /b`
+      `${start}, in the includes of the index: /a, /b`
     )
   })
 

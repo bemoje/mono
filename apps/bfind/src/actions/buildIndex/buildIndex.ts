@@ -5,15 +5,15 @@ import { acquireIndexLock } from '../../indexStore/acquireIndexLock'
 import { addFilesOfPATH } from './addFilesOfPATH'
 import { inIndexOrder } from './inIndexOrder'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
-import { resolveRootdirs } from './resolveRootdirs'
+import { resolveIncludes } from './resolveIncludes'
 import { saveIndex } from './saveIndex'
 import { summarizeBuild } from './summarizeBuild'
 import { walkDirectory } from './walkDirectory'
 
-const ROOTDIRS_WALKED_AT_ONCE = 3
+const INCLUDES_WALKED_AT_ONCE = 3
 
 /**
- * Builds the index anew: walks the root directories, saves the paths found with the recipe and prints what it did.
+ * Builds the index anew: walks the included directories, saves the paths found with the recipe and prints what it did.
  */
 export async function buildIndex(
   recipe: IndexRecipe,
@@ -44,13 +44,15 @@ export async function buildIndex(
       fspaths: [],
       fileExtensions: opts.counts ? {} : undefined,
     }
+    const included = resolveIncludes(build)
+    const walkedApart = new Set(included)
     const walk = limitAsync((dirpath: string) => {
-      return walkDirectory(build, dirpath)
-    }, ROOTDIRS_WALKED_AT_ONCE)
-    await Promise.all(resolveRootdirs(build).map(walk))
+      return walkDirectory(build, dirpath, walkedApart)
+    }, INCLUDES_WALKED_AT_ONCE)
+    await Promise.all(included.map(walk))
     // the walks find the files in the order that the disk answers in
     build.fspaths = inIndexOrder(build.fspaths)
-    if (settings.rootdirsIncludePath) {
+    if (settings.includePATH) {
       addFilesOfPATH(build)
     }
     const indexDirpath = await saveIndex(recipe, startedAt, build.fspaths)

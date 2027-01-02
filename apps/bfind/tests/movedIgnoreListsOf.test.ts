@@ -29,6 +29,16 @@ describe(movedIgnoreListsOf.name, () => {
     ['ignoreDirnamesGlob', '**/a', ['a/']],
     ['ignoreFilenamesGlob', 'x/**', ['x']],
     ['ignoreFilepathsGlob', '**', ['**']],
+    // a `|` that was a character stays one, and of what was either each is moved
+    ['ignoreDirnamesGlob', 'a|b', ['a[|]b/']],
+    ['ignoreDirpathsGlob', '**/a|C:/b', ['**/a/', 'C:/b/']],
+    // a `**` after the first took no slash
+    ['ignoreDirpathsGlob', '**/a|**/b', ['**/a/', '?:/b/']],
+    ['ignoreDirnamesGlob', '{a,b}|**/c', ['{a,b}/']],
+    ['ignoreDirpathsGlob', '**/a|b', ['**/a/']],
+    ['ignoreDirpathsGlob', 'src|lib', []],
+    ['ignoreFilenamesGlob', '*.log|*.tmp', ['*.log', '*.tmp']],
+    ['ignoreFileExtensionsGlob', 'js|ts', ['?*.js[|]ts']],
     // plain parentheses were a group
     ['ignoreDirpathsGlob', 'C:/Program Files (x86)', ['C:/Program Files x86/']],
     ['ignoreFilenamesGlob', 'a(1)', ['a1']],
@@ -50,6 +60,7 @@ describe(movedIgnoreListsOf.name, () => {
 
   it.each([
     ['ignoreDirpathsGlob', ['C:\\a'], 'backslash'],
+    ['ignoreDirnamesGlob', ['x[a|b]'], 'a set with a |'],
     ['ignoreFilenamesGlob', ['a/b'], 'of a path now'],
     ['ignoreDirnamesGlob', ['**/!a'], 'of a path now'],
     ['ignoreFilepathsGlob', ['*/tmp'], 'neither absolute nor starts with'],
@@ -90,10 +101,10 @@ describe(movedIgnoreListsOf.name, () => {
     }
   )
 
-  it('should move a negated set of directories, and a !! of the first layout', () => {
+  it('should move a negated set of directories, which was of its characters and `!`, and a !! of the first layout', () => {
     const lists = { ignoreDirnamesGlob: ['[!a]x', '!!b', '!(c)'] }
     const moved = movedIgnoreListsOf(lists, { namesAtTop: ['ignoreDirnamesGlob'] })
-    expect(moved).toMatchObject({ ignore: ['[!a]x/', 'b/', '!(c)/'], problems: [] })
+    expect(moved).toMatchObject({ ignore: ['[a!]x/', 'b/', '!(c)/'], problems: [] })
   })
 
   it.each([

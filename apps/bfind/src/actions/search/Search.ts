@@ -10,6 +10,7 @@ import { pathAnywhereGlobsOf } from './paths/pathAnywhereGlobs'
 import { pathRegexProblem } from './paths/pathRegexes'
 import { placedTermOf } from './content/contentTerms'
 import { regexProblem } from './content/contentTerms'
+import { literalsOf } from './paths/pathGlobs'
 import { wantedLiteralsOf } from './paths/pathGlobs'
 
 /** What a search found. */
@@ -88,5 +89,10 @@ export class Search {
 }
 
 function wantedTextsOf(options: SearchOptions): string[] {
-  return [...pathAnywhereGlobsOf(options).wanted, ...wantedLiteralsOf(pathGlobsOf(options))]
+  const ofAnywhere = pathAnywhereGlobsOf(options)
+    .wanted.flat()
+    .flatMap((alternative) => {
+      return typeof alternative === 'string' ? [alternative] : literalsOf(alternative)
+    })
+  return [...ofAnywhere, ...wantedLiteralsOf(pathGlobsOf(options))]
 }

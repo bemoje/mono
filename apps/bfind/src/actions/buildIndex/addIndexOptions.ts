@@ -1,5 +1,6 @@
 import type { Command } from '@bemoje/cli/Command'
 import { getHomeDirectory } from '@bemoje/os/getHomeDirectory'
+import { includeOf } from '../../util/includeOf'
 import { isWindows } from '@bemoje/os/isWindows'
 import upath from 'upath'
 
@@ -27,16 +28,17 @@ const WINDOWS_SYSTEM_GLOBS = [
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- whatever the command has already
 export function addIndexOptions<T extends Command<any, any, any, any>>(cmd: T): T {
   cmd
-    .addOption('--rootdirs [globs...]', {
+    .addOption('--include [globs...]', {
       group: 'Scan',
-      description:
-        'The directories to index, as globs: a path is one too, unless its name has glob syntax, as `[1]`.',
+      description: 'Globs of the directories to index. --ignore leaves one out, also your home directory.',
+      addsToDefault: true,
       defaultValue: [upath.normalizeSafe(getHomeDirectory())],
       defaultValueDescription: 'your home directory',
+      normalizeValue: includeOf,
     })
-    .addOption('--rootdirs-include-path', {
+    .addOption('--include-PATH', {
       group: 'Scan',
-      description: 'Also the files directly in the directories of PATH, not those below them.',
+      description: 'Also the files directly in the directories of the PATH environment variable.',
       defaultValue: true,
     })
 
@@ -62,6 +64,9 @@ export function addIndexOptions<T extends Command<any, any, any, any>>(cmd: T): 
       group: 'Scan',
       description: 'Tell of the files and directories that are ignored.',
     })
+    // given by what named root directories before, which were in place of the
+    // default: an index that is built anew, or a preset
+    .addOption('--without-default-include', { hideFromHelp: true })
     // given to a build anew of an index whose presets were named: its words
     // have what those held
     .addOption('--without-default-presets', { hideFromHelp: true, hideFromConfig: true })
