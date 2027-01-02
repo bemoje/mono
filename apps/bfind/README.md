@@ -141,13 +141,15 @@ Every option that the config can set has a variable too: `BFIND_`, the command t
 `bfind index` builds it, and has the options of what is indexed ([`bfind index`](#bfind-index)).
 
 - An include in the config is absolute, on Windows with its drive, as a search in any directory builds the index by it: one that is not is an error. One after `--include` may be relative to the current directory, and is kept absolute.
-- `--include` adds to its default, your home directory. To leave the home directory out, ignore it: `--ignore C:/Users/you`. An included directory that is ignored is not walked ([what is ignored](#what-is-ignored)).
+- `--include` adds to its default, your home directory. To leave the home directory out, ignore it: `--ignore C:/Users/you`.
+- In whatever order they are typed, `--include` says what is walked, `--ignore` takes out of it, and `!` in `--ignore` puts back. So an included directory that an ignore glob is of is not walked. One below an ignored directory is: `--ignore C:/Users/you --include C:/Users/you/repos` indexes `repos`.
+- A glob of `--include` is of the directories that it is of in `--ignore`, with two exceptions: a group in parentheses holds no `/` (write `{a/b,c}`), and `[id]` is not also the name `[id]` (write `[[]id]`).
 - The index keeps the options given, those of the presets that are named too: a search that builds it anew uses them. `bfind index` without them builds with the defaults again.
 - It is out of date when it is older than the `--reindex-after-minutes <n>` of the search (10; zero: at every search; in the prompt, a preset can say it), when a default of `bfind index`, as the config, a variable or a preset of the default of `--presets` says it, is no longer what it was when it was built, or when an earlier version of bfind built it that finds files otherwise. The search uses it until the new one is built, and goes on with it when that fails.
 - Every file is indexed by each path it has, as the names of a hard link. A symbolic link or a junction to a directory is not followed: what it leads to is indexed only when it is below an included directory itself. A volume mounted in a directory is walked as any other, also by a junction to a path that names the volume (`\\?\Volume{...}`), so what is mounted twice is indexed twice, but not one that is mounted inside itself.
 - A directory that cannot be read is left out, and the build goes on: `--print-scan-errors` names it.
 - The files are listed by how deep they are, then by directory and name.
-- A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. A preset and the `defaultPreset` of before find what they found: `-f` becomes words without an option, or `-g` where it had a wildcard, `-b` becomes `-g` and `--text` `--content-regex`. A default holds only options, so there each becomes a glob of `-g`. A value of the search that cannot be moved so that it finds what it did, as an absolute glob with an unmatched `(` before a `+`, is left as it is: `bfind config check` names it, and the search does not run until it is written anew. Its `rootdirs` and `rootdirsIncludePATH` are `include` and `includePATH`, and its list is its own: the home directory is not added to it. Its ignore lists become `ignore` and `ignoreRegex`. Where one cannot be moved so that it ignores what it did, as a regex of directory names, a `!` that meant all but its pattern or a set as `[!a]` in a list of files, `bfind config check` says why, and `bfind index` does not build until it is written anew.
+- A config of an earlier version is moved to this shape when a command runs, never by the help or the version, and kept in the history. A preset and the `defaultPreset` of before find what they found: `-f` becomes words without an option, or `-g` where it had a wildcard, `-b` becomes `-g` and `--text` `--content-regex`. A default holds only options, so there each becomes a glob of `-g`. A value of the search that cannot be moved so that it finds what it did, as an absolute glob with an unmatched `(` before a `+`, is left as it is: `bfind config check` names it, and the search does not run until it is written anew. Its `rootdirs` and `rootdirsIncludePATH` are `include` and `includePATH`, and its list is its own: the home directory is not added to it. A preset that named root directories has `--without-default-include`, which keeps the home directory out of what it builds. Its ignore lists become `ignore` and `ignoreRegex`. Where one cannot be moved so that it ignores what it did, as a regex of directory names, a `!` that meant all but its pattern or a set as `[!a]` in a list of files, `bfind config check` says why, and `bfind index` does not build until it is written anew.
 
 ### What is ignored
 
@@ -161,11 +163,11 @@ Every option that the config can set has a variable too: `BFIND_`, the command t
 | `node_modules/`                    | a directory: with a trailing `/`      |
 | `!glob`                            | what is taken out again, in any order |
 
-A backslash is a slash, and a glob without wildcards is that name or path exactly. There is no form for files alone: `name` beside `!name/` says it. A `!glob` takes out of all that is ignored, so a wide one, as `!*/`, also brings back `node_modules/` and every other ignored directory.
+A backslash is a slash, and a glob without wildcards is that name or path exactly. Parentheses without a `|` are characters, as in `Files (x86)/*`, and `[!a]` is any character but `a`. There is no form for files alone: `name` beside `!name/` says it. A `!glob` takes out of all that is ignored, so a wide one, as `!*/`, also brings back `node_modules/` and every other ignored directory.
 
 `--ignore-regex` takes regexes of the whole path with forward slashes, where that of a directory ends in `/`: `/$` is a directory, `[.]json$` a file. `!regex` takes out again.
 
-An ignored directory is not walked, so no `!` brings back what is below it, but an included directory inside it is walked. Both match the case as the platform does: in any case on Windows alone. `--print-scan-ignored` names each path left out with what ignored it.
+An ignored directory is not walked, so no `!` brings back what is below it, but an [included directory](#the-index) below it is walked. Both match the case as the platform does: in any case on Windows alone. `--print-scan-ignored` names each path left out with what ignored it.
 
 ## Presets
 
@@ -365,9 +367,9 @@ Aliases: i
 Build the search index anew, now: scan the included directories. A search does so by itself.
 
 The lists of --include, --ignore and --ignore-regex add up, also to their
-default. What is ignored is left out, and a directory left out is not walked,
-but for an include inside it. !pattern says that what it is of is not ignored
-after all. In a glob, a|b is either.
+default. --include says what is walked, --ignore takes out of it, and !pattern
+puts back. A directory that is ignored is not walked, but for an include
+below it. In a glob, a|b is either.
 
 The index keeps the options given: a search that builds it anew uses them.
 Without them, the defaults again.

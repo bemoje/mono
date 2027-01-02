@@ -1,4 +1,4 @@
-import type { OptionName } from './types/OptionName'
+import type { CamelCase } from './internal/options/CamelCase'
 import type { OptionUsage } from './types/OptionUsage'
 
 /**
@@ -7,7 +7,7 @@ import type { OptionUsage } from './types/OptionUsage'
  */
 export function parseOptionFlags<Long extends string>(
   flags: OptionUsage<Long>
-): { short: string | undefined; long: Long; name: OptionName<Long>; argName: string | undefined } {
+): { short: string | undefined; long: Long; name: CamelCase<Long>; argName: string | undefined } {
   const match = flags.match(/^(?:-(.+?), )?--([A-Za-z]\w*(?:-\w+)*)(?:\s*(<(.+?)>|\[(.+?)]))?$/)
   if (!match) {
     throw new Error(`Invalid option format: ${flags}`)
@@ -19,7 +19,7 @@ export function parseOptionFlags<Long extends string>(
   const argName = (requiredValue || optionalValue)?.replace(/\.{3}$/, '') || undefined
   const name = long.split('-').reduce((camelCased, word) => {
     return camelCased + word[0].toUpperCase() + word.slice(1)
-  }) as OptionName<Long>
+  }) as CamelCase<Long>
 
   return { short, long: long as Long, name, argName }
 }

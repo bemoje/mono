@@ -100,9 +100,10 @@ describe(walkDirectory.name, () => {
     expect(found).toEqual(['.git/config', 'a.ts', 'src/b.TS', 'src/deep/c.json'])
   })
 
-  it('should add nothing when the directory itself is ignored', async () => {
-    const { found } = await walk(`${root}/src`, { ignore: ['src/'] })
-    expect(found).toEqual([])
+  it('should not go into a directory that is walked by itself', async () => {
+    const { build } = await walk(`${root}/empty`)
+    await walkDirectory(build, root, new Set([root, `${root}/src`, `${root}/.git`]))
+    expect(build.fspaths.sort()).toEqual([`${root}/Makefile`, `${root}/a.ts`, `${root}/node_modules/pkg/index.js`])
   })
 
   it('should count the extensions only in a build that counts them', async () => {

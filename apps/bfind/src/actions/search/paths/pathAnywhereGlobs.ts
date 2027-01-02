@@ -27,7 +27,7 @@ export function pathAnywhereGlobsOf({ anywhereGlobs = [], caseInsensitive }: Sea
       : alternative.replaceAll('[|]', '|')
   }
   const sided = anywhereGlobs.map(splitNegation).map(({ pattern, isNegated }) => {
-    return { alternatives: alternativesOfGlob(upath.toUnix(pattern)).map(read), isNegated }
+    return { alternatives: alternativesOfGlob(pattern).map(upath.toUnix).map(read), isNegated }
   })
   const alternativesOf = (isNegated: boolean) => {
     return sided

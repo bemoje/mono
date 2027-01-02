@@ -184,6 +184,7 @@ describe(wordsToBuildAnew.name, () => {
     const given = ['--rootdirs=/a|b', '--no-rootdirs-include-path', '--ignore', 'c|d', '!*.log|e']
     const before = { ...testRecipe({}, given), version: 2 }
     expect(wordsToBuildAnew(makeIndex('1', true, before), testIndexOptions())).toEqual([
+      '--without-default-include',
       '--include',
       '/a[|]b',
       '--no-include-PATH',

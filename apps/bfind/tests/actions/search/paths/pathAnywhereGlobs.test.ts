@@ -42,5 +42,7 @@ describe(pathAnywhereGlobsOf.name, () => {
 
   it('should take a backslash for a slash, and leave out an empty one', () => {
     expect(readOf('src\\a', '', '!', '|')).toEqual({ wanted: [['src/a']], ignored: [] })
+    // a share keeps both of its slashes, wherever it is
+    expect(readOf('a|\\\\srv\\x')).toEqual({ wanted: [['a', '//srv/x']], ignored: [] })
   })
 })

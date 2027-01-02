@@ -44,10 +44,12 @@ export async function buildIndex(
       fspaths: [],
       fileExtensions: opts.counts ? {} : undefined,
     }
+    const included = resolveIncludes(build)
+    const walkedApart = new Set(included)
     const walk = limitAsync((dirpath: string) => {
-      return walkDirectory(build, dirpath)
+      return walkDirectory(build, dirpath, walkedApart)
     }, INCLUDES_WALKED_AT_ONCE)
-    await Promise.all(resolveIncludes(build).map(walk))
+    await Promise.all(included.map(walk))
     // the walks find the files in the order that the disk answers in
     build.fspaths = inIndexOrder(build.fspaths)
     if (settings.includePATH) {

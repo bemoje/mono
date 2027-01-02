@@ -31,7 +31,8 @@ const TEXT_END = '\0'
 export function pathGlobsOf({ glob = [], caseInsensitive }: SearchOptions): PathGlobs {
   const sided = glob.map((written): { side: Side; alternatives: PathGlob[] } => {
     const { pattern: unnegated, isNegated } = splitNegation(written)
-    const patterns = alternativesOfGlob(upath.toUnix(unnegated))
+    // each by itself: a share starts with two slashes
+    const patterns = alternativesOfGlob(unnegated).map(upath.toUnix)
     return {
       side: isNegated ? 'ignored' : 'wanted',
       alternatives: patterns.map((pattern) => {

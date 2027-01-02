@@ -3,13 +3,11 @@ import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Options } from '@bemoje/cli/Options'
 import type { SearchOptions } from './SearchOptions'
 import type { PresetsOfLines } from '@bemoje/cli-config/PresetsOfLines'
-import { alternativesOfGlob } from '../../util/alternativesOfGlob'
 import { assertSearchNumbers } from './assertSearchNumbers'
-import { hasStarOrQuestionMark } from '../../util/hasStarOrQuestionMark'
+import { hasWildcardInEach } from '../../util/hasWildcardInEach'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { partition } from 'es-toolkit/array/partition'
 import { promptOptionsOf } from './promptOptionsOf'
-import { splitNegation } from '../../util/splitNegation'
 
 /**
  * What the globs and options given say, with each preset of the config read where it is named, and the default of each
@@ -33,14 +31,10 @@ export function searchOptionsOf(
 // alternative join the globs of `--glob`, also a default of it. Each other has
 // an alternative that is found anywhere in the path
 function withArgumentGlobsSplit({ globs: argumentGlobs = [], ...options }: Options): Options {
-  const [withWildcard, anywhereGlobs] = partition(argumentGlobs as string[], isGlobAsAWhole)
+  const [withWildcard, anywhereGlobs] = partition(argumentGlobs as string[], hasWildcardInEach)
   return {
     ...options,
     ...(withWildcard.length > 0 && { glob: [...((options.glob ?? []) as string[]), ...withWildcard] }),
     ...(anywhereGlobs.length > 0 && { anywhereGlobs }),
   }
-}
-
-function isGlobAsAWhole(written: string): boolean {
-  return alternativesOfGlob(splitNegation(written).pattern).every(hasStarOrQuestionMark)
 }

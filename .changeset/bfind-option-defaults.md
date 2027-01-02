@@ -10,7 +10,7 @@ The config sets the default of any option of any command, as `"defaults": { "bfi
 - The other settings are options of a search now, and a preset can hold them: `caseInsensitive` is `--case-insensitive`, `contentSearchMaxSizeMB` is `--content-search-max-size-mb`, `reindexAfterMinutes` is `--reindex-after-minutes`, and `maxResults` is `--max-prompt-results`, which limits what the prompt shows. A number below zero is an error, and so is a number of results that is not whole, also in the config.
 - The ignore patterns of the index match the case as the platform does, whatever `caseInsensitive` said, and extensions with them on Windows alone (a moved one ignores in any case everywhere). An index of before is built anew once.
 - A config of before is moved when a command runs, never by the help or the version, and kept in the history. Its words of `defaultPreset` are defaults of `bfind search`.
-- In `--include` and `--ignore`, as in every glob, `a|b` is either, and `[|]` is the character. A regex is not split.
+- In `--include` and `--ignore`, as in every glob, `a|b` is either, and `[|]` is the character. A regex is not split. Parentheses without a `|` are characters, as in `Files (x86)/*`, and `[!a]` is any character but `a`.
 - A value that is given replaces a default, but not of `--include`, `--ignore` and `--ignore-regex`, where the default preset added to it: with `--ext md` moved, a typed `--ext ts` finds only `.ts`.
 - A preset that is named replaces those that the default of `--presets` names.
 - A `!` at the start of a pattern now says what is not ignored after all, where it meant all but the pattern: a glob of an old config that has one is not moved. A `!regex` of file paths is moved, and now takes back out.

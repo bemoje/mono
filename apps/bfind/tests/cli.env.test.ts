@@ -135,6 +135,19 @@ describe('the environment of bfind', () => {
     ])
   })
 
+  it.each([
+    ['BFIND_INDEX_ROOTDIRS', 'BFIND_INDEX_INCLUDE'],
+    ['BFIND_INDEX_ROOTDIRS_INCLUDE_PATH', 'BFIND_INDEX_INCLUDE_PATH'],
+  ])(
+    'should build no index while the variable %s of before is set, and say that it is %s now',
+    async (name, now) => {
+      const cli = await bfindWith()
+      vi.stubEnv(name, 'x')
+      await expect(cli.parseArgv(['index']).execute()).rejects.toThrow(`set ${now} in its place`)
+      expect(buildIndex).not.toHaveBeenCalled()
+    }
+  )
+
   it('should build no index by a regex of a variable that is none, which a search leaves to the build', async () => {
     const cli = await bfindWith()
     vi.stubEnv('BFIND_INDEX_IGNORE_REGEX', '!(')

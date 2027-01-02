@@ -69,6 +69,8 @@ export default defineConfig({
     root: getRepoRoot(),
     include: tests.include,
     exclude: tests.exclude,
+    // Keeps the tests of bfind, and no other, out of the home directory
+    setupFiles: ['./apps/bfind/tests/helpers/refuseWalksOutOfTemp.ts'],
     reporters: [],
     coverage: {
       enabled: false,

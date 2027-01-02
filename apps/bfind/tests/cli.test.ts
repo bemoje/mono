@@ -401,6 +401,12 @@ describe('bfind with a config', () => {
     await expect(builtBy(from, '-p', 'bad')).rejects.toThrow('Write --no-include-PATH for --no-include-path.')
   })
 
+  it.each(['', '|'])('should refuse the empty include %j, which names no directory', async (empty) => {
+    await expect(builtBy(await withConfig({}), '--include', empty)).rejects.toThrow('An include is empty')
+    const from = await withConfig({ defaults: { 'bfind index': { include: [empty] } } })
+    await expect(builtBy(from)).rejects.toThrow('An include is empty')
+  })
+
   it('should refuse an include with !, on the command line, in the config and in a preset', async () => {
     const message = 'An include has no !: write x in --ignore.'
     await expect(builtBy(await withConfig({}), '--include', '/a|!x')).rejects.toThrow(message)
@@ -539,11 +545,26 @@ describe('bfind with a config', () => {
   it('should move the root directories that a preset of a build names, and add no home directory', async () => {
     const [a, b] = [upath.resolve('/a'), upath.resolve('/b')]
     const from = await withConfig({
-      presets: { 'bfind index': { mine: `--rootdirs ${a} --no-rootdirs-include-path`, b: `--rootdirs ${b}` } },
+      presets: {
+        'bfind index': {
+          mine: `--rootdirs ${a} --no-rootdirs-include-path`,
+          b: `--rootdirs ${b}`,
+          c: '--ignore c',
+        },
+      },
       defaults: { 'bfind index': { presets: ['mine'] } },
     })
-    const [recipe] = await builtBy(from)
-    expect(recipe.settings).toMatchObject({ include: [a], includePATH: false })
+    const [byDefault] = await builtBy(from)
+    expect(byDefault.settings).toMatchObject({ include: [a], includePATH: false })
+    expect(byDefault.defaults.include).toEqual([a])
+    const [named] = await builtBy(from, '-p', 'b')
+    expect(named.settings).toMatchObject({ include: [b], includePATH: true })
+    // the words that build it anew keep it out too
+    const [anew] = await builtBy(from, ...named.given)
+    expect(anew).toEqual(named)
+    // one that named none had the home directory, and has it still
+    const [other] = await builtBy(from, '-p', 'c')
+    expect(other.settings.include).toEqual([getHomeDirectory()])
   })
 
   it('should move the root directories and the ignore globs of a config of a build, which index the same', async () => {

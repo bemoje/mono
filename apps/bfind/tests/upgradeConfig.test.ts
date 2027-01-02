@@ -104,8 +104,11 @@ describe(upgradeConfig.name, () => {
       }
       expect(upgrade(content)).toEqual({
         presets: {
-          'bfind index': { a: '--include=/a --no-include-PATH --ignore b[|]c', d: '--ignore e' },
-          'bfind search': { f: 'g[|]h *.i|j --ext .ts', k: '-g l|m', n: '"o' },
+          'bfind index': {
+            a: '--without-default-include --include=/a --no-include-PATH --ignore b[|]c',
+            d: '--ignore e',
+          },
+          'bfind search': { f: 'g[|]h --ext .ts --glob *.i|j', k: '-g l|m', n: '"o' },
         },
         // the include that has the name of now wins
         defaults: { 'bfind index': { include: ['/q'], includePATH: false } },
@@ -115,16 +118,6 @@ describe(upgradeConfig.name, () => {
     it('should leave a `|` of a config that names none as it is: it means either', () => {
       const content = { defaults: { 'bfind index': { include: ['/a'], ignore: ['b|c'] } } }
       expect(upgrade(content)).toEqual(content)
-    })
-
-    it.each([
-      [['mine'], { include: [] }],
-      [['other'], {}],
-      [['gone'], {}],
-    ])('should keep the home directory out where the default of --presets %j named them', (presets, own) => {
-      const lines = { 'bfind index': { mine: '--rootdirs /a', other: '--ignore b' } }
-      const content = { presets: lines, defaults: { 'bfind index': { presets } } }
-      expect((upgrade(content) as typeof content).defaults['bfind index']).toEqual({ presets, ...own })
     })
   })
 

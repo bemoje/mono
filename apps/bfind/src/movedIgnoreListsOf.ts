@@ -1,5 +1,7 @@
+import { afterBarOfBefore } from './util/afterBarOfBefore'
 import { cutAtBars } from './util/cutAtBars'
 import { hasWildcard } from './util/hasWildcard'
+import { isBarReadAsText } from './util/isBarReadAsText'
 import { isStringArray } from '@bemoje/is/isStringArray'
 import { isWindows } from '@bemoje/os/isWindows'
 import picomatch from 'picomatch'
@@ -98,7 +100,7 @@ function movedGlobListsOf(lists: Readonly<Record<string, unknown>>, namesAtTop: 
     const isAtTop = namesAtTop.includes(list)
     for (const text of written) {
       const { pattern, isNegated } = splitNegation(text)
-      for (const read of alternativesOfBefore(pattern)) {
+      for (const read of alternativesOfBefore(list, pattern)) {
         const moved = movedGlob(list, { pattern: read, isNegated, isAtTop })
         if ('problem' in moved) {
           problems.push({ list, problem: `\`${text}\` ${moved.problem}` })
@@ -113,13 +115,21 @@ function movedGlobListsOf(lists: Readonly<Record<string, unknown>>, namesAtTop: 
 
 // The library of before read a `|` of some globs as either, each of which is
 // moved by itself, and of others as the character
-function alternativesOfBefore(pattern: string): string[] {
+function alternativesOfBefore(list: ListName, pattern: string): string[] {
   const cut = cutAtBars(pattern)
   if (cut.length < 2 || SET_WITH_BAR.test(pattern)) {
     return [pattern]
   }
-  const isCharacter = picomatch.makeRe(pattern, { dot: true }).source.includes('\\|')
-  return isCharacter ? [cut.join(BAR_CHARACTER)] : cut.filter(Boolean)
+  if (isBarReadAsText(pattern)) {
+    return [cut.join(BAR_CHARACTER)]
+  }
+  const [first, ...others] = cut
+  const isOfPath = GLOB_LISTS[list].moved === movedPath
+  const read = others.map(afterBarOfBefore).filter((alternative) => {
+    // one of a path alone took no slash either, and a path has one
+    return isOfPath ? alternative !== '**' : !alternative.includes('/')
+  })
+  return [first, ...read].filter(Boolean)
 }
 
 function movedGlob(

@@ -10,6 +10,7 @@ import { failFsCall } from '../../helpers/failFsCall'
 import { failRealpath } from '../../helpers/failRealpath'
 import { findIndexes } from '../../../src/indexStore/findIndexes'
 import fs from 'fs-extra'
+import nodeFs from 'node:fs'
 import { isIndexBeingBuilt } from '../../../src/indexStore/isIndexBeingBuilt'
 import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
@@ -108,6 +109,30 @@ describe(buildIndex.name, () => {
     expect(summary.fileExtensions).toEqual({ '.ts': 2, '.md': 1, '': 1, '.js': 1 })
     expect(Object.keys(summary.fileExtensions)[0]).toBe('.ts')
     expect(summary).not.toHaveProperty('fileTypes')
+  })
+
+  it('should index an include below a directory that is ignored or cannot be read, and each file once', async () => {
+    const include = [root, `${root}/src`, `${root}/node_modules/pkg`]
+    await build({ include })
+    expect(indexed()).toEqual(INDEXED)
+
+    await build({ include, ignore: ['bin/', 'src/'] })
+    expect(indexed()).toEqual(['Makefile', 'a.ts', 'node_modules/pkg/index.js'])
+
+    await build({ include, ignore: ['bin/', root] })
+    expect(indexed()).toEqual(['node_modules/pkg/index.js', 'src/b.ts', 'src/c.md'])
+
+    const { readdir } = nodeFs
+    vi.spyOn(nodeFs, 'readdir').mockImplementation(((dirpath: string, done: (error: Error) => void) => {
+      if (upath.toUnix(dirpath) === `${root}/node_modules`) {
+        done(new Error('EPERM'))
+      } else {
+        readdir(dirpath, done as never)
+      }
+    }) as never)
+    await build({ include }, { printScanErrors: true })
+    expect(printed.out).toContainEqual(expect.stringContaining('Failed to read path'))
+    expect(indexed()).toEqual(INDEXED)
   })
 
   it('should index a directory once that is a root twice, also as a glob', async () => {

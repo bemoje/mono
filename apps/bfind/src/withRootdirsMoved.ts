@@ -1,4 +1,3 @@
-import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { RENAMED_INDEX_FLAGS } from './RENAMED_INDEX_FLAGS'
 import type { cli as bfind } from './cli'
@@ -6,8 +5,10 @@ import { cutAtBars } from './util/cutAtBars'
 import { defaultsKeyOf } from '@bemoje/cli-config/defaultsKeyOf'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { givenArgumentsOf } from '@bemoje/cli/givenArgumentsOf'
-import { globReadAsText } from './globReadAsText'
+import { ignoreGlobOfBefore } from './ignoreGlobOfBefore'
+import { includeGlobOfBefore } from './includeGlobOfBefore'
 import { hasStarOrQuestionMark } from './util/hasStarOrQuestionMark'
+import { hasWildcardInEach } from './util/hasWildcardInEach'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import { isStringArray } from '@bemoje/is/isStringArray'
@@ -15,9 +16,9 @@ import { joinWords } from '@bemoje/cli-config/joinWords'
 import { mapValues } from 'es-toolkit/object/mapValues'
 import { movedIndexWords } from './movedIndexWords'
 import { omit } from 'es-toolkit/object/omit'
+import { partition } from 'es-toolkit/array/partition'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { splitIfReadable } from './util/splitIfReadable'
-import { toError } from '@bemoje/fn/toError'
 import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 
 // The settings of the root directories, each with its name of now where it was
@@ -45,14 +46,13 @@ export function withRootdirsMoved(content: Content, cli: typeof bfind): Content 
   const presets = isPlainObject(content.presets)
     ? withSearchLinesMoved(withIndexLinesMoved(content.presets as Content, key), search)
     : content.presets
-  const moved = withoutHome(movedPart(part), partOf(presets, key), cli)
   return {
     ...content,
     ...(Object.hasOwn(content, 'rootdirs') && { rootdirs: movedIncludes(content.rootdirs) }),
     ...(content.presets !== undefined && { presets }),
     ...(isPlainObject(content.defaults) &&
       isPlainObject((content.defaults as Content)[key]) && {
-        defaults: { ...(content.defaults as Content), [key]: moved },
+        defaults: { ...(content.defaults as Content), [key]: movedPart(part) },
       }),
   }
 }
@@ -93,13 +93,13 @@ function movedPart(part: Content): Content {
         return before
       })
     ),
-    ...(isStringArray(ignore) && { ignore: ignore.map(globReadAsText) }),
+    ...(isStringArray(ignore) && { ignore: ignore.map(ignoreGlobOfBefore) }),
   }
 }
 
 // what is no list stays as it is, for the check of the config to tell of
 function movedIncludes(includes: unknown): unknown {
-  return isStringArray(includes) ? movedIndexWords(['--include', ...includes]).slice(1) : includes
+  return isStringArray(includes) ? includes.map(includeGlobOfBefore) : includes
 }
 
 function withIndexLinesMoved(presets: Content, key: string): Content {
@@ -129,46 +129,30 @@ function withSearchLinesMoved(presets: Content, search: ICommand): Content {
   return { ...presets, [key]: moved }
 }
 
-// A word without an option that has no `*` or `?` was found as it is written
+// A word without an option that has no `*` or `?` was found as it is written,
+// and `--glob` read every alternative of one that has
 function movedSearchWords(line: string, search: ICommand): string {
   const words = splitIfReadable(line)
   if (!words) {
     return line
   }
-  const { given, args, errors } = readOptions(words, getCommandOptions(search))
+  const options = getCommandOptions(search)
+  const { given, args, errors } = readOptions(words, options)
   const isOfBefore = given.some(({ option }) => {
     return !!option.action
   })
-  const now = args.map((word) => {
+  const [globs, others] = partition(args, (word) => {
+    return hasStarOrQuestionMark(word) && !hasWildcardInEach(word)
+  })
+  const now = others.map((word) => {
     return hasStarOrQuestionMark(word) ? word : cutAtBars(word).join('[|]')
   })
   if (errors.length || isOfBefore || isEqual(now, args)) {
     return line
   }
-  const entries: GivenOption[] = [...givenArgumentsOf(search, now), ...given]
-  return joinWords(writeOptionWords(entries, { longNames: true }))
-}
-
-// A default preset that named root directories had them in place of the home
-// directory, which its includes are now added to: the list is the config's own,
-// and empty
-function withoutHome(part: Content, lines: Content, cli: typeof bfind): Content {
-  const { presets: names } = part
-  if (part.include !== undefined || !isStringArray(names)) {
-    return part
-  }
-  const { read, expand } = cli.plugins.config
-    .presetsOf(cli.commands.index)
-    .ofLines(lines as Record<string, string>)
-  try {
-    const given = expand(read('The default of --presets', joinWords(['--presets', ...names])))
-    const isIncluding = given.some(({ option }) => {
-      return option.long === 'include'
-    })
-    return isIncluding ? { ...part, include: [] } : part
-  } catch (error) {
-    // one that cannot be read is told of where the config is checked
-    toError(error)
-    return part
-  }
+  const option = options.find(({ name }) => {
+    return name === 'glob'
+  })!
+  const ofGlobs = globs.length ? [{ option, rawName: '--glob', isNegated: false, values: globs }] : []
+  return joinWords(writeOptionWords([...givenArgumentsOf(search, now), ...given, ...ofGlobs], { longNames: true }))
 }

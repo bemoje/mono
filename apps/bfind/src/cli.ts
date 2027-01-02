@@ -206,9 +206,9 @@ export const cli = new Command('bfind')
       .setSummary('Build the search index anew, now: scan the included directories. A search does so by itself.')
       .setDescription(
         'The lists of --include, --ignore and --ignore-regex add up, also to their',
-        'default. What is ignored is left out, and a directory left out is not walked,',
-        'but for an include inside it. !pattern says that what it is of is not ignored',
-        'after all. In a glob, a|b is either.',
+        'default. --include says what is walked, --ignore takes out of it, and !pattern',
+        'puts back. A directory that is ignored is not walked, but for an include',
+        'below it. In a glob, a|b is either.',
         '',
         'The index keeps the options given: a search that builds it anew uses them.',
         'Without them, the defaults again.',

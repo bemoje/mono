@@ -117,9 +117,9 @@ describe(NewestIndex.name, () => {
     expect(index.status()).toBeUndefined()
   })
 
-  it('should build anew with the options that the index was given, and name what it includes', async () => {
+  it('should build anew with the options that the index was given, and name what it includes and does not ignore', async () => {
     const given = ['--include', '/a', '--ignore', 'tmp/']
-    await saveIndex(testRecipe({ include: ['/a'] }, given), 1, [OLD])
+    await saveIndex(testRecipe({ include: ['/a', '/tmp'], ignore: ['tmp/'] }, given), 1, [OLD])
     const index = open(0)
     expect(builds.words).toEqual([given])
     expect(index.includes()).toEqual(['/a'])
@@ -131,10 +131,12 @@ describe(NewestIndex.name, () => {
     const before = { ...recipe, version: 2, settings: { rootdirs: ['/a'] }, defaults: { rootdirs: ['/a'] } }
     await saveIndex(before as unknown as IndexRecipe, 1, [OLD])
     open()
-    expect(builds.words).toEqual([['--include', '/a']])
+    expect(builds.words).toEqual([['--without-default-include', '--include', '/a']])
 
     // the build that those words start
     const anew = indexRecipeOf({ cmd: addIndexOptions(new Command('index')), argv: builds.words[0] as string[] })
+    // the home directory is in neither
+    expect(anew.settings.include).toEqual([upath.resolve('/a')])
     await saveIndex(anew, 2, [NEW])
     builds.started[0].emit('exit', 0)
     poll()

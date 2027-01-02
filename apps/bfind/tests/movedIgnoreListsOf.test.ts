@@ -31,7 +31,10 @@ describe(movedIgnoreListsOf.name, () => {
     ['ignoreFilepathsGlob', '**', ['**']],
     // a `|` that was a character stays one, and of what was either each is moved
     ['ignoreDirnamesGlob', 'a|b', ['a[|]b/']],
-    ['ignoreDirpathsGlob', '**/a|**/b', ['**/a/', '**/b/']],
+    ['ignoreDirpathsGlob', '**/a|C:/b', ['**/a/', 'C:/b/']],
+    // a `**` after the first took no slash
+    ['ignoreDirpathsGlob', '**/a|**/b', ['**/a/', '?:/b/']],
+    ['ignoreDirnamesGlob', '{a,b}|**/c', ['{a,b}/']],
     ['ignoreDirpathsGlob', '**/a|b', ['**/a/']],
     ['ignoreDirpathsGlob', 'src|lib', []],
     ['ignoreFilenamesGlob', '*.log|*.tmp', ['*.log', '*.tmp']],
@@ -98,10 +101,10 @@ describe(movedIgnoreListsOf.name, () => {
     }
   )
 
-  it('should move a negated set of directories, and a !! of the first layout', () => {
+  it('should move a negated set of directories, which was of its characters and `!`, and a !! of the first layout', () => {
     const lists = { ignoreDirnamesGlob: ['[!a]x', '!!b', '!(c)'] }
     const moved = movedIgnoreListsOf(lists, { namesAtTop: ['ignoreDirnamesGlob'] })
-    expect(moved).toMatchObject({ ignore: ['[!a]x/', 'b/', '!(c)/'], problems: [] })
+    expect(moved).toMatchObject({ ignore: ['[a!]x/', 'b/', '!(c)/'], problems: [] })
   })
 
   it.each([

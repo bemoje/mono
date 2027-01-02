@@ -3,7 +3,6 @@ import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { INDEX_VERSION } from '../../indexStore/INDEX_VERSION'
 import type { IndexRecipe } from '../../indexStore/IndexRecipe'
-import type { IndexSettings } from '../../indexStore/IndexSettings'
 import type { Option } from '@bemoje/cli/Option'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import { alternativesOfGlob } from '../../util/alternativesOfGlob'
@@ -12,20 +11,27 @@ import { expandedByPresets } from '../../indexStore/expandedByPresets'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { indexDefaultsOf } from '../../indexStore/indexDefaultsOf'
 import { indexOptionsOf } from '../../indexStore/indexOptionsOf'
+import { indexSettingsOf } from '../../indexStore/indexSettingsOf'
 import { isAbsoluteGlob } from '../../util/isAbsoluteGlob'
-import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { relativeIncludeProblems } from '../../util/relativeIncludeProblems'
 import { splitNegation } from '../../util/splitNegation'
 import upath from 'upath'
 import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 
+// The variables of before, each with that of now
+const RENAMED_VARIABLES: Readonly<Record<string, string>> = {
+  BFIND_INDEX_ROOTDIRS: 'BFIND_INDEX_INCLUDE',
+  BFIND_INDEX_ROOTDIRS_INCLUDE_PATH: 'BFIND_INDEX_INCLUDE_PATH',
+}
+
 /**
  * What the command line of a build says the index is built with. A relative include is made absolute: the
- * search that builds the index anew runs in another directory. Throws for a relative one of a value source, and for
- * a regex of one that is none.
+ * search that builds the index anew runs in another directory. Throws for a relative one of a value source, for a
+ * regex of one that is none, and for a variable of before.
  */
 export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): IndexRecipe {
+  assertNoVariableOfBefore()
   const options = indexOptionsOf(cmd)
   const { given, byDefault, isWithoutDefault } = optionsOfBuild(
     cmd,
@@ -34,13 +40,11 @@ export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): 
   const ofIndex = ofOptions([...byDefault, ...given], options).map(withAbsoluteIncludes)
   assertSourceValuesOfBuild(cmd, options, ofIndex)
   assertAbsoluteByDefault(byDefault)
-  // the cast holds: the options are those the type is made of
-  const settings = optionValuesOf(ofIndex, { defaultsOf: { cmd, options } }) as IndexSettings
   // not what the default of --presets brings: a build anew reads that itself
   const kept = ofOptions(given, options).map(withAbsoluteIncludes)
   return {
     version: INDEX_VERSION,
-    settings,
+    settings: indexSettingsOf(ofIndex, cmd),
     defaults: indexDefaultsOf(cmd),
     given: [
       ...(isWithoutDefault ? ['--without-default-presets'] : []),
@@ -89,6 +93,16 @@ function withAbsoluteIncludes(given: GivenOption): GivenOption {
     return isAbsoluteGlob(include) ? include : upath.resolve(asGlob(process.cwd()), include)
   })
   return { ...given, values }
+}
+
+// Not set without a word: the index would hold other files
+function assertNoVariableOfBefore(): void {
+  const name = Object.keys(RENAMED_VARIABLES).find((variable) => {
+    return process.env[variable] !== undefined
+  })
+  if (name !== undefined) {
+    throw new CommandLineError([`The variable ${name} is not read: set ${RENAMED_VARIABLES[name]} in its place.`])
+  }
 }
 
 function isInclude({ option }: GivenOption): boolean {

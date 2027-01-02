@@ -1,5 +1,6 @@
 import { INDEX_LOG_FILEPATH } from '../../../constants'
 import type { LiveIndex } from './LiveIndex'
+import { PathFilter } from '../../buildIndex/PathFilter'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { SearchOptions } from '../SearchOptions'
 import { createPathSearch } from './createPathSearch'
@@ -82,7 +83,9 @@ export class NewestIndex implements LiveIndex {
   }
 
   includes(): readonly string[] {
-    return this.open ? (readIndexRecipe(this.open.dirpath).settings?.include ?? []) : []
+    const { settings } = this.open ? readIndexRecipe(this.open.dirpath) : {}
+    // not one that is ignored, as the home directory may be
+    return settings?.include?.filter(new PathFilter(settings, () => {}).dir) ?? []
   }
 
   close(): void {

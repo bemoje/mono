@@ -75,6 +75,12 @@ describe(readGlob.name, () => {
     expect(['x/a', 'x/b'].every(readGlob('(a|b)').isOf)).toBe(true)
   })
 
+  it('should take plain parentheses as characters beside a wildcard too, and a set with ! as all but', () => {
+    const paths = ['C:/Files (x86)/a', 'C:/Files x86/b']
+    expect(paths.filter(readGlob('C:/Files (x86)/*').isOf)).toEqual(['C:/Files (x86)/a'])
+    expect(paths.filter(readGlob('[!a]').isOf)).toEqual(['C:/Files x86/b'])
+  })
+
   it('should ignore case only when asked to', () => {
     expect(readGlob('A', { nocase: true }).isOf('x/a')).toBe(true)
     expect(readGlob('*.TS', { nocase: true }).isOf('x/a.ts')).toBe(true)
