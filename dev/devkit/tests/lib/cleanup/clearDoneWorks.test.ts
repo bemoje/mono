@@ -120,13 +120,27 @@ describe(clearDoneWorks.name, () => {
       'w/deep/.hidden': OLD,
       'w/spec.md': OLD,
       'w/probe.mjs': OLD,
+      'w/probe.cjs': OLD,
       'w/probe.ts': OLD,
+      'w/probe.mts': OLD,
+      'w/probe.cts': OLD,
       'w/new.log': HOUR_MS,
       'w/link': 'link',
     })
 
     expect(await removedPaths()).toEqual(['gate.log', 'w/deep/shot.png', 'w/deep/.hidden', 'w/deep'])
-    expect(left()).toEqual(['', 'w', 'w/spec.md', 'w/probe.mjs', 'w/probe.ts', 'w/new.log', 'w/link'])
+    expect(left()).toEqual([
+      '',
+      'w',
+      'w/spec.md',
+      'w/probe.mjs',
+      'w/probe.cjs',
+      'w/probe.ts',
+      'w/probe.mts',
+      'w/probe.cts',
+      'w/new.log',
+      'w/link',
+    ])
   })
 
   it('should delete empty directories deepest first, and keep the directory of the done works', async () => {

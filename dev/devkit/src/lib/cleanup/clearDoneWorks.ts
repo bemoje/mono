@@ -7,15 +7,16 @@ import { resolveRemovable } from '../../repo/files/resolveRemovable'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 
-const KEPT_EXTENSIONS: ReadonlySet<string> = new Set(['.md', '.mjs', '.ts'])
+const KEPT_EXTENSIONS: ReadonlySet<string> = new Set(['.md', '.mjs', '.cjs', '.ts', '.mts', '.cts'])
 const KEPT_AFTER_CHANGE_MS = 60 * 60 * 1000
 
 type Clearing = { readonly main: string; readonly onRemoval: (removal: Removal) => void }
 
 /**
- * Clears the done works of the main checkout: deletes every file under their directory that is not a `.md`, `.mjs` or
- * `.ts` and was last changed (ctime) more than an hour ago, and every directory under it that is then empty. `onRemoval`
- * is given each path as it is done with, with why when it cannot be read or removed: it is left for the next run.
+ * Clears the done works of the main checkout: deletes every file under their directory that is no paper (`.md`) and no
+ * script (`.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`) and was last changed (ctime) more than an hour ago, and every directory
+ * under it that is then empty. `onRemoval` is given each path as it is done with, with why when it cannot be read or
+ * removed: it is left for the next run.
  */
 export async function clearDoneWorks(onRemoval: (removal: Removal) => void): Promise<void> {
   const main = findMainCheckout()
